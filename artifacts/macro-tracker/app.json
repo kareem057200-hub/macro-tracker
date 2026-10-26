@@ -19,7 +19,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "ماكروز يحتاج إذن الكاميرا لمسح باركود المنتجات."
+          "cameraPermission": "يستخدم ماكروز الكاميرا لمسح باركود المنتجات أو تحليل التكنيك أثناء جلسة التمرين التي تبدأها."
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تضغط للتحدث إلى مدرب التمرين المباشر.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ]
     ],

@@ -10,8 +10,16 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: barcode
+    description: Barcode image decoding operations
   - name: openai
     description: AI coaching operations
+  - name: progress
+    description: Private body progress analysis
+  - name: push
+    description: Opt-in device notification registration
+  - name: admin
+    description: Protected notification administration
 paths:
   /healthz:
     get:
@@ -26,6 +34,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /barcode/decode:
+    post:
+      operationId: decodeBarcodeImage
+      tags: [barcode]
+      summary: Find a retail barcode in an uploaded image
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BarcodeImageInput"
+      responses:
+        "200":
+          description: Barcode decoded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarcodeImageResult"
+        "400":
+          description: Invalid image data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "404":
+          description: No supported retail barcode found in the image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "413":
+          description: Image is too large
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Too many image decoding requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
   /openai/coach:
     post:
       operationId: streamOpenaiCoachReply
@@ -54,7 +104,274 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /openai/body-progress:
+    post:
+      operationId: analyzeBodyProgress
+      tags: [progress]
+      summary: Compare two user-selected progress photos and measurements
+      description: Images are analyzed for this request and are not persisted by this application.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BodyProgressAnalysisInput"
+      responses:
+        "200":
+          description: Supportive progress comparison
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BodyProgressAnalysis"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Too many analysis requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: AI analysis is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /openai/workout-frame:
+    post:
+      operationId: analyzeWorkoutFrame
+      tags: [openai]
+      summary: Analyze a consented exercise camera frame
+      description: A single camera frame is analyzed for this request and is not persisted by the application.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutFrameInput"
+      responses:
+        "200":
+          description: Brief, cautious technique guidance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutTechniqueAnalysis"
+        "400":
+          description: Invalid request or missing session consent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Frame analysis limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "502":
+          description: Technique analysis is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /openai/workout-voice:
+    post:
+      operationId: sendWorkoutVoiceTurn
+      tags: [openai]
+      summary: Send one consented spoken question and receive spoken coaching
+      description: Audio is processed for this response only. Audio and images are not persisted by the application.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutVoiceInput"
+      responses:
+        "200":
+          description: Speech-to-speech reply and transcript
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutVoiceResponse"
+        "400":
+          description: Invalid audio or missing session consent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Voice request limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "502":
+          description: Spoken coaching is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /push/register:
+    post:
+      operationId: registerPushDevice
+      tags: [push]
+      summary: Register this device for opted-in broadcast notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushDeviceInput"
+      responses:
+        "200":
+          description: Device registration saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushDeviceStatus"
+        "400":
+          description: Invalid push token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    delete:
+      operationId: unregisterPushDevice
+      tags: [push]
+      summary: Remove this device from broadcast notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushDeviceRemovalInput"
+      responses:
+        "200":
+          description: Device registration removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushDeviceStatus"
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      tags: [admin]
+      summary: Check whether the current browser has an admin session
+      responses:
+        "200":
+          description: Session status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSessionStatus"
+    post:
+      operationId: createAdminSession
+      tags: [admin]
+      summary: Sign in to the private notification dashboard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Admin session created
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSessionStatus"
+        "401":
+          description: Incorrect admin password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: Admin password is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    delete:
+      operationId: deleteAdminSession
+      tags: [admin]
+      summary: Sign out from the private notification dashboard
+      responses:
+        "204":
+          description: Admin session ended
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      summary: Get opt-in device counts and recent notification campaigns
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverview"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /admin/broadcast:
+    post:
+      operationId: sendAdminBroadcast
+      tags: [admin]
+      summary: Send a push message to all opted-in devices
+      security:
+        - AdminCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationBroadcastInput"
+      responses:
+        "200":
+          description: Broadcast submitted to Expo Push Service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationCampaign"
+        "400":
+          description: Invalid message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "502":
+          description: Expo Push Service rejected the request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
 components:
+  securitySchemes:
+    AdminCookieAuth:
+      type: apiKey
+      in: cookie
+      name: macro_admin
   schemas:
     HealthStatus:
       type: object
@@ -63,6 +380,24 @@ components:
           type: string
       required:
         - status
+    BarcodeImageInput:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          minLength: 32
+          maxLength: 7000000
+      required:
+        - imageBase64
+    BarcodeImageResult:
+      type: object
+      properties:
+        barcode:
+          type: string
+          minLength: 8
+          maxLength: 14
+      required:
+        - barcode
     OpenaiCoachInput:
       type: object
       properties:
@@ -92,4 +427,294 @@ components:
           type: string
       required:
         - error
+    BodyMeasurementsSnapshot:
+      type: object
+      properties:
+        waistCm:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 500
+        hipsCm:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 500
+        chestCm:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 500
+        armCm:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 200
+    BodyProgressAnalysisInput:
+      type: object
+      properties:
+        adultConfirmed:
+          type: boolean
+        beforePhotoBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+        beforeMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        afterPhotoBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+        afterMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        beforeWeightKg:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 500
+        afterWeightKg:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 500
+        beforeMeasurements:
+          $ref: "#/components/schemas/BodyMeasurementsSnapshot"
+        afterMeasurements:
+          $ref: "#/components/schemas/BodyMeasurementsSnapshot"
+      required:
+        - adultConfirmed
+        - beforePhotoBase64
+        - beforeMimeType
+        - afterPhotoBase64
+        - afterMimeType
+    BodyProgressAnalysis:
+      type: object
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 800
+        observations:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            minLength: 1
+            maxLength: 240
+        focus:
+          type: string
+          minLength: 1
+          maxLength: 400
+        disclaimer:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+        - summary
+        - observations
+        - focus
+        - disclaimer
+    WorkoutFrameInput:
+      type: object
+      properties:
+        sessionConsent:
+          type: boolean
+        frameBase64:
+          type: string
+          minLength: 32
+          maxLength: 2500000
+        exerciseName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        setNumber:
+          type: integer
+          minimum: 1
+          maximum: 100
+        reps:
+          type: integer
+          minimum: 0
+          maximum: 500
+        weightKg:
+          type: number
+          minimum: 0
+          maximum: 500
+      required:
+        - sessionConsent
+        - frameBase64
+        - exerciseName
+    WorkoutVoiceInput:
+      type: object
+      properties:
+        sessionConsent:
+          type: boolean
+        audioBase64:
+          type: string
+          minLength: 32
+          maxLength: 8000000
+        exerciseName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        setNumber:
+          type: integer
+          minimum: 1
+          maximum: 100
+        reps:
+          type: integer
+          minimum: 0
+          maximum: 500
+        weightKg:
+          type: number
+          minimum: 0
+          maximum: 500
+        lastTechniqueCue:
+          type: string
+          maxLength: 240
+      required:
+        - sessionConsent
+        - audioBase64
+        - exerciseName
+    WorkoutTechniqueAnalysis:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [looks_ok, adjust, unclear]
+        feedback:
+          type: string
+          minLength: 1
+          maxLength: 500
+        cue:
+          type: string
+          minLength: 1
+          maxLength: 200
+        confidence:
+          type: string
+          enum: [low, medium]
+        safetyNote:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+        - status
+        - feedback
+        - cue
+        - confidence
+        - safetyNote
+    WorkoutVoiceResponse:
+      type: object
+      properties:
+        transcript:
+          type: string
+          maxLength: 1000
+        replyAudioBase64:
+          type: string
+          minLength: 32
+          maxLength: 12000000
+        replyMimeType:
+          type: string
+          enum: [audio/mpeg]
+      required:
+        - transcript
+        - replyAudioBase64
+        - replyMimeType
+    PushDeviceInput:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 512
+        platform:
+          type: string
+          enum: [ios, android]
+      required:
+        - token
+        - platform
+    PushDeviceRemovalInput:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 512
+      required:
+        - token
+    PushDeviceStatus:
+      type: object
+      properties:
+        registered:
+          type: boolean
+      required:
+        - registered
+    AdminLoginInput:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+        - password
+    AdminSessionStatus:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+      required:
+        - authenticated
+    NotificationBroadcastInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+        - title
+        - message
+    NotificationCampaignSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        totalRecipients:
+          type: integer
+        acceptedCount:
+          type: integer
+        failedCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - message
+        - totalRecipients
+        - acceptedCount
+        - failedCount
+        - createdAt
+    NotificationCampaign:
+      allOf:
+        - $ref: "#/components/schemas/NotificationCampaignSummary"
+    AdminOverview:
+      type: object
+      properties:
+        optedInDevices:
+          type: integer
+        recentCampaigns:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/NotificationCampaignSummary"
+      required:
+        - optedInDevices
+        - recentCampaigns
 

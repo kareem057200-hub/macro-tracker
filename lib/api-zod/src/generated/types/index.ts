@@ -6,8 +6,32 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminLoginInput';
+export * from './adminOverview';
+export * from './adminSessionStatus';
+export * from './barcodeImageInput';
+export * from './barcodeImageResult';
+export * from './bodyMeasurementsSnapshot';
+export * from './bodyProgressAnalysis';
+export * from './bodyProgressAnalysisInput';
+export * from './bodyProgressAnalysisInputAfterMimeType';
+export * from './bodyProgressAnalysisInputBeforeMimeType';
 export * from './healthStatus';
+export * from './notificationBroadcastInput';
+export * from './notificationCampaign';
+export * from './notificationCampaignSummary';
 export * from './openaiCoachInput';
 export * from './openaiCoachInputMessagesItem';
 export * from './openaiCoachInputMessagesItemRole';
 export * from './openaiError';
+export * from './pushDeviceInput';
+export * from './pushDeviceInputPlatform';
+export * from './pushDeviceRemovalInput';
+export * from './pushDeviceStatus';
+export * from './workoutFrameInput';
+export * from './workoutTechniqueAnalysis';
+export * from './workoutTechniqueAnalysisConfidence';
+export * from './workoutTechniqueAnalysisStatus';
+export * from './workoutVoiceInput';
+export * from './workoutVoiceResponse';
+export * from './workoutVoiceResponseReplyMimeType';

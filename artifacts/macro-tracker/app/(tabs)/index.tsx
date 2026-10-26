@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Heading, MacroBar, Page, SectionTitle } from '@/components/MacroUI';
+import { MotivationBanner } from '@/components/MotivationBanner';
 import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 
@@ -20,12 +21,17 @@ function sumEntries(entries: DiaryEntry[]) {
 
 export default function TodayScreen() {
   const colors = useColors();
-  const { entries, goals, ready, removeEntry } = useMacro();
+  const { entries, goals, ready, removeEntry, mealCountGoal } = useMacro();
   const macroColors = { protein: colors.protein, carbs: colors.carbs, fat: colors.fat };
   const today = entries.filter((entry) => entry.date === todayKey());
   const total = sumEntries(today);
   const remaining = Math.max(goals.calories - total.calories, 0);
-  const meals: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+  const loggedMeals = new Set(today.map((entry) => entry.meal.trim()).filter(Boolean)).size;
+  const remainingMeals = Math.max(mealCountGoal - loggedMeals, 0);
+  const defaultMeals: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+  const customMeals = [...new Set(today.map((entry) => entry.meal))]
+    .filter((meal) => !defaultMeals.includes(meal));
+  const meals = [...defaultMeals, ...customMeals];
   const dateLabel = new Date().toLocaleDateString('ar-SA', {
     weekday: 'long',
     day: 'numeric',
@@ -33,7 +39,7 @@ export default function TodayScreen() {
   });
 
   const askRemove = (entry: DiaryEntry) => {
-    Alert.alert('حذف الوجبة؟', `سيتم حذف ${entry.food.name} من سجل اليوم.`, [
+    Alert.alert('حذف الصنف؟', `سيتم حذف ${entry.food.name} من سجل اليوم.`, [
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حذف', style: 'destructive', onPress: () => removeEntry(entry.id) },
     ]);
@@ -46,8 +52,22 @@ export default function TodayScreen() {
           <Feather name="activity" size={19} color={colors.accentForeground} />
         </View>
         <Text style={[styles.brand, { color: colors.foreground }]}>ماكروز</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="افتح التمارين والجداول"
+          testID="open-workouts"
+          onPress={() => router.push('/workouts')}
+          style={({ pressed }) => [
+            styles.workoutTopShortcut,
+            { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 },
+          ]}
+        >
+          <Feather name="activity" size={14} color={colors.accentForeground} />
+          <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>تمارين</Text>
+        </Pressable>
       </View>
       <Heading title="ملخص اليوم" subtitle={dateLabel} />
+      <MotivationBanner />
 
       <Card style={styles.calorieCard}>
         <View style={styles.calorieTop}>
@@ -100,6 +120,28 @@ export default function TodayScreen() {
         <MacroBar label="كربوهيدرات" value={total.carbs} goal={goals.carbs} tint={macroColors.carbs} />
         <MacroBar label="دهون" value={total.fat} goal={goals.fat} tint={macroColors.fat} />
       </Card>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="افتح مقارنة الوجبات والاقتراحات"
+        testID="open-meal-suggestions"
+        onPress={() => router.push('/meal-suggestions')}
+      >
+        <Card style={styles.suggestionCard}>
+          <View style={[styles.suggestionIcon, { backgroundColor: colors.accent }]}>
+            <Feather name="coffee" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={styles.suggestionContent}>
+            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>وش تأكل بعد؟</Text>
+            <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>
+              {remainingMeals > 0
+                ? `${remainingMeals} وجبات متبقية · ${remaining} سعرة`
+                : `وصلت لعدد الوجبات المحدد · ${remaining} سعرة متبقية`}
+            </Text>
+          </View>
+          <Feather name="arrow-left" size={17} color={colors.primary} />
+        </Card>
+      </Pressable>
 
       <View style={styles.quickActions}>
         <ActionButton
@@ -157,6 +199,8 @@ const styles = StyleSheet.create({
   topline: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9, marginBottom: 2 },
   brandMark: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   brand: { fontSize: 17, fontWeight: '800' },
+  workoutTopShortcut: { marginRight: 'auto', flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 30 },
+  workoutTopShortcutText: { fontSize: 12, fontWeight: '800' },
   calorieCard: { gap: 17 },
   calorieTop: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   calorieNumber: { fontSize: 42, lineHeight: 48, fontWeight: '800' },
@@ -172,6 +216,11 @@ const styles = StyleSheet.create({
   macroName: { fontSize: 11, textAlign: 'right' },
   dot: { width: 7, height: 7, borderRadius: 4, marginTop: 3 },
   progressCard: { gap: 17 },
+  suggestionCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, paddingVertical: 15 },
+  suggestionIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  suggestionContent: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  suggestionTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  suggestionSubtitle: { fontSize: 11, textAlign: 'right' },
   quickActions: { gap: 10 },
   mealsHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
   mutedText: { fontSize: 12 },

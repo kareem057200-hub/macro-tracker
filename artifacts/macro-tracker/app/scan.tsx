@@ -1,40 +1,230 @@
 import { Feather } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import React, { useRef, useState } from 'react';
+import { fetch as expoFetch } from 'expo/fetch';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMacro } from '@/context/MacroContext';
 import { getFoodByBarcode } from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
+
+const barcodeTypes = ['ean13', 'ean8', 'upc_a', 'upc_e'] as const;
+
+function normalizeBarcode(value: string) {
+  return value
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, '');
+}
+
+function BarcodeTools({
+  value,
+  onChangeText,
+  onLookup,
+  onPickImage,
+  disabled,
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  onLookup: () => void;
+  onPickImage: () => void;
+  disabled: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <View style={[styles.barcodeTools, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text style={[styles.barcodeToolsTitle, { color: colors.foreground }]}>أدخل الرقم أو اختر صورة</Text>
+      <View style={styles.barcodeEntryRow}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onLookup}
+          disabled={disabled}
+          style={[styles.barcodeSearchButton, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : 1 }]}
+          testID="lookup-manual-barcode"
+        >
+          <Feather name="search" size={17} color={colors.primaryForeground} />
+          <Text style={[styles.barcodeSearchText, { color: colors.primaryForeground }]}>بحث</Text>
+        </Pressable>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          onSubmitEditing={onLookup}
+          editable={!disabled}
+          keyboardType="number-pad"
+          returnKeyType="search"
+          placeholder="رقم الباركود"
+          placeholderTextColor={colors.mutedForeground}
+          style={[styles.barcodeInput, { color: colors.foreground, borderColor: colors.border }]}
+          testID="manual-barcode-input"
+        />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPickImage}
+        disabled={disabled}
+        style={[styles.imagePickButton, { backgroundColor: colors.accent, opacity: disabled ? 0.5 : 1 }]}
+        testID="pick-barcode-image"
+      >
+        <Feather name="image" size={16} color={colors.accentForeground} />
+        <Text style={[styles.imagePickText, { color: colors.accentForeground }]}>اختر صورة فيها باركود</Text>
+      </Pressable>
+      <Text style={[styles.imagePrivacyNote, { color: colors.mutedForeground }]}>
+        تُرسل الصورة مؤقتًا لخادم التطبيق لاستخراج الرقم، ولا تُحفظ.
+      </Text>
+    </View>
+  );
+}
 
 export default function ScanScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const { setSelectedFood } = useMacro();
+  const cameraRef = useRef<CameraView>(null);
   const [busy, setBusy] = useState(false);
   const [scanned, setScanned] = useState(false);
   const [message, setMessage] = useState('');
+  const [facing, setFacing] = useState<'back' | 'front'>('back');
+  const [zoom, setZoom] = useState(0);
+  const [zoomTrackWidth, setZoomTrackWidth] = useState(0);
+  const [availableLenses, setAvailableLenses] = useState<string[]>([]);
+  const [selectedLens, setSelectedLens] = useState<string>();
+  const [torchOn, setTorchOn] = useState(false);
+  const [barcodeInput, setBarcodeInput] = useState('');
 
-  const scan = async (result: BarcodeScanningResult) => {
+  const updateZoomFromTouch = (event: GestureResponderEvent) => {
+    if (zoomTrackWidth <= 0) return;
+    const rtlPosition = 1 - event.nativeEvent.locationX / zoomTrackWidth;
+    setZoom(Math.max(0, Math.min(1, rtlPosition)));
+  };
+
+  const changeFacing = () => {
+    setFacing((current) => current === 'back' ? 'front' : 'back');
+    setAvailableLenses([]);
+    setSelectedLens(undefined);
+    setZoom(0);
+    setTorchOn(false);
+  };
+
+  const lensLabel = (lens: string, index: number) => {
+    if (lens.includes('UltraWide')) return 'واسعة جدًا';
+    if (lens.includes('WideAngle')) return 'واسعة';
+    if (lens.includes('Telephoto')) return 'مقرّبة';
+    return `عدسة ${index + 1}`;
+  };
+
+  const updateAvailableLenses = (lenses: string[]) => {
+    setAvailableLenses(lenses);
+    setSelectedLens((current) =>
+      current && lenses.includes(current)
+        ? current
+        : lenses.find((lens) => lens.includes('WideAngle')) ?? lenses[0],
+    );
+  };
+
+  const loadAvailableLenses = () => {
+    if (Platform.OS !== 'ios') return;
+    void cameraRef.current?.getAvailableLensesAsync()
+      .then(updateAvailableLenses)
+      .catch(() => setAvailableLenses([]));
+  };
+
+  const lookupBarcode = async (value: string) => {
     if (busy || scanned) return;
+    const barcode = normalizeBarcode(value);
+    if (!/^(?:\d{8}|\d{12,14})$/.test(barcode)) {
+      setMessage('أدخل رقمًا صحيحًا من 8 أو 12 أو 13 أو 14 رقمًا.');
+      return;
+    }
     setScanned(true);
     setBusy(true);
     setMessage('نبحث عن المنتج...');
     try {
-      const product = await getFoodByBarcode(result.data);
+      const product = await getFoodByBarcode(barcode);
       if (product) {
+        if (product.nutritionComplete === false) {
+          router.replace({
+            pathname: '/manual-food',
+            params: {
+              barcode: product.barcode ?? barcode,
+              name: product.name,
+              brand: product.brand,
+            },
+          });
+          return;
+        }
         setSelectedFood(product);
         router.back();
         return;
       }
-      router.replace({ pathname: '/manual-food', params: { barcode: result.data } });
+      router.replace({ pathname: '/manual-food', params: { barcode } });
     } catch {
       setMessage('تعذر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.');
       setBusy(false);
+      setScanned(false);
     }
   };
+
+  const scan = (result: BarcodeScanningResult) => {
+    void lookupBarcode(result.data);
+  };
+
+  const pickBarcodeImage = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMessage('اختر صورة واضحة للباركود...');
+    try {
+      const selection = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.75,
+        base64: true,
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      if (selection.canceled || !selection.assets[0]) {
+        setBusy(false);
+        setMessage('');
+        return;
+      }
+
+      const imageBase64 = selection.assets[0].base64;
+      if (!imageBase64) throw new Error('تعذر قراءة الصورة المختارة.');
+      const domain = process.env.EXPO_PUBLIC_DOMAIN;
+      if (!domain) throw new Error('تعذر الاتصال بخادم قراءة الباركود.');
+
+      setMessage('نقرأ الباركود من الصورة...');
+      const response = await expoFetch(`https://${domain}/api/barcode/decode`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64 }),
+      });
+      const data = await response.json() as { barcode?: string; error?: string };
+      if (!response.ok || !data.barcode) {
+        setMessage(data.error ?? 'لم نعثر على باركود واضح في الصورة.');
+        setBusy(false);
+        return;
+      }
+
+      setBarcodeInput(data.barcode);
+      setBusy(false);
+      setScanned(false);
+      await lookupBarcode(data.barcode);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذر قراءة الصورة. أدخل رقم الباركود يدويًا.');
+      setBusy(false);
+    }
+  };
+
+  const barcodeTools = (
+    <BarcodeTools
+      value={barcodeInput}
+      onChangeText={setBarcodeInput}
+      onLookup={() => void lookupBarcode(barcodeInput)}
+      onPickImage={() => void pickBarcodeImage()}
+      disabled={busy}
+    />
+  );
 
   if (!permission) {
     return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
@@ -57,6 +247,7 @@ export default function ScanScreen() {
         >
           <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{blocked ? 'افتح الإعدادات' : 'السماح بالكاميرا'}</Text>
         </Pressable>
+        {barcodeTools}
         <Pressable onPress={() => router.push('/manual-food')} style={styles.manualLink}>
           <Text style={{ color: colors.primary, fontWeight: '700' }}>أدخل بيانات المنتج يدويًا</Text>
         </Pressable>
@@ -67,9 +258,15 @@ export default function ScanScreen() {
   return (
     <View style={styles.scanner}>
       <CameraView
+        ref={cameraRef}
         style={StyleSheet.absoluteFill}
-        facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'qr'] }}
+        facing={facing}
+        zoom={zoom}
+        selectedLens={Platform.OS === 'ios' ? selectedLens : undefined}
+        enableTorch={torchOn && facing === 'back'}
+        onCameraReady={loadAvailableLenses}
+        onAvailableLensesChanged={Platform.OS === 'ios' ? ({ lenses }) => updateAvailableLenses(lenses) : undefined}
+        barcodeScannerSettings={{ barcodeTypes: [...barcodeTypes] }}
         onBarcodeScanned={busy || scanned ? undefined : scan}
       />
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 18 }]}>
@@ -86,19 +283,109 @@ export default function ScanScreen() {
           <View style={[styles.corner, styles.cornerBL]} />
           <View style={[styles.corner, styles.cornerBR]} />
         </View>
+        <View style={styles.cameraTools}>
+          <View style={styles.cameraButtons}>
+            {Platform.OS === 'ios' && availableLenses.length > 1 ? (
+              <View style={styles.lensChoices}>
+                {availableLenses.map((lens, index) => (
+                  <Pressable
+                    key={lens}
+                    accessibilityRole="button"
+                    accessibilityLabel={`اختيار العدسة ${lensLabel(lens, index)}`}
+                    onPress={() => setSelectedLens(lens)}
+                    style={[styles.lensButton, selectedLens === lens && styles.lensButtonSelected]}
+                  >
+                    <Text style={[styles.controlLabel, selectedLens === lens && styles.controlLabelSelected]}>
+                      {lensLabel(lens, index)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={facing === 'back' ? 'التبديل إلى الكاميرا الأمامية' : 'التبديل إلى الكاميرا الخلفية'}
+              onPress={changeFacing}
+              style={styles.flipButton}
+              testID="switch-camera"
+            >
+              <Feather name="refresh-cw" size={16} color="#ffffff" />
+              <Text style={styles.controlLabel}>{facing === 'back' ? 'أمامية' : 'خلفية'}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={torchOn ? 'إيقاف الفلاش' : 'تشغيل الفلاش'}
+              accessibilityState={{ checked: torchOn, disabled: facing !== 'back' }}
+              onPress={() => setTorchOn((current) => !current)}
+              disabled={facing !== 'back'}
+              style={[styles.flashButton, torchOn && styles.flashButtonOn, facing !== 'back' && styles.controlDisabled]}
+              testID="toggle-flash"
+            >
+              <Feather name="zap" size={16} color="#ffffff" />
+            </Pressable>
+          </View>
+          <View style={styles.zoomPanel}>
+            <View style={styles.zoomHeading}>
+              <Text style={styles.zoomValue}>{Math.round(zoom * 100)}%</Text>
+              <Text style={styles.zoomTitle}>الزوم</Text>
+            </View>
+            <View style={styles.zoomControl}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="تقليل الزوم"
+                onPress={() => setZoom((value) => Math.max(0, Math.round((value - 0.1) * 10) / 10))}
+                style={styles.zoomButton}
+                testID="zoom-out"
+              >
+                <Feather name="minus" size={16} color="#ffffff" />
+              </Pressable>
+              <View
+                onLayout={(event) => setZoomTrackWidth(event.nativeEvent.layout.width)}
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => true}
+                onResponderGrant={updateZoomFromTouch}
+                onResponderMove={updateZoomFromTouch}
+                accessibilityRole="adjustable"
+                accessibilityLabel="مستوى الزوم"
+                accessibilityValue={{ min: 0, max: 100, now: Math.round(zoom * 100) }}
+                accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+                onAccessibilityAction={(event) => {
+                  setZoom((value) => Math.max(0, Math.min(1, Math.round((value + (event.nativeEvent.actionName === 'increment' ? 0.1 : -0.1)) * 10) / 10)));
+                }}
+                style={styles.zoomTrack}
+                testID="zoom-slider"
+              >
+                <View style={styles.zoomTrackBackground} />
+                <View pointerEvents="none" style={[styles.zoomTrackFill, { width: zoomTrackWidth * zoom }]} />
+                <View pointerEvents="none" style={[styles.zoomThumb, { left: zoomTrackWidth * zoom }]} />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="زيادة الزوم"
+                onPress={() => setZoom((value) => Math.min(1, Math.round((value + 0.1) * 10) / 10))}
+                style={styles.zoomButton}
+                testID="zoom-in"
+              >
+                <Feather name="plus" size={16} color="#ffffff" />
+              </Pressable>
+            </View>
+            <Text style={styles.zoomHint}>اسحب المؤشر أو استخدم الزرين</Text>
+          </View>
+        </View>
         <View style={styles.statusWrap}>
           {busy ? (
             <View style={styles.statusPill}><ActivityIndicator color="#ffffff" /><Text style={styles.statusText}>{message}</Text></View>
           ) : (
             <Text style={styles.statusText}>سيتم البحث في مكتبة المنتجات تلقائيًا</Text>
           )}
-          {message.includes('تعذر') ? (
+          {message.includes('تعذر') || message.includes('لم نعثر') ? (
             <Pressable style={[styles.retry, { backgroundColor: colors.primary }]} onPress={() => { setScanned(false); setBusy(false); setMessage(''); }}>
               <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>حاول مرة أخرى</Text>
             </Pressable>
           ) : null}
+          {barcodeTools}
           <Pressable onPress={() => router.push('/manual-food')} style={styles.manualLink}>
-            <Text style={styles.manualLight}>إدخال يدوي بدلًا من المسح</Text>
+            <Text style={styles.manualLight}>إدخال بيانات المنتج يدويًا</Text>
           </Pressable>
         </View>
       </View>
@@ -115,17 +402,48 @@ const styles = StyleSheet.create({
   scanTitle: { color: '#ffffff', fontSize: 21, fontWeight: '800', textAlign: 'center' },
   scanSub: { color: '#e2e6e1', fontSize: 13, textAlign: 'center' },
   scanWindow: { width: 270, height: 190, position: 'relative' },
+  cameraTools: { width: '100%', maxWidth: 340, gap: 10 },
+  cameraButtons: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  lensChoices: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, flex: 1 },
+  lensButton: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.38)' },
+  lensButtonSelected: { backgroundColor: 'rgba(230,163,109,0.95)' },
+  flipButton: { minHeight: 36, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.38)', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  flashButton: { width: 38, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.38)' },
+  flashButtonOn: { backgroundColor: '#e6a36d' },
+  controlDisabled: { opacity: 0.45 },
+  controlLabel: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
+  controlLabelSelected: { color: '#25170f' },
+  zoomPanel: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.42)', gap: 7 },
+  zoomHeading: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  zoomTitle: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
+  zoomValue: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
+  zoomControl: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  zoomButton: { width: 29, height: 29, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
+  zoomTrack: { flex: 1, height: 30, justifyContent: 'center' },
+  zoomTrackBackground: { position: 'absolute', right: 0, left: 0, height: 4, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.38)' },
+  zoomTrackFill: { position: 'absolute', right: 0, height: 4, borderRadius: 3, backgroundColor: '#e6a36d' },
+  zoomThumb: { position: 'absolute', width: 16, height: 16, borderRadius: 8, marginLeft: -8, borderWidth: 2, borderColor: '#ffffff', backgroundColor: '#e6a36d' },
+  zoomHint: { color: '#e2e6e1', fontSize: 9, textAlign: 'center' },
   corner: { width: 36, height: 36, position: 'absolute', borderColor: '#e6a36d' },
   cornerTL: { left: 0, top: 0, borderLeftWidth: 4, borderTopWidth: 4, borderTopLeftRadius: 13 },
   cornerTR: { right: 0, top: 0, borderRightWidth: 4, borderTopWidth: 4, borderTopRightRadius: 13 },
   cornerBL: { left: 0, bottom: 0, borderLeftWidth: 4, borderBottomWidth: 4, borderBottomLeftRadius: 13 },
   cornerBR: { right: 0, bottom: 0, borderRightWidth: 4, borderBottomWidth: 4, borderBottomRightRadius: 13 },
-  statusWrap: { minHeight: 120, alignItems: 'center', gap: 12 },
+  statusWrap: { width: '100%', alignItems: 'center', gap: 9 },
   statusPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   statusText: { color: '#ffffff', fontSize: 13, textAlign: 'center' },
   retry: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 15 },
   manualLink: { padding: 8 },
   manualLight: { color: '#ffffff', fontSize: 13, fontWeight: '700' },
+  barcodeTools: { width: '100%', borderWidth: 1, borderRadius: 17, padding: 10, gap: 8 },
+  barcodeToolsTitle: { fontSize: 11, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  barcodeEntryRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  barcodeInput: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, fontSize: 14, textAlign: 'right', writingDirection: 'rtl' },
+  barcodeSearchButton: { minHeight: 40, minWidth: 68, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 9 },
+  barcodeSearchText: { fontSize: 11, fontWeight: '800' },
+  imagePickButton: { minHeight: 38, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  imagePickText: { fontSize: 11, fontWeight: '800' },
+  imagePrivacyNote: { fontSize: 9, textAlign: 'center', writingDirection: 'rtl' },
   permissionScreen: { flex: 1, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center', gap: 14 },
   permissionIcon: { width: 72, height: 72, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   permissionTitle: { fontSize: 22, fontWeight: '800', textAlign: 'center' },

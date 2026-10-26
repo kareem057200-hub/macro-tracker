@@ -1,0 +1,381 @@
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
+import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
+import { useMacro, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
+import { useColors } from '@/hooks/useColors';
+
+type SetField = 'reps' | 'weightKg' | 'restMinutes';
+
+function clockLabel(seconds: number) {
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const remainder = (seconds % 60).toString().padStart(2, '0');
+  return `${minutes}:${remainder}`;
+}
+
+function numericText(set: WorkoutSet, field: SetField) {
+  if (field === 'restMinutes') {
+    const minutes = set.restSeconds / 60;
+    return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
+  }
+  return String(set[field]);
+}
+
+function parseNumber(value: string) {
+  const latin = value
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٫,]/g, '.');
+  return Number(latin);
+}
+
+export default function WorkoutSessionScreen() {
+  const colors = useColors();
+  const {
+    ready,
+    activeWorkout,
+    updateWorkoutSet,
+    addWorkoutSet,
+    removeWorkoutSet,
+    finishWorkout,
+    discardWorkout,
+  } = useMacro();
+  const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (restEndsAt === null) return undefined;
+    const timer = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= restEndsAt) setRestEndsAt(null);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [restEndsAt]);
+
+  const totalSets = activeWorkout?.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0) ?? 0;
+  const completedSets = activeWorkout?.exercises.reduce(
+    (sum, exercise) => sum + exercise.sets.filter((set) => set.completed).length,
+    0,
+  ) ?? 0;
+  const remainingRest = restEndsAt === null ? 0 : Math.max(0, Math.ceil((restEndsAt - now) / 1000));
+
+  const updateField = (
+    exerciseId: string,
+    setId: string,
+    field: SetField,
+    text: string,
+  ) => {
+    const key = `${setId}:${field}`;
+    setInputDrafts((current) => ({ ...current, [key]: text }));
+    const normalized = text.trim();
+    if (!normalized || normalized.endsWith('.')) return;
+    const value = parseNumber(normalized);
+    if (!Number.isFinite(value) || value < 0) return;
+    if (field === 'reps' && !Number.isInteger(value)) return;
+
+    const update: WorkoutSetUpdate = field === 'restMinutes'
+      ? { restSeconds: Math.round(value * 60) }
+      : field === 'reps'
+        ? { reps: value }
+        : { weightKg: value };
+    updateWorkoutSet(exerciseId, setId, update);
+  };
+
+  const clearDraft = (setId: string, field: SetField) => {
+    const key = `${setId}:${field}`;
+    setInputDrafts((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const markSetComplete = (exerciseId: string, set: WorkoutSet) => {
+    if (set.completed) {
+      updateWorkoutSet(exerciseId, set.id, { completed: false });
+      setRestEndsAt(null);
+      return;
+    }
+    if (!Number.isInteger(set.reps) || set.reps < 1 || set.weightKg < 0 || set.restSeconds < 0) {
+      Alert.alert('راجع بيانات المجموعة', 'أدخل تكرارًا واحدًا على الأقل، ووزنًا وراحة لا يقلان عن صفر.');
+      return;
+    }
+    updateWorkoutSet(exerciseId, set.id, { completed: true });
+    if (set.restSeconds > 0) {
+      const end = Date.now() + set.restSeconds * 1000;
+      setNow(Date.now());
+      setRestEndsAt(end);
+    }
+  };
+
+  const askFinish = () => {
+    if (completedSets === 0) {
+      Alert.alert('سجّل مجموعة أولًا', 'علّم مجموعة واحدة على الأقل كمكتملة قبل حفظ التمرين.');
+      return;
+    }
+    Alert.alert(
+      'إنهاء التمرين؟',
+      `أكملت ${completedSets} من ${totalSets} مجموعة. سيُحفظ التمرين وسجلات المجموعات كما هي.`,
+      [
+        { text: 'متابعة التمرين', style: 'cancel' },
+        {
+          text: 'إنهاء وحفظ',
+          onPress: () => {
+            finishWorkout();
+            router.replace('/workouts');
+          },
+        },
+      ],
+    );
+  };
+
+  const askDiscard = () => {
+    Alert.alert('إلغاء التمرين؟', 'سيتم حذف الجلسة الحالية دون إضافتها إلى سجل التمارين.', [
+      { text: 'متابعة التمرين', style: 'cancel' },
+      {
+        text: 'إلغاء التمرين',
+        style: 'destructive',
+        onPress: () => {
+          discardWorkout();
+          router.replace('/workouts');
+        },
+      },
+    ]);
+  };
+
+  if (!activeWorkout) {
+    return (
+      <Page>
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="رجوع"
+            onPress={() => router.replace('/workouts')}
+            style={styles.iconButton}
+          >
+            <Feather name="arrow-right" size={20} color={colors.foreground} />
+          </Pressable>
+          <Heading
+            title={ready ? 'لا يوجد تمرين جارٍ' : 'يتم تجهيز بياناتك'}
+            subtitle={ready ? 'ابدأ أحد جداولك من صفحة التمارين.' : 'لحظة واحدة…'}
+          />
+        </View>
+        {ready ? (
+          <ActionButton
+            title="افتح جداولي"
+            onPress={() => router.replace('/workouts')}
+            icon={<Feather name="activity" size={18} color={colors.primaryForeground} />}
+          />
+        ) : null}
+      </Page>
+    );
+  }
+
+  const liveCoachExercise = activeWorkout.exercises.find((exercise) => exercise.sets.some((set) => !set.completed))
+    ?? activeWorkout.exercises[0];
+  const liveCoachSetIndex = liveCoachExercise?.sets.findIndex((set) => !set.completed) ?? -1;
+  const liveCoachSet = liveCoachExercise?.sets[
+    liveCoachSetIndex >= 0 ? liveCoachSetIndex : liveCoachExercise.sets.length - 1
+  ];
+
+  return (
+    <Page keyboardAware>
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="رجوع إلى التمارين"
+          onPress={() => router.back()}
+          style={styles.iconButton}
+        >
+          <Feather name="arrow-right" size={20} color={colors.foreground} />
+        </Pressable>
+        <View style={styles.topBarTitle}>
+          <Text style={[styles.kicker, { color: colors.mutedForeground }]}>جلسة تمرين</Text>
+          <Heading title={activeWorkout.planName} subtitle="سجّل كل مجموعة قبل الانتقال للي بعدها." />
+        </View>
+      </View>
+
+      <Card style={styles.progressCard}>
+        <View style={styles.progressTop}>
+          <SmallTag label={`${completedSets} / ${totalSets} مجموعات`} active />
+          <View style={styles.alignEnd}>
+            <Text style={[styles.progressTitle, { color: colors.foreground }]}>تقدمك اليوم</Text>
+            <Text style={[styles.progressCaption, { color: colors.mutedForeground }]}>
+              بدأ {new Date(activeWorkout.startedAt).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.progressTrack, { backgroundColor: colors.muted }]}>
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: colors.primary, width: `${totalSets > 0 ? (completedSets / totalSets) * 100 : 0}%` },
+            ]}
+          />
+        </View>
+      </Card>
+
+      {liveCoachExercise && liveCoachSet ? (
+        <WorkoutLiveCoach
+          exerciseName={liveCoachExercise.name}
+          setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
+          reps={liveCoachSet.reps}
+          weightKg={liveCoachSet.weightKg}
+        />
+      ) : null}
+
+      {restEndsAt !== null ? (
+        <Card style={[styles.restCard, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="تخطي وقت الراحة"
+            onPress={() => setRestEndsAt(null)}
+            style={styles.skipRest}
+          >
+            <Text style={[styles.skipRestText, { color: colors.accentForeground }]}>تخطي</Text>
+          </Pressable>
+          <View style={styles.restTimerInfo}>
+            <Text style={[styles.restTimerValue, { color: colors.accentForeground }]}>{clockLabel(remainingRest)}</Text>
+            <Text style={[styles.restTimerLabel, { color: colors.accentForeground }]}>وقت الراحة</Text>
+          </View>
+          <Feather name="clock" size={21} color={colors.accentForeground} />
+        </Card>
+      ) : null}
+
+      {activeWorkout.exercises.map((exercise, exerciseIndex) => (
+        <Card key={exercise.id} style={styles.exerciseCard}>
+          <View style={styles.exerciseHeader}>
+            <SmallTag label={`${exercise.sets.filter((set) => set.completed).length} / ${exercise.sets.length}`} />
+            <View style={styles.alignEnd}>
+              <Text style={[styles.exerciseIndex, { color: colors.mutedForeground }]}>تمرين {exerciseIndex + 1}</Text>
+              <Text style={[styles.exerciseTitle, { color: colors.foreground }]}>{exercise.name}</Text>
+            </View>
+          </View>
+
+          {exercise.sets.map((set, setIndex) => (
+            <View key={set.id} style={[styles.setCard, { borderColor: colors.border }]}>
+              <View style={styles.setHeader}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={set.completed ? `إلغاء إكمال المجموعة ${setIndex + 1}` : `إكمال المجموعة ${setIndex + 1}`}
+                  onPress={() => markSetComplete(exercise.id, set)}
+                  style={[
+                    styles.completeButton,
+                    { backgroundColor: set.completed ? colors.accent : colors.secondary },
+                  ]}
+                  testID={`complete-set-${setIndex + 1}`}
+                >
+                  <Feather
+                    name={set.completed ? 'check-circle' : 'circle'}
+                    size={18}
+                    color={set.completed ? colors.accentForeground : colors.mutedForeground}
+                  />
+                  <Text style={[styles.completeText, { color: set.completed ? colors.accentForeground : colors.secondaryForeground }]}>
+                    {set.completed ? 'تمت' : 'إكمال'}
+                  </Text>
+                </Pressable>
+                <Text style={[styles.setTitle, { color: colors.foreground }]}>المجموعة {setIndex + 1}</Text>
+              </View>
+              <View style={styles.setFields}>
+                {([
+                  { field: 'reps' as const, label: 'التكرار', keyboardType: 'number-pad' as const },
+                  { field: 'weightKg' as const, label: 'الوزن كغ', keyboardType: 'decimal-pad' as const },
+                  { field: 'restMinutes' as const, label: 'راحة د', keyboardType: 'decimal-pad' as const },
+                ]).map(({ field, label, keyboardType }) => {
+                  const key = `${set.id}:${field}`;
+                  return (
+                    <View key={field} style={styles.setField}>
+                      <Field
+                        label={label}
+                        value={inputDrafts[key] ?? numericText(set, field)}
+                        onChangeText={(text) => updateField(exercise.id, set.id, field, text)}
+                        onBlur={() => clearDraft(set.id, field)}
+                        keyboardType={keyboardType}
+                        style={styles.setInput}
+                        testID={`set-${setIndex + 1}-${field}`}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+              {exercise.sets.length > 1 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`حذف المجموعة ${setIndex + 1}`}
+                  onPress={() => removeWorkoutSet(exercise.id, set.id)}
+                  style={styles.removeSet}
+                >
+                  <Feather name="trash-2" size={14} color={colors.mutedForeground} />
+                  <Text style={[styles.removeSetText, { color: colors.mutedForeground }]}>حذف المجموعة</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+          <ActionButton
+            title="أضف مجموعة"
+            secondary
+            onPress={() => addWorkoutSet(exercise.id)}
+            icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />}
+            testID={`add-set-${exerciseIndex + 1}`}
+          />
+        </Card>
+      ))}
+
+      <ActionButton
+        title="إنهاء وحفظ التمرين"
+        onPress={askFinish}
+        disabled={completedSets === 0}
+        icon={<Feather name="check" size={18} color={colors.primaryForeground} />}
+        testID="finish-workout"
+      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={askDiscard}
+        style={styles.discardButton}
+        testID="discard-workout"
+      >
+        <Text style={[styles.discardText, { color: colors.destructive }]}>إلغاء التمرين الجاري</Text>
+      </Pressable>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
+  topBarTitle: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  kicker: { fontSize: 12, textAlign: 'right' },
+  iconButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  alignEnd: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  progressCard: { gap: 14 },
+  progressTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  progressTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  progressCaption: { fontSize: 11, textAlign: 'right' },
+  progressTrack: { height: 8, borderRadius: 5, overflow: 'hidden', alignItems: 'flex-end', flexDirection: 'row-reverse' },
+  progressFill: { height: 8, borderRadius: 5 },
+  restCard: { borderWidth: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  restTimerInfo: { flex: 1, alignItems: 'flex-end', gap: 2 },
+  restTimerValue: { fontSize: 25, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  restTimerLabel: { fontSize: 12, fontWeight: '700' },
+  skipRest: { paddingVertical: 10, paddingHorizontal: 8 },
+  skipRestText: { fontSize: 13, fontWeight: '800' },
+  exerciseCard: { gap: 14 },
+  exerciseHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  exerciseIndex: { fontSize: 11, textAlign: 'right' },
+  exerciseTitle: { fontSize: 17, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  setCard: { borderWidth: 1, borderRadius: 17, padding: 12, gap: 12 },
+  setHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  setTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  completeButton: { minHeight: 34, paddingHorizontal: 10, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 11 },
+  completeText: { fontSize: 12, fontWeight: '800' },
+  setFields: { flexDirection: 'row-reverse', gap: 8 },
+  setField: { flex: 1, minWidth: 0 },
+  setInput: { minHeight: 43, fontSize: 14, textAlign: 'center', writingDirection: 'ltr', paddingHorizontal: 5 },
+  removeSet: { alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingVertical: 2 },
+  removeSetText: { fontSize: 11 },
+  discardButton: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 14 },
+  discardText: { fontSize: 13, fontWeight: '700' },
+});

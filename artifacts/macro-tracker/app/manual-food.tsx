@@ -15,10 +15,10 @@ const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وج
 export default function ManualFoodScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ barcode?: string }>();
+  const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string }>();
   const { addFood } = useMacro();
-  const [name, setName] = useState('');
-  const [brand, setBrand] = useState('');
+  const [name, setName] = useState(typeof params.name === 'string' ? params.name : '');
+  const [brand, setBrand] = useState(typeof params.brand === 'string' ? params.brand : '');
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
@@ -27,8 +27,12 @@ export default function ManualFoodScreen() {
   const [meal, setMeal] = useState<MealName>('الغداء');
 
   const save = () => {
+    if ([calories, protein, carbs, fat].some((value) => !value.trim())) {
+      return Alert.alert('الماكروز ناقصة', 'أدخل السعرات والبروتين والكربوهيدرات والدهون من الملصق الغذائي.');
+    }
     const values = [calories, protein, carbs, fat, grams].map(Number);
     if (!name.trim()) return Alert.alert('اسم المنتج مطلوب', 'اكتب اسم المنتج أولًا.');
+    if (!meal.trim()) return Alert.alert('اسم الوجبة مطلوب', 'اكتب اسمًا للوجبة أو اختر أحد الخيارات.');
     if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0) {
       return Alert.alert('تحقق من القيم', 'أدخل أرقامًا صحيحة، والكمية يجب أن تكون أكبر من صفر.');
     }
@@ -42,6 +46,7 @@ export default function ManualFoodScreen() {
         carbs: values[2],
         fat: values[3],
         barcode: typeof params.barcode === 'string' ? params.barcode : undefined,
+        nutritionComplete: true,
         source: 'manual',
       },
       meal,
@@ -67,7 +72,12 @@ export default function ManualFoodScreen() {
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
       >
-        <Heading title="أضف بيانات المنتج" subtitle="أدخل القيم لكل 100 غرام من الملصق الغذائي" />
+        <Heading
+          title={params.name ? 'أكمل بيانات المنتج' : 'أضف بيانات المنتج'}
+          subtitle={params.name
+            ? 'بيانات الماكروز ناقصة؛ أكملها من الملصق لكل 100 غرام.'
+            : 'أدخل القيم لكل 100 غرام من الملصق الغذائي'}
+        />
         {params.barcode ? (
           <Card style={styles.barcodeCard}>
             <Feather name="maximize" size={17} color={colors.accentForeground} />
@@ -85,6 +95,14 @@ export default function ManualFoodScreen() {
             <Field label="الدهون (غ)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
           </View>
           <Field label="الكمية التي أكلتها (غ)" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
+          <Field
+            label="اسم الوجبة"
+            value={meal}
+            onChangeText={setMeal}
+            placeholder="مثال: وجبة قبل التمرين"
+            maxLength={32}
+            testID="manual-meal-name"
+          />
           <View style={styles.mealPicker}>
             {MEALS.map((option) => (
               <Pressable key={option} onPress={() => setMeal(option)} testID={`manual-meal-${option}`}>

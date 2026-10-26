@@ -1,1 +1,4 @@
 - [Food database licensing](food-database-licensing.md) — Confirm reuse and compatibility terms before combining another food catalog with Open Food Facts.
+- [Nutrition recommendations](nutrition-recommendations.md) — Use sourced or user-recorded nutrition only; keep confidence visible and don't invent macros.
+- [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
+- [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.

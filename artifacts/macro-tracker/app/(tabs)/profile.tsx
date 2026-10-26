@@ -1,8 +1,17 @@
 import { Feather } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  useRegisterPushDevice,
+  useUnregisterPushDevice,
+} from '@workspace/api-client-react';
+import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -100,6 +109,8 @@ function WeightTrend({ entries, width, color, muted }: {
 export default function ProgressScreen() {
   const colors = useColors();
   const { width: windowWidth } = useWindowDimensions();
+  const registerPushDevice = useRegisterPushDevice();
+  const unregisterPushDevice = useUnregisterPushDevice();
   const {
     goals,
     entries,
@@ -125,6 +136,9 @@ export default function ProgressScreen() {
   const [chest, setChest] = useState('');
   const [arm, setArm] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [pushToken, setPushToken] = useState<string | null>(null);
+  const [pushLoaded, setPushLoaded] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const currentWater = waterLogs[todayKey()] ?? 0;
   const sortedWeights = useMemo(
     () => [...weightLogs].sort((a, b) => a.date.localeCompare(b.date)).slice(-8),
@@ -136,6 +150,71 @@ export default function ProgressScreen() {
     ? latestWeight.kilograms - previousWeight.kilograms
     : null;
   const latestBody = bodyLogs[0];
+  useEffect(() => {
+    AsyncStorage.getItem('macro-opted-in-push-token-v1')
+      .then(setPushToken)
+      .catch(() => setPushToken(null))
+      .finally(() => setPushLoaded(true));
+  }, []);
+
+  const enablePushNotifications = async () => {
+    if (Platform.OS === 'web') {
+      Alert.alert('استخدم نسخة الجوال', 'تفعيل الإشعارات متاح من نسخة التطبيق المثبتة على الهاتف.');
+      return;
+    }
+    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+    if (!projectId) {
+      Alert.alert(
+        'الإشعارات غير جاهزة لهذه النسخة',
+        'تحتاج الإشعارات إلى نسخة جوال مرتبطة بمشروع Expo. لن نطلب إذن الإشعارات قبل إعداد النسخة.',
+      );
+      return;
+    }
+
+    setPushBusy(true);
+    try {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'إشعارات ماكروز',
+          importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: [0, 250, 250, 250],
+        });
+      }
+      const currentPermission = await Notifications.getPermissionsAsync();
+      const permission = currentPermission.granted
+        ? currentPermission
+        : await Notifications.requestPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('الإشعارات متوقفة', 'فعّل إذن الإشعارات من إعدادات الهاتف إذا رغبت باستقبال الرسائل.');
+        return;
+      }
+      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+      await registerPushDevice.mutateAsync({
+        data: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
+      });
+      await AsyncStorage.setItem('macro-opted-in-push-token-v1', token);
+      setPushToken(token);
+      Alert.alert('تم تفعيل الإشعارات', 'سيصلك تنبيه عند إرسال رسالة جديدة لمستخدمي التطبيق.');
+    } catch {
+      Alert.alert('تعذر تفعيل الإشعارات', 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const disablePushNotifications = async () => {
+    if (!pushToken) return;
+    setPushBusy(true);
+    try {
+      await unregisterPushDevice.mutateAsync({ data: { token: pushToken } });
+      await AsyncStorage.removeItem('macro-opted-in-push-token-v1');
+      setPushToken(null);
+    } catch {
+      Alert.alert('تعذر إيقاف الإشعارات', 'لم يتم إلغاء تسجيل هذا الجهاز. تحقق من الاتصال وحاول مرة أخرى.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
   const todayEntries = entries.filter((entry) => entry.date === todayKey());
   const todayMacros = todayEntries.reduce(
     (totals, entry) => ({
@@ -351,6 +430,44 @@ export default function ProgressScreen() {
         </View>
       </Card>
 
+      <Card style={styles.notificationsCard}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+            <Feather name="bell" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>رسائل التطبيق</Text>
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+              اختيارية لهذا الجهاز فقط
+            </Text>
+          </View>
+        </View>
+        <Text style={[styles.emptyHint, { color: colors.mutedForeground }]}>
+          فعّلها إذا رغبت برسائل تذكير الماء والتحفيز. يمكنك إيقافها في أي وقت.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !pushLoaded || pushBusy }}
+          disabled={!pushLoaded || pushBusy}
+          onPress={() => void (pushToken ? disablePushNotifications() : enablePushNotifications())}
+          style={[
+            styles.pushButton,
+            { backgroundColor: pushToken ? colors.secondary : colors.accent },
+            (!pushLoaded || pushBusy) && styles.pushButtonDisabled,
+          ]}
+          testID="toggle-push-notifications"
+        >
+          <Feather
+            name={pushToken ? 'bell-off' : 'bell'}
+            size={16}
+            color={pushToken ? colors.secondaryForeground : colors.accentForeground}
+          />
+          <Text style={[styles.pushButtonText, { color: pushToken ? colors.secondaryForeground : colors.accentForeground }]}>
+            {!pushLoaded ? 'جارٍ التحقق' : pushBusy ? 'جارٍ التحديث' : pushToken ? 'إيقاف الرسائل على هذا الجهاز' : 'تفعيل الرسائل على هذا الجهاز'}
+          </Text>
+        </Pressable>
+      </Card>
+
       <Card style={styles.bodyCard}>
         <View style={styles.cardHeader}>
           <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
@@ -419,8 +536,29 @@ export default function ProgressScreen() {
         {savedNotice ? <Text style={[styles.notice, { color: colors.accentForeground }]}>{savedNotice}</Text> : null}
       </Card>
 
+      <Card style={styles.photoProgressCard}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="camera" size={18} color={colors.primary} />
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>صور ومقارنة التقدم</Text>
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>أضف صورة أسبوعية مع قياساتك</Text>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/body-progress')}
+          style={[styles.openProgressButton, { borderColor: colors.border }]}
+          testID="open-body-progress"
+        >
+          <Feather name="arrow-left" size={16} color={colors.primary} />
+          <Text style={[styles.smallSaveText, { color: colors.primary }]}>فتح سجل الصور والمقارنة</Text>
+        </Pressable>
+      </Card>
+
       <Text style={[styles.privacyNote, { color: colors.mutedForeground }]}>
-        سجلات الوزن والماء والقياسات محفوظة محليًا على جهازك، ولا تُرسل تلقائيًا إلى المستشار الذكي.
+        سجلاتك محفوظة على جهازك. لا تُرسل صور التقدم إلى الذكاء الاصطناعي إلا بعد موافقتك على المقارنة.
       </Text>
     </Page>
   );
@@ -429,7 +567,9 @@ export default function ProgressScreen() {
 const styles = StyleSheet.create({
   weightCard: { gap: 14 },
   waterCard: { gap: 14 },
+  notificationsCard: { gap: 13 },
   bodyCard: { gap: 14 },
+  photoProgressCard: { gap: 13 },
   goalsCard: { gap: 14 },
   cardHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11 },
   headerIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -464,6 +604,10 @@ const styles = StyleSheet.create({
   waterGoalInput: { flex: 1 },
   smallSave: { height: 49, paddingHorizontal: 13, borderWidth: 1, borderRadius: 14, justifyContent: 'center' },
   smallSaveText: { fontSize: 11, fontWeight: '700' },
+  pushButton: { minHeight: 44, borderRadius: 14, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
+  pushButtonDisabled: { opacity: 0.55 },
+  pushButtonText: { fontSize: 12, fontWeight: '800' },
+  openProgressButton: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderRadius: 14, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 },
   measurementSummary: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 },
   measurementPill: { borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7, alignItems: 'flex-end', gap: 2 },
   measurementValue: { fontSize: 12, fontWeight: '800' },

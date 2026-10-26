@@ -1,0 +1,224 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import {
+  Bell, Check, ChevronLeft, CircleAlert, Clock3, Droplets, LockKeyhole,
+  LogOut, MessageCircle, RefreshCw, Send, ShieldCheck, UsersRound, X,
+} from 'lucide-react';
+import {
+  getGetAdminOverviewQueryKey, getGetAdminSessionQueryKey,
+  useCreateAdminSession, useDeleteAdminSession, useGetAdminOverview,
+  useGetAdminSession, useSendAdminBroadcast,
+} from '@workspace/api-client-react';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import NotFound from '@/pages/not-found';
+import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+
+const queryClient = new QueryClient();
+const presets = [
+  { label: 'تذكير بشرب الماء', title: 'تذكير لطيف بالماء', message: 'خذ لحظة لنفسك واشرب كوبًا من الماء. ترطيبك اليومي يصنع فرقًا.' },
+  { label: 'رسالة تحفيزية', title: 'خطوة صغيرة تصنع فرقًا', message: 'استمر، فأنت أقرب لهدفك مما تظن. كل اختيار واعٍ اليوم يستحق التقدير.' },
+  { label: 'بداية يوم', title: 'صباح مليء بالطاقة', message: 'ابدأ يومك بهدوء، اختر وجبتك بعناية ولا تنسَ شرب الماء.' },
+];
+
+function AppContent() {
+  const queryClient = useQueryClient();
+  const session = useGetAdminSession({ query: { queryKey: getGetAdminSessionQueryKey(), retry: false } });
+  const login = useCreateAdminSession();
+  const logout = useDeleteAdminSession();
+  const overview = useGetAdminOverview({
+    query: { queryKey: getGetAdminOverviewQueryKey(), enabled: session.data?.authenticated === true, retry: false },
+  });
+  const sendBroadcast = useSendAdminBroadcast();
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [sentNotice, setSentNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  const submitLogin = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoginError('');
+    login.mutate({ data: { password } }, {
+      onSuccess: (result) => {
+        setPassword('');
+        queryClient.setQueryData(getGetAdminSessionQueryKey(), result);
+        if (result.authenticated) queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
+        else setLoginError('تعذر تسجيل الدخول. تحقق من كلمة المرور وحاول مجددًا.');
+      },
+      onError: () => setLoginError('تعذر تسجيل الدخول الآن. حاول مرة أخرى.'),
+    });
+  };
+
+  const submitBroadcast = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setActionError('');
+    setSentNotice('');
+    sendBroadcast.mutate({ data: { title: title.trim(), message: message.trim() } }, {
+      onSuccess: (campaign) => {
+        setTitle('');
+        setMessage('');
+        setSentNotice(`تم قبول الإرسال إلى ${campaign.acceptedCount} جهازًا من أصل ${campaign.totalRecipients}.`);
+        queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
+      },
+      onError: () => setActionError('لم يتم إرسال الرسالة. تحقق من الاتصال ثم أعد المحاولة.'),
+    });
+  };
+
+  const signOut = () => logout.mutate(undefined, {
+    onSuccess: () => {
+      queryClient.setQueryData(getGetAdminSessionQueryKey(), { authenticated: false });
+      queryClient.removeQueries({ queryKey: getGetAdminOverviewQueryKey() });
+    },
+  });
+
+  if (session.isLoading) return <LoadingScreen />;
+  if (session.isError) return (
+    <CenterState icon={<CircleAlert />} title="تعذر التحقق من الجلسة" description="تحقق من اتصالك بالإنترنت ثم حاول مجددًا." action={<button className="button button-primary" onClick={() => session.refetch()}><RefreshCw size={17} /> إعادة المحاولة</button>} />
+  );
+  if (!session.data?.authenticated) return (
+    <main className="signin-shell" dir="rtl">
+      <div className="signin-aside">
+        <div className="brand-lockup"><span className="brand-symbol"><Droplets size={21} /></span><span>ماكروز</span></div>
+        <div className="aside-content">
+          <span className="eyebrow">مساحة خاصة لفريق المجتمع</span>
+          <h1>رسائل صغيرة،<br /><em>أثر يبقى.</em></h1>
+          <p>مساحة هادئة لإرسال تذكيرات الماء وكلمات التشجيع إلى مجتمعك، بعناية وفي الوقت المناسب.</p>
+        </div>
+        <div className="aside-foot"><ShieldCheck size={17} /><span>إدارة آمنة عبر جلسة خاصة</span></div>
+        <div className="decor-circle decor-one" /><div className="decor-circle decor-two" />
+      </div>
+      <section className="signin-main">
+        <form className="signin-card" onSubmit={submitLogin}>
+          <div className="mobile-brand"><span className="brand-symbol"><Droplets size={21} /></span><span>ماكروز</span></div>
+          <div className="signin-icon"><LockKeyhole size={22} /></div>
+          <span className="eyebrow">لوحة الإدارة</span>
+          <h2>مرحبًا بعودتك</h2>
+          <p className="subtle">أدخل كلمة المرور للمتابعة إلى مساحة الإدارة.</p>
+          <label className="field-label" htmlFor="admin-password">كلمة المرور</label>
+          <input id="admin-password" data-testid="input-admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="أدخل كلمة المرور" required maxLength={256} />
+          {loginError && <div className="inline-error" role="alert"><CircleAlert size={16} />{loginError}</div>}
+          <button className="button button-primary signin-submit" data-testid="button-sign-in" type="submit" disabled={login.isPending || !password.trim()}>
+            {login.isPending ? <><span className="mini-spinner" /> جارٍ التحقق...</> : <>دخول آمن <ChevronLeft size={18} /></>}
+          </button>
+          <div className="signin-note"><LockKeyhole size={14} /><span>لا يتم حفظ كلمة المرور على هذا الجهاز</span></div>
+        </form>
+        <div className="signin-footer">مساحة مخصصة لفريق ماكروز <span>•</span> إدارة المجتمع بعناية</div>
+      </section>
+    </main>
+  );
+
+  const data = overview.data;
+  return (
+    <main className="dashboard" dir="rtl">
+      <aside className="sidebar">
+        <div className="brand-lockup"><span className="brand-symbol"><Droplets size={21} /></span><span>ماكروز</span></div>
+        <div className="sidebar-label">مساحة العمل</div>
+        <div className="nav-item active"><span className="nav-icon"><Bell size={18} /></span><span>الإشعارات</span><span className="nav-dot" /></div>
+        <div className="sidebar-bottom">
+          <div className="secure-box"><span className="secure-mark"><ShieldCheck size={17} /></span><div><strong>جلسة آمنة</strong><small>صلاحيات الإدارة مفعّلة</small></div></div>
+          <button className="logout-button" onClick={signOut} disabled={logout.isPending} data-testid="button-sign-out"><LogOut size={17} /><span>{logout.isPending ? 'جارٍ الخروج...' : 'تسجيل الخروج'}</span></button>
+        </div>
+      </aside>
+      <section className="workspace">
+        <header className="topbar">
+          <div><div className="crumb">ماكروز <span>/</span> <strong>الإشعارات</strong></div></div>
+          <div className="topbar-meta"><span className="live-status"><i /> متصل</span><span className="topbar-divider" /><span className="admin-label">مسؤول المجتمع</span><span className="admin-avatar">م</span><button className="mobile-logout" aria-label="تسجيل الخروج" onClick={signOut}><LogOut size={18} /></button></div>
+        </header>
+        <div className="page-content">
+          <div className="page-heading">
+            <div><span className="eyebrow">مركز التواصل</span><h1>صباح الخير، <em>فريق ماكروز</em></h1><p>رسائلك تصل إلى مجتمع يختار أن يسمع منك.</p></div>
+            <button className="refresh-button" onClick={() => overview.refetch()} disabled={overview.isFetching} aria-label="تحديث البيانات"><RefreshCw size={16} className={overview.isFetching ? 'spin' : ''} /> تحديث البيانات</button>
+          </div>
+
+          <section className="summary-row" aria-label="ملخص الأجهزة">
+            <div className="summary-card main-stat">
+              <div className="stat-icon"><UsersRound size={20} /></div>
+              <div className="stat-copy"><span>أجهزة وافقت على استقبال الإشعارات</span><div className="stat-value" data-testid="text-opted-in-count">{overview.isLoading ? <span className="skeleton-number" /> : overview.isError ? '—' : (data?.optedInDevices ?? 0).toLocaleString('ar-SA')}</div><small>أجهزة مسجّلة بموافقة أصحابها</small></div>
+              <div className="stat-watermark"><UsersRound size={82} /></div>
+            </div>
+            <div className="summary-aside">
+              <span className="aside-overline">تواصل باحترام</span>
+              <p>كل رسالة فرصة للتشجيع، لا للإزعاج.</p>
+              <div className="aside-rule"><span /></div>
+              <small>أرسل فقط ما يستحق انتباه مجتمعك.</small>
+            </div>
+          </section>
+
+          <div className="content-grid">
+            <section className="panel compose-panel">
+              <div className="panel-heading"><div className="heading-icon coral"><Send size={18} /></div><div><h2>رسالة جديدة</h2><p>اكتب رسالة واضحة ومختصرة لمجتمعك</p></div><span className="panel-index">01</span></div>
+              <form onSubmit={submitBroadcast} className="compose-form">
+                <label htmlFor="broadcast-title">عنوان الإشعار <span>عنوان يظهر في التنبيه</span></label>
+                <input id="broadcast-title" data-testid="input-broadcast-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="مثال: تذكير لطيف بالماء" maxLength={120} required />
+                <div className="counter-row"><span>اجعل العنوان مباشرًا وواضحًا</span><span>{title.length} / ١٢٠</span></div>
+                <label htmlFor="broadcast-message">نص الرسالة <span>التفاصيل التي ستصل للمستخدم</span></label>
+                <textarea id="broadcast-message" data-testid="input-broadcast-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="اكتب رسالة تحمل قيمة وتشجّع على الاستمرار..." maxLength={1000} rows={4} required />
+                <div className="counter-row"><span>رسالة ودودة، بلا مبالغة</span><span>{message.length} / ١٠٠٠</span></div>
+                {actionError && <div className="inline-error" role="alert"><CircleAlert size={16} />{actionError}</div>}
+                {sentNotice && <div className="inline-success" role="status"><Check size={16} />{sentNotice}</div>}
+                <div className="compose-bottom"><span className="audience-note"><UsersRound size={15} /> ستُرسل إلى الأجهزة الموافق عليها</span><button className="button button-primary" data-testid="button-send-broadcast" type="submit" disabled={sendBroadcast.isPending || !title.trim() || !message.trim()}>{sendBroadcast.isPending ? <><span className="mini-spinner" /> جارٍ الإرسال...</> : <>إرسال الإشعار <Send size={16} /></>}</button></div>
+              </form>
+            </section>
+
+            <section className="panel preset-panel">
+              <div className="panel-heading"><div className="heading-icon sage"><MessageCircle size={18} /></div><div><h2>رسائل جاهزة</h2><p>اختر صياغة وعدّلها قبل الإرسال</p></div><span className="panel-index">02</span></div>
+              <div className="preset-list">
+                {presets.map((preset, index) => <button className="preset-item" key={preset.label} data-testid={`button-preset-${index}`} onClick={() => { setTitle(preset.title); setMessage(preset.message); setSentNotice(''); setActionError(''); document.getElementById('broadcast-title')?.focus(); }}>
+                  <span className={`preset-marker marker-${index}`}><span>{String(index + 1).padStart(2, '0')}</span></span><span className="preset-content"><strong>{preset.label}</strong><small>{preset.message}</small></span><ChevronLeft className="preset-arrow" size={17} />
+                </button>)}
+              </div>
+              <div className="preset-foot"><span className="preset-foot-mark"><Check size={14} /></span><span>يمكنك تعديل كل رسالة قبل إرسالها</span></div>
+            </section>
+
+            <section className="panel campaigns-panel">
+              <div className="panel-heading campaigns-heading"><div className="heading-icon sand"><Clock3 size={18} /></div><div><h2>آخر الحملات</h2><p>ملخص عمليات الإرسال الأخيرة</p></div><span className="campaign-count">{data?.recentCampaigns?.length ?? 0} حملات</span></div>
+              {overview.isLoading ? <CampaignSkeleton /> : overview.isError ? <CenterState icon={<CircleAlert />} title="تعذر تحميل الحملات" description="لم نتمكن من جلب بيانات الإرسال." action={<button className="text-action" onClick={() => overview.refetch()}>إعادة المحاولة</button>} /> : !data?.recentCampaigns?.length ? <div className="empty-state"><span className="empty-icon"><Bell size={20} /></span><strong>لا توجد حملات بعد</strong><p>ستظهر هنا تفاصيل رسائلك المرسلة.</p></div> : <div className="campaign-list">
+                {data.recentCampaigns.map((campaign) => <article className="campaign-row" key={campaign.id} data-testid={`campaign-row-${campaign.id}`}>
+                  <div className="campaign-mark"><MessageCircle size={17} /></div>
+                  <div className="campaign-body"><div className="campaign-title-line"><h3>{campaign.title}</h3><time>{formatDate(campaign.createdAt)}</time></div><p>{campaign.message}</p><div className="campaign-stats"><span><UsersRound size={13} /> {campaign.totalRecipients.toLocaleString('ar-SA')} مستلم</span><span className="accepted"><Check size={13} /> {campaign.acceptedCount.toLocaleString('ar-SA')} قُبلت</span>{campaign.failedCount > 0 && <span className="failed"><X size={13} /> {campaign.failedCount.toLocaleString('ar-SA')} تعذّر</span>}</div></div>
+                </article>)}
+              </div>}
+              <div className="delivery-note"><span className="note-mark"><CircleAlert size={15} /></span><p><strong>معلومة مهمة</strong> قبول الإرسال من Expo لا يعني بالضرورة أن الإشعار ظهر على كل هاتف؛ يعتمد ظهوره على إعدادات الجهاز واتصاله.</p></div>
+            </section>
+          </div>
+          <footer className="page-footer"><span>ماكروز <i>·</i> لوحة إدارة المجتمع</span><span>كل رسالة تبدأ بالاهتمام</span></footer>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(date);
+}
+
+function LoadingScreen() {
+  return <main className="loading-screen" dir="rtl"><div className="loading-brand"><span className="brand-symbol"><Droplets size={21} /></span><span>ماكروز</span></div><div className="loading-lines"><i /><i /><i /></div><p>جارٍ التحقق من الجلسة</p></main>;
+}
+
+function CenterState({ icon, title, description, action }: { icon: ReactNode; title: string; description: string; action?: ReactNode }) {
+  return <div className="center-state"><span className="center-state-icon">{icon}</span><strong>{title}</strong><p>{description}</p>{action}</div>;
+}
+
+function CampaignSkeleton() {
+  return <div className="campaign-skeletons" aria-label="جارٍ تحميل الحملات">{[0, 1, 2].map((item) => <div className="campaign-skeleton" key={item}><i /><div><b /><span /><small /></div></div>)}</div>;
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+}
+
+function Router() {
+  return <RoutedErrorBoundary><Switch><Route path="/" component={AppContent} /><Route component={NotFound} /></Switch></RoutedErrorBoundary>;
+}
+
+function App() {
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></TooltipProvider></QueryClientProvider>;
+}
+
+export default App;

@@ -1,0 +1,542 @@
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionButton, Card, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
+import { todayKey, useMacro, type DiaryEntry } from '@/context/MacroContext';
+import type { FoodProduct } from '@/lib/foods';
+import { useColors } from '@/hooks/useColors';
+
+type Totals = { calories: number; protein: number; carbs: number; fat: number };
+type NutritionQuality = 'high' | 'medium' | 'low' | 'manual';
+type MealOption = {
+  id: string;
+  name: string;
+  date: string;
+  entries: DiaryEntry[];
+  totals: Totals;
+  quality: NutritionQuality;
+  score: number;
+};
+type FoodOption = {
+  id: string;
+  food: FoodProduct;
+  grams: number;
+  totals: Totals;
+  quality: NutritionQuality;
+  score: number;
+};
+
+const DEFAULT_MEAL_NAMES = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+
+function sumEntries(entries: DiaryEntry[]): Totals {
+  return entries.reduce(
+    (total, entry) => ({
+      calories: total.calories + entry.calories,
+      protein: total.protein + entry.protein,
+      carbs: total.carbs + entry.carbs,
+      fat: total.fat + entry.fat,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+}
+
+function qualityForEntries(entries: DiaryEntry[]): NutritionQuality {
+  const foods = entries.map((entry) => entry.food);
+  if (foods.some((food) => food.source === 'Open Food Facts' && food.nutritionConfidence === 'low')) {
+    return 'low';
+  }
+  if (foods.some((food) => food.source === 'manual')) return 'manual';
+  if (foods.some((food) => food.nutritionConfidence !== 'high')) return 'medium';
+  return 'high';
+}
+
+function qualityForFood(food: FoodProduct): NutritionQuality {
+  if (food.source === 'manual') return 'manual';
+  return food.nutritionConfidence ?? 'medium';
+}
+
+function fitScore(actual: Totals, target: Totals): number {
+  const measures: Array<[number, number, number, number]> = [
+    [actual.calories, target.calories, 0.45, 150],
+    [actual.protein, target.protein, 0.30, 18],
+    [actual.carbs, target.carbs, 0.15, 25],
+    [actual.fat, target.fat, 0.10, 12],
+  ];
+  return measures.reduce((score, [value, goal, weight, floor]) => {
+    const denominator = Math.max(goal, floor);
+    const gap = Math.abs(value - goal) / denominator;
+    const overTargetPenalty = Math.max(value - goal, 0) / denominator * 0.65;
+    return score + weight * (gap + overTargetPenalty);
+  }, 0);
+}
+
+function formatDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', {
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+function localDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function amount(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+function qualityLabel(quality: NutritionQuality): string {
+  if (quality === 'high') return 'مصدر موثوق';
+  if (quality === 'medium') return 'راجع الملصق';
+  if (quality === 'manual') return 'إدخال يدوي';
+  return 'تحذير غذائي';
+}
+
+function MacroNumbers({
+  totals,
+  target,
+  compact = false,
+}: {
+  totals: Totals;
+  target?: Totals;
+  compact?: boolean;
+}) {
+  const colors = useColors();
+  const metrics: Array<{ label: string; key: keyof Totals; tint: string }> = [
+    { label: 'سعرة', key: 'calories', tint: colors.primary },
+    { label: 'بروتين', key: 'protein', tint: colors.protein },
+    { label: 'كربوهيدرات', key: 'carbs', tint: colors.carbs },
+    { label: 'دهون', key: 'fat', tint: colors.fat },
+  ];
+  return (
+    <View style={styles.macroNumbers}>
+      {metrics.map(({ label, key, tint }) => (
+        <View key={key} style={[styles.metricCell, compact && styles.metricCellCompact]}>
+          <View style={[styles.metricDot, { backgroundColor: tint }]} />
+          <Text style={[styles.metricValue, compact && styles.metricValueCompact, { color: colors.foreground }]}>
+            {amount(Math.round(totals[key] * 10) / 10)}
+            {target ? ` / ${amount(Math.round(target[key] * 10) / 10)}` : ''}
+          </Text>
+          <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export default function MealSuggestionsScreen() {
+  const colors = useColors();
+  const {
+    entries,
+    customFoods,
+    goals,
+    mealCountGoal,
+    setMealCountGoal,
+    addFoods,
+  } = useMacro();
+  const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
+  const [addedMessage, setAddedMessage] = useState('');
+  const currentDate = todayKey();
+  const todayEntries = entries.filter((entry) => entry.date === currentDate);
+  const todayTotals = sumEntries(todayEntries);
+  const todayMealNames = [...new Set(todayEntries.map((entry) => entry.meal.trim()).filter(Boolean))];
+  const remainingMeals = Math.max(mealCountGoal - todayMealNames.length, 0);
+  const allocationCount = Math.max(remainingMeals, 1);
+  const remaining: Totals = {
+    calories: Math.max(goals.calories - todayTotals.calories, 0),
+    protein: Math.max(goals.protein - todayTotals.protein, 0),
+    carbs: Math.max(goals.carbs - todayTotals.carbs, 0),
+    fat: Math.max(goals.fat - todayTotals.fat, 0),
+  };
+  const mealBudget: Totals = {
+    calories: remaining.calories / allocationCount,
+    protein: remaining.protein / allocationCount,
+    carbs: remaining.carbs / allocationCount,
+    fat: remaining.fat / allocationCount,
+  };
+  const overGoals: Totals = {
+    calories: Math.max(todayTotals.calories - goals.calories, 0),
+    protein: Math.max(todayTotals.protein - goals.protein, 0),
+    carbs: Math.max(todayTotals.carbs - goals.carbs, 0),
+    fat: Math.max(todayTotals.fat - goals.fat, 0),
+  };
+
+  const mealGroups = useMemo(() => {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - 30);
+    const cutoffKey = localDateKey(cutoffDate);
+    const groups = new Map<string, DiaryEntry[]>();
+    for (const entry of entries) {
+      if (entry.date < cutoffKey || entry.date > currentDate || !entry.meal.trim()) continue;
+      const key = `${entry.date}::${entry.meal.trim()}`;
+      groups.set(key, [...(groups.get(key) ?? []), entry]);
+    }
+    return [...groups.entries()]
+      .map(([id, items]) => {
+        const [date, name] = id.split('::');
+        const totals = sumEntries(items);
+        return {
+          id,
+          name,
+          date,
+          entries: items,
+          totals,
+          quality: qualityForEntries(items),
+          score: fitScore(totals, mealBudget),
+        };
+      })
+      .sort((left, right) => right.date.localeCompare(left.date));
+  }, [currentDate, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
+
+  const todayMealGroups = mealGroups.filter((meal) => meal.date === currentDate);
+  const historicalMeals = mealGroups.filter((meal) => meal.date !== currentDate);
+  const mealSuggestionPool = historicalMeals.length > 0 ? historicalMeals : todayMealGroups;
+  const mealSuggestions = [...mealSuggestionPool]
+    .filter((meal) => meal.quality !== 'low')
+    .sort((left, right) => left.score - right.score)
+    .slice(0, 3);
+  const excludedLowConfidenceMeals = mealSuggestionPool.filter((meal) => meal.quality === 'low').length;
+
+  const foodSuggestions = useMemo(() => {
+    const uniqueFoods = new Map<string, FoodProduct>();
+    for (const food of customFoods) uniqueFoods.set(food.id, food);
+    for (const entry of entries) uniqueFoods.set(entry.food.id, entry.food);
+
+    return [...uniqueFoods.values()]
+      .filter((food) => (
+        food.nutritionBasis !== '100ml' &&
+        food.calories > 0 &&
+        !(food.source === 'Open Food Facts' && food.nutritionConfidence === 'low')
+      ))
+      .map((food) => {
+        const estimatedGrams = Math.round((mealBudget.calories / food.calories * 100) / 5) * 5;
+        const grams = Math.max(30, Math.min(250, estimatedGrams || 100));
+        const scale = grams / 100;
+        const totals = {
+          calories: Math.round(food.calories * scale),
+          protein: Math.round(food.protein * scale * 10) / 10,
+          carbs: Math.round(food.carbs * scale * 10) / 10,
+          fat: Math.round(food.fat * scale * 10) / 10,
+        };
+        return {
+          id: food.id,
+          food,
+          grams,
+          totals,
+          quality: qualityForFood(food),
+          score: fitScore(totals, mealBudget),
+        };
+      })
+      .sort((left, right) => left.score - right.score)
+      .slice(0, 4);
+  }, [customFoods, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
+
+  const nextDefaultMeal = DEFAULT_MEAL_NAMES.find((name) => !todayMealNames.includes(name));
+  let nextMealName = nextDefaultMeal ?? `وجبة إضافية ${todayMealNames.length + 1}`;
+  if (!nextDefaultMeal) {
+    let suffix = todayMealNames.length + 1;
+    while (todayMealNames.includes(`وجبة إضافية ${suffix}`)) suffix += 1;
+    nextMealName = `وجبة إضافية ${suffix}`;
+  }
+  const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
+
+  const addMealSuggestion = (option: MealOption) => {
+    addFoods(option.entries.map((entry) => ({ food: entry.food, grams: entry.grams })), nextMealName);
+    setAddedOptionIds((current) => [...current, option.id]);
+    setAddedMessage(`أُضيفت الوجبة باسم «${nextMealName}» إلى سجل اليوم.`);
+  };
+
+  const addFoodSuggestion = (option: FoodOption) => {
+    addFoods([{ food: option.food, grams: option.grams }], nextMealName);
+    setAddedOptionIds((current) => [...current, `food:${option.id}`]);
+    setAddedMessage(`أُضيف ${option.food.name} بكمية ${option.grams} غ إلى «${nextMealName}».`);
+  };
+
+  return (
+    <Page>
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="رجوع"
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Feather name="arrow-right" size={20} color={colors.foreground} />
+        </Pressable>
+        <View style={styles.headingWrap}>
+          <Heading title="اقتراحات وجباتك" subtitle="قارن وجباتك وخطط لما تبقّى من اليوم" />
+        </View>
+      </View>
+
+      <Card style={styles.mealCountCard}>
+        <View style={styles.mealCountInfo}>
+          <Text style={[styles.mealCountTitle, { color: colors.foreground }]}>كم وجبة تخطط لها اليوم؟</Text>
+          <Text style={[styles.mealCountCaption, { color: colors.mutedForeground }]}>
+            سجّلت {todayMealNames.length} من {mealCountGoal} · متبقي {remainingMeals}
+          </Text>
+        </View>
+        <View style={styles.stepper}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="تقليل عدد الوجبات المستهدف"
+            onPress={() => setMealCountGoal(mealCountGoal - 1)}
+            disabled={mealCountGoal <= 1}
+            style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal <= 1 ? 0.45 : 1 }]}
+            testID="decrease-meal-goal"
+          >
+            <Feather name="minus" size={16} color={colors.secondaryForeground} />
+          </Pressable>
+          <Text style={[styles.mealCountNumber, { color: colors.foreground }]}>{mealCountGoal}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="زيادة عدد الوجبات المستهدف"
+            onPress={() => setMealCountGoal(mealCountGoal + 1)}
+            disabled={mealCountGoal >= 8}
+            style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal >= 8 ? 0.45 : 1 }]}
+            testID="increase-meal-goal"
+          >
+            <Feather name="plus" size={16} color={colors.secondaryForeground} />
+          </Pressable>
+        </View>
+      </Card>
+
+      <Card style={styles.budgetCard}>
+        <View style={styles.sectionHeading}>
+          <SmallTag label={remainingMeals > 0 ? `${remainingMeals} وجبات متبقية` : 'وجبة إضافية اختيارية'} active />
+          <View style={styles.alignEnd}>
+            <SectionTitle>ميزانية الوجبة القادمة</SectionTitle>
+            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+              {remainingMeals > 0
+                ? `تقسيم المتبقي على ${remainingMeals} وجبات`
+                : 'تقسيم المتبقي على وجبة إضافية واحدة'}
+            </Text>
+          </View>
+        </View>
+        <MacroNumbers totals={mealBudget} />
+        {Object.values(overGoals).some((value) => value > 0) ? (
+          <Text style={[styles.overGoalNote, { color: colors.destructive }]}>
+            تجاوزت بعض أهداف اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.
+          </Text>
+        ) : null}
+        {noRemainingMacros ? (
+          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+            وصلت إلى أهدافك المسجلة اليوم؛ المقارنات أدناه للرجوع فقط.
+          </Text>
+        ) : null}
+      </Card>
+
+      {todayMealGroups.length > 0 ? (
+        <View style={styles.section}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>مقارنة كل وجبة بميزانية الوجبة القادمة</Text>
+            <SectionTitle>وجبات اليوم</SectionTitle>
+          </View>
+          {todayMealGroups.map((meal) => (
+            <Card key={meal.id} style={styles.mealOptionCard}>
+              <View style={styles.mealOptionHeader}>
+                <Text style={[styles.mealCalories, { color: colors.foreground }]}>{Math.round(meal.totals.calories)} سعرة</Text>
+                <View style={styles.mealOptionName}>
+                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
+                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+                    {meal.entries.length} أصناف · {qualityLabel(meal.quality)}
+                  </Text>
+                </View>
+              </View>
+              <MacroNumbers totals={meal.totals} target={mealBudget} compact />
+            </Card>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={styles.section}>
+        <View style={styles.sectionTitleRow}>
+          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>وجبات فعلية من آخر 30 يومًا</Text>
+          <SectionTitle>اقتراحات من سجلّك</SectionTitle>
+        </View>
+        {mealSuggestions.length > 0 ? mealSuggestions.map((meal, index) => {
+          const alreadyAdded = addedOptionIds.includes(meal.id);
+          return (
+            <Card key={meal.id} style={styles.suggestionCard}>
+              <View style={styles.suggestionHeader}>
+                <View style={[styles.rankBadge, { backgroundColor: colors.accent }]}>
+                  <Text style={[styles.rankText, { color: colors.accentForeground }]}>{index + 1}</Text>
+                </View>
+                <View style={styles.suggestionInfo}>
+                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
+                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+                    {meal.date === currentDate ? 'من سجل اليوم' : `سجل ${formatDate(meal.date)}`}
+                    {' · '}
+                    {meal.entries.length} أصناف
+                  </Text>
+                </View>
+                <QualityPill quality={meal.quality} />
+              </View>
+              <Text style={[styles.foodNames, { color: colors.mutedForeground }]} numberOfLines={2}>
+                {meal.entries.map((entry) => entry.food.name).join(' · ')}
+              </Text>
+              <MacroNumbers totals={meal.totals} target={mealBudget} compact />
+              <Text style={[styles.fitCaption, { color: meal.score <= 0.55 ? colors.protein : colors.mutedForeground }]}>
+                {meal.score <= 0.55 ? 'قريبة من مستهدف الوجبة' : 'قارن الكميات مع المتبقي قبل الإضافة'}
+              </Text>
+              <ActionButton
+                title={noRemainingMacros ? 'اكتملت أهداف اليوم' : alreadyAdded ? 'أُضيفت كما سُجلت' : `أضفها كما سُجلت إلى ${nextMealName}`}
+                onPress={() => addMealSuggestion(meal)}
+                disabled={alreadyAdded || noRemainingMacros}
+                secondary
+                icon={<Feather name={alreadyAdded ? 'check' : 'plus'} size={16} color={colors.secondaryForeground} />}
+                testID={`add-meal-suggestion-${index + 1}`}
+              />
+            </Card>
+          );
+        }) : (
+          <Card style={styles.emptyCard}>
+            <Feather name="archive" size={22} color={colors.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+              {excludedLowConfidenceMeals > 0 ? 'ما فيه اقتراح موثوق كفاية' : 'لا توجد وجبات سابقة للمقارنة'}
+            </Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+              {excludedLowConfidenceMeals > 0
+                ? 'استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.'
+                : 'سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة اليوم لتبدأ المقارنة.'}
+            </Text>
+            <ActionButton
+              title="أضف أصنافًا من المكتبة"
+              onPress={() => router.push('/(tabs)/search')}
+              icon={<Feather name="search" size={16} color={colors.primaryForeground} />}
+              testID="add-food-for-suggestions"
+            />
+          </Card>
+        )}
+        {excludedLowConfidenceMeals > 0 ? (
+          <Text style={[styles.cautionText, { color: colors.mutedForeground }]}>
+            لم نضع {excludedLowConfidenceMeals} وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة في مقارنة اليوم عند تسجيلها.
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionTitleRow}>
+          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>من أطعمة أضفتها أو سجلتها فقط</Text>
+          <SectionTitle>أصناف قد تناسب المتبقي</SectionTitle>
+        </View>
+        {foodSuggestions.length > 0 ? foodSuggestions.map((option, index) => {
+          const optionKey = `food:${option.id}`;
+          const alreadyAdded = addedOptionIds.includes(optionKey);
+          return (
+            <Card key={option.id} style={styles.foodOptionCard}>
+              <View style={styles.suggestionHeader}>
+                <View style={styles.suggestionInfo}>
+                  <Text style={[styles.mealTitle, { color: colors.foreground }]} numberOfLines={2}>{option.food.name}</Text>
+                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+                    كمية مقترحة {option.grams} غ · {qualityLabel(option.quality)}
+                  </Text>
+                </View>
+                <View style={[styles.rankBadge, { backgroundColor: colors.secondary }]}>
+                  <Text style={[styles.rankText, { color: colors.secondaryForeground }]}>{index + 1}</Text>
+                </View>
+              </View>
+              <MacroNumbers totals={option.totals} target={mealBudget} compact />
+              <ActionButton
+                title={noRemainingMacros ? 'اكتملت أهداف اليوم' : alreadyAdded ? `أُضيف إلى ${nextMealName}` : `أضف إلى ${nextMealName}`}
+                onPress={() => addFoodSuggestion(option)}
+                disabled={alreadyAdded || noRemainingMacros}
+                secondary
+                icon={<Feather name={alreadyAdded ? 'check' : 'plus'} size={16} color={colors.secondaryForeground} />}
+                testID={`add-food-suggestion-${index + 1}`}
+              />
+            </Card>
+          );
+        }) : (
+          <Card style={styles.emptyCard}>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+              أضف منتجات ببيانات مكتملة إلى سجلّك لتظهر هنا اقتراحات محسوبة من قيمها.
+            </Text>
+            <ActionButton
+              title="افتح مكتبة المنتجات"
+              onPress={() => router.push('/(tabs)/search')}
+              secondary
+              icon={<Feather name="search" size={16} color={colors.secondaryForeground} />}
+            />
+          </Card>
+        )}
+      </View>
+
+      {addedMessage ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.addedMessage, { color: colors.protein }]}>
+          {addedMessage}
+        </Text>
+      ) : null}
+      <Text style={[styles.footerNote, { color: colors.mutedForeground }]}>
+        الاقتراحات حسابية من بيانات وجباتك ومنتجاتك، وليست خطة طبية. أوزان الأطعمة مبنية على طريقة تسجيل المنتج في المكتبة.
+      </Text>
+    </Page>
+  );
+}
+
+function QualityPill({ quality }: { quality: NutritionQuality }) {
+  const colors = useColors();
+  const dotColor = quality === 'high'
+    ? colors.protein
+    : quality === 'low'
+      ? colors.destructive
+      : colors.carbs;
+  return (
+    <View style={styles.qualityPill}>
+      <View style={[styles.qualityDot, { backgroundColor: dotColor }]} />
+      <Text style={[styles.qualityText, { color: colors.mutedForeground }]}>{qualityLabel(quality)}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10 },
+  backButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  headingWrap: { flex: 1 },
+  mealCountCard: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  mealCountInfo: { flex: 1, alignItems: 'flex-end', gap: 5 },
+  mealCountTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  mealCountCaption: { fontSize: 11, textAlign: 'right' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepperButton: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  mealCountNumber: { minWidth: 18, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  budgetCard: { gap: 14 },
+  sectionHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  alignEnd: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  sectionCaption: { fontSize: 11, lineHeight: 17, textAlign: 'right' },
+  macroNumbers: { flexDirection: 'row-reverse', gap: 7 },
+  metricCell: { flex: 1, alignItems: 'flex-end', gap: 4, paddingVertical: 5 },
+  metricCellCompact: { paddingVertical: 2 },
+  metricDot: { width: 6, height: 6, borderRadius: 3 },
+  metricValue: { fontSize: 13, fontWeight: '800', textAlign: 'right', writingDirection: 'ltr' },
+  metricValueCompact: { fontSize: 11 },
+  metricLabel: { fontSize: 10, textAlign: 'right' },
+  overGoalNote: { fontSize: 11, lineHeight: 17, textAlign: 'right' },
+  section: { gap: 10 },
+  sectionTitleRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  mealOptionCard: { gap: 12 },
+  mealOptionHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  mealOptionName: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  mealCalories: { fontSize: 13, fontWeight: '800' },
+  mealTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  suggestionCard: { gap: 11 },
+  suggestionHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9 },
+  rankBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  rankText: { fontSize: 12, fontWeight: '800' },
+  suggestionInfo: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  qualityPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, maxWidth: 112 },
+  qualityDot: { width: 7, height: 7, borderRadius: 4 },
+  qualityText: { fontSize: 9, textAlign: 'right' },
+  foodNames: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  fitCaption: { fontSize: 10, fontWeight: '700', textAlign: 'right' },
+  foodOptionCard: { gap: 11 },
+  emptyCard: { alignItems: 'center', gap: 10 },
+  emptyTitle: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  emptyText: { fontSize: 12, lineHeight: 19, textAlign: 'center' },
+  cautionText: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  addedMessage: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  footerNote: { fontSize: 10, lineHeight: 16, textAlign: 'right' },
+});

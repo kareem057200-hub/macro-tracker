@@ -18,6 +18,28 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Find a retail barcode in an uploaded image
+ */
+export const decodeBarcodeImageBodyImageBase64Min = 32;
+export const decodeBarcodeImageBodyImageBase64Max = 7000000;
+
+
+
+export const DecodeBarcodeImageBody = zod.object({
+  "imageBase64": zod.string().min(decodeBarcodeImageBodyImageBase64Min).max(decodeBarcodeImageBodyImageBase64Max)
+})
+
+export const decodeBarcodeImageResponseBarcodeMin = 8;
+export const decodeBarcodeImageResponseBarcodeMax = 14;
+
+
+
+export const DecodeBarcodeImageResponse = zod.object({
+  "barcode": zod.string().min(decodeBarcodeImageResponseBarcodeMin).max(decodeBarcodeImageResponseBarcodeMax)
+})
+
+
+/**
  * @summary Stream a general wellness coaching reply
  */
 export const streamOpenaiCoachReplyBodyMessagesItemContentMax = 2500;
@@ -34,5 +56,290 @@ export const StreamOpenaiCoachReplyBody = zod.object({
 })
 
 export const StreamOpenaiCoachReplyResponse = zod.unknown()
+
+
+/**
+ * Images are analyzed for this request and are not persisted by this application.
+ * @summary Compare two user-selected progress photos and measurements
+ */
+export const analyzeBodyProgressBodyBeforePhotoBase64Min = 32;
+export const analyzeBodyProgressBodyBeforePhotoBase64Max = 4000000;
+
+export const analyzeBodyProgressBodyAfterPhotoBase64Min = 32;
+export const analyzeBodyProgressBodyAfterPhotoBase64Max = 4000000;
+
+export const analyzeBodyProgressBodyBeforeWeightKgMin = 0;
+export const analyzeBodyProgressBodyBeforeWeightKgMax = 500;
+
+export const analyzeBodyProgressBodyAfterWeightKgMin = 0;
+export const analyzeBodyProgressBodyAfterWeightKgMax = 500;
+
+export const analyzeBodyProgressBodyBeforeMeasurementsWaistCmMin = 0;
+export const analyzeBodyProgressBodyBeforeMeasurementsWaistCmMax = 500;
+
+export const analyzeBodyProgressBodyBeforeMeasurementsHipsCmMin = 0;
+export const analyzeBodyProgressBodyBeforeMeasurementsHipsCmMax = 500;
+
+export const analyzeBodyProgressBodyBeforeMeasurementsChestCmMin = 0;
+export const analyzeBodyProgressBodyBeforeMeasurementsChestCmMax = 500;
+
+export const analyzeBodyProgressBodyBeforeMeasurementsArmCmMin = 0;
+export const analyzeBodyProgressBodyBeforeMeasurementsArmCmMax = 200;
+
+export const analyzeBodyProgressBodyAfterMeasurementsWaistCmMin = 0;
+export const analyzeBodyProgressBodyAfterMeasurementsWaistCmMax = 500;
+
+export const analyzeBodyProgressBodyAfterMeasurementsHipsCmMin = 0;
+export const analyzeBodyProgressBodyAfterMeasurementsHipsCmMax = 500;
+
+export const analyzeBodyProgressBodyAfterMeasurementsChestCmMin = 0;
+export const analyzeBodyProgressBodyAfterMeasurementsChestCmMax = 500;
+
+export const analyzeBodyProgressBodyAfterMeasurementsArmCmMin = 0;
+export const analyzeBodyProgressBodyAfterMeasurementsArmCmMax = 200;
+
+
+
+export const AnalyzeBodyProgressBody = zod.object({
+  "adultConfirmed": zod.boolean(),
+  "beforePhotoBase64": zod.string().min(analyzeBodyProgressBodyBeforePhotoBase64Min).max(analyzeBodyProgressBodyBeforePhotoBase64Max),
+  "beforeMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "afterPhotoBase64": zod.string().min(analyzeBodyProgressBodyAfterPhotoBase64Min).max(analyzeBodyProgressBodyAfterPhotoBase64Max),
+  "afterMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "beforeWeightKg": zod.number().min(analyzeBodyProgressBodyBeforeWeightKgMin).max(analyzeBodyProgressBodyBeforeWeightKgMax).nullish(),
+  "afterWeightKg": zod.number().min(analyzeBodyProgressBodyAfterWeightKgMin).max(analyzeBodyProgressBodyAfterWeightKgMax).nullish(),
+  "beforeMeasurements": zod.object({
+  "waistCm": zod.number().min(analyzeBodyProgressBodyBeforeMeasurementsWaistCmMin).max(analyzeBodyProgressBodyBeforeMeasurementsWaistCmMax).nullish(),
+  "hipsCm": zod.number().min(analyzeBodyProgressBodyBeforeMeasurementsHipsCmMin).max(analyzeBodyProgressBodyBeforeMeasurementsHipsCmMax).nullish(),
+  "chestCm": zod.number().min(analyzeBodyProgressBodyBeforeMeasurementsChestCmMin).max(analyzeBodyProgressBodyBeforeMeasurementsChestCmMax).nullish(),
+  "armCm": zod.number().min(analyzeBodyProgressBodyBeforeMeasurementsArmCmMin).max(analyzeBodyProgressBodyBeforeMeasurementsArmCmMax).nullish()
+}).optional(),
+  "afterMeasurements": zod.object({
+  "waistCm": zod.number().min(analyzeBodyProgressBodyAfterMeasurementsWaistCmMin).max(analyzeBodyProgressBodyAfterMeasurementsWaistCmMax).nullish(),
+  "hipsCm": zod.number().min(analyzeBodyProgressBodyAfterMeasurementsHipsCmMin).max(analyzeBodyProgressBodyAfterMeasurementsHipsCmMax).nullish(),
+  "chestCm": zod.number().min(analyzeBodyProgressBodyAfterMeasurementsChestCmMin).max(analyzeBodyProgressBodyAfterMeasurementsChestCmMax).nullish(),
+  "armCm": zod.number().min(analyzeBodyProgressBodyAfterMeasurementsArmCmMin).max(analyzeBodyProgressBodyAfterMeasurementsArmCmMax).nullish()
+}).optional()
+})
+
+export const analyzeBodyProgressResponseSummaryMax = 800;
+
+export const analyzeBodyProgressResponseObservationsItemMax = 240;
+
+export const analyzeBodyProgressResponseObservationsMax = 5;
+
+export const analyzeBodyProgressResponseFocusMax = 400;
+
+export const analyzeBodyProgressResponseDisclaimerMax = 300;
+
+
+
+export const AnalyzeBodyProgressResponse = zod.object({
+  "summary": zod.string().min(1).max(analyzeBodyProgressResponseSummaryMax),
+  "observations": zod.array(zod.string().min(1).max(analyzeBodyProgressResponseObservationsItemMax)).min(1).max(analyzeBodyProgressResponseObservationsMax),
+  "focus": zod.string().min(1).max(analyzeBodyProgressResponseFocusMax),
+  "disclaimer": zod.string().min(1).max(analyzeBodyProgressResponseDisclaimerMax)
+})
+
+
+/**
+ * A single camera frame is analyzed for this request and is not persisted by the application.
+ * @summary Analyze a consented exercise camera frame
+ */
+export const analyzeWorkoutFrameBodyFrameBase64Min = 32;
+export const analyzeWorkoutFrameBodyFrameBase64Max = 2500000;
+
+export const analyzeWorkoutFrameBodyExerciseNameMax = 120;
+
+export const analyzeWorkoutFrameBodySetNumberMax = 100;
+
+export const analyzeWorkoutFrameBodyRepsMin = 0;
+export const analyzeWorkoutFrameBodyRepsMax = 500;
+
+export const analyzeWorkoutFrameBodyWeightKgMin = 0;
+export const analyzeWorkoutFrameBodyWeightKgMax = 500;
+
+
+
+export const AnalyzeWorkoutFrameBody = zod.object({
+  "sessionConsent": zod.boolean(),
+  "frameBase64": zod.string().min(analyzeWorkoutFrameBodyFrameBase64Min).max(analyzeWorkoutFrameBodyFrameBase64Max),
+  "exerciseName": zod.string().min(1).max(analyzeWorkoutFrameBodyExerciseNameMax),
+  "setNumber": zod.number().int().min(1).max(analyzeWorkoutFrameBodySetNumberMax).optional(),
+  "reps": zod.number().int().min(analyzeWorkoutFrameBodyRepsMin).max(analyzeWorkoutFrameBodyRepsMax).optional(),
+  "weightKg": zod.number().min(analyzeWorkoutFrameBodyWeightKgMin).max(analyzeWorkoutFrameBodyWeightKgMax).optional()
+})
+
+export const analyzeWorkoutFrameResponseFeedbackMax = 500;
+
+export const analyzeWorkoutFrameResponseCueMax = 200;
+
+export const analyzeWorkoutFrameResponseSafetyNoteMax = 300;
+
+
+
+export const AnalyzeWorkoutFrameResponse = zod.object({
+  "status": zod.enum(['looks_ok', 'adjust', 'unclear']),
+  "feedback": zod.string().min(1).max(analyzeWorkoutFrameResponseFeedbackMax),
+  "cue": zod.string().min(1).max(analyzeWorkoutFrameResponseCueMax),
+  "confidence": zod.enum(['low', 'medium']),
+  "safetyNote": zod.string().min(1).max(analyzeWorkoutFrameResponseSafetyNoteMax)
+})
+
+
+/**
+ * Audio is processed for this response only. Audio and images are not persisted by the application.
+ * @summary Send one consented spoken question and receive spoken coaching
+ */
+export const sendWorkoutVoiceTurnBodyAudioBase64Min = 32;
+export const sendWorkoutVoiceTurnBodyAudioBase64Max = 8000000;
+
+export const sendWorkoutVoiceTurnBodyExerciseNameMax = 120;
+
+export const sendWorkoutVoiceTurnBodySetNumberMax = 100;
+
+export const sendWorkoutVoiceTurnBodyRepsMin = 0;
+export const sendWorkoutVoiceTurnBodyRepsMax = 500;
+
+export const sendWorkoutVoiceTurnBodyWeightKgMin = 0;
+export const sendWorkoutVoiceTurnBodyWeightKgMax = 500;
+
+export const sendWorkoutVoiceTurnBodyLastTechniqueCueMax = 240;
+
+
+
+export const SendWorkoutVoiceTurnBody = zod.object({
+  "sessionConsent": zod.boolean(),
+  "audioBase64": zod.string().min(sendWorkoutVoiceTurnBodyAudioBase64Min).max(sendWorkoutVoiceTurnBodyAudioBase64Max),
+  "exerciseName": zod.string().min(1).max(sendWorkoutVoiceTurnBodyExerciseNameMax),
+  "setNumber": zod.number().int().min(1).max(sendWorkoutVoiceTurnBodySetNumberMax).optional(),
+  "reps": zod.number().int().min(sendWorkoutVoiceTurnBodyRepsMin).max(sendWorkoutVoiceTurnBodyRepsMax).optional(),
+  "weightKg": zod.number().min(sendWorkoutVoiceTurnBodyWeightKgMin).max(sendWorkoutVoiceTurnBodyWeightKgMax).optional(),
+  "lastTechniqueCue": zod.string().max(sendWorkoutVoiceTurnBodyLastTechniqueCueMax).optional()
+})
+
+export const sendWorkoutVoiceTurnResponseTranscriptMax = 1000;
+
+export const sendWorkoutVoiceTurnResponseReplyAudioBase64Min = 32;
+export const sendWorkoutVoiceTurnResponseReplyAudioBase64Max = 12000000;
+
+
+
+export const SendWorkoutVoiceTurnResponse = zod.object({
+  "transcript": zod.string().max(sendWorkoutVoiceTurnResponseTranscriptMax),
+  "replyAudioBase64": zod.string().min(sendWorkoutVoiceTurnResponseReplyAudioBase64Min).max(sendWorkoutVoiceTurnResponseReplyAudioBase64Max),
+  "replyMimeType": zod.enum(['audio/mpeg'])
+})
+
+
+/**
+ * @summary Register this device for opted-in broadcast notifications
+ */
+export const registerPushDeviceBodyTokenMin = 20;
+export const registerPushDeviceBodyTokenMax = 512;
+
+
+
+export const RegisterPushDeviceBody = zod.object({
+  "token": zod.string().min(registerPushDeviceBodyTokenMin).max(registerPushDeviceBodyTokenMax),
+  "platform": zod.enum(['ios', 'android'])
+})
+
+export const RegisterPushDeviceResponse = zod.object({
+  "registered": zod.boolean()
+})
+
+
+/**
+ * @summary Remove this device from broadcast notifications
+ */
+export const unregisterPushDeviceBodyTokenMin = 20;
+export const unregisterPushDeviceBodyTokenMax = 512;
+
+
+
+export const UnregisterPushDeviceBody = zod.object({
+  "token": zod.string().min(unregisterPushDeviceBodyTokenMin).max(unregisterPushDeviceBodyTokenMax)
+})
+
+export const UnregisterPushDeviceResponse = zod.object({
+  "registered": zod.boolean()
+})
+
+
+/**
+ * @summary Check whether the current browser has an admin session
+ */
+export const GetAdminSessionResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
+ * @summary Sign in to the private notification dashboard
+ */
+export const createAdminSessionBodyPasswordMax = 256;
+
+
+
+export const CreateAdminSessionBody = zod.object({
+  "password": zod.string().min(1).max(createAdminSessionBodyPasswordMax)
+})
+
+export const CreateAdminSessionResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
+ * @summary Sign out from the private notification dashboard
+ */
+export const DeleteAdminSessionResponse = zod.void()
+
+
+/**
+ * @summary Get opt-in device counts and recent notification campaigns
+ */
+export const getAdminOverviewResponseRecentCampaignsMax = 20;
+
+
+
+export const GetAdminOverviewResponse = zod.object({
+  "optedInDevices": zod.number().int(),
+  "recentCampaigns": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "totalRecipients": zod.number().int(),
+  "acceptedCount": zod.number().int(),
+  "failedCount": zod.number().int(),
+  "createdAt": zod.coerce.date()
+})).max(getAdminOverviewResponseRecentCampaignsMax)
+})
+
+
+/**
+ * @summary Send a push message to all opted-in devices
+ */
+export const sendAdminBroadcastBodyTitleMax = 120;
+
+export const sendAdminBroadcastBodyMessageMax = 1000;
+
+
+
+export const SendAdminBroadcastBody = zod.object({
+  "title": zod.string().min(1).max(sendAdminBroadcastBodyTitleMax),
+  "message": zod.string().min(1).max(sendAdminBroadcastBodyMessageMax)
+})
+
+export const SendAdminBroadcastResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "totalRecipients": zod.number().int(),
+  "acceptedCount": zod.number().int(),
+  "failedCount": zod.number().int(),
+  "createdAt": zod.coerce.date()
+})
 
 

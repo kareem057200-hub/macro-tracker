@@ -11,8 +11,27 @@ export type FoodProduct = {
   serving?: string;
   marketCountry?: 'Saudi Arabia';
   nutritionIsApproximate?: boolean;
+  nutritionConfidence?: 'high' | 'medium' | 'low';
+  nutritionConfidenceReason?: string;
+  nutritionBasis?: '100g' | '100ml';
+  nutritionComplete?: true;
   source: 'Open Food Facts' | 'manual';
 };
+
+export type IncompleteFoodProduct = {
+  id: string;
+  name: string;
+  brand: string;
+  barcode?: string;
+  image?: string;
+  source: 'Open Food Facts';
+  marketCountry?: 'Saudi Arabia';
+  nutritionComplete: false;
+  nutritionConfidence: 'low';
+  nutritionConfidenceReason: string;
+  missingNutrition: string[];
+};
+export type FoodSearchProduct = FoodProduct | IncompleteFoodProduct;
 
 type Nutriments = Record<string, number | string | undefined>;
 type ApiProduct = {
@@ -26,12 +45,27 @@ type ApiProduct = {
   serving_size?: string;
   countries_tags?: string[];
   countries_tags_en?: string[];
+  data_quality_errors_tags?: string[];
+  data_quality_warnings_tags?: string[];
+  data_quality_bugs_tags?: string[];
+  data_sources_tags?: string[];
+  nutrition_data_per?: string;
 };
 
 const FIELDS =
-  'code,product_name,product_name_ar,brands,nutriments,image_front_url,quantity,serving_size,countries_tags,countries_tags_en';
-const SAUDI_API = 'https://sa-en.openfoodfacts.org';
-const GLOBAL_API = 'https://world.openfoodfacts.org';
+  'code,product_name,product_name_ar,brands,nutriments,image_front_url,quantity,serving_size,countries_tags,countries_tags_en,data_quality_errors_tags,data_quality_warnings_tags,data_quality_bugs_tags,data_sources_tags,nutrition_data_per';
+const SAUDI_API = 'https://sa-en.openfoodfacts.net';
+const GLOBAL_API = 'https://world.openfoodfacts.net';
+const PAGE_SIZE = 24;
+
+export type FoodCatalog = 'saudi' | 'global';
+export type FoodSearchPage = {
+  foods: FoodSearchProduct[];
+  total: number;
+  page: number;
+  pageCount: number;
+  catalog: FoodCatalog;
+};
 
 function nutrientValue(value: number | string | undefined): number | null {
   if (value === undefined || value === '') return null;
@@ -61,6 +95,40 @@ function toFood(product: ApiProduct): FoodProduct | null {
       return typeof modifier === 'string' && /[~<>]/.test(modifier);
     }),
   );
+  const nutritionErrors = (product.data_quality_errors_tags ?? [])
+    .filter((tag) => /nutrition|nutriment|energy|calorie|protein|carbohydrate|fat/i.test(tag));
+  const nutritionWarnings = (product.data_quality_warnings_tags ?? [])
+    .filter((tag) => /nutrition|nutriment|energy|calorie|protein|carbohydrate|fat/i.test(tag));
+  const producerSource = (product.data_sources_tags ?? []).some(
+    (tag) => tag.toLowerCase() === 'producers' || tag.toLowerCase().startsWith('producer-'),
+  );
+  const macrosOutOfRange =
+    protein > 100 ||
+    carbs > 100 ||
+    fat > 100 ||
+    protein + carbs + fat > 105 ||
+    calories > 1100;
+  const nutritionBasis = product.nutrition_data_per?.toLowerCase().includes('ml') ? '100ml' : '100g';
+  const nutritionConfidence: NonNullable<FoodProduct['nutritionConfidence']> =
+    nutritionErrors.length > 0 || macrosOutOfRange
+      ? 'low'
+      : isApproximate || nutritionWarnings.length > 0 || nutritionBasis === '100ml' || !producerSource
+        ? 'medium'
+        : 'high';
+  const nutritionConfidenceReason =
+    nutritionConfidence === 'low'
+      ? nutritionErrors.length > 0
+        ? 'قاعدة المصدر تسجل مشكلة في بيانات التغذية.'
+        : 'بعض قيم الماكروز تبدو غير منطقية؛ راجع الملصق.'
+      : nutritionConfidence === 'medium'
+        ? nutritionBasis === '100ml'
+          ? 'القيم لكل 100 مل؛ قد يختلف تحويلها إلى وزن بالجرام.'
+          : isApproximate
+            ? 'بعض القيم تقريبية حسب بيانات المصدر.'
+            : nutritionWarnings.length > 0
+              ? 'قاعدة المصدر تسجل تنبيهًا متعلقًا بالتغذية.'
+              : 'المصدر مجتمعي؛ راجع الأرقام على ملصق المنتج.'
+        : 'مصدر الشركة ظاهر في سجل المنتج ولا توجد تنبيهات تغذوية.';
   const inSaudiArabia =
     product.countries_tags?.some((country) => country.toLowerCase() === 'en:saudi-arabia') ||
     product.countries_tags_en?.some((country) => country.toLowerCase() === 'saudi arabia');
@@ -78,7 +146,47 @@ function toFood(product: ApiProduct): FoodProduct | null {
     serving: product.serving_size || product.quantity,
     marketCountry: inSaudiArabia ? 'Saudi Arabia' : undefined,
     nutritionIsApproximate: isApproximate,
+    nutritionConfidence,
+    nutritionConfidenceReason,
+    nutritionBasis,
+    nutritionComplete: true,
     source: 'Open Food Facts',
+  };
+}
+
+function toSearchProduct(product: ApiProduct): FoodSearchProduct | null {
+  const food = toFood(product);
+  if (food) return food;
+
+  const name = product.product_name_ar?.trim() || product.product_name?.trim();
+  if (!name) return null;
+
+  const nutrients = product.nutriments ?? {};
+  const hasCalories =
+    nutrientValue(nutrients['energy-kcal_100g']) !== null ||
+    nutrientValue(nutrients['energy_100g']) !== null;
+  const missingNutrition = [
+    !hasCalories ? 'السعرات' : '',
+    nutrientValue(nutrients['proteins_100g']) === null ? 'البروتين' : '',
+    nutrientValue(nutrients['carbohydrates_100g']) === null ? 'الكربوهيدرات' : '',
+    nutrientValue(nutrients['fat_100g']) === null ? 'الدهون' : '',
+  ].filter(Boolean);
+  const inSaudiArabia =
+    product.countries_tags?.some((country) => country.toLowerCase() === 'en:saudi-arabia') ||
+    product.countries_tags_en?.some((country) => country.toLowerCase() === 'saudi arabia');
+
+  return {
+    id: product.code || `off-${name.toLocaleLowerCase().replace(/\s+/g, '-')}`,
+    name,
+    brand: product.brands?.split(',')[0]?.trim() || '',
+    barcode: product.code,
+    image: product.image_front_url,
+    source: 'Open Food Facts',
+    marketCountry: inSaudiArabia ? 'Saudi Arabia' : undefined,
+    nutritionComplete: false,
+    nutritionConfidence: 'low',
+    nutritionConfidenceReason: `تنقصه بيانات ${missingNutrition.join('، ')}؛ أدخلها من ملصق المنتج قبل إضافته.`,
+    missingNutrition,
   };
 }
 
@@ -90,38 +198,59 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json();
 }
 
-async function searchAt(baseUrl: string, term: string): Promise<FoodProduct[]> {
+async function searchAt(
+  baseUrl: string,
+  term: string,
+  page: number,
+  catalog: FoodCatalog,
+): Promise<FoodSearchPage> {
   const query = new URLSearchParams({
     search_terms: term,
     search_simple: '1',
     action: 'process',
     json: '1',
-    page_size: '24',
+    page: String(page),
+    page_size: String(PAGE_SIZE),
     fields: FIELDS,
   });
   const data = (await fetchJson(
     `${baseUrl}/cgi/search.pl?${query.toString()}`,
-  )) as { products?: ApiProduct[] };
+  )) as { products?: ApiProduct[]; count?: number; page?: number; page_size?: number };
+  const total = Number(data.count ?? data.products?.length ?? 0);
+  const pageSize = Number(data.page_size ?? PAGE_SIZE);
 
-  return (data.products ?? []).map(toFood).filter((food): food is FoodProduct => !!food);
+  return {
+    foods: (data.products ?? []).map(toSearchProduct).filter((food): food is FoodSearchProduct => !!food),
+    total,
+    page: Number(data.page ?? page),
+    pageCount: pageSize > 0 ? Math.ceil(total / pageSize) : 0,
+    catalog,
+  };
 }
 
-export async function searchFoods(term: string): Promise<FoodProduct[]> {
+export async function searchFoods(
+  term: string,
+  page = 1,
+  catalog?: FoodCatalog,
+): Promise<FoodSearchPage> {
+  if (catalog) {
+    return searchAt(catalog === 'saudi' ? SAUDI_API : GLOBAL_API, term, page, catalog);
+  }
   try {
-    const localResults = await searchAt(SAUDI_API, term);
-    if (localResults.length > 0) return localResults;
+    const localResults = await searchAt(SAUDI_API, term, page, 'saudi');
+    if (localResults.foods.length > 0) return localResults;
   } catch {
     // The Saudi regional endpoint may be temporarily unavailable. Preserve
     // search by falling back to the same Open Food Facts catalog globally.
   }
-  return searchAt(GLOBAL_API, term);
+  return searchAt(GLOBAL_API, term, page, 'global');
 }
 
-export async function getFoodByBarcode(barcode: string): Promise<FoodProduct | null> {
+export async function getFoodByBarcode(barcode: string): Promise<FoodSearchProduct | null> {
   const data = (await fetchJson(
     `${GLOBAL_API}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`,
   )) as { status?: number; product?: ApiProduct };
 
   if (data.status !== 1 || !data.product) return null;
-  return toFood(data.product);
+  return toSearchProduct(data.product);
 }

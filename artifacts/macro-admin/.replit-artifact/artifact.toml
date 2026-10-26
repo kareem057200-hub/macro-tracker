@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/macro-admin/"
+title = "ماكروز | لوحة الإدارة"
+description = "لوحة إدارة خاصة بتطبيق ماكروز لإرسال التنبيهات التحفيزية وتذكيرات شرب الماء إلى الأجهزة التي وافقت على الإشعارات، مع سجل للحملات."
+version = "1.0.0"
+id = "artifacts/macro-admin"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/macro-admin/" ]
+localPort = 19248
+
+[services.development]
+run = "pnpm --filter @workspace/macro-admin run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/macro-admin", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/macro-admin/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19248"
+BASE_PATH = "/macro-admin/"

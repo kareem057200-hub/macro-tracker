@@ -33,7 +33,9 @@ export default function HistoryScreen() {
             fat: total.fat + entry.fat,
           }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
           const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' });
-          const meals = mealOrder
+          const customMeals = [...new Set(dayEntries.map((entry) => entry.meal))]
+            .filter((meal) => !mealOrder.includes(meal));
+          const meals = [...mealOrder, ...customMeals]
             .map((meal) => ({
               name: meal,
               items: dayEntries.filter((entry) => entry.meal === meal),

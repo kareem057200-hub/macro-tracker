@@ -13,28 +13,74 @@ import {
 } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
 import { useMacro, type MealName } from '@/context/MacroContext';
-import { getFoodByBarcode, searchFoods, type FoodProduct } from '@/lib/foods';
+import { getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
 const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1.0/';
 
-function foodSourceLabel(food: FoodProduct): string {
+function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') return 'إدخال يدوي';
   return food.marketCountry === 'Saudi Arabia' ? 'Open Food Facts · السعودية' : 'Open Food Facts';
 }
 
+function ConfidenceBadge({ food }: { food: FoodSearchProduct }) {
+  const colors = useColors();
+  const confidence = food.source === 'manual' ? 'manual' : food.nutritionConfidence ?? 'medium';
+  const label = food.nutritionComplete === false
+    ? 'ماكروز ناقصة'
+    : confidence === 'high'
+    ? 'مصدر الشركة'
+    : confidence === 'medium'
+      ? 'راجع الملصق'
+      : confidence === 'low'
+        ? 'تحذير غذائي'
+        : 'إدخال يدوي';
+  const icon = confidence === 'high'
+    ? 'check-circle'
+    : confidence === 'medium'
+      ? 'alert-triangle'
+      : confidence === 'low'
+        ? 'alert-circle'
+        : 'edit-3';
+  const tint = confidence === 'high'
+    ? colors.protein
+    : confidence === 'medium'
+      ? colors.carbs
+      : confidence === 'low'
+        ? colors.destructive
+        : colors.mutedForeground;
+
+  return (
+    <View style={[styles.confidenceBadge, { backgroundColor: colors.muted }]}>
+      <Feather name={icon} size={12} color={tint} />
+      <Text style={[styles.confidenceText, { color: tint }]}>{label}</Text>
+    </View>
+  );
+}
+
 export default function SearchScreen() {
   const colors = useColors();
-  const { selectedFood, setSelectedFood, addFood, customFoods } = useMacro();
+  const { selectedFood, setSelectedFood, addFoods, customFoods } = useMacro();
   const [term, setTerm] = useState('');
-  const [results, setResults] = useState<FoodProduct[]>([]);
+  const [results, setResults] = useState<FoodSearchProduct[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [meal, setMeal] = useState<MealName>('الغداء');
+  const [searchedTerm, setSearchedTerm] = useState('');
+  const [searchCatalog, setSearchCatalog] = useState<FoodCatalog | null>(null);
+  const [searchPage, setSearchPage] = useState(1);
+  const [searchPageCount, setSearchPageCount] = useState(0);
+  const [remoteTotal, setRemoteTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [mealName, setMealName] = useState<MealName>('الغداء');
   const [grams, setGrams] = useState('100');
   const [notice, setNotice] = useState('');
+  const [draftItems, setDraftItems] = useState<{ id: string; food: FoodProduct; grams: number }[]>([]);
+  const draftCalories = draftItems.reduce(
+    (sum, item) => sum + Math.round(item.food.calories * item.grams / 100),
+    0,
+  );
 
   useEffect(() => {
     if (!selectedFood?.barcode || selectedFood.source !== 'Open Food Facts') return;
@@ -47,22 +93,43 @@ export default function SearchScreen() {
 
   const runSearch = async (query = term) => {
     const cleaned = query.trim();
-    if (!cleaned) return;
+    if (!cleaned || loading) return;
     setLoading(true);
     setError('');
     setNotice('');
+    setSearchedTerm(cleaned);
+    setSearchCatalog(null);
+    setSearchPage(1);
+    setSearchPageCount(0);
+    setRemoteTotal(0);
     const localMatches = customFoods.filter((food) =>
       `${food.name} ${food.brand} ${food.barcode ?? ''}`.toLocaleLowerCase().includes(cleaned.toLocaleLowerCase()),
     );
     try {
-      const found = /^\d{8,14}$/.test(cleaned)
-        ? await getFoodByBarcode(cleaned).then((item) => (item ? [item] : []))
-        : await searchFoods(cleaned);
-      const combined = [...localMatches, ...found.filter((item) => !localMatches.some((local) => local.id === item.id))];
+      if (/^\d{8,14}$/.test(cleaned)) {
+        const found = await getFoodByBarcode(cleaned);
+        const combined = found
+          ? [found, ...localMatches.filter((item) => item.id !== found.id)]
+          : localMatches;
+        setResults(combined);
+        if (combined.length === 0) setNotice('ما لقينا المنتج. جرّب اسمًا آخر أو أضفه يدويًا.');
+        return;
+      }
+      const found = await searchFoods(cleaned, 1);
+      const combined = [...localMatches, ...found.foods.filter((item) => !localMatches.some((local) => local.id === item.id))];
       setResults(combined);
-      if (combined.length === 0) setNotice('ما لقينا المنتج. جرّب اسمًا آخر أو أضفه يدويًا.');
+      setSearchCatalog(found.catalog);
+      setSearchPage(found.page);
+      setSearchPageCount(found.pageCount);
+      setRemoteTotal(found.total);
+      if (combined.length === 0) {
+        setNotice(found.total > 0
+          ? 'وجدنا منتجات، لكن ماكروزها الأساسية غير مكتملة. جرّب باركودًا آخر أو أضف بياناتها يدويًا.'
+          : 'ما لقينا المنتج. جرّب اسمًا آخر أو أضفه يدويًا.');
+      }
     } catch (err) {
       setResults(localMatches);
+      setSearchCatalog(null);
       if (localMatches.length === 0) setError(err instanceof Error ? err.message : 'حدث خطأ أثناء البحث. حاول مرة أخرى.');
       else setNotice('تعذر الاتصال بالكتالوج الآن؛ تظهر منتجاتك المحفوظة على الجهاز.');
     } finally {
@@ -70,7 +137,60 @@ export default function SearchScreen() {
     }
   };
 
-  const choose = (food: FoodProduct) => {
+  const loadMoreResults = async () => {
+    if (!searchCatalog || searchPage >= searchPageCount || loadingMore) return;
+    setLoadingMore(true);
+    setNotice('');
+    try {
+      const nextPage = await searchFoods(searchedTerm, searchPage + 1, searchCatalog);
+      setResults((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...nextPage.foods.filter((item) => !seen.has(item.id))];
+      });
+      setSearchPage(nextPage.page);
+      setSearchPageCount(nextPage.pageCount);
+      setRemoteTotal(nextPage.total);
+    } catch {
+      setNotice('تعذر تحميل المزيد الآن. حاول مرة أخرى بعد قليل.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const loadGlobalProducts = async () => {
+    if (!searchedTerm || searchCatalog !== 'saudi' || loadingMore) return;
+    setLoadingMore(true);
+    setNotice('');
+    try {
+      const globalPage = await searchFoods(searchedTerm, 1, 'global');
+      setResults((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...globalPage.foods.filter((item) => !seen.has(item.id))];
+      });
+      setSearchCatalog('global');
+      setSearchPage(globalPage.page);
+      setSearchPageCount(globalPage.pageCount);
+      setRemoteTotal(globalPage.total);
+      setNotice('تم توسيع البحث إلى المنتجات العالمية.');
+    } catch {
+      setNotice('تعذر تحميل النتائج العالمية الآن. حاول مرة أخرى بعد قليل.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const choose = (food: FoodSearchProduct) => {
+    if (food.nutritionComplete === false) {
+      router.push({
+        pathname: '/manual-food',
+        params: {
+          name: food.name,
+          brand: food.brand,
+          barcode: food.barcode,
+        },
+      });
+      return;
+    }
     setSelectedFood(food);
     setNotice('');
     Haptics.selectionAsync();
@@ -82,9 +202,32 @@ export default function SearchScreen() {
       setNotice('أدخل كمية صحيحة بالجرام.');
       return;
     }
-    addFood(selectedFood, meal, amount);
+    setDraftItems((current) => [
+      ...current,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        food: selectedFood,
+        grams: amount,
+      },
+    ]);
     setSelectedFood(null);
-    setNotice('تمت إضافة المنتج إلى سجل اليوم.');
+    setGrams('100');
+    setNotice('أضيف الصنف للوجبة. تقدر تبحث عن صنف ثاني أو تحفظها الآن.');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const saveDraftMeal = () => {
+    const name = mealName.trim();
+    if (draftItems.length === 0) return;
+    if (!name) {
+      setNotice('اكتب اسم الوجبة قبل حفظها.');
+      return;
+    }
+    const count = draftItems.length;
+    addFoods(draftItems.map(({ food, grams }) => ({ food, grams })), name);
+    setDraftItems([]);
+    setMealName('الغداء');
+    setNotice(`تم حفظ الوجبة وإضافة ${count} أصناف إلى سجل اليوم.`);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
@@ -132,6 +275,28 @@ export default function SearchScreen() {
           <Feather name="edit-3" size={14} color={colors.primary} />
         </Pressable>
       </View>
+      <Card style={styles.mealNameCard}>
+        <Field
+          label="اسم الوجبة"
+          value={mealName}
+          onChangeText={setMealName}
+          placeholder="مثال: غداء العمل"
+          maxLength={32}
+          testID="meal-name-input"
+        />
+        <View style={styles.mealChoice}>
+          {MEALS.map((option) => (
+            <Pressable key={option} onPress={() => setMealName(option)} testID={`meal-name-${option}`}>
+              <SmallTag label={option} active={mealName === option} />
+            </Pressable>
+          ))}
+        </View>
+        <Text style={[styles.mealHint, { color: colors.mutedForeground }]}>
+          {draftItems.length > 0
+            ? `${draftItems.length} أصناف جاهزة للإضافة إلى الوجبة`
+            : 'أضف أكثر من صنف، ثم احفظها كوجبة واحدة.'}
+        </Text>
+      </Card>
       {loading ? (
         <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={{ color: colors.mutedForeground }}>جاري البحث في قاعدة المنتجات...</Text></View>
       ) : null}
@@ -145,6 +310,11 @@ export default function SearchScreen() {
       {results.length > 0 ? (
         <View style={styles.results}>
           <SectionTitle>نتائج البحث</SectionTitle>
+          {searchCatalog && remoteTotal > 0 ? (
+            <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
+              يعرض المصدر {remoteTotal} نتيجة لهذا البحث؛ حمّل المزيد للتصفح.
+            </Text>
+          ) : null}
           {results.map((food) => (
             <Pressable key={food.id} onPress={() => choose(food)} testID={`food-result-${food.id}`}>
               <Card style={[styles.resultCard, selectedFood?.id === food.id && { borderColor: colors.primary, borderWidth: 2 }]}>
@@ -156,40 +326,120 @@ export default function SearchScreen() {
                 <View style={styles.resultInfo}>
                   <Text numberOfLines={2} style={[styles.productName, { color: colors.foreground }]}>{food.name}</Text>
                   <Text numberOfLines={1} style={[styles.productBrand, { color: colors.mutedForeground }]}>{food.brand || 'منتج غذائي'}</Text>
-                  <SmallTag label={foodSourceLabel(food)} active />
-                  <Text style={[styles.productMacros, { color: colors.mutedForeground }]}>
-                    {food.nutritionIsApproximate ? '≈ ' : ''}
-                    {food.calories} سعرة · P {food.protein} · C {food.carbs} · F {food.fat} / 100غ
-                  </Text>
-                  {food.nutritionIsApproximate ? (
-                    <Text style={[styles.approximationNote, { color: colors.mutedForeground }]}>القيم تقريبية حسب بيانات المصدر</Text>
+                  <View style={styles.productBadgeRow}>
+                    <ConfidenceBadge food={food} />
+                    <SmallTag label={foodSourceLabel(food)} active />
+                  </View>
+                  {food.nutritionComplete === false ? (
+                    <Text style={[styles.incompleteNote, { color: colors.destructive }]}>
+                      {food.nutritionConfidenceReason}
+                    </Text>
+                  ) : (
+                    <Text style={[styles.productMacros, { color: colors.mutedForeground }]}>
+                      {food.nutritionIsApproximate ? '≈ ' : ''}
+                      {food.calories} سعرة · P {food.protein} · C {food.carbs} · F {food.fat} / 100{food.nutritionBasis === '100ml' ? 'مل' : 'غ'}
+                    </Text>
+                  )}
+                  {food.nutritionComplete !== false && food.nutritionConfidence !== 'high' && food.nutritionConfidenceReason ? (
+                    <Text style={[styles.approximationNote, { color: colors.mutedForeground }]}>{food.nutritionConfidenceReason}</Text>
                   ) : null}
                 </View>
-                <Feather name={selectedFood?.id === food.id ? 'check-circle' : 'plus-circle'} size={21} color={selectedFood?.id === food.id ? colors.primary : colors.mutedForeground} />
+                <Feather
+                  name={food.nutritionComplete === false ? 'edit-3' : selectedFood?.id === food.id ? 'check-circle' : 'plus-circle'}
+                  size={21}
+                  color={food.nutritionComplete === false ? colors.destructive : selectedFood?.id === food.id ? colors.primary : colors.mutedForeground}
+                />
               </Card>
             </Pressable>
           ))}
         </View>
       ) : null}
+      {searchCatalog && searchPage < searchPageCount ? (
+        <ActionButton
+          title="عرض المزيد من المنتجات"
+          secondary
+          onPress={() => void loadMoreResults()}
+          loading={loadingMore}
+          disabled={loadingMore}
+          icon={<Feather name="plus-circle" size={17} color={colors.secondaryForeground} />}
+          testID="load-more-products"
+        />
+      ) : null}
+      {searchCatalog === 'saudi' ? (
+        <ActionButton
+          title="وسّع البحث إلى المنتجات العالمية"
+          secondary
+          onPress={() => void loadGlobalProducts()}
+          loading={loadingMore}
+          disabled={loadingMore}
+          icon={<Feather name="globe" size={17} color={colors.secondaryForeground} />}
+          testID="load-global-products"
+        />
+      ) : null}
       {selectedFood ? (
         <Card style={[styles.addCard, { borderColor: colors.primary }]}>
           <View style={styles.selectedTitle}>
-            <SmallTag label={`المصدر: ${foodSourceLabel(selectedFood)}`} active />
+            <View style={styles.productBadgeRow}>
+              <ConfidenceBadge food={selectedFood} />
+              <SmallTag label={foodSourceLabel(selectedFood)} active />
+            </View>
             <Text style={[styles.selectedName, { color: colors.foreground }]}>{selectedFood.name}</Text>
           </View>
           <Field label="الكمية بالجرام" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" placeholder="100" />
-          <View style={styles.mealChoice}>
-            {MEALS.map((option) => (
-              <Pressable key={option} onPress={() => setMeal(option)} testID={`meal-${option}`}>
-                <SmallTag label={option} active={meal === option} />
-              </Pressable>
-            ))}
+          <Text style={[styles.targetMeal, { color: colors.mutedForeground }]}>
+            سيُضاف إلى: {mealName.trim() || 'وجبتك'}
+          </Text>
+          <ActionButton title="أضف الصنف إلى الوجبة" onPress={addSelected} icon={<Feather name="plus" size={17} color={colors.primaryForeground} />} testID="confirm-add-food" />
+        </Card>
+      ) : null}
+      {draftItems.length > 0 ? (
+        <Card style={styles.draftCard}>
+          <View style={styles.draftHeading}>
+            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+              <SectionTitle>{mealName.trim() || 'وجبة جديدة'}</SectionTitle>
+              <Text style={[styles.draftSummary, { color: colors.mutedForeground }]}>
+                {draftItems.length} أصناف · {draftCalories} سعرة تقريبًا
+              </Text>
+            </View>
+            <View style={[styles.draftIcon, { backgroundColor: colors.accent }]}>
+              <Feather name="shopping-bag" size={17} color={colors.accentForeground} />
+            </View>
           </View>
-          <ActionButton title="أضف إلى يومي" onPress={addSelected} icon={<Feather name="plus" size={17} color={colors.primaryForeground} />} testID="confirm-add-food" />
+          {draftItems.map((item) => (
+            <View key={item.id} style={[styles.draftItem, { borderTopColor: colors.border }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`إزالة ${item.food.name} من الوجبة`}
+                onPress={() => setDraftItems((current) => current.filter((draft) => draft.id !== item.id))}
+                style={styles.removeDraftItem}
+                testID={`remove-draft-${item.id}`}
+              >
+                <Feather name="x" size={17} color={colors.mutedForeground} />
+              </Pressable>
+              <View style={styles.draftFoodInfo}>
+                <Text numberOfLines={1} style={[styles.draftFoodName, { color: colors.foreground }]}>{item.food.name}</Text>
+                <Text style={[styles.draftSummary, { color: colors.mutedForeground }]}>
+                  {item.grams} غ · {Math.round(item.food.calories * item.grams / 100)} سعرة
+                </Text>
+              </View>
+              <View style={[styles.draftFoodIcon, { backgroundColor: colors.muted }]}>
+                <Feather name="check" size={13} color={colors.primary} />
+              </View>
+            </View>
+          ))}
+          <ActionButton
+            title={`احفظ الوجبة · ${draftItems.length} أصناف`}
+            onPress={saveDraftMeal}
+            icon={<Feather name="check" size={17} color={colors.primaryForeground} />}
+            testID="save-draft-meal"
+          />
         </Card>
       ) : null}
       <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-        القيم من مجتمع Open Food Facts وليست اعتمادًا رسميًا؛ راجع الملصق الغذائي. لا نعرض منتجًا ينقصه سعرات أو أحد العناصر الأساسية. القيم لكل 100 غرام.
+        البيانات من مجتمع Open Food Facts وليست اعتمادًا رسميًا. إذا كانت الماكروز ناقصة، افتح المنتج وأكملها من الملصق قبل تسجيله.
+      </Text>
+      <Text style={[styles.confidenceLegend, { color: colors.mutedForeground }]}>
+        الأخضر: مصدر شركة بلا تحذير تغذوي · الأصفر: مصدر مجتمعي أو قيم تقريبية · الأحمر: ماكروز ناقصة أو تحذير غذائي. العلامة تقديرية وليست تحققًا رسميًا.
       </Text>
       <View style={styles.attributionLinks}>
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(ODBL_URL)}>
@@ -223,12 +473,30 @@ const styles = StyleSheet.create({
   productName: { fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
   productBrand: { fontSize: 11, textAlign: 'right' },
   productMacros: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl' },
+  incompleteNote: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl', lineHeight: 15 },
   approximationNote: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl' },
+  resultCount: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
+  productBadgeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
+  confidenceBadge: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 7, borderRadius: 20 },
+  confidenceText: { fontSize: 9, fontWeight: '800' },
   addCard: { gap: 14 },
+  mealNameCard: { gap: 12 },
   selectedTitle: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   selectedName: { flex: 1, fontSize: 16, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
   mealChoice: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 5 },
+  mealHint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  targetMeal: { fontSize: 12, textAlign: 'right', writingDirection: 'rtl' },
+  draftCard: { gap: 13 },
+  draftHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  draftIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  draftSummary: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
+  draftItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 10 },
+  removeDraftItem: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  draftFoodInfo: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  draftFoodName: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  draftFoodIcon: { width: 26, height: 26, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   disclaimer: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  confidenceLegend: { fontSize: 10, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
   attributionLinks: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start', gap: 7 },
   attributionText: { fontSize: 10, textAlign: 'right' },
 });

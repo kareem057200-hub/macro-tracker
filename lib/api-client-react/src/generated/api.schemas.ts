@@ -9,6 +9,22 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface BarcodeImageInput {
+  /**
+     * @minLength 32
+     * @maxLength 7000000
+     */
+  imageBase64: string;
+}
+
+export interface BarcodeImageResult {
+  /**
+     * @minLength 8
+     * @maxLength 14
+     */
+  barcode: string;
+}
+
 export type OpenaiCoachInputMessagesItemRole = typeof OpenaiCoachInputMessagesItemRole[keyof typeof OpenaiCoachInputMessagesItemRole];
 
 
@@ -36,5 +52,292 @@ export interface OpenaiCoachInput {
 
 export interface OpenaiError {
   error: string;
+}
+
+export interface BodyMeasurementsSnapshot {
+  /**
+     * @minimum 0
+     * @maximum 500
+     * @nullable
+     */
+  waistCm?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 500
+     * @nullable
+     */
+  hipsCm?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 500
+     * @nullable
+     */
+  chestCm?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 200
+     * @nullable
+     */
+  armCm?: number | null;
+}
+
+export type BodyProgressAnalysisInputBeforeMimeType = typeof BodyProgressAnalysisInputBeforeMimeType[keyof typeof BodyProgressAnalysisInputBeforeMimeType];
+
+
+export const BodyProgressAnalysisInputBeforeMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type BodyProgressAnalysisInputAfterMimeType = typeof BodyProgressAnalysisInputAfterMimeType[keyof typeof BodyProgressAnalysisInputAfterMimeType];
+
+
+export const BodyProgressAnalysisInputAfterMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface BodyProgressAnalysisInput {
+  adultConfirmed: boolean;
+  /**
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  beforePhotoBase64: string;
+  beforeMimeType: BodyProgressAnalysisInputBeforeMimeType;
+  /**
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  afterPhotoBase64: string;
+  afterMimeType: BodyProgressAnalysisInputAfterMimeType;
+  /**
+     * @minimum 0
+     * @maximum 500
+     * @nullable
+     */
+  beforeWeightKg?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 500
+     * @nullable
+     */
+  afterWeightKg?: number | null;
+  beforeMeasurements?: BodyMeasurementsSnapshot;
+  afterMeasurements?: BodyMeasurementsSnapshot;
+}
+
+export interface BodyProgressAnalysis {
+  /**
+     * @minLength 1
+     * @maxLength 800
+     */
+  summary: string;
+  /**
+     * @minItems 1
+     * @maxItems 5
+     * @items.minLength 1
+     * @items.maxLength 240
+     */
+  observations: string[];
+  /**
+     * @minLength 1
+     * @maxLength 400
+     */
+  focus: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  disclaimer: string;
+}
+
+export interface WorkoutFrameInput {
+  sessionConsent: boolean;
+  /**
+     * @minLength 32
+     * @maxLength 2500000
+     */
+  frameBase64: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  exerciseName: string;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  setNumber?: number;
+  /**
+     * @minimum 0
+     * @maximum 500
+     */
+  reps?: number;
+  /**
+     * @minimum 0
+     * @maximum 500
+     */
+  weightKg?: number;
+}
+
+export interface WorkoutVoiceInput {
+  sessionConsent: boolean;
+  /**
+     * @minLength 32
+     * @maxLength 8000000
+     */
+  audioBase64: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  exerciseName: string;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  setNumber?: number;
+  /**
+     * @minimum 0
+     * @maximum 500
+     */
+  reps?: number;
+  /**
+     * @minimum 0
+     * @maximum 500
+     */
+  weightKg?: number;
+  /** @maxLength 240 */
+  lastTechniqueCue?: string;
+}
+
+export type WorkoutTechniqueAnalysisStatus = typeof WorkoutTechniqueAnalysisStatus[keyof typeof WorkoutTechniqueAnalysisStatus];
+
+
+export const WorkoutTechniqueAnalysisStatus = {
+  looks_ok: 'looks_ok',
+  adjust: 'adjust',
+  unclear: 'unclear',
+} as const;
+
+export type WorkoutTechniqueAnalysisConfidence = typeof WorkoutTechniqueAnalysisConfidence[keyof typeof WorkoutTechniqueAnalysisConfidence];
+
+
+export const WorkoutTechniqueAnalysisConfidence = {
+  low: 'low',
+  medium: 'medium',
+} as const;
+
+export interface WorkoutTechniqueAnalysis {
+  status: WorkoutTechniqueAnalysisStatus;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  feedback: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  cue: string;
+  confidence: WorkoutTechniqueAnalysisConfidence;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  safetyNote: string;
+}
+
+export type WorkoutVoiceResponseReplyMimeType = typeof WorkoutVoiceResponseReplyMimeType[keyof typeof WorkoutVoiceResponseReplyMimeType];
+
+
+export const WorkoutVoiceResponseReplyMimeType = {
+  'audio/mpeg': 'audio/mpeg',
+} as const;
+
+export interface WorkoutVoiceResponse {
+  /** @maxLength 1000 */
+  transcript: string;
+  /**
+     * @minLength 32
+     * @maxLength 12000000
+     */
+  replyAudioBase64: string;
+  replyMimeType: WorkoutVoiceResponseReplyMimeType;
+}
+
+export type PushDeviceInputPlatform = typeof PushDeviceInputPlatform[keyof typeof PushDeviceInputPlatform];
+
+
+export const PushDeviceInputPlatform = {
+  ios: 'ios',
+  android: 'android',
+} as const;
+
+export interface PushDeviceInput {
+  /**
+     * @minLength 20
+     * @maxLength 512
+     */
+  token: string;
+  platform: PushDeviceInputPlatform;
+}
+
+export interface PushDeviceRemovalInput {
+  /**
+     * @minLength 20
+     * @maxLength 512
+     */
+  token: string;
+}
+
+export interface PushDeviceStatus {
+  registered: boolean;
+}
+
+export interface AdminLoginInput {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
+export interface AdminSessionStatus {
+  authenticated: boolean;
+}
+
+export interface NotificationBroadcastInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  message: string;
+}
+
+export interface NotificationCampaignSummary {
+  id: number;
+  title: string;
+  message: string;
+  totalRecipients: number;
+  acceptedCount: number;
+  failedCount: number;
+  createdAt: string;
+}
+
+export type NotificationCampaign = NotificationCampaignSummary;
+
+export interface AdminOverview {
+  optedInDevices: number;
+  /** @maxItems 20 */
+  recentCampaigns: NotificationCampaignSummary[];
 }
 

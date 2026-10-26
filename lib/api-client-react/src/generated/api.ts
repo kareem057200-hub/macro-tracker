@@ -20,9 +20,25 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminLoginInput,
+  AdminOverview,
+  AdminSessionStatus,
+  BarcodeImageInput,
+  BarcodeImageResult,
+  BodyProgressAnalysis,
+  BodyProgressAnalysisInput,
   HealthStatus,
+  NotificationBroadcastInput,
+  NotificationCampaign,
   OpenaiCoachInput,
-  OpenaiError
+  OpenaiError,
+  PushDeviceInput,
+  PushDeviceRemovalInput,
+  PushDeviceStatus,
+  WorkoutFrameInput,
+  WorkoutTechniqueAnalysis,
+  WorkoutVoiceInput,
+  WorkoutVoiceResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -130,6 +146,94 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+export const getDecodeBarcodeImageUrl = () => {
+
+
+
+
+  return `/api/barcode/decode`
+}
+
+/**
+ * @summary Find a retail barcode in an uploaded image
+ */
+export const decodeBarcodeImage = async (barcodeImageInput: BarcodeImageInput, options?: Parameters<typeof customFetch>[1]): Promise<BarcodeImageResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BarcodeImageResult>(getDecodeBarcodeImageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(barcodeImageInput)
+  }
+);}
+
+
+
+
+
+export const getDecodeBarcodeImageMutationKey = () => ['decodeBarcodeImage'] as const;
+
+export const getDecodeBarcodeImageMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decodeBarcodeImage>>, TError,DecodeBarcodeImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decodeBarcodeImage>>, TError,DecodeBarcodeImageMutationVariables, TContext> => {
+
+const mutationKey = getDecodeBarcodeImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decodeBarcodeImage>>, DecodeBarcodeImageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  decodeBarcodeImage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecodeBarcodeImageMutationResult = NonNullable<Awaited<ReturnType<typeof decodeBarcodeImage>>>
+    export type DecodeBarcodeImageMutationBody = BodyType<BarcodeImageInput>
+    export type DecodeBarcodeImageMutationError = ErrorType<OpenaiError>
+    export type DecodeBarcodeImageMutationVariables = {data: BodyType<BarcodeImageInput>}
+
+    /**
+ * @summary Find a retail barcode in an uploaded image
+ */
+export const useDecodeBarcodeImage = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decodeBarcodeImage>>, TError,DecodeBarcodeImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof decodeBarcodeImage>>,
+        TError,
+        DecodeBarcodeImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecodeBarcodeImageMutationOptions(options));
+    }
+
 export const getStreamOpenaiCoachReplyUrl = () => {
 
 
@@ -216,5 +320,852 @@ export const useStreamOpenaiCoachReply = <TError = ErrorType<OpenaiError>,
         TContext
       > => {
       return useMutation(getStreamOpenaiCoachReplyMutationOptions(options));
+    }
+
+export const getAnalyzeBodyProgressUrl = () => {
+
+
+
+
+  return `/api/openai/body-progress`
+}
+
+/**
+ * Images are analyzed for this request and are not persisted by this application.
+ * @summary Compare two user-selected progress photos and measurements
+ */
+export const analyzeBodyProgress = async (bodyProgressAnalysisInput: BodyProgressAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<BodyProgressAnalysis> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BodyProgressAnalysis>(getAnalyzeBodyProgressUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bodyProgressAnalysisInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeBodyProgressMutationKey = () => ['analyzeBodyProgress'] as const;
+
+export const getAnalyzeBodyProgressMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeBodyProgress>>, TError,AnalyzeBodyProgressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeBodyProgress>>, TError,AnalyzeBodyProgressMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeBodyProgressMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeBodyProgress>>, AnalyzeBodyProgressMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeBodyProgress(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeBodyProgressMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeBodyProgress>>>
+    export type AnalyzeBodyProgressMutationBody = BodyType<BodyProgressAnalysisInput>
+    export type AnalyzeBodyProgressMutationError = ErrorType<OpenaiError>
+    export type AnalyzeBodyProgressMutationVariables = {data: BodyType<BodyProgressAnalysisInput>}
+
+    /**
+ * @summary Compare two user-selected progress photos and measurements
+ */
+export const useAnalyzeBodyProgress = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeBodyProgress>>, TError,AnalyzeBodyProgressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeBodyProgress>>,
+        TError,
+        AnalyzeBodyProgressMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeBodyProgressMutationOptions(options));
+    }
+
+export const getAnalyzeWorkoutFrameUrl = () => {
+
+
+
+
+  return `/api/openai/workout-frame`
+}
+
+/**
+ * A single camera frame is analyzed for this request and is not persisted by the application.
+ * @summary Analyze a consented exercise camera frame
+ */
+export const analyzeWorkoutFrame = async (workoutFrameInput: WorkoutFrameInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkoutTechniqueAnalysis> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkoutTechniqueAnalysis>(getAnalyzeWorkoutFrameUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workoutFrameInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeWorkoutFrameMutationKey = () => ['analyzeWorkoutFrame'] as const;
+
+export const getAnalyzeWorkoutFrameMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeWorkoutFrame>>, TError,AnalyzeWorkoutFrameMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeWorkoutFrame>>, TError,AnalyzeWorkoutFrameMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeWorkoutFrameMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeWorkoutFrame>>, AnalyzeWorkoutFrameMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeWorkoutFrame(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeWorkoutFrameMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeWorkoutFrame>>>
+    export type AnalyzeWorkoutFrameMutationBody = BodyType<WorkoutFrameInput>
+    export type AnalyzeWorkoutFrameMutationError = ErrorType<OpenaiError>
+    export type AnalyzeWorkoutFrameMutationVariables = {data: BodyType<WorkoutFrameInput>}
+
+    /**
+ * @summary Analyze a consented exercise camera frame
+ */
+export const useAnalyzeWorkoutFrame = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeWorkoutFrame>>, TError,AnalyzeWorkoutFrameMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeWorkoutFrame>>,
+        TError,
+        AnalyzeWorkoutFrameMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeWorkoutFrameMutationOptions(options));
+    }
+
+export const getSendWorkoutVoiceTurnUrl = () => {
+
+
+
+
+  return `/api/openai/workout-voice`
+}
+
+/**
+ * Audio is processed for this response only. Audio and images are not persisted by the application.
+ * @summary Send one consented spoken question and receive spoken coaching
+ */
+export const sendWorkoutVoiceTurn = async (workoutVoiceInput: WorkoutVoiceInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkoutVoiceResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkoutVoiceResponse>(getSendWorkoutVoiceTurnUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workoutVoiceInput)
+  }
+);}
+
+
+
+
+
+export const getSendWorkoutVoiceTurnMutationKey = () => ['sendWorkoutVoiceTurn'] as const;
+
+export const getSendWorkoutVoiceTurnMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWorkoutVoiceTurn>>, TError,SendWorkoutVoiceTurnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendWorkoutVoiceTurn>>, TError,SendWorkoutVoiceTurnMutationVariables, TContext> => {
+
+const mutationKey = getSendWorkoutVoiceTurnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendWorkoutVoiceTurn>>, SendWorkoutVoiceTurnMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendWorkoutVoiceTurn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendWorkoutVoiceTurnMutationResult = NonNullable<Awaited<ReturnType<typeof sendWorkoutVoiceTurn>>>
+    export type SendWorkoutVoiceTurnMutationBody = BodyType<WorkoutVoiceInput>
+    export type SendWorkoutVoiceTurnMutationError = ErrorType<OpenaiError>
+    export type SendWorkoutVoiceTurnMutationVariables = {data: BodyType<WorkoutVoiceInput>}
+
+    /**
+ * @summary Send one consented spoken question and receive spoken coaching
+ */
+export const useSendWorkoutVoiceTurn = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWorkoutVoiceTurn>>, TError,SendWorkoutVoiceTurnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendWorkoutVoiceTurn>>,
+        TError,
+        SendWorkoutVoiceTurnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendWorkoutVoiceTurnMutationOptions(options));
+    }
+
+export const getRegisterPushDeviceUrl = () => {
+
+
+
+
+  return `/api/push/register`
+}
+
+/**
+ * @summary Register this device for opted-in broadcast notifications
+ */
+export const registerPushDevice = async (pushDeviceInput: PushDeviceInput, options?: Parameters<typeof customFetch>[1]): Promise<PushDeviceStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PushDeviceStatus>(getRegisterPushDeviceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pushDeviceInput)
+  }
+);}
+
+
+
+
+
+export const getRegisterPushDeviceMutationKey = () => ['registerPushDevice'] as const;
+
+export const getRegisterPushDeviceMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerPushDevice>>, TError,RegisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerPushDevice>>, TError,RegisterPushDeviceMutationVariables, TContext> => {
+
+const mutationKey = getRegisterPushDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerPushDevice>>, RegisterPushDeviceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerPushDevice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterPushDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof registerPushDevice>>>
+    export type RegisterPushDeviceMutationBody = BodyType<PushDeviceInput>
+    export type RegisterPushDeviceMutationError = ErrorType<OpenaiError>
+    export type RegisterPushDeviceMutationVariables = {data: BodyType<PushDeviceInput>}
+
+    /**
+ * @summary Register this device for opted-in broadcast notifications
+ */
+export const useRegisterPushDevice = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerPushDevice>>, TError,RegisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof registerPushDevice>>,
+        TError,
+        RegisterPushDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterPushDeviceMutationOptions(options));
+    }
+
+export const getUnregisterPushDeviceUrl = () => {
+
+
+
+
+  return `/api/push/register`
+}
+
+/**
+ * @summary Remove this device from broadcast notifications
+ */
+export const unregisterPushDevice = async (pushDeviceRemovalInput: PushDeviceRemovalInput, options?: Parameters<typeof customFetch>[1]): Promise<PushDeviceStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PushDeviceStatus>(getUnregisterPushDeviceUrl(),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pushDeviceRemovalInput)
+  }
+);}
+
+
+
+
+
+export const getUnregisterPushDeviceMutationKey = () => ['unregisterPushDevice'] as const;
+
+export const getUnregisterPushDeviceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unregisterPushDevice>>, TError,UnregisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unregisterPushDevice>>, TError,UnregisterPushDeviceMutationVariables, TContext> => {
+
+const mutationKey = getUnregisterPushDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unregisterPushDevice>>, UnregisterPushDeviceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  unregisterPushDevice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnregisterPushDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof unregisterPushDevice>>>
+    export type UnregisterPushDeviceMutationBody = BodyType<PushDeviceRemovalInput>
+    export type UnregisterPushDeviceMutationError = ErrorType<unknown>
+    export type UnregisterPushDeviceMutationVariables = {data: BodyType<PushDeviceRemovalInput>}
+
+    /**
+ * @summary Remove this device from broadcast notifications
+ */
+export const useUnregisterPushDevice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unregisterPushDevice>>, TError,UnregisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof unregisterPushDevice>>,
+        TError,
+        UnregisterPushDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnregisterPushDeviceMutationOptions(options));
+    }
+
+export const getGetAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin/session`
+}
+
+/**
+ * @summary Check whether the current browser has an admin session
+ */
+export const getAdminSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminSessionStatus> => {
+
+  return customFetch<AdminSessionStatus>(getGetAdminSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSessionQueryKey = () => {
+    return [
+    `/api/admin/session`
+    ] as const;
+    }
+
+
+export const getGetAdminSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSession>>> = ({ signal }) => getAdminSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>
+export type GetAdminSessionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Check whether the current browser has an admin session
+ */
+
+export function useGetAdminSession<TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin/session`
+}
+
+/**
+ * @summary Sign in to the private notification dashboard
+ */
+export const createAdminSession = async (adminLoginInput: AdminLoginInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSessionStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSessionStatus>(getCreateAdminSessionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminLoginInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminSessionMutationKey = () => ['createAdminSession'] as const;
+
+export const getCreateAdminSessionMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminSession>>, TError,CreateAdminSessionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminSession>>, TError,CreateAdminSessionMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminSession>>, CreateAdminSessionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminSession(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminSessionMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminSession>>>
+    export type CreateAdminSessionMutationBody = BodyType<AdminLoginInput>
+    export type CreateAdminSessionMutationError = ErrorType<OpenaiError>
+    export type CreateAdminSessionMutationVariables = {data: BodyType<AdminLoginInput>}
+
+    /**
+ * @summary Sign in to the private notification dashboard
+ */
+export const useCreateAdminSession = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminSession>>, TError,CreateAdminSessionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminSession>>,
+        TError,
+        CreateAdminSessionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminSessionMutationOptions(options));
+    }
+
+export const getDeleteAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin/session`
+}
+
+/**
+ * @summary Sign out from the private notification dashboard
+ */
+export const deleteAdminSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAdminSessionUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminSessionMutationKey = () => ['deleteAdminSession'] as const;
+
+export const getDeleteAdminSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSession>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteAdminSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminSession>>, void> = () => {
+
+
+          return  deleteAdminSession(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminSessionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminSession>>>
+
+    export type DeleteAdminSessionMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Sign out from the private notification dashboard
+ */
+export const useDeleteAdminSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminSession>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminSessionMutationOptions(options));
+    }
+
+export const getGetAdminOverviewUrl = () => {
+
+
+
+
+  return `/api/admin/overview`
+}
+
+/**
+ * @summary Get opt-in device counts and recent notification campaigns
+ */
+export const getAdminOverview = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminOverview> => {
+
+  return customFetch<AdminOverview>(getGetAdminOverviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOverviewQueryKey = () => {
+    return [
+    `/api/admin/overview`
+    ] as const;
+    }
+
+
+export const getGetAdminOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOverview>>, TError = ErrorType<OpenaiError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOverviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOverview>>> = ({ signal }) => getAdminOverview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOverview>>>
+export type GetAdminOverviewQueryError = ErrorType<OpenaiError>
+
+
+/**
+ * @summary Get opt-in device counts and recent notification campaigns
+ */
+
+export function useGetAdminOverview<TData = Awaited<ReturnType<typeof getAdminOverview>>, TError = ErrorType<OpenaiError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminOverviewQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSendAdminBroadcastUrl = () => {
+
+
+
+
+  return `/api/admin/broadcast`
+}
+
+/**
+ * @summary Send a push message to all opted-in devices
+ */
+export const sendAdminBroadcast = async (notificationBroadcastInput: NotificationBroadcastInput, options?: Parameters<typeof customFetch>[1]): Promise<NotificationCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<NotificationCampaign>(getSendAdminBroadcastUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationBroadcastInput)
+  }
+);}
+
+
+
+
+
+export const getSendAdminBroadcastMutationKey = () => ['sendAdminBroadcast'] as const;
+
+export const getSendAdminBroadcastMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminBroadcast>>, TError,SendAdminBroadcastMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendAdminBroadcast>>, TError,SendAdminBroadcastMutationVariables, TContext> => {
+
+const mutationKey = getSendAdminBroadcastMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendAdminBroadcast>>, SendAdminBroadcastMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendAdminBroadcast(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendAdminBroadcastMutationResult = NonNullable<Awaited<ReturnType<typeof sendAdminBroadcast>>>
+    export type SendAdminBroadcastMutationBody = BodyType<NotificationBroadcastInput>
+    export type SendAdminBroadcastMutationError = ErrorType<OpenaiError>
+    export type SendAdminBroadcastMutationVariables = {data: BodyType<NotificationBroadcastInput>}
+
+    /**
+ * @summary Send a push message to all opted-in devices
+ */
+export const useSendAdminBroadcast = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminBroadcast>>, TError,SendAdminBroadcastMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendAdminBroadcast>>,
+        TError,
+        SendAdminBroadcastMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendAdminBroadcastMutationOptions(options));
     }
 

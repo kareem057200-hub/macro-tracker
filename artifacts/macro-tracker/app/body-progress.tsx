@@ -1,0 +1,696 @@
+import { Feather } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  useAnalyzeBodyProgress,
+  type BodyProgressAnalysis,
+} from '@workspace/api-client-react';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
+import { ActionButton, Card, Heading, Page, SectionTitle } from '@/components/MacroUI';
+import { todayKey, useMacro, type BodyMeasurements } from '@/context/MacroContext';
+import { useColors } from '@/hooks/useColors';
+
+type ProgressPhoto = {
+  id: string;
+  date: string;
+  uri: string;
+  weightKg: number | null;
+  measurements: BodyMeasurements;
+};
+
+type SavedReport = {
+  beforeId: string;
+  afterId: string;
+  generatedAt: string;
+  result: BodyProgressAnalysis;
+};
+
+const PHOTOS_KEY = 'macro-body-progress-photos-v1';
+const REPORT_KEY = 'macro-body-progress-report-v1';
+const AI_CONSENT_KEY = 'macro-body-progress-ai-consent-v1';
+const AUTO_WEEKLY_KEY = 'macro-body-progress-auto-weekly-v1';
+
+function formatDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function apiMeasurements(measurements: BodyMeasurements) {
+  return {
+    waistCm: measurements.waist ?? null,
+    hipsCm: measurements.hips ?? null,
+    chestCm: measurements.chest ?? null,
+    armCm: measurements.arm ?? null,
+  };
+}
+
+function differenceDays(olderDate: string, newerDate: string): number {
+  const older = new Date(`${olderDate}T12:00:00`).getTime();
+  const newer = new Date(`${newerDate}T12:00:00`).getTime();
+  return Math.max(0, Math.floor((newer - older) / 86_400_000));
+}
+
+function readAiError(error: unknown): string {
+  if (error && typeof error === 'object' && 'data' in error) {
+    const data = (error as { data?: { error?: string } }).data;
+    if (data?.error) return data.error;
+  }
+  return 'تعذر تحليل المقارنة الآن. تحقق من الاتصال وحاول مرة أخرى.';
+}
+
+export default function BodyProgressScreen() {
+  const colors = useColors();
+  const { weightLogs, bodyLogs } = useMacro();
+  const compareMutation = useAnalyzeBodyProgress();
+  const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
+  const [report, setReport] = useState<SavedReport | null>(null);
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [hasConsent, setHasConsent] = useState(false);
+  const [autoWeekly, setAutoWeekly] = useState(false);
+  const autoAttemptedPair = useRef('');
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.multiGet([PHOTOS_KEY, REPORT_KEY, AI_CONSENT_KEY, AUTO_WEEKLY_KEY])
+      .then(([savedPhotos, savedReport, savedConsent, savedAutoWeekly]) => {
+        if (!active) return;
+        if (savedPhotos[1]) {
+          const parsed = JSON.parse(savedPhotos[1]) as ProgressPhoto[];
+          if (Array.isArray(parsed)) setPhotos(parsed);
+        }
+        if (savedReport[1]) setReport(JSON.parse(savedReport[1]) as SavedReport);
+        setHasConsent(savedConsent[1] === 'accepted');
+        setAutoWeekly(savedAutoWeekly[1] === 'enabled');
+      })
+      .catch(() => {
+        if (active) Alert.alert('تعذر فتح السجل', 'أعد فتح الصفحة وحاول مرة أخرى.');
+      })
+      .finally(() => {
+        if (active) setLoadingSaved(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const beforePhoto = photos[1];
+  const afterPhoto = photos[0];
+  const pairIsCurrent = Boolean(
+    beforePhoto &&
+      afterPhoto &&
+      report?.beforeId === beforePhoto.id &&
+      report.afterId === afterPhoto.id,
+  );
+  const daysBetween = beforePhoto && afterPhoto
+    ? differenceDays(beforePhoto.date, afterPhoto.date)
+    : 0;
+
+  const addPhoto = async (source: 'camera' | 'library') => {
+    if (Platform.OS === 'web') {
+      Alert.alert('أضف الصور من الجوال', 'حفظ صور التقدم على الجهاز متاح من نسخة الجوال.');
+      return;
+    }
+
+    setSavingPhoto(true);
+    try {
+      const permission = source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'نحتاج إذنك',
+          source === 'camera'
+            ? 'اسمح باستخدام الكاميرا لالتقاط صورة التقدم.'
+            : 'اسمح باختيار صورة من مكتبة الصور.',
+        );
+        return;
+      }
+
+      const result = source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (result.canceled || !result.assets[0]) return;
+
+      const asset = result.assets[0];
+      const optimized = await ImageManipulator.manipulateAsync(
+        asset.uri,
+        [{ resize: { width: Math.min(asset.width || 1200, 1200) } }],
+        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG },
+      );
+      const documentDirectory = FileSystem.documentDirectory;
+      if (!documentDirectory) throw new Error('Local photo storage is unavailable.');
+      const folder = `${documentDirectory}body-progress/`;
+      await FileSystem.makeDirectoryAsync(folder, { intermediates: true });
+      const destination = `${folder}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      await FileSystem.copyAsync({ from: optimized.uri, to: destination });
+
+      const today = todayKey();
+      const photo: ProgressPhoto = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        date: today,
+        uri: destination,
+        weightKg: weightLogs.find((entry) => entry.date === today)?.kilograms ?? null,
+        measurements: bodyLogs.find((entry) => entry.date === today)?.measurements ?? {},
+      };
+      const next = [photo, ...photos].slice(0, 60);
+      await AsyncStorage.setItem(PHOTOS_KEY, JSON.stringify(next));
+      setPhotos(next);
+    } catch {
+      Alert.alert('تعذر حفظ الصورة', 'تحقق من مساحة الجهاز والصلاحيات ثم حاول مرة أخرى.');
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const removePhoto = (photo: ProgressPhoto) => {
+    Alert.alert('حذف صورة التقدم؟', 'سيتم حذف الصورة من سجل التطبيق على هذا الجهاز.', [
+      { text: 'إلغاء', style: 'cancel' },
+      {
+        text: 'حذف',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            const next = photos.filter((item) => item.id !== photo.id);
+            try {
+              await AsyncStorage.setItem(PHOTOS_KEY, JSON.stringify(next));
+              await FileSystem.deleteAsync(photo.uri, { idempotent: true });
+              setPhotos(next);
+            } catch {
+              Alert.alert('تعذر الحذف', 'حاول مرة أخرى.');
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
+  const comparePhotoPair = async (olderPhoto: ProgressPhoto, newerPhoto: ProgressPhoto) => {
+    try {
+      const [beforePhotoBase64, afterPhotoBase64] = await Promise.all([
+        FileSystem.readAsStringAsync(olderPhoto.uri, { encoding: 'base64' }),
+        FileSystem.readAsStringAsync(newerPhoto.uri, { encoding: 'base64' }),
+      ]);
+      const result = await compareMutation.mutateAsync({
+        data: {
+          adultConfirmed: true,
+          beforePhotoBase64,
+          beforeMimeType: 'image/jpeg',
+          afterPhotoBase64,
+          afterMimeType: 'image/jpeg',
+          beforeWeightKg: olderPhoto.weightKg,
+          afterWeightKg: newerPhoto.weightKg,
+          beforeMeasurements: apiMeasurements(olderPhoto.measurements),
+          afterMeasurements: apiMeasurements(newerPhoto.measurements),
+        },
+      });
+      const nextReport: SavedReport = {
+        beforeId: olderPhoto.id,
+        afterId: newerPhoto.id,
+        generatedAt: new Date().toISOString(),
+        result,
+      };
+      await AsyncStorage.setItem(REPORT_KEY, JSON.stringify(nextReport));
+      setReport(nextReport);
+    } catch (error) {
+      Alert.alert('تعذر تحليل المقارنة', readAiError(error));
+    }
+  };
+
+  const compareLatestPhotos = async () => {
+    if (!beforePhoto || !afterPhoto) {
+      Alert.alert('أضف صورتين أولًا', 'احفظ صورة حالية وصورة أقدم لمقارنة التقدم.');
+      return;
+    }
+    await comparePhotoPair(beforePhoto, afterPhoto);
+  };
+
+  const setWeeklyAnalysis = (enabled: boolean) => {
+    if (!enabled) {
+      void AsyncStorage.setItem(AUTO_WEEKLY_KEY, 'disabled')
+        .then(() => {
+          autoAttemptedPair.current = '';
+          setAutoWeekly(false);
+        })
+        .catch(() => Alert.alert('تعذر حفظ الإعداد', 'حاول مرة أخرى.'));
+      return;
+    }
+
+    Alert.alert(
+      'تفعيل المراجعة الأسبوعية التلقائية',
+      'أؤكد أن عمري 18 سنة أو أكثر وأوافق على إرسال أحدث صورتين وأرقامهما إلى Replit AI تلقائيًا عند فتح شاشة التقدم إذا مرّ بينهما 7 أيام. قد يستخدم ذلك رصيد Replit. الصور لا تُحفظ في قاعدة بيانات التطبيق، والتحليل إرشادي فقط.',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'أوافق وأفعّل',
+          onPress: () => {
+            void AsyncStorage.multiSet([
+              [AI_CONSENT_KEY, 'accepted'],
+              [AUTO_WEEKLY_KEY, 'enabled'],
+            ])
+              .then(() => {
+                autoAttemptedPair.current = '';
+                setHasConsent(true);
+                setAutoWeekly(true);
+              })
+              .catch(() => Alert.alert('تعذر حفظ الموافقة', 'حاول مرة أخرى.'));
+          },
+        },
+      ],
+    );
+  };
+
+  const revokeAiConsent = () => {
+    Alert.alert(
+      'إلغاء موافقة الذكاء الاصطناعي؟',
+      'سيتوقف التحليل التلقائي ويُحذف آخر تقرير. تبقى الصور محفوظة على جهازك حتى تحذفها بنفسك.',
+      [
+        { text: 'إبقاء الموافقة', style: 'cancel' },
+        {
+          text: 'إلغاء الموافقة',
+          style: 'destructive',
+          onPress: () => {
+            void AsyncStorage.multiRemove([AI_CONSENT_KEY, AUTO_WEEKLY_KEY, REPORT_KEY])
+              .then(() => {
+                autoAttemptedPair.current = '';
+                setHasConsent(false);
+                setAutoWeekly(false);
+                setReport(null);
+              })
+              .catch(() => Alert.alert('تعذر حفظ التغيير', 'حاول مرة أخرى.'));
+          },
+        },
+      ],
+    );
+  };
+
+  const requestCompare = () => {
+    if (!hasConsent) {
+      Alert.alert(
+        'موافقة تحليل الصور',
+        'المقارنة للبالغين فقط. عند المتابعة أؤكد أنني 18 سنة أو أكثر، وأوافق على إرسال الصورتين إلى Replit AI لتحليلهما؛ قد يستخدم ذلك رصيد Replit. لا تحفظ قاعدة بيانات التطبيق الصور. التحليل إرشادي وليس تشخيصًا طبيًا.',
+        [
+          { text: 'ليس الآن', style: 'cancel' },
+          {
+            text: 'أوافق وأحلّل',
+            onPress: () => {
+              void AsyncStorage.setItem(AI_CONSENT_KEY, 'accepted')
+                .then(() => {
+                  setHasConsent(true);
+                  return compareLatestPhotos();
+                })
+                .catch(() => Alert.alert('تعذر حفظ الموافقة', 'حاول مرة أخرى.'));
+            },
+          },
+        ],
+      );
+      return;
+    }
+    void compareLatestPhotos();
+  };
+
+  useEffect(() => {
+    if (
+      loadingSaved ||
+      !autoWeekly ||
+      !hasConsent ||
+      !beforePhoto ||
+      !afterPhoto ||
+      daysBetween < 7 ||
+      compareMutation.isPending
+    ) {
+      return;
+    }
+    const pairKey = `${beforePhoto.id}:${afterPhoto.id}`;
+    if (report?.beforeId === beforePhoto.id && report.afterId === afterPhoto.id) {
+      autoAttemptedPair.current = pairKey;
+      return;
+    }
+    if (autoAttemptedPair.current === pairKey) return;
+    autoAttemptedPair.current = pairKey;
+    void comparePhotoPair(beforePhoto, afterPhoto);
+  }, [
+    afterPhoto,
+    autoWeekly,
+    beforePhoto,
+    compareMutation.isPending,
+    daysBetween,
+    hasConsent,
+    loadingSaved,
+    report,
+  ]);
+
+  return (
+    <Page>
+      <View style={styles.topLine}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="رجوع"
+          onPress={() => router.back()}
+          style={[styles.backButton, { backgroundColor: colors.secondary }]}
+        >
+          <Feather name="arrow-right" size={18} color={colors.secondaryForeground} />
+        </Pressable>
+        <View style={styles.titleWrap}>
+          <Heading title="مقارنة التقدم" subtitle="صورك وأرقامك في مكان خاص على جهازك" />
+        </View>
+      </View>
+
+      <Card style={[styles.privacyCard, { backgroundColor: colors.accent }]}>
+        <Feather name="lock" size={18} color={colors.accentForeground} />
+        <Text style={[styles.privacyText, { color: colors.foreground }]}>
+          الصور محفوظة على جهازك. لا تُرسل إلى الذكاء الاصطناعي إلا عندما تختار المقارنة وتوافق عليها.
+        </Text>
+      </Card>
+
+      <Card style={styles.addCard}>
+        <View style={styles.sectionHeading}>
+          <SectionTitle>سجّل صورة جديدة</SectionTitle>
+          <Text style={[styles.subtleText, { color: colors.mutedForeground }]}>
+            {formatDate(todayKey())}
+          </Text>
+        </View>
+        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+          ثبّت الإضاءة والوقفة قدر الإمكان. أضف الوزن والقياسات من صفحة التقدم لتظهر مع الصورة.
+        </Text>
+        <View style={styles.photoActions}>
+          <ActionButton
+            title={savingPhoto ? 'جارٍ حفظ الصورة' : 'التقط صورة'}
+            onPress={() => void addPhoto('camera')}
+            disabled={savingPhoto}
+            icon={<Feather name="camera" size={17} color={colors.primaryForeground} />}
+            testID="take-progress-photo"
+          />
+          <ActionButton
+            title="اختر من الصور"
+            onPress={() => void addPhoto('library')}
+            secondary
+            disabled={savingPhoto}
+            icon={<Feather name="image" size={17} color={colors.secondaryForeground} />}
+            testID="pick-progress-photo"
+          />
+        </View>
+      </Card>
+
+      <View style={styles.sectionHeading}>
+        <SectionTitle>سجل الصور</SectionTitle>
+        <Text style={[styles.subtleText, { color: colors.mutedForeground }]}>{photos.length} صورة</Text>
+      </View>
+      {loadingSaved ? (
+        <Card style={styles.centerCard}>
+          <ActivityIndicator color={colors.primary} />
+        </Card>
+      ) : photos.length === 0 ? (
+        <Card style={styles.centerCard}>
+          <Feather name="camera" size={22} color={colors.mutedForeground} />
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>ابدأ بأول صورة</Text>
+          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+            لن تظهر صورتك لأحد. يمكنك حذفها من هذا الجهاز في أي وقت.
+          </Text>
+        </Card>
+      ) : (
+        photos.map((photo) => (
+          <Card key={photo.id} style={styles.photoRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="حذف الصورة"
+              onPress={() => removePhoto(photo)}
+              style={styles.deleteButton}
+            >
+              <Feather name="trash-2" size={16} color={colors.destructive} />
+            </Pressable>
+            <View style={styles.photoMeta}>
+              <Text style={[styles.photoDate, { color: colors.foreground }]}>{formatDate(photo.date)}</Text>
+              <Text style={[styles.subtleText, { color: colors.mutedForeground }]}>
+                {photo.weightKg === null ? 'لم يسجل وزن في هذا اليوم' : `${photo.weightKg.toFixed(1)} كغ`}
+              </Text>
+            </View>
+            <Image
+              source={{ uri: photo.uri }}
+              contentFit="cover"
+              style={[styles.thumbnail, { backgroundColor: colors.border }]}
+            />
+          </Card>
+        ))
+      )}
+
+      <Card style={styles.compareCard}>
+        <View style={styles.sectionHeading}>
+          <SectionTitle>مراجعة الأسبوع</SectionTitle>
+          <Feather name="activity" size={18} color={colors.primary} />
+        </View>
+        <View style={[styles.autoWeeklyRow, { borderColor: colors.border }]}>
+          <View style={styles.autoWeeklyCopy}>
+            <Text style={[styles.autoWeeklyTitle, { color: colors.foreground }]}>تحليل تلقائي أسبوعي</Text>
+            <Text style={[styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }]}>
+              يعمل عند فتح شاشة التقدم فقط، بعد 7 أيام وموافقتك.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="تفعيل التحليل الأسبوعي التلقائي"
+            value={autoWeekly}
+            onValueChange={setWeeklyAnalysis}
+            trackColor={{ false: colors.muted, true: colors.primary }}
+            thumbColor={colors.card}
+            testID="toggle-weekly-analysis"
+          />
+        </View>
+        {hasConsent ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={compareMutation.isPending}
+            onPress={revokeAiConsent}
+            style={styles.revokeConsentButton}
+            testID="revoke-ai-consent"
+          >
+            <Text style={[styles.revokeConsentText, { color: colors.destructive }]}>
+              إلغاء الموافقة وحذف تقرير الذكاء الاصطناعي
+            </Text>
+          </Pressable>
+        ) : null}
+        {beforePhoto && afterPhoto ? (
+          <>
+            <View style={styles.comparisonPhotos}>
+              <View style={styles.comparisonPhoto}>
+                <Image
+                  source={{ uri: afterPhoto.uri }}
+                  contentFit="cover"
+                  style={[styles.comparisonImage, { backgroundColor: colors.border }]}
+                />
+                <Text style={[styles.photoCaption, { color: colors.foreground }]}>الأحدث · {formatDate(afterPhoto.date)}</Text>
+              </View>
+              <View style={styles.comparisonPhoto}>
+                <Image
+                  source={{ uri: beforePhoto.uri }}
+                  contentFit="cover"
+                  style={[styles.comparisonImage, { backgroundColor: colors.border }]}
+                />
+                <Text style={[styles.photoCaption, { color: colors.foreground }]}>الأقدم · {formatDate(beforePhoto.date)}</Text>
+              </View>
+            </View>
+            <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+              بين الصورتين {daysBetween} يوم. الأفضل أن تفصل بينهما 7 أيام أو أكثر للمراجعة الأسبوعية.
+            </Text>
+            <WeightComparison
+              before={beforePhoto.weightKg}
+              after={afterPhoto.weightKg}
+              colors={colors}
+            />
+            <MeasurementComparison
+              before={beforePhoto.measurements}
+              after={afterPhoto.measurements}
+              colors={colors}
+            />
+            <ActionButton
+              title={compareMutation.isPending ? 'جارٍ تحليل الصورتين' : 'حلّل المقارنة بالذكاء الاصطناعي'}
+              onPress={requestCompare}
+              disabled={compareMutation.isPending || loadingSaved}
+              icon={
+                compareMutation.isPending
+                  ? <ActivityIndicator color={colors.primaryForeground} />
+                  : <Feather name="zap" size={17} color={colors.primaryForeground} />
+              }
+              testID="analyze-progress-photos"
+            />
+            <Text style={[styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }]}>
+              لا ترفع صور الأطفال أو القاصرين. قد تختلف نتيجة الصورة بسبب الإضاءة والوقفة.
+            </Text>
+          </>
+        ) : (
+          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+            أضف صورتين على الأقل. تظهر هنا المقارنة بين أحدث صورة والصورة السابقة لها.
+          </Text>
+        )}
+      </Card>
+
+      {pairIsCurrent && report ? (
+        <Card style={styles.reportCard}>
+          <View style={styles.sectionHeading}>
+            <Text style={[styles.reportDate, { color: colors.mutedForeground }]}>
+              {new Date(report.generatedAt).toLocaleDateString('ar-SA')}
+            </Text>
+            <SectionTitle>ملخص الذكاء الاصطناعي</SectionTitle>
+          </View>
+          <Text style={[styles.reportSummary, { color: colors.foreground }]}>{report.result.summary}</Text>
+          {report.result.observations.map((observation, index) => (
+            <View key={`${index}-${observation}`} style={[styles.observation, { borderTopColor: colors.border }]}>
+              <Text style={[styles.observationText, { color: colors.foreground }]}>{observation}</Text>
+              <Feather name="check-circle" size={16} color={colors.protein} />
+            </View>
+          ))}
+          <View style={[styles.focusBox, { backgroundColor: colors.secondary }]}>
+            <Text style={[styles.focusText, { color: colors.secondaryForeground }]}>{report.result.focus}</Text>
+            <Text style={[styles.focusLabel, { color: colors.mutedForeground }]}>تركيز الأسبوع القادم</Text>
+          </View>
+          <Text style={[styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }]}>
+            {report.result.disclaimer}
+          </Text>
+        </Card>
+      ) : null}
+    </Page>
+  );
+}
+
+function WeightComparison({
+  before,
+  after,
+  colors,
+}: {
+  before: number | null;
+  after: number | null;
+  colors: ReturnType<typeof useColors>;
+}) {
+  if (before === null || after === null) {
+    return (
+      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+        سجّل وزنك في صفحة التقدم في يوم التقاط كل صورة لمقارنة الأرقام.
+      </Text>
+    );
+  }
+  const change = after - before;
+  return (
+    <View style={[styles.weightSummary, { backgroundColor: colors.secondary }]}>
+      <Text style={[styles.weightChange, { color: colors.secondaryForeground }]}>
+        {change > 0 ? '+' : ''}{change.toFixed(1)} كغ
+      </Text>
+      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+        {before.toFixed(1)} ← {after.toFixed(1)} كغ
+      </Text>
+    </View>
+  );
+}
+
+function MeasurementComparison({
+  before,
+  after,
+  colors,
+}: {
+  before: BodyMeasurements;
+  after: BodyMeasurements;
+  colors: ReturnType<typeof useColors>;
+}) {
+  const measurements: Array<{ label: string; key: keyof BodyMeasurements }> = [
+    { label: 'الخصر', key: 'waist' },
+    { label: 'الورك', key: 'hips' },
+    { label: 'الصدر', key: 'chest' },
+    { label: 'الذراع', key: 'arm' },
+  ];
+  const changes = measurements.flatMap(({ label, key }) => {
+    const from = before[key];
+    const to = after[key];
+    return typeof from === 'number' && typeof to === 'number'
+      ? [{ label, change: to - from, from, to }]
+      : [];
+  });
+
+  if (changes.length === 0) {
+    return (
+      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+        سجّل قياسًا في يوم كل صورة لعرض الفرق في المقاسات.
+      </Text>
+    );
+  }
+
+  return (
+    <View style={styles.measurementChanges}>
+      <Text style={[styles.measurementHeading, { color: colors.mutedForeground }]}>تغيّر القياسات</Text>
+      <View style={styles.measurementGrid}>
+        {changes.map(({ label, change, from, to }) => (
+          <View key={label} style={[styles.measurementCell, { backgroundColor: colors.secondary }]}>
+            <Text style={[styles.measurementDelta, { color: colors.secondaryForeground }]}>
+              {change > 0 ? '+' : ''}{change.toFixed(1)} سم
+            </Text>
+            <Text style={[styles.measurementValues, { color: colors.mutedForeground }]}>
+              {from.toFixed(1)} ← {to.toFixed(1)}
+            </Text>
+            <Text style={[styles.measurementLabel, { color: colors.mutedForeground }]}>{label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  topLine: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  titleWrap: { flex: 1 },
+  backButton: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  privacyCard: { flexDirection: 'row-reverse', gap: 10, alignItems: 'center' },
+  privacyText: { flex: 1, textAlign: 'right', fontSize: 12, lineHeight: 18 },
+  addCard: { gap: 13 },
+  sectionHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  helperText: { textAlign: 'right', fontSize: 12, lineHeight: 19 },
+  subtleText: { fontSize: 11 },
+  photoActions: { gap: 9 },
+  centerCard: { minHeight: 135, alignItems: 'center', justifyContent: 'center', gap: 9 },
+  emptyTitle: { fontSize: 15, fontWeight: '800' },
+  photoRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  thumbnail: { width: 58, height: 58, borderRadius: 15 },
+  photoMeta: { flex: 1, alignItems: 'flex-end', gap: 5 },
+  photoDate: { fontSize: 14, fontWeight: '700', textAlign: 'right' },
+  deleteButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  compareCard: { gap: 14 },
+  autoWeeklyRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  autoWeeklyCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  autoWeeklyTitle: { textAlign: 'right', fontSize: 12, fontWeight: '800' },
+  revokeConsentButton: { alignSelf: 'flex-end', minHeight: 34, justifyContent: 'center' },
+  revokeConsentText: { fontSize: 11, fontWeight: '700', textAlign: 'right' },
+  comparisonPhotos: { flexDirection: 'row-reverse', gap: 9 },
+  comparisonPhoto: { flex: 1, gap: 6 },
+  comparisonImage: { height: 184, borderRadius: 16 },
+  photoCaption: { fontSize: 10, textAlign: 'right' },
+  weightSummary: { borderRadius: 14, padding: 12, alignItems: 'flex-end', gap: 4 },
+  weightChange: { fontSize: 18, fontWeight: '800' },
+  measurementChanges: { gap: 8 },
+  measurementHeading: { textAlign: 'right', fontSize: 11, fontWeight: '700' },
+  measurementGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 },
+  measurementCell: { flexBasis: '48%', flexGrow: 1, borderRadius: 13, padding: 9, gap: 3, alignItems: 'flex-end' },
+  measurementDelta: { fontSize: 13, fontWeight: '800' },
+  measurementValues: { fontSize: 10 },
+  measurementLabel: { fontSize: 10, fontWeight: '700' },
+  reportCard: { gap: 13 },
+  reportDate: { fontSize: 11 },
+  reportSummary: { textAlign: 'right', fontSize: 14, lineHeight: 23, fontWeight: '700' },
+  observation: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 11, flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
+  observationText: { flex: 1, textAlign: 'right', fontSize: 13, lineHeight: 21 },
+  focusBox: { borderRadius: 16, padding: 13, gap: 5 },
+  focusText: { textAlign: 'right', fontSize: 13, lineHeight: 21, fontWeight: '700' },
+  focusLabel: { textAlign: 'right', fontSize: 10 },
+});

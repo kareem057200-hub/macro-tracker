@@ -14,9 +14,14 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { MacroProvider } from '@/context/MacroContext';
+import { setBaseUrl } from '@workspace/api-client-react';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
+
+if (process.env.EXPO_PUBLIC_DOMAIN) {
+  setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
+}
 
 const queryClient = new QueryClient();
 
@@ -26,6 +31,9 @@ function RootLayoutNav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal' }} />
+      <Stack.Screen name="workouts" options={{ headerShown: false }} />
+      <Stack.Screen name="workout-session" options={{ headerShown: false }} />
+      <Stack.Screen name="body-progress" options={{ headerShown: false }} />
     </Stack>
   );
 }
