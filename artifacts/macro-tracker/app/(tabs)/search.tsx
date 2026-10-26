@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +17,13 @@ import { getFoodByBarcode, searchFoods, type FoodProduct } from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
+const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1.0/';
+
+function foodSourceLabel(food: FoodProduct): string {
+  if (food.source === 'manual') return 'إدخال يدوي';
+  return food.marketCountry === 'Saudi Arabia' ? 'Open Food Facts · السعودية' : 'Open Food Facts';
+}
 
 export default function SearchScreen() {
   const colors = useColors();
@@ -148,7 +156,14 @@ export default function SearchScreen() {
                 <View style={styles.resultInfo}>
                   <Text numberOfLines={2} style={[styles.productName, { color: colors.foreground }]}>{food.name}</Text>
                   <Text numberOfLines={1} style={[styles.productBrand, { color: colors.mutedForeground }]}>{food.brand || 'منتج غذائي'}</Text>
-                  <Text style={[styles.productMacros, { color: colors.mutedForeground }]}>{food.calories} سعرة · P {food.protein} · C {food.carbs} · F {food.fat} / 100غ</Text>
+                  <SmallTag label={foodSourceLabel(food)} active />
+                  <Text style={[styles.productMacros, { color: colors.mutedForeground }]}>
+                    {food.nutritionIsApproximate ? '≈ ' : ''}
+                    {food.calories} سعرة · P {food.protein} · C {food.carbs} · F {food.fat} / 100غ
+                  </Text>
+                  {food.nutritionIsApproximate ? (
+                    <Text style={[styles.approximationNote, { color: colors.mutedForeground }]}>القيم تقريبية حسب بيانات المصدر</Text>
+                  ) : null}
                 </View>
                 <Feather name={selectedFood?.id === food.id ? 'check-circle' : 'plus-circle'} size={21} color={selectedFood?.id === food.id ? colors.primary : colors.mutedForeground} />
               </Card>
@@ -159,7 +174,7 @@ export default function SearchScreen() {
       {selectedFood ? (
         <Card style={[styles.addCard, { borderColor: colors.primary }]}>
           <View style={styles.selectedTitle}>
-            <SmallTag label={selectedFood.source === 'manual' ? 'يدوي' : 'من قاعدة البيانات'} active />
+            <SmallTag label={`المصدر: ${foodSourceLabel(selectedFood)}`} active />
             <Text style={[styles.selectedName, { color: colors.foreground }]}>{selectedFood.name}</Text>
           </View>
           <Field label="الكمية بالجرام" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" placeholder="100" />
@@ -174,8 +189,17 @@ export default function SearchScreen() {
         </Card>
       ) : null}
       <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-        بيانات المنتجات من Open Food Facts، وقد تختلف حسب البلد وحجم الحصة. القيم المعروضة لكل 100 غرام.
+        القيم من مجتمع Open Food Facts وليست اعتمادًا رسميًا؛ راجع الملصق الغذائي. لا نعرض منتجًا ينقصه سعرات أو أحد العناصر الأساسية. القيم لكل 100 غرام.
       </Text>
+      <View style={styles.attributionLinks}>
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(ODBL_URL)}>
+          <Text style={[styles.attributionText, { color: colors.primary }]}>ترخيص ODbL</Text>
+        </Pressable>
+        <Text style={[styles.attributionText, { color: colors.mutedForeground }]}>·</Text>
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(OPEN_FOOD_FACTS_URL)}>
+          <Text style={[styles.attributionText, { color: colors.primary }]}>مصدر البيانات: Open Food Facts</Text>
+        </Pressable>
+      </View>
     </Page>
   );
 }
@@ -199,9 +223,12 @@ const styles = StyleSheet.create({
   productName: { fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
   productBrand: { fontSize: 11, textAlign: 'right' },
   productMacros: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl' },
+  approximationNote: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl' },
   addCard: { gap: 14 },
   selectedTitle: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   selectedName: { flex: 1, fontSize: 16, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
   mealChoice: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 5 },
   disclaimer: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  attributionLinks: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start', gap: 7 },
+  attributionText: { fontSize: 10, textAlign: 'right' },
 });

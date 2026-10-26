@@ -1,0 +1,1 @@
+- [Food database licensing](food-database-licensing.md) — Confirm reuse and compatibility terms before combining another food catalog with Open Food Facts.
