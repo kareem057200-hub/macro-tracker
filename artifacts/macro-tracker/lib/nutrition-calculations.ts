@@ -1,0 +1,88 @@
+import type { Goals } from '@/context/MacroContext';
+
+export type PersonalProfile = {
+  age: number;
+  heightCm: number;
+  currentWeightKg: number;
+  targetWeightKg?: number;
+  sexForFormula: 'male' | 'female' | 'manual';
+  activityLevel: 'sedentary' | 'light' | 'moderate' | 'high';
+  goal: 'lose' | 'maintain' | 'gain';
+};
+
+export type NutritionEstimate = {
+  bmi: number;
+  bmr: number;
+  maintenanceCalories: number;
+  goals: Goals;
+};
+
+const ACTIVITY_MULTIPLIERS: Record<PersonalProfile['activityLevel'], number> = {
+  sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  high: 1.725,
+};
+
+export function isPersonalProfile(value: unknown): value is PersonalProfile {
+  if (!value || typeof value !== 'object') return false;
+  const profile = value as Partial<PersonalProfile>;
+  return (
+    Number.isFinite(profile.age) &&
+    Number(profile.age) >= 13 &&
+    Number(profile.age) <= 100 &&
+    Number.isFinite(profile.heightCm) &&
+    Number(profile.heightCm) >= 100 &&
+    Number(profile.heightCm) <= 240 &&
+    Number.isFinite(profile.currentWeightKg) &&
+    Number(profile.currentWeightKg) >= 25 &&
+    Number(profile.currentWeightKg) <= 350 &&
+    (profile.targetWeightKg === undefined || Number.isFinite(profile.targetWeightKg)) &&
+    (profile.sexForFormula === 'male' || profile.sexForFormula === 'female' || profile.sexForFormula === 'manual') &&
+    (profile.activityLevel === 'sedentary' || profile.activityLevel === 'light' ||
+      profile.activityLevel === 'moderate' || profile.activityLevel === 'high') &&
+    (profile.goal === 'lose' || profile.goal === 'maintain' || profile.goal === 'gain')
+  );
+}
+
+export function calculateBmi(weightKg: number, heightCm: number): number {
+  const heightM = heightCm / 100;
+  if (weightKg <= 0 || heightM <= 0) return 0;
+  return weightKg / (heightM * heightM);
+}
+
+export function bmiCategory(bmi: number, age: number): string {
+  if (age < 18) return 'يحتاج تفسيرًا حسب العمر';
+  if (bmi < 18.5) return 'أقل من النطاق المعتاد';
+  if (bmi < 25) return 'ضمن النطاق المعتاد';
+  if (bmi < 30) return 'أعلى من النطاق المعتاد';
+  return 'مرتفع';
+}
+
+export function calculateNutritionEstimate(profile: PersonalProfile): NutritionEstimate | null {
+  if (profile.age < 18 || profile.sexForFormula === 'manual') return null;
+
+  const bmi = calculateBmi(profile.currentWeightKg, profile.heightCm);
+  const sexAdjustment = profile.sexForFormula === 'male' ? 5 : -161;
+  const bmr =
+    10 * profile.currentWeightKg +
+    6.25 * profile.heightCm -
+    5 * profile.age +
+    sexAdjustment;
+  const maintenanceCalories = bmr * ACTIVITY_MULTIPLIERS[profile.activityLevel];
+  const goalFactor = profile.goal === 'lose' ? 0.85 : profile.goal === 'gain' ? 1.08 : 1;
+  const calories = Math.max(1200, Math.round((maintenanceCalories * goalFactor) / 50) * 50);
+  const protein = Math.min(
+    Math.round(profile.currentWeightKg * 1.6),
+    Math.floor((calories * 0.35) / 4),
+  );
+  const fat = Math.round((calories * 0.25) / 9);
+  const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4));
+
+  return {
+    bmi,
+    bmr,
+    maintenanceCalories,
+    goals: { calories, protein, carbs, fat },
+  };
+}

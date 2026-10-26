@@ -29,6 +29,7 @@ import {
   SectionTitle,
 } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
+import { bmiCategory, calculateBmi } from '@/lib/nutrition-calculations';
 import { useColors } from '@/hooks/useColors';
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
@@ -124,6 +125,7 @@ export default function ProgressScreen() {
     waterGoal,
     addWater,
     setWaterGoal,
+    personalProfile,
   } = useMacro();
   const [calories, setCalories] = useState(`${goals.calories}`);
   const [proteinGoal, setProteinGoal] = useState(`${goals.protein}`);
@@ -146,6 +148,10 @@ export default function ProgressScreen() {
   );
   const latestWeight = sortedWeights.at(-1);
   const previousWeight = sortedWeights.at(-2);
+  const profileWeight = latestWeight?.kilograms ?? personalProfile?.currentWeightKg;
+  const profileBmi = personalProfile && profileWeight
+    ? calculateBmi(profileWeight, personalProfile.heightCm)
+    : null;
   const weightDelta = latestWeight && previousWeight
     ? latestWeight.kilograms - previousWeight.kilograms
     : null;
@@ -327,6 +333,45 @@ export default function ProgressScreen() {
   return (
     <Page keyboardAware>
       <Heading title="تقدّمك" subtitle="وزنك ومقاساتك وعاداتك اليومية في مكان واحد" />
+
+      {personalProfile && profileBmi !== null ? (
+        <Card style={styles.profileCard}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+              <Feather name="user" size={18} color={colors.accentForeground} />
+            </View>
+            <View style={styles.headerCopy}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>ملفك الصحي</Text>
+              <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+                العمر {personalProfile.age} سنة · الطول {personalProfile.heightCm} سم
+              </Text>
+            </View>
+          </View>
+          <View style={styles.profileStats}>
+            <View style={[styles.profileStat, { backgroundColor: colors.secondary }]}>
+              <Text style={[styles.profileStatValue, { color: colors.secondaryForeground }]}>{profileWeight?.toFixed(1)} كغ</Text>
+              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>الوزن الحالي</Text>
+            </View>
+            <View style={[styles.profileStat, { backgroundColor: colors.accent }]}>
+              <Text style={[styles.profileStatValue, { color: colors.accentForeground }]}>{profileBmi.toFixed(1)}</Text>
+              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>BMI · {bmiCategory(profileBmi, personalProfile.age)}</Text>
+            </View>
+            <View style={[styles.profileStat, { backgroundColor: colors.muted }]}>
+              <Text style={[styles.profileStatValue, { color: colors.foreground }]}>
+                {personalProfile.targetWeightKg ? `${personalProfile.targetWeightKg} كغ` : '—'}
+              </Text>
+              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>الوزن المستهدف</Text>
+            </View>
+          </View>
+          <ActionButton
+            title="تعديل بياناتي وحساب الأهداف"
+            onPress={() => router.push({ pathname: '/profile-setup', params: { returnTo: 'profile' } })}
+            secondary
+            icon={<Feather name="edit-2" size={15} color={colors.secondaryForeground} />}
+            testID="edit-health-profile"
+          />
+        </Card>
+      ) : null}
 
       <Card style={styles.weightCard}>
         <View style={styles.cardHeader}>
@@ -565,6 +610,11 @@ export default function ProgressScreen() {
 }
 
 const styles = StyleSheet.create({
+  profileCard: { gap: 13 },
+  profileStats: { flexDirection: 'row-reverse', gap: 7 },
+  profileStat: { flex: 1, minHeight: 65, borderRadius: 13, padding: 8, justifyContent: 'center', alignItems: 'flex-end', gap: 3 },
+  profileStatValue: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  profileStatLabel: { fontSize: 9, textAlign: 'right' },
   weightCard: { gap: 14 },
   waterCard: { gap: 14 },
   notificationsCard: { gap: 13 },

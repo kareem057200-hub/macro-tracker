@@ -29,6 +29,7 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerBackTitle: 'Back' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="profile-setup" options={{ headerShown: false }} />
       <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="workouts" options={{ headerShown: false }} />

@@ -9,6 +9,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import type { FoodProduct } from '@/lib/foods';
+import { isPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
 export type MealName = string;
 export type MealFoodInput = { food: FoodProduct; grams: number };
@@ -85,6 +86,7 @@ type MacroContextValue = {
   waterLogs: Record<string, number>;
   waterGoal: number;
   mealCountGoal: number;
+  personalProfile: PersonalProfile | null;
   goals: Goals;
   workoutPlans: WorkoutPlan[];
   workoutSessions: WorkoutSession[];
@@ -99,6 +101,7 @@ type MacroContextValue = {
   addWater: (milliliters: number) => void;
   setWaterGoal: (milliliters: number) => void;
   setMealCountGoal: (count: number) => void;
+  savePersonalProfile: (profile: PersonalProfile, goals: Goals) => void;
   updateGoals: (goals: Goals) => void;
   saveWorkoutPlan: (plan: WorkoutPlan) => void;
   deleteWorkoutPlan: (planId: string) => void;
@@ -136,6 +139,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
   const [waterLogs, setWaterLogs] = useState<Record<string, number>>({});
   const [waterGoal, setWaterGoalState] = useState(DEFAULT_WATER_GOAL);
   const [mealCountGoal, setMealCountGoalState] = useState(DEFAULT_MEAL_COUNT_GOAL);
+  const [personalProfile, setPersonalProfile] = useState<PersonalProfile | null>(null);
   const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
   const [workoutPlans, setWorkoutPlans] = useState<WorkoutPlan[]>([]);
   const [workoutSessions, setWorkoutSessions] = useState<WorkoutSession[]>([]);
@@ -156,6 +160,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
           waterLogs?: Record<string, number>;
           waterGoal?: number;
           mealCountGoal?: number;
+          personalProfile?: unknown;
           goals?: Goals;
           workoutPlans?: WorkoutPlan[];
           workoutSessions?: WorkoutSession[];
@@ -170,6 +175,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
         if (typeof data.mealCountGoal === 'number' && data.mealCountGoal >= 1 && data.mealCountGoal <= 8) {
           setMealCountGoalState(Math.round(data.mealCountGoal));
         }
+        if (isPersonalProfile(data.personalProfile)) setPersonalProfile(data.personalProfile);
         if (data.goals) setGoals({ ...DEFAULT_GOALS, ...data.goals });
         if (Array.isArray(data.workoutPlans)) setWorkoutPlans(data.workoutPlans);
         if (Array.isArray(data.workoutSessions)) setWorkoutSessions(data.workoutSessions);
@@ -198,6 +204,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
           waterLogs,
           waterGoal,
           mealCountGoal,
+          personalProfile,
           goals,
           workoutPlans,
           workoutSessions,
@@ -213,6 +220,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
     waterLogs,
     waterGoal,
     mealCountGoal,
+    personalProfile,
     goals,
     workoutPlans,
     workoutSessions,
@@ -263,6 +271,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
   }, []);
   const addWeight = useCallback((kilograms: number) => {
     const date = localDateKey();
+    setPersonalProfile((current) => current ? { ...current, currentWeightKg: kilograms } : current);
     setWeightLogs((current) => [
       { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, date, kilograms },
       ...current.filter((entry) => entry.date !== date),
@@ -291,6 +300,22 @@ export function MacroProvider({ children }: { children: ReactNode }) {
     (count: number) => setMealCountGoalState(Math.max(1, Math.min(8, Math.round(count)))),
     [],
   );
+  const savePersonalProfile = useCallback((profile: PersonalProfile, nextGoals: Goals) => {
+    const date = localDateKey();
+    setPersonalProfile(profile);
+    setGoals(nextGoals);
+    setWeightLogs((current) => {
+      const todayEntry = current.find((entry) => entry.date === date);
+      return [
+        {
+          id: todayEntry?.id ?? createLocalId(),
+          date,
+          kilograms: profile.currentWeightKg,
+        },
+        ...current.filter((entry) => entry.date !== date),
+      ].slice(0, 365);
+    });
+  }, []);
   const updateGoals = useCallback((nextGoals: Goals) => setGoals(nextGoals), []);
   const saveWorkoutPlan = useCallback((plan: WorkoutPlan) => {
     setWorkoutPlans((current) => {
@@ -395,6 +420,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
       waterLogs,
       waterGoal,
       mealCountGoal,
+      personalProfile,
       goals,
       workoutPlans,
       workoutSessions,
@@ -409,6 +435,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
       addWater,
       setWaterGoal,
       setMealCountGoal,
+      savePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
       deleteWorkoutPlan,
@@ -428,6 +455,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
       waterLogs,
       waterGoal,
       mealCountGoal,
+      personalProfile,
       goals,
       workoutPlans,
       workoutSessions,
@@ -442,6 +470,7 @@ export function MacroProvider({ children }: { children: ReactNode }) {
       addWater,
       setWaterGoal,
       setMealCountGoal,
+      savePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
       deleteWorkoutPlan,
