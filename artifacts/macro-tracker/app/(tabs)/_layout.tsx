@@ -37,7 +37,13 @@ function NativeTabLayout() {
         <NativeTabs.Trigger.Icon
           sf={{ default: 'slider.horizontal.3', selected: 'slider.horizontal.3' }}
         />
-        <NativeTabs.Trigger.Label>أهدافي</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>تقدمي</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="coach">
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'message', selected: 'message.fill' }}
+        />
+        <NativeTabs.Trigger.Label>المستشار</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -55,7 +61,7 @@ function ClassicTabLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
-        headerShown: true,
+        headerShown: false,
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: isIOS ? 'transparent' : colors.background,
@@ -112,9 +118,17 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'أهدافي',
+          title: 'تقدمي',
           tabBarIcon: ({ color }) =>
             isIOS ? <SymbolView name="slider.horizontal.3" tintColor={color} size={24} /> : <Feather name="sliders" size={22} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="coach"
+        options={{
+          title: 'المستشار',
+          tabBarIcon: ({ color }) =>
+            isIOS ? <SymbolView name="message" tintColor={color} size={24} /> : <Feather name="message-circle" size={22} color={color} />,
         }}
       />
     </Tabs>

@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   calorieNumber: { fontSize: 42, lineHeight: 48, fontWeight: '800' },
   calorieCaption: { fontSize: 13 },
   calorieIcon: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  calorieTrack: { height: 11, borderRadius: 10, overflow: 'hidden', alignItems: 'flex-end' },
+  calorieTrack: { height: 11, borderRadius: 10, overflow: 'hidden', alignItems: 'flex-end', flexDirection: 'row-reverse' },
   calorieProgress: { height: 11, borderRadius: 10 },
   calorieFoot: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   remaining: { fontSize: 13, fontWeight: '800' },

@@ -2,8 +2,10 @@ import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
-import { useMacro } from '@/context/MacroContext';
+import { useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+
+const mealOrder: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 
 export default function HistoryScreen() {
   const colors = useColors();
@@ -31,6 +33,12 @@ export default function HistoryScreen() {
             fat: total.fat + entry.fat,
           }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
           const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' });
+          const meals = mealOrder
+            .map((meal) => ({
+              name: meal,
+              items: dayEntries.filter((entry) => entry.meal === meal),
+            }))
+            .filter((meal) => meal.items.length > 0);
           return (
             <Card key={date} style={styles.dayCard}>
               <View style={styles.dayHeader}>
@@ -48,12 +56,52 @@ export default function HistoryScreen() {
                 <Text style={[styles.macroStat, { color: colors.foreground }]}>كربوهيدرات {Math.round(sum.carbs)}غ</Text>
                 <Text style={[styles.macroStat, { color: colors.foreground }]}>بروتين {Math.round(sum.protein)}غ</Text>
               </View>
-              <Text style={[styles.itemCount, { color: colors.mutedForeground }]}>{dayEntries.length} منتجات مسجلة</Text>
+              <Text style={[styles.itemCount, { color: colors.mutedForeground }]}>
+                {dayEntries.length} {dayEntries.length === 1 ? 'منتج مسجل' : 'منتجات مسجلة'}
+              </Text>
+              <View style={styles.mealList}>
+                {meals.map((meal) => (
+                  <View key={meal.name} style={[styles.mealGroup, { borderTopColor: colors.border }]}>
+                    <View style={styles.mealHeading}>
+                      <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>
+                        {meal.items.reduce((total, entry) => total + entry.calories, 0)} سعرة
+                      </Text>
+                      <Text style={[styles.mealName, { color: colors.foreground }]}>{meal.name}</Text>
+                    </View>
+                    {meal.items.map((entry) => (
+                      <HistoryFoodRow key={entry.id} entry={entry} />
+                    ))}
+                  </View>
+                ))}
+              </View>
             </Card>
           );
         })
       )}
     </Page>
+  );
+}
+
+function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
+  const colors = useColors();
+  return (
+    <View style={styles.foodRow}>
+      <View style={[styles.foodIcon, { backgroundColor: colors.accent }]}>
+        <Feather name="check" size={14} color={colors.accentForeground} />
+      </View>
+      <View style={styles.foodDetails}>
+        <Text numberOfLines={2} style={[styles.foodName, { color: colors.foreground }]}>
+          {entry.food.name}
+        </Text>
+        {entry.food.brand ? (
+          <Text style={[styles.foodBrand, { color: colors.mutedForeground }]}>{entry.food.brand}</Text>
+        ) : null}
+        <Text style={[styles.foodMacros, { color: colors.mutedForeground }]}>
+          {entry.grams} غ · بروتين {Math.round(entry.protein)} · كربوهيدرات {Math.round(entry.carbs)} · دهون {Math.round(entry.fat)}
+        </Text>
+      </View>
+      <Text style={[styles.foodCalories, { color: colors.primary }]}>{entry.calories} سعرة</Text>
+    </View>
   );
 }
 
@@ -72,4 +120,16 @@ const styles = StyleSheet.create({
   macroRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 4 },
   macroStat: { fontSize: 11, fontWeight: '600', textAlign: 'right', writingDirection: 'rtl' },
   itemCount: { textAlign: 'right', fontSize: 11 },
+  mealList: { gap: 12 },
+  mealGroup: { borderTopWidth: 1, paddingTop: 11, gap: 9 },
+  mealHeading: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  mealName: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  mealCalories: { fontSize: 10 },
+  foodRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9 },
+  foodIcon: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  foodDetails: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  foodName: { fontSize: 12, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  foodBrand: { fontSize: 10, textAlign: 'right' },
+  foodMacros: { fontSize: 9, textAlign: 'right', writingDirection: 'rtl' },
+  foodCalories: { fontSize: 10, fontWeight: '800', textAlign: 'left' },
 });

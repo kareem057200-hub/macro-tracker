@@ -11,43 +11,53 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
 
 export function Page({
   children,
   scroll = true,
+  keyboardAware = false,
 }: {
   children: ReactNode;
   scroll?: boolean;
+  keyboardAware?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const content = (
-    <View
-      style={[
-        styles.pageContent,
-        { paddingTop: topInset + 12, paddingBottom: bottomInset + 104 },
-      ]}
-    >
-      {children}
-    </View>
-  );
+  const contentContainerStyle = [
+    styles.pageContent,
+    { paddingTop: topInset + 12, paddingBottom: bottomInset + 104 },
+  ];
 
   return (
     <View style={[styles.page, { backgroundColor: colors.background }]}>
       {scroll ? (
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={styles.page}
-        >
-          {content}
-        </ScrollView>
+        keyboardAware ? (
+          <KeyboardAwareScrollViewCompat
+            bottomOffset={24}
+            contentContainerStyle={contentContainerStyle}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={styles.page}
+          >
+            {children}
+          </KeyboardAwareScrollViewCompat>
+        ) : (
+          <ScrollView
+            contentContainerStyle={contentContainerStyle}
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={styles.page}
+          >
+            {children}
+          </ScrollView>
+        )
       ) : (
-        content
+        <View style={contentContainerStyle}>{children}</View>
       )}
     </View>
   );
@@ -230,7 +240,7 @@ const styles = StyleSheet.create({
   macroLabelLine: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   macroLabel: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
   macroValue: { fontSize: 12, textAlign: 'right' },
-  track: { height: 8, borderRadius: 5, overflow: 'hidden', alignItems: 'flex-end' },
+  track: { height: 8, borderRadius: 5, overflow: 'hidden', alignItems: 'flex-end', flexDirection: 'row-reverse' },
   fill: { height: 8, borderRadius: 5 },
   tag: { alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 30, borderWidth: 1 },
   sectionTitle: { fontSize: 18, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },

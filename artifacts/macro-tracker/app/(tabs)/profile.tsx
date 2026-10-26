@@ -1,78 +1,483 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, Card, Field, Heading, Page, SectionTitle } from '@/components/MacroUI';
-import { useMacro } from '@/context/MacroContext';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
+import {
+  ActionButton,
+  Card,
+  Field,
+  Heading,
+  MacroBar,
+  Page,
+  SectionTitle,
+} from '@/components/MacroUI';
+import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 
-export default function GoalsScreen() {
+function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
+  return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', options);
+}
+
+function measurementSummary(measurements: BodyMeasurements) {
+  return [
+    { label: 'خصر', value: measurements.waist },
+    { label: 'ورك', value: measurements.hips },
+    { label: 'صدر', value: measurements.chest },
+    { label: 'ذراع', value: measurements.arm },
+  ]
+    .filter((item) => item.value !== undefined)
+    .map((item) => `${item.label} ${item.value} سم`)
+    .join(' · ');
+}
+
+function WeightTrend({ entries, width, color, muted }: {
+  entries: WeightEntry[];
+  width: number;
+  color: string;
+  muted: string;
+}) {
+  const height = 160;
+  const padding = 22;
+  const values = entries.map((entry) => entry.kilograms);
+  const min = values.length ? Math.min(...values) - 1 : 0;
+  const max = values.length ? Math.max(...values) + 1 : 1;
+  const range = Math.max(max - min, 1);
+  const points = entries.map((entry, index) => ({
+    x: entries.length < 2
+      ? width / 2
+      : padding + (index / (entries.length - 1)) * (width - padding * 2),
+    y: height - padding - ((entry.kilograms - min) / range) * (height - padding * 2),
+  }));
+
+  if (entries.length === 0) {
+    return (
+      <View style={[styles.chartEmpty, { height: 125 }]}>
+        <Feather name="trending-down" size={22} color={muted} />
+        <Text style={[styles.chartEmptyText, { color: muted }]}>بعد تسجيل وزنك، سيظهر اتجاه التغيّر هنا</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+      {[0.2, 0.5, 0.8].map((fraction) => {
+        const y = padding + fraction * (height - padding * 2);
+        return <Line key={fraction} x1={padding} y1={y} x2={width - padding} y2={y} stroke={muted} strokeWidth={1} />;
+      })}
+      {points.length > 1 ? (
+        <Polyline
+          points={points.map((point) => `${point.x},${point.y}`).join(' ')}
+          fill="none"
+          stroke={color}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : null}
+      {points.map((point, index) => (
+        <Circle key={entries[index].id} cx={point.x} cy={point.y} r={5} fill={color} />
+      ))}
+      <SvgText x={padding} y={height - 4} fill={muted} fontSize={10} textAnchor="start">
+        {dateLabel(entries[0].date)}
+      </SvgText>
+      {entries.length > 1 ? (
+        <SvgText x={width - padding} y={height - 4} fill={muted} fontSize={10} textAnchor="end">
+          {dateLabel(entries[entries.length - 1].date)}
+        </SvgText>
+      ) : null}
+    </Svg>
+  );
+}
+
+export default function ProgressScreen() {
   const colors = useColors();
-  const { goals, updateGoals, ready } = useMacro();
+  const { width: windowWidth } = useWindowDimensions();
+  const {
+    goals,
+    entries,
+    updateGoals,
+    ready,
+    weightLogs,
+    addWeight,
+    bodyLogs,
+    addMeasurements,
+    waterLogs,
+    waterGoal,
+    addWater,
+    setWaterGoal,
+  } = useMacro();
   const [calories, setCalories] = useState(`${goals.calories}`);
-  const [protein, setProtein] = useState(`${goals.protein}`);
-  const [carbs, setCarbs] = useState(`${goals.carbs}`);
-  const [fat, setFat] = useState(`${goals.fat}`);
-  const [saved, setSaved] = useState(false);
+  const [proteinGoal, setProteinGoal] = useState(`${goals.protein}`);
+  const [carbsGoal, setCarbsGoal] = useState(`${goals.carbs}`);
+  const [fatGoal, setFatGoal] = useState(`${goals.fat}`);
+  const [weightInput, setWeightInput] = useState('');
+  const [waterGoalInput, setWaterGoalInput] = useState(`${waterGoal}`);
+  const [waist, setWaist] = useState('');
+  const [hips, setHips] = useState('');
+  const [chest, setChest] = useState('');
+  const [arm, setArm] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
+  const currentWater = waterLogs[todayKey()] ?? 0;
+  const sortedWeights = useMemo(
+    () => [...weightLogs].sort((a, b) => a.date.localeCompare(b.date)).slice(-8),
+    [weightLogs],
+  );
+  const latestWeight = sortedWeights.at(-1);
+  const previousWeight = sortedWeights.at(-2);
+  const weightDelta = latestWeight && previousWeight
+    ? latestWeight.kilograms - previousWeight.kilograms
+    : null;
+  const latestBody = bodyLogs[0];
+  const todayEntries = entries.filter((entry) => entry.date === todayKey());
+  const todayMacros = todayEntries.reduce(
+    (totals, entry) => ({
+      protein: totals.protein + entry.protein,
+      carbs: totals.carbs + entry.carbs,
+      fat: totals.fat + entry.fat,
+    }),
+    { protein: 0, carbs: 0, fat: 0 },
+  );
+  const chartWidth = Math.max(245, Math.min(windowWidth - 82, 460));
 
   useEffect(() => {
     if (!ready) return;
     setCalories(`${goals.calories}`);
-    setProtein(`${goals.protein}`);
-    setCarbs(`${goals.carbs}`);
-    setFat(`${goals.fat}`);
-  }, [goals, ready]);
+    setProteinGoal(`${goals.protein}`);
+    setCarbsGoal(`${goals.carbs}`);
+    setFatGoal(`${goals.fat}`);
+    setWaterGoalInput(`${waterGoal}`);
+    const latest = bodyLogs[0]?.measurements;
+    if (latest) {
+      setWaist(latest.waist ? `${latest.waist}` : '');
+      setHips(latest.hips ? `${latest.hips}` : '');
+      setChest(latest.chest ? `${latest.chest}` : '');
+      setArm(latest.arm ? `${latest.arm}` : '');
+    }
+  }, [ready, goals, waterGoal, bodyLogs]);
 
-  const save = () => {
-    const values = [calories, protein, carbs, fat].map(Number);
-    if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
-      Alert.alert('تحقق من الأرقام', 'أدخل أرقامًا أكبر من صفر وأقل من 10000.');
+  const saveWeight = () => {
+    const value = Number(weightInput);
+    if (!Number.isFinite(value) || value < 20 || value > 500) {
+      Alert.alert('تحقق من الوزن', 'أدخل وزنًا بالكيلوغرام بين 20 و500.');
       return;
     }
-    updateGoals({ calories: values[0], protein: values[1], carbs: values[2], fat: values[3] });
-    setSaved(true);
+    addWeight(Math.round(value * 10) / 10);
+    setWeightInput('');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
+  const saveMeasurements = () => {
+    const entries: [keyof BodyMeasurements, string][] = [
+      ['waist', waist],
+      ['hips', hips],
+      ['chest', chest],
+      ['arm', arm],
+    ];
+    const next: BodyMeasurements = {};
+    for (const [key, raw] of entries) {
+      if (!raw.trim()) continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 10 || value > 250) {
+        Alert.alert('تحقق من القياسات', 'أدخل قياسات بالسنتيمتر بين 10 و250.');
+        return;
+      }
+      next[key] = Math.round(value * 10) / 10;
+    }
+    if (Object.keys(next).length === 0) {
+      Alert.alert('أدخل قياسًا واحدًا على الأقل', 'يمكنك تسجيل المتوفر وترك بقية الخانات فارغة.');
+      return;
+    }
+    addMeasurements(next);
+    setSavedNotice('تم حفظ قياساتك على الجهاز.');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const saveWaterTarget = () => {
+    const value = Number(waterGoalInput);
+    if (!Number.isFinite(value) || value < 250 || value > 10000) {
+      Alert.alert('تحقق من هدف الماء', 'أدخل هدفًا بين 250 و10000 ملليلتر.');
+      return;
+    }
+    setWaterGoal(Math.round(value / 50) * 50);
+    setSavedNotice('تم تحديث هدف شرب الماء.');
+  };
+
+  const saveNutritionGoals = () => {
+    const values = [calories, proteinGoal, carbsGoal, fatGoal].map(Number);
+    if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
+      Alert.alert('تحقق من الأرقام', 'أدخل أهدافًا أكبر من صفر وأقل من 10000.');
+      return;
+    }
+    updateGoals({
+      calories: values[0],
+      protein: values[1],
+      carbs: values[2],
+      fat: values[3],
+    });
+    setSavedNotice('تم تحديث أهداف التغذية.');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const quickWater = (amount: number) => {
+    addWater(amount);
+    Haptics.selectionAsync();
+  };
+
+  const waterProgress = Math.min(currentWater / Math.max(waterGoal, 1), 1);
+  const bodyFields = [
+    { label: 'محيط الخصر (سم)', value: waist, change: setWaist },
+    { label: 'محيط الورك (سم)', value: hips, change: setHips },
+    { label: 'محيط الصدر (سم)', value: chest, change: setChest },
+    { label: 'محيط الذراع (سم)', value: arm, change: setArm },
+  ];
+  const bodySummary = [
+    { label: 'الخصر', value: latestBody?.measurements.waist },
+    { label: 'الورك', value: latestBody?.measurements.hips },
+    { label: 'الصدر', value: latestBody?.measurements.chest },
+    { label: 'الذراع', value: latestBody?.measurements.arm },
+  ].filter((item) => item.value !== undefined);
+
   return (
-    <Page>
-      <Heading title="أهدافك اليومية" subtitle="عدّل أهدافك لتناسب خطتك" />
-      <Card style={styles.intro}>
-        <View style={[styles.introIcon, { backgroundColor: colors.accent }]}>
-          <Feather name="target" size={22} color={colors.accentForeground} />
+    <Page keyboardAware>
+      <Heading title="تقدّمك" subtitle="وزنك ومقاساتك وعاداتك اليومية في مكان واحد" />
+
+      <Card style={styles.weightCard}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+            <Feather name="trending-up" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>متابعة الوزن</Text>
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>سجّل وزنك مرة كل يوم</Text>
+          </View>
         </View>
-        <Text style={[styles.introText, { color: colors.mutedForeground }]}>
-          القيم الافتراضية نقطة بداية عامة فقط. اضبط أهدافك حسب احتياجك أو توجيهات مختص.
+        <View style={styles.weightReading}>
+          <Text style={[styles.weightValue, { color: colors.foreground }]}>
+            {latestWeight ? latestWeight.kilograms.toFixed(1) : '—'}
+            <Text style={[styles.weightUnit, { color: colors.mutedForeground }]}> كغ</Text>
+          </Text>
+          {weightDelta !== null ? (
+            <View style={[styles.deltaPill, { backgroundColor: colors.secondary }]}>
+              <Feather name={weightDelta > 0 ? 'arrow-up-left' : weightDelta < 0 ? 'arrow-down-left' : 'minus'} size={13} color={colors.secondaryForeground} />
+              <Text style={[styles.deltaText, { color: colors.secondaryForeground }]}>
+                {Math.abs(weightDelta).toFixed(1)} كغ من آخر تسجيل
+              </Text>
+            </View>
+          ) : (
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تسجيلة جديدة تظهر اتجاه التغيّر</Text>
+          )}
+        </View>
+        <View style={styles.chartWrap}>
+          <WeightTrend entries={sortedWeights} width={chartWidth} color={colors.primary} muted={colors.border} />
+        </View>
+        <View style={styles.addWeightRow}>
+          <View style={styles.weightInput}>
+            <Field
+              label="وزنك اليوم (كغ)"
+              value={weightInput}
+              onChangeText={setWeightInput}
+              keyboardType="decimal-pad"
+              placeholder="مثال: 72.5"
+              testID="weight-input"
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={saveWeight}
+            testID="save-weight"
+            style={({ pressed }) => [styles.squareAction, { backgroundColor: colors.primary, opacity: pressed ? 0.78 : 1 }]}
+          >
+            <Feather name="plus" size={21} color={colors.primaryForeground} />
+          </Pressable>
+        </View>
+        {sortedWeights.length > 0 ? (
+          <View style={styles.recentDates}>
+            {sortedWeights.slice(-4).reverse().map((entry) => (
+              <View key={entry.id} style={[styles.weightChip, { backgroundColor: colors.secondary }]}>
+                <Text style={[styles.weightChipValue, { color: colors.secondaryForeground }]}>{entry.kilograms.toFixed(1)} كغ</Text>
+                <Text style={[styles.weightChipDate, { color: colors.mutedForeground }]}>{dateLabel(entry.date)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </Card>
+
+      <Card style={styles.waterCard}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="droplet" size={18} color={colors.primary} />
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>شرب الماء</Text>
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تتبّع بسيط طوال اليوم</Text>
+          </View>
+        </View>
+        <View style={styles.waterAmountRow}>
+          <Text style={[styles.waterAmount, { color: colors.foreground }]}>{currentWater.toLocaleString('ar-SA')} <Text style={styles.waterUnit}>مل</Text></Text>
+          <Text style={[styles.waterGoalLabel, { color: colors.mutedForeground }]}>من {waterGoal.toLocaleString('ar-SA')} مل</Text>
+        </View>
+        <View style={[styles.waterTrack, { backgroundColor: colors.muted }]}>
+          <View style={[styles.waterProgress, { width: `${waterProgress * 100}%`, backgroundColor: colors.primary }]} />
+        </View>
+        <View style={styles.waterButtons}>
+          <Pressable onPress={() => quickWater(-250)} disabled={currentWater === 0} style={[styles.waterButton, { backgroundColor: colors.muted, opacity: currentWater === 0 ? 0.45 : 1 }]} testID="water-minus">
+            <Feather name="minus" size={16} color={colors.foreground} />
+            <Text style={[styles.waterButtonText, { color: colors.foreground }]}>250 مل</Text>
+          </Pressable>
+          <Pressable onPress={() => quickWater(500)} style={[styles.waterButton, { backgroundColor: colors.secondary }]} testID="water-plus-500">
+            <Feather name="plus" size={16} color={colors.secondaryForeground} />
+            <Text style={[styles.waterButtonText, { color: colors.secondaryForeground }]}>500 مل</Text>
+          </Pressable>
+          <Pressable onPress={() => quickWater(250)} style={[styles.waterButton, { backgroundColor: colors.accent }]} testID="water-plus-250">
+            <Feather name="plus" size={16} color={colors.accentForeground} />
+            <Text style={[styles.waterButtonText, { color: colors.accentForeground }]}>250 مل</Text>
+          </Pressable>
+        </View>
+        <View style={styles.waterGoalRow}>
+          <View style={styles.waterGoalInput}>
+            <Field label="الهدف اليومي (مل)" value={waterGoalInput} onChangeText={setWaterGoalInput} keyboardType="number-pad" testID="water-goal-input" />
+          </View>
+          <Pressable onPress={saveWaterTarget} style={[styles.smallSave, { borderColor: colors.border }]} testID="save-water-goal">
+            <Text style={[styles.smallSaveText, { color: colors.primary }]}>حفظ الهدف</Text>
+          </Pressable>
+        </View>
+      </Card>
+
+      <Card style={styles.bodyCard}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+            <Feather name="maximize" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>قياسات الجسم</Text>
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تابع تغيّرات المقاسات بالسنتيمتر</Text>
+          </View>
+        </View>
+        {bodySummary.length > 0 ? (
+          <View style={styles.measurementSummary}>
+            {bodySummary.map((item) => (
+              <View key={item.label} style={[styles.measurementPill, { backgroundColor: colors.secondary }]}>
+                <Text style={[styles.measurementValue, { color: colors.secondaryForeground }]}>{item.value} سم</Text>
+                <Text style={[styles.measurementLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+              </View>
+            ))}
+            <Text style={[styles.lastMeasured, { color: colors.mutedForeground }]}>آخر تحديث: {dateLabel(latestBody!.date, { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+          </View>
+        ) : (
+          <Text style={[styles.emptyHint, { color: colors.mutedForeground }]}>ابدأ بقياس واحد أو أكثر؛ احفظها دوريًا لملاحظة التغيّر.</Text>
+        )}
+        {bodyLogs.length > 1 ? (
+          <View style={styles.bodyHistory}>
+            <Text style={[styles.historyTitle, { color: colors.foreground }]}>آخر القياسات</Text>
+            {bodyLogs.slice(0, 4).map((entry) => (
+              <View key={entry.id} style={[styles.bodyHistoryRow, { borderTopColor: colors.border }]}>
+                <Text style={[styles.bodyHistoryValues, { color: colors.mutedForeground }]}>{measurementSummary(entry.measurements)}</Text>
+                <Text style={[styles.bodyHistoryDate, { color: colors.foreground }]}>{dateLabel(entry.date)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.measureGrid}>
+          {bodyFields.map((field) => (
+            <View key={field.label} style={styles.measureField}>
+              <Field label={field.label} value={field.value} onChangeText={field.change} keyboardType="decimal-pad" placeholder="—" testID={`measure-${field.label}`} />
+            </View>
+          ))}
+        </View>
+        <ActionButton
+          title="احفظ القياسات"
+          onPress={saveMeasurements}
+          secondary
+          icon={<Feather name="check" size={17} color={colors.secondaryForeground} />}
+          testID="save-measurements"
+        />
+      </Card>
+
+      <Card style={styles.goalsCard}>
+        <SectionTitle>أهداف التغذية</SectionTitle>
+        <Text style={[styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }]}>
+          الأهداف الافتراضية إرشادية؛ عدّلها بما يناسبك أو حسب توجيه مختص.
         </Text>
-      </Card>
-      <Card style={styles.formCard}>
-        <SectionTitle>السعرات والماكروز</SectionTitle>
-        <Field label="السعرات (سعرة)" value={calories} onChangeText={setCalories} keyboardType="number-pad" testID="goal-calories" />
-        <Field label="البروتين (غ)" value={protein} onChangeText={setProtein} keyboardType="number-pad" testID="goal-protein" />
-        <Field label="الكربوهيدرات (غ)" value={carbs} onChangeText={setCarbs} keyboardType="number-pad" testID="goal-carbs" />
-        <Field label="الدهون (غ)" value={fat} onChangeText={setFat} keyboardType="number-pad" testID="goal-fat" />
-        <ActionButton title="حفظ الأهداف" onPress={save} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
-        {saved ? <Text style={[styles.saved, { color: colors.accentForeground }]}>تم تحديث أهدافك اليومية</Text> : null}
-      </Card>
-      <Card style={styles.privacyCard}>
-        <Feather name="lock" size={17} color={colors.accentForeground} />
-        <View style={styles.privacyCopy}>
-          <Text style={[styles.privacyTitle, { color: colors.foreground }]}>بياناتك على جهازك</Text>
-          <Text style={[styles.privacyText, { color: colors.mutedForeground }]}>سجل الوجبات والأهداف محفوظ محليًا على هذا الجهاز.</Text>
+        <MacroBar label="بروتين" value={todayMacros.protein} goal={goals.protein} tint={colors.protein} />
+        <MacroBar label="كربوهيدرات" value={todayMacros.carbs} goal={goals.carbs} tint={colors.carbs} />
+        <MacroBar label="دهون" value={todayMacros.fat} goal={goals.fat} tint={colors.fat} />
+        <View style={styles.goalFields}>
+          <Field label="السعرات" value={calories} onChangeText={setCalories} keyboardType="number-pad" testID="goal-calories" />
+          <Field label="البروتين (غ)" value={proteinGoal} onChangeText={setProteinGoal} keyboardType="number-pad" testID="goal-protein" />
+          <Field label="الكربوهيدرات (غ)" value={carbsGoal} onChangeText={setCarbsGoal} keyboardType="number-pad" testID="goal-carbs" />
+          <Field label="الدهون (غ)" value={fatGoal} onChangeText={setFatGoal} keyboardType="number-pad" testID="goal-fat" />
         </View>
+        <ActionButton title="حفظ الأهداف" onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
+        {savedNotice ? <Text style={[styles.notice, { color: colors.accentForeground }]}>{savedNotice}</Text> : null}
       </Card>
+
+      <Text style={[styles.privacyNote, { color: colors.mutedForeground }]}>
+        سجلات الوزن والماء والقياسات محفوظة محليًا على جهازك، ولا تُرسل تلقائيًا إلى المستشار الذكي.
+      </Text>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  intro: { flexDirection: 'row-reverse', gap: 13, alignItems: 'center' },
-  introIcon: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  introText: { flex: 1, textAlign: 'right', writingDirection: 'rtl', fontSize: 12, lineHeight: 19 },
-  formCard: { gap: 15 },
-  saved: { textAlign: 'center', fontSize: 13, fontWeight: '700' },
-  privacyCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  privacyCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
-  privacyTitle: { textAlign: 'right', fontWeight: '700', fontSize: 13 },
-  privacyText: { textAlign: 'right', writingDirection: 'rtl', fontSize: 11, lineHeight: 17 },
+  weightCard: { gap: 14 },
+  waterCard: { gap: 14 },
+  bodyCard: { gap: 14 },
+  goalsCard: { gap: 14 },
+  cardHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11 },
+  headerIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  headerCopy: { alignItems: 'flex-end', gap: 3, flex: 1 },
+  cardTitle: { fontSize: 16, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  cardSubtitle: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
+  weightReading: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', minHeight: 45 },
+  weightValue: { fontSize: 30, fontWeight: '800', writingDirection: 'rtl' },
+  weightUnit: { fontSize: 14, fontWeight: '600' },
+  deltaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 30 },
+  deltaText: { fontSize: 10, fontWeight: '700' },
+  chartWrap: { alignItems: 'center', overflow: 'hidden' },
+  chartEmpty: { justifyContent: 'center', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
+  chartEmptyText: { textAlign: 'center', fontSize: 12, writingDirection: 'rtl' },
+  addWeightRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 9 },
+  weightInput: { flex: 1 },
+  squareAction: { width: 50, height: 50, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  recentDates: { flexDirection: 'row-reverse', gap: 7, flexWrap: 'wrap' },
+  weightChip: { borderRadius: 13, paddingVertical: 7, paddingHorizontal: 9, alignItems: 'flex-end', gap: 2 },
+  weightChipValue: { fontWeight: '700', fontSize: 11 },
+  weightChipDate: { fontSize: 9 },
+  waterAmountRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'baseline' },
+  waterAmount: { fontSize: 26, fontWeight: '800', writingDirection: 'rtl' },
+  waterUnit: { fontSize: 13, fontWeight: '600' },
+  waterGoalLabel: { fontSize: 12 },
+  waterTrack: { height: 10, borderRadius: 10, overflow: 'hidden', alignItems: 'flex-end', flexDirection: 'row-reverse' },
+  waterProgress: { height: 10, borderRadius: 10 },
+  waterButtons: { flexDirection: 'row-reverse', gap: 7 },
+  waterButton: { flex: 1, minHeight: 42, borderRadius: 14, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  waterButtonText: { fontSize: 11, fontWeight: '700' },
+  waterGoalRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 9 },
+  waterGoalInput: { flex: 1 },
+  smallSave: { height: 49, paddingHorizontal: 13, borderWidth: 1, borderRadius: 14, justifyContent: 'center' },
+  smallSaveText: { fontSize: 11, fontWeight: '700' },
+  measurementSummary: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 },
+  measurementPill: { borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7, alignItems: 'flex-end', gap: 2 },
+  measurementValue: { fontSize: 12, fontWeight: '800' },
+  measurementLabel: { fontSize: 9 },
+  lastMeasured: { width: '100%', textAlign: 'right', fontSize: 10 },
+  emptyHint: { textAlign: 'right', writingDirection: 'rtl', fontSize: 12, lineHeight: 20 },
+  bodyHistory: { gap: 8 },
+  historyTitle: { textAlign: 'right', fontSize: 12, fontWeight: '800' },
+  bodyHistoryRow: { borderTopWidth: 1, paddingTop: 8, flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  bodyHistoryValues: { flex: 1, fontSize: 10, textAlign: 'left', writingDirection: 'rtl' },
+  bodyHistoryDate: { fontSize: 10, fontWeight: '700' },
+  measureGrid: { gap: 11 },
+  measureField: { width: '100%' },
+  goalFields: { gap: 11 },
+  notice: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
+  privacyNote: { fontSize: 10, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl', paddingHorizontal: 12 },
 });
