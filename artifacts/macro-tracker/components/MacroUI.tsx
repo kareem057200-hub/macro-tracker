@@ -1,0 +1,237 @@
+import React, { type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useColors } from '@/hooks/useColors';
+
+export function Page({
+  children,
+  scroll = true,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const content = (
+    <View
+      style={[
+        styles.pageContent,
+        { paddingTop: topInset + 12, paddingBottom: bottomInset + 104 },
+      ]}
+    >
+      {children}
+    </View>
+  );
+
+  return (
+    <View style={[styles.page, { backgroundColor: colors.background }]}>
+      {scroll ? (
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          style={styles.page}
+        >
+          {content}
+        </ScrollView>
+      ) : (
+        content
+      )}
+    </View>
+  );
+}
+
+export function Heading({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
+  const colors = useColors();
+  return (
+    <View style={styles.heading}>
+      <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+      {subtitle ? (
+        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{subtitle}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: object }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+export function ActionButton({
+  title,
+  onPress,
+  icon,
+  secondary = false,
+  disabled = false,
+  loading = false,
+  testID,
+}: {
+  title: string;
+  onPress: () => void;
+  icon?: ReactNode;
+  secondary?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  testID?: string;
+}) {
+  const colors = useColors();
+  const bg = secondary ? colors.secondary : colors.primary;
+  const fg = secondary ? colors.secondaryForeground : colors.primaryForeground;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled || loading}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.actionButton,
+        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 },
+      ]}
+    >
+      {loading ? <ActivityIndicator color={fg} /> : icon}
+      <Text style={[styles.actionText, { color: fg }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Field({
+  label,
+  ...props
+}: TextInputProps & { label: string }) {
+  const colors = useColors();
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
+      <TextInput
+        placeholderTextColor={colors.mutedForeground}
+        {...props}
+        style={[
+          styles.input,
+          { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground },
+          props.style,
+        ]}
+      />
+    </View>
+  );
+}
+
+export function MacroBar({
+  label,
+  value,
+  goal,
+  tint,
+  unit = 'غ',
+}: {
+  label: string;
+  value: number;
+  goal: number;
+  tint: string;
+  unit?: string;
+}) {
+  const colors = useColors();
+  const progress = goal > 0 ? Math.min(value / goal, 1) : 0;
+  return (
+    <View style={styles.macroBarWrap}>
+      <View style={styles.macroLabelLine}>
+        <Text style={[styles.macroLabel, { color: colors.foreground }]}>{label}</Text>
+        <Text style={[styles.macroValue, { color: colors.mutedForeground }]}>
+          {Math.round(value)} / {goal} {unit}
+        </Text>
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.muted }]}>
+        <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: tint }]} />
+      </View>
+    </View>
+  );
+}
+
+export function SmallTag({ label, active = false }: { label: string; active?: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        styles.tag,
+        {
+          backgroundColor: active ? colors.accent : colors.muted,
+          borderColor: active ? colors.accent : colors.border,
+        },
+      ]}
+    >
+      <Text style={{ color: active ? colors.accentForeground : colors.mutedForeground, fontSize: 12 }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{children}</Text>;
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1 },
+  pageContent: { paddingHorizontal: 20, gap: 18 },
+  heading: { alignItems: 'flex-end', gap: 5, marginBottom: 2 },
+  title: { fontSize: 29, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  subtitle: { fontSize: 14, textAlign: 'right', writingDirection: 'rtl' },
+  card: { borderWidth: 1, borderRadius: 22, padding: 18 },
+  actionButton: {
+    minHeight: 50,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+  },
+  actionText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  fieldWrap: { gap: 7 },
+  fieldLabel: { fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  input: {
+    minHeight: 49,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  macroBarWrap: { gap: 8 },
+  macroLabelLine: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  macroLabel: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  macroValue: { fontSize: 12, textAlign: 'right' },
+  track: { height: 8, borderRadius: 5, overflow: 'hidden', alignItems: 'flex-end' },
+  fill: { height: 8, borderRadius: 5 },
+  tag: { alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 30, borderWidth: 1 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+});
