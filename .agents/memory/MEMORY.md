@@ -7,3 +7,4 @@
 - [Favorites conflict policy](favorites-conflicts.md) — Deletions survive old-device migration; explicit re-add requires observing deletion, and guest favorites never auto-import.
 - [Diary conflict policy](diary-conflict-policy.md) — Versioned writes preserve deletions; legacy snapshots without a baseline need explicit recovery, not automatic union.
 - [Production context identity](production-context-identity.md) — Development prebundling can mask duplicate React context packages; validate provider fixes against the production build.
+- [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
