@@ -8,6 +8,14 @@
 import * as zod from 'zod';
 
 
+export const GetSubscriptionStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "mode": zod.enum(['test', 'live']),
+  "active": zod.boolean(),
+  "expiresAt": zod.string().nullable()
+})
+
+
 /**
  * Returns server health status
  * @summary Health check
@@ -200,7 +208,9 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "fat": zod.number().min(analyzeFoodNutritionResponseFatMin).max(analyzeFoodNutritionResponseFatMax).nullable(),
   "basis": zod.enum(['100g', '100ml']),
   "confidence": zod.enum(['medium', 'low']),
-  "sourceType": zod.enum(['label', 'estimate', 'unknown']),
+  "sourceType": zod.enum(['label', 'estimate', 'unknown', 'catalog']),
+  "sourceId": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
   "notes": zod.string().min(1).max(analyzeFoodNutritionResponseNotesMax),
   "missingDetails": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMissingDetailsItemMax)).max(analyzeFoodNutritionResponseMissingDetailsMax)
 })

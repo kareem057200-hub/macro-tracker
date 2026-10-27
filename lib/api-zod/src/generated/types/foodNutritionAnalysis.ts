@@ -43,6 +43,8 @@ export interface FoodNutritionAnalysis {
   basis: FoodNutritionAnalysisBasis;
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
+  sourceId?: string;
+  sourceUrl?: string;
   /**
      * @minLength 1
      * @maxLength 500

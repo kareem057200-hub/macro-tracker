@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useAnalyzeFoodNutrition, type FoodNutritionAnalysis } from '@workspace/api-client-react';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
@@ -10,6 +10,8 @@ import { useMacro, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { parseDecimalInput } from '@/lib/number-input';
+import { createRequestGate } from '@/lib/manual-food-analysis';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 
@@ -66,8 +68,16 @@ export default function QuickFoodScreen() {
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
   const [meal, setMeal] = useState<MealName>('وجبة خفيفة');
+  const gate = useRef(createRequestGate());
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [edited, setEdited] = useState(false);
+  useEffect(() => () => { gate.current.invalidate(); }, []);
 
   const resetAnalysis = () => {
+    gate.current.invalidate();
+    setBusy(false);
+    setEdited(false);
     setAnalysis(null);
     setEditMode(false);
     setName('');
@@ -80,6 +90,7 @@ export default function QuickFoodScreen() {
   };
 
   const analyzeDescription = async () => {
+    if (busy) return;
     if (!aiConsent) {
       Alert.alert('الموافقة مطلوبة', 'وافق على إرسال وصف الطعام إلى OpenAI عبر Replit قبل التحليل.');
       return;
@@ -89,13 +100,19 @@ export default function QuickFoodScreen() {
       return;
     }
 
+    const requestId = gate.current.next();
+    const submitted = description.trim();
+    setBusy(true);
+    setAnalysis(null);
+    setEdited(false);
     try {
       const result = await analyzeMutation.mutateAsync({
         data: {
           sessionConsent: true,
-          details: description.trim(),
+          details: submitted,
         },
       });
+      if (!gate.current.isCurrent(requestId)) return;
       setAnalysis(result);
       setBasis(result.basis);
       setName(result.productName.trim() || description.trim());
@@ -104,7 +121,7 @@ export default function QuickFoodScreen() {
       setCarbs(result.carbs === null ? '' : String(result.carbs));
       setFat(result.fat === null ? '' : String(result.fat));
 
-      const parsedAmount = findAmount(description);
+      const parsedAmount = findAmount(submitted);
       const expectedUnit = result.basis === '100ml' ? 'ml' : 'g';
       if (parsedAmount && parsedAmount.unit === expectedUnit) {
         setAmount(parsedAmount.value);
@@ -116,18 +133,20 @@ export default function QuickFoodScreen() {
       setEditMode(result.status !== 'ready');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
-      Alert.alert('تعذر التحليل', readAiError(error));
+      if (gate.current.isCurrent(requestId)) Alert.alert('تعذر التحليل', readAiError(error));
+    } finally {
+      if (gate.current.isCurrent(requestId)) setBusy(false);
     }
   };
 
-  const amountValue = Number(amount);
-  const nutrientValues = [calories, protein, carbs, fat].map((value) => Number(value));
+  const amountValue = parseDecimalInput(amount) ?? Number.NaN;
+  const nutrientValues = [calories, protein, carbs, fat].map((value) => parseDecimalInput(value) ?? Number.NaN);
   const hasNutrition = [calories, protein, carbs, fat].every((value) => value.trim() !== '')
     && nutrientValues.every((value) => Number.isFinite(value) && value >= 0)
     && nutrientValues[0] <= 1200
     && nutrientValues.slice(1).every((value) => value <= 100);
   const validAmount = Number.isFinite(amountValue) && amountValue > 0 && amountValue <= 10000;
-  const canAdd = Boolean(analysis && name.trim() && hasNutrition && validAmount && !unitMismatch);
+  const canAdd = Boolean(!busy && analysis && name.trim() && hasNutrition && validAmount && !unitMismatch);
   const portionScale = validAmount ? amountValue / 100 : 0;
   const portionCalories = Math.round(nutrientValues[0] * portionScale);
   const portionProtein = nutrientValues[1] * portionScale;
@@ -136,8 +155,9 @@ export default function QuickFoodScreen() {
   const unit = foodAmountUnit({ nutritionBasis: basis });
 
   const addToDiary = () => {
-    if (!canAdd || !analysis) return;
-    const confidence = analysis.status === 'ready' && analysis.sourceType !== 'unknown'
+    if (!canAdd || !analysis || saving.current) return;
+    saving.current = true;
+    const confidence = edited ? undefined : analysis.status === 'ready' && analysis.sourceType !== 'unknown'
       ? analysis.confidence
       : analysis.status === 'needs_details' && analysis.sourceType !== 'unknown'
         ? 'low'
@@ -153,15 +173,16 @@ export default function QuickFoodScreen() {
       nutritionBasis: basis,
       nutritionConfidence: confidence,
       nutritionIsApproximate: analysis.sourceType === 'estimate' ? true : undefined,
-      nutritionConfidenceReason: analysis.sourceType !== 'unknown' && analysis.status !== 'unreadable'
-        ? `مساعدة الذكاء الاصطناعي: ${analysis.notes}`
+      nutritionConfidenceReason: !edited && analysis.sourceType !== 'unknown' && analysis.status !== 'unreadable'
+        ? `${analysis.notes}${analysis.sourceUrl ? ` ${analysis.sourceUrl}` : ''}`
         : undefined,
       nutritionComplete: true,
       source: 'manual',
     };
     addFood(food, meal, amountValue);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)');
   };
 
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
@@ -181,7 +202,7 @@ export default function QuickFoodScreen() {
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
       >
-        <Heading title="وش أكلت؟" subtitle="اكتب الصنف والكمية، وسأعرض لك تقدير الماكروز قبل إضافتها." />
+        <Heading title="وش أكلت؟" subtitle="اكتب الصنف والكمية. نستخدم مرجعًا ثابتًا عند توفر تطابق، ولا نخمن أرقام الأطعمة غير المحددة." />
 
         <Card style={styles.inputCard}>
           <Field
@@ -189,7 +210,7 @@ export default function QuickFoodScreen() {
             value={description}
             onChangeText={(value) => {
               setDescription(value);
-              if (analysis) resetAnalysis();
+              resetAnalysis();
             }}
             placeholder="مثال: أكلت تفاحة 150 جرام"
             multiline
@@ -218,8 +239,8 @@ export default function QuickFoodScreen() {
           <ActionButton
             title="احسب الماكروز"
             onPress={() => void analyzeDescription()}
-            loading={analyzeMutation.isPending}
-            disabled={analyzeMutation.isPending || !aiConsent || !description.trim()}
+            loading={busy}
+            disabled={busy || !aiConsent || !description.trim()}
             icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
             testID="quick-food-analyze"
           />
@@ -241,15 +262,18 @@ export default function QuickFoodScreen() {
               </View>
               <SmallTag
                 label={
-                  analysis.sourceType === 'estimate'
+                  edited ? 'قيم معدلة يدويًا' : analysis.sourceType === 'catalog' ? 'مرجع غذائي ثابت · USDA' : analysis.sourceType === 'estimate'
                     ? 'تقدير تقريبي · ثقة منخفضة'
                     : analysis.status === 'ready'
                       ? 'قراءة ملصق · راجع القيم'
                       : 'يحتاج تفاصيل إضافية'
                 }
-                active={analysis.status === 'ready' && analysis.confidence === 'medium'}
+                active={!edited && analysis.status === 'ready' && analysis.confidence === 'medium'}
               />
               <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>{analysis.notes}</Text>
+              <Text style={[styles.basisText, { color: colors.mutedForeground }]}>
+                الأساس لكل 100 {unit}: {calories || '—'} سعرة · بروتين {protein || '—'} · كارب {carbs || '—'} · دهون {fat || '—'}. الأرقام أدناه لإجمالي الكمية.
+              </Text>
               {unitMismatch ? (
                 <Text style={[styles.warning, { color: colors.destructive }]}>
                   وحدة الكمية في وصفك لا تطابق وحدة القيم. أدخل الكمية بوحدة {unit} قبل الإضافة.
@@ -283,6 +307,11 @@ export default function QuickFoodScreen() {
                 </Text>
               )}
               <View style={styles.resultActions}>
+                {analysis.status !== 'ready' && <ActionButton
+                  title="ابحث في مكتبة المنتجات"
+                  secondary
+                  onPress={() => router.push('/(tabs)/search')}
+                />}
                 <ActionButton
                   title={editMode ? 'إخفاء التعديل' : 'تعديل البيانات'}
                   onPress={() => setEditMode((value) => !value)}
@@ -306,7 +335,7 @@ export default function QuickFoodScreen() {
                 <Field
                   label="اسم الطعام"
                   value={name}
-                  onChangeText={setName}
+                  onChangeText={(value) => { setName(value); setEdited(true); }}
                   placeholder="مثال: تفاحة"
                   maxLength={120}
                   testID="quick-food-name"
@@ -322,10 +351,10 @@ export default function QuickFoodScreen() {
                   placeholder={basis === '100ml' ? 'مثال: 250' : 'مثال: 150'}
                   testID="quick-food-amount"
                 />
-                <Field label="السعرات لكل 100" value={calories} onChangeText={setCalories} keyboardType="decimal-pad" placeholder="0" testID="quick-food-calories" />
-                <Field label="البروتين (غ) لكل 100" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
-                <Field label="الكربوهيدرات (غ) لكل 100" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
-                <Field label="الدهون (غ) لكل 100" value={fat} onChangeText={setFat} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
+                <Field label="السعرات لكل 100" value={calories} onChangeText={v => { setCalories(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-calories" />
+                <Field label="البروتين (غ) لكل 100" value={protein} onChangeText={v => { setProtein(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
+                <Field label="الكربوهيدرات (غ) لكل 100" value={carbs} onChangeText={v => { setCarbs(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
+                <Field label="الدهون (غ) لكل 100" value={fat} onChangeText={v => { setFat(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
                 <View style={styles.mealPicker}>
                   {MEALS.map((option) => (
                     <Pressable key={option} onPress={() => setMeal(option)} testID={`quick-food-meal-${option}`}>

@@ -8,10 +8,12 @@ import workoutLiveCoachRouter from "./workout-live-coach";
 import pushRouter from "./push";
 import adminRouter from "./admin";
 import accountSyncRouter from "./account-sync";
+import subscriptionRouter from "./subscription";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(subscriptionRouter);
 router.use(barcodeRouter);
 router.use(coachRouter);
 router.use(bodyProgressRouter);

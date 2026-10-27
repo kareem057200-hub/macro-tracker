@@ -18,6 +18,7 @@ import { tokenCache } from '@clerk/expo/token-cache';
 import { WelcomeIntro } from '@/components/WelcomeIntro';
 import { MacroProvider } from '@/context/MacroContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
+import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -46,6 +47,7 @@ function RootLayoutNav() {
       <Stack.Screen name="workout-session" options={{ headerShown: false }} />
       <Stack.Screen name="body-progress" options={{ headerShown: false }} />
       <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal' }} />
+      <Stack.Screen name="subscription" options={{ headerShown: false }} />
     </Stack>
   );
 }
@@ -66,8 +68,10 @@ function AuthenticatedApp() {
             <FavoritesProvider userId={isSignedIn ? userId ?? null : null}>
               <GestureHandlerRootView>
                 <KeyboardProvider>
-                  <RootLayoutNav />
-                  <WelcomeIntro />
+                  <SubscriptionProvider>
+                    <RootLayoutNav />
+                    <WelcomeIntro />
+                  </SubscriptionProvider>
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </FavoritesProvider>

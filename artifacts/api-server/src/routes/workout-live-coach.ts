@@ -6,36 +6,12 @@ import {
   SendWorkoutVoiceTurnResponse,
 } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { requirePaidAi } from '../lib/subscriptions';
 import { ensureCompatibleFormat, voiceChat } from "@workspace/integrations-openai-ai-server/audio";
 
 const router: IRouter = Router();
-const windowMs = 60 * 1000;
-const frameLimit = 8;
-const voiceLimit = 5;
-const frameRequests = new Map<string, { startedAt: number; count: number }>();
-const voiceRequests = new Map<string, { startedAt: number; count: number }>();
 
 const TECHNIQUE_INSTRUCTIONS = `أنت مدرب لياقة مساعد داخل تطبيق ماكروز. حلّل لقطة ثابتة واحدة فقط ولا تدّعِ أنك شاهدت الحركة كاملة أو تستطيع تأكيد السلامة. لا تستنتج العمر أو الجنس أو الحالة الصحية. إذا لم يظهر الجسم أو زاوية التصوير غير مناسبة، أعد status=unclear واطلب تعديل الكاميرا. أعطِ ملاحظة واحدة واضحة ولطيفة، ولا تشجع على زيادة الوزن أو التكرارات. عند ظهور وضعية قد تكون خطرة استخدم status=adjust، واقترح التوقف أو تخفيف الحمل دون تشخيص. اذكر دائمًا أن التحليل تقديري من لقطة واحدة. أجب بالعربية، وأعد JSON صالحًا فقط بالمفاتيح: status (looks_ok أو adjust أو unclear)، feedback (ملاحظة قصيرة)، cue (توجيه واحد فوري)، confidence (low أو medium)، safetyNote (تنبيه مختصر).`;
-
-function isRateLimited(
-  requests: Map<string, { startedAt: number; count: number }>,
-  key: string,
-  limit: number,
-): boolean {
-  const now = Date.now();
-  if (requests.size > 1000) {
-    for (const [address, bucket] of requests) {
-      if (now - bucket.startedAt >= windowMs) requests.delete(address);
-    }
-  }
-  const current = requests.get(key);
-  if (!current || now - current.startedAt >= windowMs) {
-    requests.set(key, { startedAt: now, count: 1 });
-    return false;
-  }
-  current.count += 1;
-  return current.count > limit;
-}
 
 function isBase64(value: string): boolean {
   return /^[A-Za-z0-9+/]+={0,2}$/.test(value) && value.length % 4 === 0;
@@ -58,11 +34,9 @@ router.post("/openai/workout-frame", async (req, res): Promise<void> => {
     return;
   }
 
-  const clientAddress = req.ip ?? req.socket.remoteAddress ?? "unknown";
-  if (isRateLimited(frameRequests, clientAddress, frameLimit)) {
-    res.status(429).json({ error: "وصلت للحد المؤقت لتحليل الكاميرا. انتظر قليلًا." });
-    return;
-  }
+  let authorized = false;
+  await requirePaidAi(req, res, () => { authorized = true; });
+  if (!authorized) return;
 
   try {
     const { exerciseName, setNumber, reps, weightKg } = parsed.data;
@@ -129,11 +103,9 @@ router.post("/openai/workout-voice", async (req, res): Promise<void> => {
     return;
   }
 
-  const clientAddress = req.ip ?? req.socket.remoteAddress ?? "unknown";
-  if (isRateLimited(voiceRequests, clientAddress, voiceLimit)) {
-    res.status(429).json({ error: "وصلت للحد المؤقت من الأسئلة الصوتية. جرّب بعد قليل." });
-    return;
-  }
+  let authorized = false;
+  await requirePaidAi(req, res, () => { authorized = true; });
+  if (!authorized) return;
 
   try {
     const audio = await ensureCompatibleFormat(audioBytes);

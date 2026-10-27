@@ -62,7 +62,7 @@ export function nutritionMetaForSave(analysis: AnalysisLike | null, editedAfterA
   return {
     nutritionConfidence: analysis.status === 'ready' ? analysis.confidence : 'low',
     nutritionIsApproximate: analysis.sourceType === 'estimate' ? true : undefined,
-    nutritionConfidenceReason: `مساعدة الذكاء الاصطناعي: ${analysis.notes}`,
+    nutritionConfidenceReason: `${analysis.sourceType === 'catalog' ? 'مرجع غذائي' : 'مساعدة الذكاء الاصطناعي'}: ${analysis.notes}`,
   };
 }
 

@@ -48,6 +48,8 @@ export * from './pushDeviceInput';
 export * from './pushDeviceInputPlatform';
 export * from './pushDeviceRemovalInput';
 export * from './pushDeviceStatus';
+export * from './subscriptionStatus';
+export * from './subscriptionStatusMode';
 export * from './workoutFrameInput';
 export * from './workoutTechniqueAnalysis';
 export * from './workoutTechniqueAnalysisConfidence';

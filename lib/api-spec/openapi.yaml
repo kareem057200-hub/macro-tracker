@@ -23,6 +23,21 @@ tags:
   - name: admin
     description: Protected notification administration
 paths:
+  /subscription/status:
+    get:
+      operationId: getSubscriptionStatus
+      tags: [account]
+      responses:
+        "200":
+          description: Server-verified subscription status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionStatus"
+        "401":
+          description: Sign in required
+        "503":
+          description: Verification unavailable
   /healthz:
     get:
       operationId: healthCheck
@@ -473,6 +488,19 @@ components:
       in: cookie
       name: macro_admin
   schemas:
+    SubscriptionStatus:
+      type: object
+      required: [configured, mode, active, expiresAt]
+      properties:
+        configured:
+          type: boolean
+        mode:
+          type: string
+          enum: [test, live]
+        active:
+          type: boolean
+        expiresAt:
+          type: ["string", "null"]
     HealthStatus:
       type: object
       properties:
@@ -671,7 +699,11 @@ components:
           enum: [medium, low]
         sourceType:
           type: string
-          enum: [label, estimate, unknown]
+          enum: [label, estimate, unknown, catalog]
+        sourceId:
+          type: string
+        sourceUrl:
+          type: string
         notes:
           type: string
           minLength: 1

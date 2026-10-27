@@ -5,6 +5,22 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type SubscriptionStatusMode = typeof SubscriptionStatusMode[keyof typeof SubscriptionStatusMode];
+
+
+export const SubscriptionStatusMode = {
+  test: 'test',
+  live: 'live',
+} as const;
+
+export interface SubscriptionStatus {
+  configured: boolean;
+  mode: SubscriptionStatusMode;
+  active: boolean;
+  /** @nullable */
+  expiresAt: string | null;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -211,6 +227,7 @@ export const FoodNutritionAnalysisSourceType = {
   label: 'label',
   estimate: 'estimate',
   unknown: 'unknown',
+  catalog: 'catalog',
 } as const;
 
 export interface FoodNutritionAnalysis {
@@ -246,6 +263,8 @@ export interface FoodNutritionAnalysis {
   basis: FoodNutritionAnalysisBasis;
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
+  sourceId?: string;
+  sourceUrl?: string;
   /**
      * @minLength 1
      * @maxLength 500

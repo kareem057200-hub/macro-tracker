@@ -18,6 +18,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
+import { useAuth } from '@clerk/expo';
 
 type CoachMessage = {
   id: string;
@@ -39,6 +40,7 @@ async function streamReply(
   messages: ApiMessage[],
   onChunk: (content: string) => void,
   signal: AbortSignal,
+  token: string | null,
 ): Promise<void> {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (!domain) throw new Error('تعذر الاتصال بالخادم. أعد فتح التطبيق وحاول مرة أخرى.');
@@ -49,6 +51,7 @@ async function streamReply(
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ messages }),
   });
@@ -106,6 +109,7 @@ function TypingIndicator() {
 }
 
 export default function CoachScreen() {
+  const { getToken } = useAuth();
   const owner = usePrivateOwner();
   const CONSENT_KEY = owner.key('macro-coach-consent-v1');
   const HISTORY_KEY = owner.key('macro-coach-history-v1');
@@ -202,7 +206,7 @@ export default function CoachScreen() {
             message.id === assistantId ? { ...message, content: responseText } : message,
           ));
         }
-      }, owner.signal);
+      }, owner.signal, await getToken());
       if (!responseText) throw new Error('وصل رد فارغ. حاول مرة أخرى.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {

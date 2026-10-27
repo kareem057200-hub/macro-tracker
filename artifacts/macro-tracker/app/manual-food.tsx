@@ -75,6 +75,8 @@ export default function ManualFoodScreen() {
 
   // Any manual change to numbers or basis means the AI confidence no longer describes the values.
   const markNumbersEdited = () => {
+    gateRef.current.invalidate();
+    setAnalyzing(false);
     clearCatalogSelection();
     if (analysis) setEditedAfterAnalysis(true);
   };
@@ -356,7 +358,7 @@ export default function ManualFoodScreen() {
           <Field
             label="تفاصيل إضافية (اختياري مع الصورة)"
             value={details}
-            onChangeText={setDetails}
+            onChangeText={value => { cancelPendingAnalysis(); setDetails(value); setAnalysis(null); }}
             placeholder="مثال: الحصة 170 غ، أو مكونات الوجبة وكمياتها"
             multiline
             maxLength={1200}
@@ -394,7 +396,9 @@ export default function ManualFoodScreen() {
                   label={
                     analysis.status === 'unreadable'
                       ? 'الصورة غير واضحة'
-                      : analysis.sourceType === 'estimate'
+                        : analysis.sourceType === 'catalog'
+                          ? 'مرجع غذائي ثابت · USDA'
+                        : analysis.sourceType === 'estimate'
                         ? 'تقدير تقريبي · ثقة منخفضة'
                         : analysis.status === 'needs_details'
                           ? 'بيانات ناقصة · راجع الملصق'
@@ -500,8 +504,8 @@ export default function ManualFoodScreen() {
           ) : null}
         </Card>
         <Card style={styles.form}>
-          <Field label="اسم المنتج" value={name} onChangeText={(value) => { clearCatalogSelection(); setName(value); }} placeholder="مثال: زبادي يوناني" maxLength={120} testID="manual-name" />
-          <Field label="العلامة التجارية (اختياري)" value={brand} onChangeText={(value) => { clearCatalogSelection(); setBrand(value); }} placeholder="اسم الشركة" maxLength={120} testID="manual-brand" />
+          <Field label="اسم المنتج" value={name} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setName(value); }} placeholder="مثال: زبادي يوناني" maxLength={120} testID="manual-name" />
+          <Field label="العلامة التجارية (اختياري)" value={brand} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setBrand(value); }} placeholder="اسم الشركة" maxLength={120} testID="manual-brand" />
           <View style={styles.basisRow}>
             <Text style={[styles.basisLabel, { color: colors.foreground }]}>القيم في الملصق لكل</Text>
             <View style={styles.basisOptions} accessibilityRole="radiogroup">

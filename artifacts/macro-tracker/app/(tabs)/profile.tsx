@@ -443,6 +443,17 @@ export default function ProgressScreen() {
         )}
       </Card>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/subscription')}
+        style={[styles.accountCard, { flexDirection: 'row-reverse', alignItems: 'center', padding: 16, borderRadius: 18, backgroundColor: colors.secondary, marginBottom: 14 }]}
+        testID="open-subscription"
+      >
+        <Feather name="award" size={18} color={colors.primary} />
+        <Text style={[styles.cardTitle, { flex: 1, color: colors.secondaryForeground }]}>ماكروز برو والاشتراك</Text>
+        <Feather name="chevron-left" size={18} color={colors.secondaryForeground} />
+      </Pressable>
+
       {personalProfile && profileBmi !== null ? (
         <Card style={styles.profileCard}>
           <View style={styles.cardHeader}>
