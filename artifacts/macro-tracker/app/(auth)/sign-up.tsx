@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useAuth, useSignUp, useSSO } from '@clerk/expo';
-import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { Link, useRouter } from 'expo-router';
 import {
@@ -15,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
+import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -88,10 +88,11 @@ export default function SignUpScreen() {
     setGoogleBusy(true);
     setMessage('');
     try {
-      const { createdSessionId, setActive } = await startSSOFlow({
+      const result = await startSSOFlow({
         strategy: 'oauth_google',
-        redirectUrl: AuthSession.makeRedirectUri({ scheme: 'macro-tracker' }),
+        redirectUrl: googleRedirectUri('sign-up'),
       });
+      const { createdSessionId, setActive } = result;
       if (createdSessionId && setActive) {
         await setActive({
           session: createdSessionId,
@@ -104,7 +105,12 @@ export default function SignUpScreen() {
           },
         });
       } else {
-        setMessage('لم يكتمل التسجيل عبر Google. حاول مرة أخرى.');
+        console.info('[Google auth]', {
+          browserResult: result.authSessionResult?.type ?? 'not_started',
+          signInStatus: result.signIn?.status,
+          signUpStatus: result.signUp?.status,
+        });
+        setMessage(googleAuthFeedback(result));
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر التسجيل عبر Google.');

@@ -17,6 +17,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f8f7f2",
+          "image": "./assets/images/icon.png",
+          "imageWidth": 150
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "يستخدم ماكروز الكاميرا لمسح باركود المنتجات أو تحليل التكنيك أثناء جلسة التمرين التي تبدأها."
@@ -32,11 +40,6 @@
         }
       ]
     ],
-    "splash": {
-      "backgroundColor": "#f8f7f2",
-      "image": "./assets/images/icon.png",
-      "imageWidth": 150
-    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

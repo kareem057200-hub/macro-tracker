@@ -15,6 +15,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { ClerkLoaded, ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
+import { WelcomeIntro } from '@/components/WelcomeIntro';
 import { MacroProvider } from '@/context/MacroContext';
 import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
 
@@ -62,6 +63,7 @@ function AuthenticatedApp() {
             <GestureHandlerRootView>
               <KeyboardProvider>
                 <RootLayoutNav />
+                <WelcomeIntro />
               </KeyboardProvider>
             </GestureHandlerRootView>
           </MacroProvider>
