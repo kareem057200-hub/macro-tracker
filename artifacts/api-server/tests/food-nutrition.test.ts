@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import type { Server } from "node:http";
+import express from "express";
+import { AnalyzeFoodNutritionResponse } from "@workspace/api-zod";
+import router from "../src/routes/food-nutrition";
+import { setResponse } from "./fixtures/food-nutrition-ai";
+
+const valid = {
+  status: "ready",
+  productName: "تفاحة",
+  brand: "",
+  calories: 52,
+  protein: 0.3,
+  carbs: 14,
+  fat: 0.2,
+  basis: "100g",
+  confidence: "low",
+  sourceType: "estimate",
+  notes: "تقدير تقريبي؛ راجع القيم قبل الحفظ.",
+  missingDetails: [],
+};
+let server: Server;
+let url: string;
+let requestId = 0;
+
+before(async () => {
+  const app = express();
+  // Test-only proxy setting gives each case its own rate-limit bucket.
+  app.set("trust proxy", true);
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    req.log = { error() {} } as typeof req.log;
+    next();
+  });
+  app.use(router);
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert(address && typeof address === "object");
+  url = `http://127.0.0.1:${address.port}/openai/food-nutrition`;
+});
+after(() => new Promise<void>((resolve, reject) => {
+  server.close((error) => error ? reject(error) : resolve());
+}));
+
+async function analyze(output: unknown) {
+  setResponse(output);
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Forwarded-For": `192.0.2.${++requestId}` },
+    body: JSON.stringify({ sessionConsent: true, details: "تفاحة وزنها 100 غ" }),
+  });
+}
+
+for (const brand of [null, undefined, "", "علامة معروفة"]) {
+  test(`accepts brand ${String(brand)} without changing nutrition or confidence`, async () => {
+    const response = await analyze({ ...valid, brand });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(body, { ...valid, brand: brand ?? "" });
+    assert.equal(AnalyzeFoodNutritionResponse.safeParse(body).success, true);
+  });
+}
+
+for (const status of ["needs_details", "unreadable"]) {
+  test(`unknown brand works for ${status} without inventing nutrition`, async () => {
+    const expected = {
+      ...valid, status, brand: "", sourceType: "unknown",
+      calories: null, protein: null, carbs: null, fat: null,
+      missingDetails: ["صورة واضحة للملصق"],
+    };
+    const response = await analyze({ ...expected, brand: null });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), expected);
+  });
+}
+
+test("ready with null nutrient requests details instead of inventing a value", async () => {
+  const response = await analyze({ ...valid, brand: null, protein: null });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, "needs_details");
+  assert.equal(body.protein, null);
+  assert.equal(body.brand, "");
+  assert.equal(body.confidence, "low");
+  assert(body.missingDetails.length > 0);
+  assert.equal(AnalyzeFoodNutritionResponse.safeParse(body).success, true);
+});
+
+for (const [field, value] of [
+  ["calories", undefined], ["protein", undefined], ["carbs", undefined], ["fat", undefined],
+  ["calories", "52"], ["protein", "0.3"], ["carbs", -1], ["fat", 101],
+  ["calories", 1201], ["protein", {}], ["brand", 123], ["brand", {}],
+  ["brand", "x".repeat(121)], ["confidence", "high"],
+] as const) {
+  test(`rejects invalid ${field}: ${JSON.stringify(value)}`, async () => {
+    const response = await analyze({ ...valid, brand: null, [field]: value });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: "تعذر تجهيز تحليل موثوق الآن. حاول مرة أخرى.",
+    });
+  });
+}
+
+for (const invalid of [null, [], "not an object"]) {
+  test(`rejects non-object output ${JSON.stringify(invalid)}`, async () => {
+    const response = await analyze(invalid);
+    assert.equal(response.status, 503);
+  });
+}

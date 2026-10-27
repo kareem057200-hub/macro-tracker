@@ -18,6 +18,7 @@ const FOOD_NUTRITION_INSTRUCTIONS = `أنت قارئ محافظ لملصقات �
 - إذا كان الوصف لطعام طبيعي بسيط بلا ملصق (مثل تفاحة أو بيضة) وكان النوع والكمية أو الوزن واضحين، قدّر القيم بحذر؛ وللوجبات المركبة لا تقدّر إلا إذا ذكر المستخدم المكونات وكمياتها. اجعل confidence=low و sourceType=estimate واذكر أنها تقريبية.
 - إذا كانت البيانات غير واضحة أو لا تكفي لتحديد القيم، أعد status=needs_details أو unreadable، وضع القيم غير الموثوقة null، واكتب المطلوب في missingDetails. لا تخترع أرقامًا ولا تستنتج ماكروز منتج مغلف من اسمه وحده.
 - لا تستخدم أبدًا confidence=high. لا تعطِ نصائح طبية.
+- إذا لم تكن العلامة التجارية معروفة أو لا توجد علامة تجارية، أعد brand كنص فارغ ولا تخترع علامة.
 - اجعل القيم لكل 100 غ أو 100 مل، ولا تتجاوز 1200 سعرة أو 100 غ لأي ماكرو. أعد JSON صالحًا فقط بالمفاتيح: status (ready/needs_details/unreadable)، productName، brand، calories، protein، carbs، fat، basis (100g/100ml)، confidence (medium/low)، sourceType (label/estimate/unknown)، notes، missingDetails (مصفوفة حتى 6 عناصر).`;
 
 function isRateLimited(key: string): boolean {
@@ -106,7 +107,14 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       throw new Error("AI returned an empty food nutrition response");
     }
 
-    const output = AnalyzeFoodNutritionResponse.safeParse(JSON.parse(content));
+    const rawOutput: unknown = JSON.parse(content);
+    // Unknown brand is represented by an empty string in the public contract.
+    // Normalize only absent metadata; all nutrition and other fields stay strict.
+    const normalizedOutput =
+      rawOutput !== null && typeof rawOutput === "object" && !Array.isArray(rawOutput)
+        ? { ...rawOutput, brand: (rawOutput as { brand?: unknown }).brand ?? "" }
+        : rawOutput;
+    const output = AnalyzeFoodNutritionResponse.safeParse(normalizedOutput);
     if (!output.success) {
       req.log.error({ errors: output.error.message }, "AI food nutrition response did not match the API contract");
       res.status(503).json({ error: "تعذر تجهيز تحليل موثوق الآن. حاول مرة أخرى." });
