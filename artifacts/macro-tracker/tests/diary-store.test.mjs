@@ -6,6 +6,30 @@ const storage = () => {
   const values = new Map();
   return {values, getItem: async k => values.get(k) ?? null, setItem: async (k,v) => {values.set(k,v);}};
 };
+test('profile targets and weight persist without changing historical nutrition or the guest owner', async () => {
+  const io = storage();
+  const historical = { id: 'past-meal', date: '2026-10-20', calories: 410, protein: 25, carbs: 55, fat: 10 };
+  const defaults = { ...empty(), goals: { calories: 2000, protein: 130, carbs: 220, fat: 65 }, waterGoal: 2000,
+    personalProfile: { currentWeightKg: 75 }, weightLogs: [], entries: [historical] };
+  const guest = new DiaryStore('guest', io, defaults, x => x, null, () => {});
+  await guest.load();
+  const owner = new DiaryStore('account', io, defaults, x => x, null, () => {});
+  await owner.load();
+  const goals = { calories: 2100, protein: 135.5, carbs: 230, fat: 68 };
+  owner.update({ ...owner.current, goals, waterGoal: 2750,
+    personalProfile: { currentWeightKg: 76.5 },
+    weightLogs: [{ id: 'new-weight', date: '2026-10-27', kilograms: 76.5 }] });
+  assert.equal(await owner.persist(), true);
+  const returning = new DiaryStore('account', io, defaults, x => x, null, () => {});
+  await returning.load();
+  assert.deepEqual(returning.current.goals, goals);
+  assert.equal(returning.current.waterGoal, 2750);
+  assert.equal(returning.current.personalProfile.currentWeightKg, 76.5);
+  assert.deepEqual(returning.current.entries, [historical]);
+  assert.equal(guest.current.personalProfile.currentWeightKg, 75);
+  assert.equal(guest.current.goals.calories, 2000);
+  assert.equal(guest.current.waterGoal, 2000);
+});
 test('a superseded local read or read error cannot replace the successful retry', async () => {
   let rejectOld;
   let reads = 0;

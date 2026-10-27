@@ -9,7 +9,7 @@ import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -145,10 +145,23 @@ export default function ProgressScreen() {
   const [chest, setChest] = useState('');
   const [arm, setArm] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [inputError, setInputError] = useState<{ section: 'weight' | 'water' | 'goals'; message: string } | null>(null);
+  const reportInvalid = (section: 'weight' | 'water' | 'goals', title: string, message: string) => {
+    setInputError({ section, message });
+    if (Platform.OS !== 'web') Alert.alert(title, message);
+  };
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushLoaded, setPushLoaded] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const currentWater = waterLogs[todayKey()] ?? 0;
+  const scrollRef = useRef<any>(null);
+  const sectionY = useRef<Record<'weight' | 'water' | 'goals', number>>({ weight: 0, water: 0, goals: 0 });
+  const recordY = (key: 'weight' | 'water' | 'goals') => (e: { nativeEvent: { layout: { y: number } } }) => {
+    sectionY.current[key] = e.nativeEvent.layout.y;
+  };
+  const jumpTo = (key: 'weight' | 'water' | 'goals') => {
+    scrollRef.current?.scrollTo?.({ y: Math.max(sectionY.current[key] - 12, 0), animated: true });
+  };
   const sortedWeights = useMemo(
     () => [...weightLogs].sort((a, b) => a.date.localeCompare(b.date)).slice(-8),
     [weightLogs],
@@ -258,10 +271,12 @@ export default function ProgressScreen() {
   const saveWeight = () => {
     const value = parseDecimalInput(weightInput) ?? Number.NaN;
     if (!Number.isFinite(value) || value < 20 || value > 500) {
-      Alert.alert('تحقق من الوزن', 'أدخل وزنًا بالكيلوغرام بين 20 و500.');
+      reportInvalid('weight', 'تحقق من الوزن', 'أدخل وزنًا بالكيلوغرام بين 20 و500.');
       return;
     }
+    setInputError(null);
     addWeight(Math.round(value * 10) / 10);
+    setSavedNotice('تم تسجيل الوزن؛ جارٍ حفظه. تابع حالة المزامنة أعلى الشاشة.');
     setWeightInput('');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
@@ -295,9 +310,10 @@ export default function ProgressScreen() {
   const saveWaterTarget = () => {
     const value = parseDecimalInput(waterGoalInput) ?? Number.NaN;
     if (!Number.isFinite(value) || value < 250 || value > 10000) {
-      Alert.alert('تحقق من هدف الماء', 'أدخل هدفًا بين 250 و10000 ملليلتر.');
+      reportInvalid('water', 'تحقق من هدف الماء', 'أدخل هدفًا بين 250 و10000 ملليلتر.');
       return;
     }
+    setInputError(null);
     setWaterGoal(Math.round(value / 50) * 50);
     setSavedNotice('تم تعديل هدف شرب الماء؛ جارٍ حفظه.');
   };
@@ -305,9 +321,10 @@ export default function ProgressScreen() {
   const saveNutritionGoals = () => {
     const values = [calories, proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
-      Alert.alert('تحقق من الأرقام', 'أدخل أهدافًا أكبر من صفر وأقل من 10000.');
+      reportInvalid('goals', 'تحقق من الأرقام', 'أدخل أهدافًا أكبر من صفر وأقل من 10000.');
       return;
     }
+    setInputError(null);
     updateGoals({
       calories: values[0],
       protein: values[1],
@@ -361,8 +378,47 @@ export default function ProgressScreen() {
   };
 
   return (
-    <Page keyboardAware>
-      <Heading title="تقدّمك" subtitle="وزنك ومقاساتك وعاداتك اليومية في مكان واحد" />
+    <Page keyboardAware scrollRef={scrollRef}>
+      <Heading title="ملفك الشخصي" subtitle="وزنك وأهدافك اليومية وعاداتك في مكان واحد" />
+
+      <Card style={styles.summaryCard}>
+        <View style={styles.summaryHead}>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>أهدافك اليومية</Text>
+          <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>الأهداف وليست ما استهلكته اليوم</Text>
+        </View>
+        <View style={styles.summaryGrid}>
+          {([
+            { key: 'weight', id: 'weight', label: 'الوزن الحالي', value: ready && profileWeight ? `${profileWeight.toFixed(1)} كغ` : '—', icon: 'trending-up' },
+            { key: 'goals', id: 'calories', label: 'السعرات اليومية', value: ready ? `${goals.calories} سعرة` : '—', icon: 'zap' },
+            { key: 'goals', id: 'protein', label: 'البروتين', value: ready ? `${goals.protein} غ` : '—', icon: 'target' },
+            { key: 'goals', id: 'carbs', label: 'الكارب', value: ready ? `${goals.carbs} غ` : '—', icon: 'target' },
+            { key: 'goals', id: 'fat', label: 'الدهون', value: ready ? `${goals.fat} غ` : '—', icon: 'target' },
+            { key: 'water', id: 'water', label: 'هدف الماء', value: ready ? `${waterGoal.toLocaleString('ar-SA')} مل` : '—', icon: 'droplet' },
+          ] as const).map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={`تعديل ${item.label}: ${item.value}`}
+              onPress={() => jumpTo(item.key)}
+              testID={`summary-edit-${item.id}`}
+              style={({ pressed }) => [styles.summaryTile, { backgroundColor: colors.secondary, opacity: pressed ? 0.75 : 1 }]}
+            >
+              <View style={styles.summaryTileTop}>
+                <Feather name={item.icon} size={13} color={colors.primary} />
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{item.label}</Text>
+              </View>
+              <Text style={[styles.summaryValue, { color: colors.secondaryForeground }]} numberOfLines={1} testID={`summary-value-${item.id}`}>{item.value}</Text>
+              <View style={styles.summaryEdit}>
+                <Feather name="edit-2" size={11} color={colors.primary} />
+                <Text style={[styles.summaryEditText, { color: colors.primary }]}>تعديل</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={[styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }]}>
+          تسجيل وزن جديد لا يغيّر أهداف السعرات والماكروز تلقائيًا.
+        </Text>
+      </Card>
 
       <Card style={styles.accountCard}>
         <View style={styles.cardHeader}>
@@ -493,6 +549,7 @@ export default function ProgressScreen() {
         </Card>
       ) : null}
 
+      <View onLayout={recordY('weight')}>
       <Card style={styles.weightCard}>
         <View style={styles.cardHeader}>
           <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
@@ -542,6 +599,7 @@ export default function ProgressScreen() {
             <Feather name="plus" size={21} color={colors.primaryForeground} />
           </Pressable>
         </View>
+        {inputError?.section === 'weight' ? <Text accessibilityLiveRegion="polite" style={[styles.inlineError, { color: colors.destructive }]} testID="weight-input-error">{inputError.message}</Text> : null}
         {sortedWeights.length > 0 ? (
           <View style={styles.recentDates}>
             {sortedWeights.slice(-4).reverse().map((entry) => (
@@ -553,7 +611,9 @@ export default function ProgressScreen() {
           </View>
         ) : null}
       </Card>
+      </View>
 
+      <View onLayout={recordY('water')}>
       <Card style={styles.waterCard}>
         <View style={styles.cardHeader}>
           <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
@@ -593,7 +653,9 @@ export default function ProgressScreen() {
             <Text style={[styles.smallSaveText, { color: colors.primary }]}>حفظ الهدف</Text>
           </Pressable>
         </View>
+        {inputError?.section === 'water' ? <Text accessibilityLiveRegion="polite" style={[styles.inlineError, { color: colors.destructive }]} testID="water-input-error">{inputError.message}</Text> : null}
       </Card>
+      </View>
 
       <Card style={styles.notificationsCard}>
         <View style={styles.cardHeader}>
@@ -683,6 +745,7 @@ export default function ProgressScreen() {
         />
       </Card>
 
+      <View onLayout={recordY('goals')}>
       <Card style={styles.goalsCard}>
         <SectionTitle>أهداف التغذية</SectionTitle>
         <Text style={[styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }]}>
@@ -698,8 +761,10 @@ export default function ProgressScreen() {
           <Field label="الدهون (غ)" value={fatGoal} onChangeText={setFatGoal} keyboardType="number-pad" testID="goal-fat" />
         </View>
         <ActionButton title="حفظ الأهداف" onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
+        {inputError?.section === 'goals' ? <Text accessibilityLiveRegion="polite" style={[styles.inlineError, { color: colors.destructive }]} testID="goals-input-error">{inputError.message}</Text> : null}
         {savedNotice ? <Text style={[styles.notice, { color: colors.accentForeground }]}>{savedNotice}</Text> : null}
       </Card>
+      </View>
 
       <Card style={styles.photoProgressCard}>
         <View style={styles.cardHeader}>
@@ -759,6 +824,16 @@ const styles = StyleSheet.create({
   bodyCard: { gap: 14 },
   photoProgressCard: { gap: 13 },
   goalsCard: { gap: 14 },
+  summaryCard: { gap: 12 },
+  inlineError: { fontSize: 12.5, fontWeight: '700', textAlign: 'right' },
+  summaryHead: { alignItems: 'flex-end', gap: 3 },
+  summaryGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  summaryTile: { flexBasis: '31%', flexGrow: 1, minWidth: 96, borderRadius: 16, padding: 10, gap: 4, alignItems: 'flex-end' },
+  summaryTileTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
+  summaryLabel: { fontSize: 10.5, fontWeight: '700', textAlign: 'right' },
+  summaryValue: { fontSize: 15, fontWeight: '800', textAlign: 'right' },
+  summaryEdit: { flexDirection: 'row-reverse', alignItems: 'center', gap: 3 },
+  summaryEditText: { fontSize: 10.5, fontWeight: '800' },
   cardHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11 },
   headerIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   headerCopy: { alignItems: 'flex-end', gap: 3, flex: 1 },

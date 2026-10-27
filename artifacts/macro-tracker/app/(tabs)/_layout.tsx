@@ -37,9 +37,9 @@ function NativeTabLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'slider.horizontal.3', selected: 'slider.horizontal.3' }}
+          sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }}
         />
-        <NativeTabs.Trigger.Label>تقدمي</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>ملفك الشخصي</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="coach">
         <NativeTabs.Trigger.Icon
@@ -120,9 +120,9 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'تقدمي',
+          title: 'ملفك الشخصي',
           tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="slider.horizontal.3" tintColor={color} size={24} /> : <Feather name="sliders" size={22} color={color} />,
+            isIOS ? <SymbolView name="person.crop.circle" tintColor={color} size={24} /> : <Feather name="user" size={22} color={color} />,
         }}
       />
       <Tabs.Screen

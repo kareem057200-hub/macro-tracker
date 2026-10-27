@@ -1,4 +1,5 @@
-import React, { type ReactNode } from 'react';
+import type React from 'react';
+import { type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -18,7 +19,9 @@ export function Page({
   children,
   scroll = true,
   keyboardAware = false,
+  scrollRef,
 }: {
+  scrollRef?: React.Ref<any>;
   children: ReactNode;
   scroll?: boolean;
   keyboardAware?: boolean;
@@ -37,6 +40,7 @@ export function Page({
       {scroll ? (
         keyboardAware ? (
           <KeyboardAwareScrollViewCompat
+            scrollRef={scrollRef}
             bottomOffset={24}
             contentContainerStyle={contentContainerStyle}
             keyboardShouldPersistTaps="handled"
@@ -47,6 +51,7 @@ export function Page({
           </KeyboardAwareScrollViewCompat>
         ) : (
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={contentContainerStyle}
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="handled"

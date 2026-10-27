@@ -4,6 +4,7 @@ import React from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Card, Page, SectionTitle } from '@/components/MacroUI';
+import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
@@ -270,6 +271,7 @@ export default function TodayScreen() {
           <Feather name="activity" size={19} color={colors.accentForeground} />
         </View>
         <Text style={[styles.brand, { color: colors.foreground }]}>ماكروز</Text>
+        <SubscriptionEntry variant="circle" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="افتح التمارين والجداول"
@@ -281,6 +283,7 @@ export default function TodayScreen() {
           <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>تمارين</Text>
         </Pressable>
       </View>
+      <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
 
       <Card style={styles.heroCard}>
