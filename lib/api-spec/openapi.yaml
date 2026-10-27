@@ -295,6 +295,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PushDeviceStatus"
+  /account/favorites:
+    post:
+      operationId: syncAccountFavorites
+      tags: [Account]
+      summary: Reconcile account favorites using per-item revisions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavoritesSyncInput"
+      responses:
+        "200":
+          description: Authoritative favorites including deletion tombstones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoritesSyncResponse"
+        "400":
+          description: Invalid favorites
+        "401":
+          description: Authentication required
   /account/sync:
     get:
       operationId: getAccountSync
@@ -804,6 +826,58 @@ components:
           type: boolean
       required:
         - registered
+    FavoriteFood:
+      type: object
+      required: [id, name, brand, source]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 500 }
+        name: { type: string, maxLength: 1000 }
+        brand: { type: string, maxLength: 1000 }
+        source: { type: string, enum: ["Open Food Facts", manual] }
+        barcode: { type: string, maxLength: 500 }
+        image: { type: string, maxLength: 2000 }
+        serving: { type: string, maxLength: 500 }
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        carbs: { type: number, minimum: 0 }
+        fat: { type: number, minimum: 0 }
+        catalog: { type: string, enum: [saudi, global] }
+        marketCountry: { type: string, enum: ["Saudi Arabia"] }
+        marketCountries: { type: array, items: { type: string } }
+        originCountries: { type: array, items: { type: string } }
+        nutritionIsApproximate: { type: boolean }
+        nutritionComplete: { type: boolean }
+        nutritionConfidence: { type: string, enum: [high, medium, low] }
+        nutritionConfidenceReason: { type: string, maxLength: 2000 }
+        nutritionBasis: { type: string, enum: [100g, 100ml] }
+        missingNutrition: { type: array, items: { type: string } }
+    FavoriteEntry:
+      type: object
+      required: [key, revision, food]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 500 }
+        revision: { type: integer, minimum: 0 }
+        food:
+          anyOf:
+            - $ref: "#/components/schemas/FavoriteFood"
+            - type: "null"
+    FavoritesSyncInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          maxItems: 300
+          items:
+            $ref: "#/components/schemas/FavoriteEntry"
+    FavoritesSyncResponse:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/FavoriteEntry"
     AccountSyncInput:
       type: object
       properties:

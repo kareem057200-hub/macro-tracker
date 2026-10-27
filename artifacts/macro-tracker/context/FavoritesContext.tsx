@@ -1,94 +1,76 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert } from 'react-native';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Alert, AppState, Platform } from 'react-native';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSession } from '@clerk/expo';
+import { syncAccountFavorites } from '@workspace/api-client-react';
 import type { FoodSearchProduct } from '@/lib/foods';
-
-/**
- * Favorites are stored on the device only, in a namespace separate from the
- * synced diary snapshot, keyed per account (or guest). This keeps the cloud
- * sync contract untouched and prevents personal data mixing between accounts.
- */
-const FAVORITES_KEY = 'macro-tracker-favorites-v1';
-const FAVORITES_LIMIT = 300;
-
-export function favoriteKey(food: { id: string; barcode?: string }): string {
-  return food.barcode || food.id;
-}
+import { FavoritesStore, favoriteKey, type FavoritesStatus } from '@/lib/favorites-store';
+export { favoriteKey } from '@/lib/favorites-store';
 
 type FavoritesValue = {
   favorites: FoodSearchProduct[];
   favoritesReady: boolean;
+  favoritesSyncStatus: FavoritesStatus;
+  retryFavoritesSync: () => void;
   isFavorite: (food: { id: string; barcode?: string }) => boolean;
   toggleFavorite: (food: FoodSearchProduct) => void;
 };
-
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
 export function FavoritesProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
-  const storageKey = `${FAVORITES_KEY}:${userId ? `user:${userId}` : 'guest'}`;
-  const [favorites, setFavorites] = useState<FoodSearchProduct[]>([]);
-  const [favoritesReady, setReady] = useState(false);
-  const [readAttempt, setReadAttempt] = useState(0);
-  const savingRef = useRef(false);
-  const keyRef = useRef(storageKey);
+  // Remount on ownership changes; an old request can never touch the new store.
+  return <AccountFavorites key={userId ?? 'guest'} userId={userId}>{children}</AccountFavorites>;
+}
 
+function AccountFavorites({ children, userId }: { children: ReactNode; userId: string | null }) {
+  const { session } = useSession();
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [, render] = useState(0);
+  const [store] = useState(() => new FavoritesStore(userId, AsyncStorage, async (entries) => {
+    // Capture this session's getter rather than the mutable global auth getter.
+    const ownerSession = sessionRef.current;
+    if (ownerSession?.user.id !== userId) throw new Error('Account changed');
+    const token = await ownerSession.getToken();
+    if (!token) throw new Error('Sign-in required');
+    return syncAccountFavorites({ entries }, { headers: { Authorization: `Bearer ${token}` } });
+  }, () => render((value) => value + 1)));
+  const retry = () => {
+    if (store.ready) void store.sync();
+    else void store.load().then(() => store.sync()).catch(() => {
+      Alert.alert('تعذّر تحميل المفضلة', 'لم نغيّر محفوظاتك. أعد المحاولة.', [
+        { text: 'لاحقًا', style: 'cancel' }, { text: 'إعادة المحاولة', onPress: retry },
+      ]);
+    });
+  };
   useEffect(() => {
-    let active = true;
-    keyRef.current = storageKey;
-    setReady(false);
-    setFavorites([]);
-    AsyncStorage.getItem(storageKey)
-      .then((raw) => {
-        if (!active || !raw) return;
-        const parsed = JSON.parse(raw) as unknown;
-        if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item.id !== 'string')) {
-          throw new Error('Invalid favorites');
-        }
-        setFavorites(parsed as FoodSearchProduct[]);
-      })
-      .then(() => {
-        if (active) setReady(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        Alert.alert('تعذّر تحميل المفضلة', 'لم نغيّر محفوظاتك. أعد المحاولة لتتمكن من تعديل المفضلة.', [
-          { text: 'لاحقًا', style: 'cancel' },
-          { text: 'إعادة المحاولة', onPress: () => setReadAttempt((n) => n + 1) },
-        ]);
-      });
+    store.start();
+    retry();
+    const timer = setInterval(() => { void store.sync(); }, 15000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void store.sync();
+    });
+    const online = () => { void store.sync(); };
+    if (Platform.OS === 'web') window.addEventListener('online', online);
     return () => {
-      active = false;
+      store.stop();
+      clearInterval(timer);
+      subscription.remove();
+      if (Platform.OS === 'web') window.removeEventListener('online', online);
     };
-  }, [storageKey, readAttempt]);
-
-  const keys = useMemo(() => new Set(favorites.map(favoriteKey)), [favorites]);
-  const isFavorite = useCallback((food: { id: string; barcode?: string }) => keys.has(favoriteKey(food)), [keys]);
-  const toggleFavorite = useCallback((food: FoodSearchProduct) => {
-    if (!favoritesReady) {
-      setReadAttempt((n) => n + 1);
-      return;
-    }
-    if (savingRef.current) return;
-    const key = favoriteKey(food);
-    const exists = favorites.some((item) => favoriteKey(item) === key);
-    if (!exists && favorites.length >= FAVORITES_LIMIT) {
-      Alert.alert('المفضلة ممتلئة', 'احذف منتجًا من المفضلة قبل إضافة منتج جديد.');
-      return;
-    }
-    const next = exists ? favorites.filter((item) => favoriteKey(item) !== key) : [food, ...favorites];
-    savingRef.current = true;
-    void AsyncStorage.setItem(storageKey, JSON.stringify(next))
-      .then(() => {
-        if (keyRef.current === storageKey) setFavorites(next);
-      })
-      .catch(() => Alert.alert('لم تُحفظ المفضلة', 'تعذّر الحفظ على الجهاز. حاول مرة أخرى.'))
-      .finally(() => { savingRef.current = false; });
-  }, [favorites, favoritesReady, storageKey]);
-
-  const value = useMemo(
-    () => ({ favorites, favoritesReady, isFavorite, toggleFavorite }),
-    [favorites, favoritesReady, isFavorite, toggleFavorite],
-  );
+  }, [store]);
+  const favorites = store.favorites;
+  const value = useMemo<FavoritesValue>(() => ({
+    favorites, favoritesReady: store.ready, favoritesSyncStatus: store.status,
+    retryFavoritesSync: retry,
+    isFavorite: (food) => favorites.some((value) => favoriteKey(value) === favoriteKey(food)),
+    toggleFavorite: (food) => {
+      if (!store.ready) { retry(); return; }
+      void store.toggle(food).then(() => store.sync()).catch((error) =>
+        Alert.alert('لم تُحفظ المفضلة', error instanceof Error && error.message.includes('المفضلة')
+          ? error.message : 'تعذّر الحفظ على الجهاز. حاول مرة أخرى.'));
+    },
+  }), [favorites, store.ready, store.status]);
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 

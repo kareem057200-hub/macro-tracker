@@ -29,6 +29,8 @@ import type {
   BarcodeImageResult,
   BodyProgressAnalysis,
   BodyProgressAnalysisInput,
+  FavoritesSyncInput,
+  FavoritesSyncResponse,
   FoodNutritionAnalysis,
   FoodNutritionAnalysisInput,
   HealthStatus,
@@ -856,6 +858,94 @@ export const useUnregisterPushDevice = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUnregisterPushDeviceMutationOptions(options));
+    }
+
+export const getSyncAccountFavoritesUrl = () => {
+
+
+
+
+  return `/api/account/favorites`
+}
+
+/**
+ * @summary Reconcile account favorites using per-item revisions
+ */
+export const syncAccountFavorites = async (favoritesSyncInput: FavoritesSyncInput, options?: Parameters<typeof customFetch>[1]): Promise<FavoritesSyncResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FavoritesSyncResponse>(getSyncAccountFavoritesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(favoritesSyncInput)
+  }
+);}
+
+
+
+
+
+export const getSyncAccountFavoritesMutationKey = () => ['syncAccountFavorites'] as const;
+
+export const getSyncAccountFavoritesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncAccountFavorites>>, TError,SyncAccountFavoritesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncAccountFavorites>>, TError,SyncAccountFavoritesMutationVariables, TContext> => {
+
+const mutationKey = getSyncAccountFavoritesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncAccountFavorites>>, SyncAccountFavoritesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  syncAccountFavorites(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncAccountFavoritesMutationResult = NonNullable<Awaited<ReturnType<typeof syncAccountFavorites>>>
+    export type SyncAccountFavoritesMutationBody = BodyType<FavoritesSyncInput>
+    export type SyncAccountFavoritesMutationError = ErrorType<void>
+    export type SyncAccountFavoritesMutationVariables = {data: BodyType<FavoritesSyncInput>}
+
+    /**
+ * @summary Reconcile account favorites using per-item revisions
+ */
+export const useSyncAccountFavorites = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncAccountFavorites>>, TError,SyncAccountFavoritesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncAccountFavorites>>,
+        TError,
+        SyncAccountFavoritesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSyncAccountFavoritesMutationOptions(options));
     }
 
 export const getGetAccountSyncUrl = () => {

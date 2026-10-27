@@ -60,7 +60,7 @@ export default function CatalogScreen() {
     setSelectedDiaryDate,
     userSignedIn,
   } = useMacroWithAccount();
-  const { favorites, isFavorite, toggleFavorite, favoritesReady } = useFavorites();
+  const { favorites, isFavorite, toggleFavorite, favoritesReady, favoritesSyncStatus, retryFavoritesSync } = useFavorites();
 
   const [view, setView] = useState<View_>('catalog');
   const [scope, setScope] = useState<FoodCatalog>('saudi');
@@ -360,9 +360,19 @@ export default function CatalogScreen() {
           <Text style={[styles.sectionLabel, { color: colors.foreground }]}>محفوظ على جهازك · {library.length}</Text>
         ) : null}
         {view === 'favorites' ? (
+          <>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            المفضلة محفوظة على هذا الجهاز فقط{userSignedIn ? ' ولحسابك الحالي' : ' للزائر'}، ولا تُزامن مع السحابة.
+            {!userSignedIn ? 'مفضلة الزائر محفوظة على هذا الجهاز فقط ولا تنتقل إلى الحساب.'
+              : favoritesSyncStatus === 'synced' ? 'تمت مزامنة المفضلة مع حسابك ويمكن استرجاعها على جهاز آخر.'
+              : favoritesSyncStatus === 'error' ? 'المفضلة محفوظة على الجهاز. تعذّرت المزامنة وسنعيد المحاولة عند الاتصال.'
+              : 'المفضلة محفوظة على الجهاز وجارٍ مزامنتها مع حسابك.'}
           </Text>
+          {userSignedIn && favoritesSyncStatus === 'error' && (
+            <Pressable onPress={retryFavoritesSync} accessibilityRole="button">
+              <Text style={{ color: colors.primary, textAlign: 'center' }}>إعادة المزامنة</Text>
+            </Pressable>
+          )}
+          </>
         ) : null}
 
         {error ? (

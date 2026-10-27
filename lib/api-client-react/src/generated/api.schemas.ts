@@ -403,6 +403,104 @@ export interface PushDeviceStatus {
   registered: boolean;
 }
 
+export type FavoriteFoodSource = typeof FavoriteFoodSource[keyof typeof FavoriteFoodSource];
+
+
+export const FavoriteFoodSource = {
+  Open_Food_Facts: 'Open Food Facts',
+  manual: 'manual',
+} as const;
+
+export type FavoriteFoodCatalog = typeof FavoriteFoodCatalog[keyof typeof FavoriteFoodCatalog];
+
+
+export const FavoriteFoodCatalog = {
+  saudi: 'saudi',
+  global: 'global',
+} as const;
+
+export type FavoriteFoodMarketCountry = typeof FavoriteFoodMarketCountry[keyof typeof FavoriteFoodMarketCountry];
+
+
+export const FavoriteFoodMarketCountry = {
+  Saudi_Arabia: 'Saudi Arabia',
+} as const;
+
+export type FavoriteFoodNutritionConfidence = typeof FavoriteFoodNutritionConfidence[keyof typeof FavoriteFoodNutritionConfidence];
+
+
+export const FavoriteFoodNutritionConfidence = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export type FavoriteFoodNutritionBasis = typeof FavoriteFoodNutritionBasis[keyof typeof FavoriteFoodNutritionBasis];
+
+
+export const FavoriteFoodNutritionBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export interface FavoriteFood {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  id: string;
+  /** @maxLength 1000 */
+  name: string;
+  /** @maxLength 1000 */
+  brand: string;
+  source: FavoriteFoodSource;
+  /** @maxLength 500 */
+  barcode?: string;
+  /** @maxLength 2000 */
+  image?: string;
+  /** @maxLength 500 */
+  serving?: string;
+  /** @minimum 0 */
+  calories?: number;
+  /** @minimum 0 */
+  protein?: number;
+  /** @minimum 0 */
+  carbs?: number;
+  /** @minimum 0 */
+  fat?: number;
+  catalog?: FavoriteFoodCatalog;
+  marketCountry?: FavoriteFoodMarketCountry;
+  marketCountries?: string[];
+  originCountries?: string[];
+  nutritionIsApproximate?: boolean;
+  nutritionComplete?: boolean;
+  nutritionConfidence?: FavoriteFoodNutritionConfidence;
+  /** @maxLength 2000 */
+  nutritionConfidenceReason?: string;
+  nutritionBasis?: FavoriteFoodNutritionBasis;
+  missingNutrition?: string[];
+}
+
+export interface FavoriteEntry {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  key: string;
+  /** @minimum 0 */
+  revision: number;
+  food: FavoriteFood | null;
+}
+
+export interface FavoritesSyncInput {
+  /** @maxItems 300 */
+  entries: FavoriteEntry[];
+}
+
+export interface FavoritesSyncResponse {
+  entries: FavoriteEntry[];
+}
+
 export interface AccountSyncSnapshot { [key: string]: unknown }
 
 export interface AccountSyncInput {

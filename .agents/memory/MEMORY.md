@@ -4,3 +4,4 @@
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.
 - [Account sync privacy](account-sync-privacy.md) — Keep progress photos and AI photo history device-local unless the user explicitly opts into cloud backup.
 - [Mobile auth verification](mobile-auth-verification.md) — Browser checks cannot prove Expo Go OAuth handoff; keep auth diagnostics free of callback URLs and tokens.
+- [Favorites conflict policy](favorites-conflicts.md) — Deletions survive old-device migration; explicit re-add requires observing deletion, and guest favorites never auto-import.

@@ -332,6 +332,128 @@ export const UnregisterPushDeviceResponse = zod.object({
 
 
 /**
+ * @summary Reconcile account favorites using per-item revisions
+ */
+export const syncAccountFavoritesBodyEntriesItemKeyMax = 500;
+
+export const syncAccountFavoritesBodyEntriesItemRevisionMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneIdMax = 500;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneNameMax = 1000;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneBrandMax = 1000;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneBarcodeMax = 500;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneImageMax = 2000;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneServingMax = 500;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneCaloriesMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneProteinMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneCarbsMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneFatMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneNutritionConfidenceReasonMax = 2000;
+
+export const syncAccountFavoritesBodyEntriesMax = 300;
+
+
+
+export const SyncAccountFavoritesBody = zod.object({
+  "entries": zod.array(zod.object({
+  "key": zod.string().min(1).max(syncAccountFavoritesBodyEntriesItemKeyMax),
+  "revision": zod.number().int().min(syncAccountFavoritesBodyEntriesItemRevisionMin),
+  "food": zod.union([zod.object({
+  "id": zod.string().min(1).max(syncAccountFavoritesBodyEntriesItemFoodOneIdMax),
+  "name": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneNameMax),
+  "brand": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneBrandMax),
+  "source": zod.enum(['Open Food Facts', 'manual']),
+  "barcode": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneBarcodeMax).optional(),
+  "image": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneImageMax).optional(),
+  "serving": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneServingMax).optional(),
+  "calories": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneCaloriesMin).optional(),
+  "protein": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneProteinMin).optional(),
+  "carbs": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneCarbsMin).optional(),
+  "fat": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneFatMin).optional(),
+  "catalog": zod.enum(['saudi', 'global']).optional(),
+  "marketCountry": zod.enum(['Saudi Arabia']).optional(),
+  "marketCountries": zod.array(zod.string()).optional(),
+  "originCountries": zod.array(zod.string()).optional(),
+  "nutritionIsApproximate": zod.boolean().optional(),
+  "nutritionComplete": zod.boolean().optional(),
+  "nutritionConfidence": zod.enum(['high', 'medium', 'low']).optional(),
+  "nutritionConfidenceReason": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneNutritionConfidenceReasonMax).optional(),
+  "nutritionBasis": zod.enum(['100g', '100ml']).optional(),
+  "missingNutrition": zod.array(zod.string()).optional()
+}),zod.null()])
+})).max(syncAccountFavoritesBodyEntriesMax)
+})
+
+export const syncAccountFavoritesResponseEntriesItemKeyMax = 500;
+
+export const syncAccountFavoritesResponseEntriesItemRevisionMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneIdMax = 500;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneNameMax = 1000;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneBrandMax = 1000;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneBarcodeMax = 500;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneImageMax = 2000;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneServingMax = 500;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneCaloriesMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneProteinMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneCarbsMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneFatMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneNutritionConfidenceReasonMax = 2000;
+
+
+
+export const SyncAccountFavoritesResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "key": zod.string().min(1).max(syncAccountFavoritesResponseEntriesItemKeyMax),
+  "revision": zod.number().int().min(syncAccountFavoritesResponseEntriesItemRevisionMin),
+  "food": zod.union([zod.object({
+  "id": zod.string().min(1).max(syncAccountFavoritesResponseEntriesItemFoodOneIdMax),
+  "name": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneNameMax),
+  "brand": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneBrandMax),
+  "source": zod.enum(['Open Food Facts', 'manual']),
+  "barcode": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneBarcodeMax).optional(),
+  "image": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneImageMax).optional(),
+  "serving": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneServingMax).optional(),
+  "calories": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneCaloriesMin).optional(),
+  "protein": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneProteinMin).optional(),
+  "carbs": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneCarbsMin).optional(),
+  "fat": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneFatMin).optional(),
+  "catalog": zod.enum(['saudi', 'global']).optional(),
+  "marketCountry": zod.enum(['Saudi Arabia']).optional(),
+  "marketCountries": zod.array(zod.string()).optional(),
+  "originCountries": zod.array(zod.string()).optional(),
+  "nutritionIsApproximate": zod.boolean().optional(),
+  "nutritionComplete": zod.boolean().optional(),
+  "nutritionConfidence": zod.enum(['high', 'medium', 'low']).optional(),
+  "nutritionConfidenceReason": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneNutritionConfidenceReasonMax).optional(),
+  "nutritionBasis": zod.enum(['100g', '100ml']).optional(),
+  "missingNutrition": zod.array(zod.string()).optional()
+}),zod.null()])
+}))
+})
+
+
+/**
  * @summary Retrieve the signed-in user's saved app data
  */
 export const GetAccountSyncResponse = zod.object({

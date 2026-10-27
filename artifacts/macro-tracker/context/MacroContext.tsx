@@ -81,6 +81,8 @@ export type WorkoutSession = {
 export type WorkoutSetUpdate = Partial<Pick<WorkoutSet, 'reps' | 'weightKg' | 'restSeconds' | 'completed'>>;
 export type AccountSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 
+// Favorites use their own revisioned endpoint/store. Do not add them (or body
+// images) to this whole-snapshot replacement contract: old clients overwrite it.
 type MacroSnapshot = {
   entries: DiaryEntry[];
   customFoods: FoodProduct[];
