@@ -1,0 +1,247 @@
+import React, { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { useAuth, useSignUp, useSSO } from '@clerk/expo';
+import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
+import { Link, useRouter } from 'expo-router';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
+
+WebBrowser.maybeCompleteAuthSession();
+
+export default function SignUpScreen() {
+  const router = useRouter();
+  const { signUp, errors, fetchStatus } = useSignUp();
+  const { isSignedIn } = useAuth();
+  const { startSSOFlow } = useSSO();
+  const [emailAddress, setEmailAddress] = useState('');
+  const [password, setPassword] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const busy = fetchStatus === 'fetching' || googleBusy;
+
+  useEffect(() => {
+    if (isSignedIn) router.replace('/(tabs)');
+  }, [isSignedIn, router]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    void WebBrowser.warmUpAsync();
+    return () => {
+      void WebBrowser.coolDownAsync();
+    };
+  }, []);
+
+  const finalizeSignUp = async () => {
+    await signUp.finalize({
+      navigate: async ({ session }) => {
+        if (session?.currentTask) {
+          setMessage('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
+          return;
+        }
+        router.replace('/(tabs)');
+      },
+    });
+  };
+
+  const submitSignUp = async () => {
+    setMessage('');
+    const { error } = await signUp.password({
+      emailAddress: emailAddress.trim(),
+      password,
+    });
+    if (error) {
+      setMessage(error.message || 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.');
+      return;
+    }
+    const { error: verificationError } = await signUp.verifications.sendEmailCode();
+    if (verificationError) {
+      setMessage(verificationError.message || 'تعذر إرسال رمز التحقق إلى بريدك.');
+      return;
+    }
+    setVerificationSent(true);
+  };
+
+  const verifyEmail = async () => {
+    const { error } = await signUp.verifications.verifyEmailCode({
+      code: verificationCode.trim(),
+    });
+    if (error) {
+      setMessage(error.message || 'رمز التحقق غير صحيح.');
+      return;
+    }
+    if (signUp.status === 'complete') await finalizeSignUp();
+  };
+
+  const signUpWithGoogle = async () => {
+    setGoogleBusy(true);
+    setMessage('');
+    try {
+      const { createdSessionId, setActive } = await startSSOFlow({
+        strategy: 'oauth_google',
+        redirectUrl: AuthSession.makeRedirectUri({ scheme: 'macro-tracker' }),
+      });
+      if (createdSessionId && setActive) {
+        await setActive({
+          session: createdSessionId,
+          navigate: async ({ session }) => {
+            if (session?.currentTask) {
+              setMessage('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
+              return;
+            }
+            router.replace('/(tabs)');
+          },
+        });
+      } else {
+        setMessage('لم يكتمل التسجيل عبر Google. حاول مرة أخرى.');
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذر التسجيل عبر Google.');
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <AccountAuthShell
+        title={verificationSent ? 'تأكيد بريدك الإلكتروني' : 'أنشئ حسابك'}
+        subtitle={verificationSent
+          ? 'أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.'
+          : 'احفظ وجباتك ووزنك وأهدافك لتستعيدها عند تغيير الجهاز.'}
+      >
+        {verificationSent ? (
+          <View style={authStyles.fieldGroup}>
+            <Text style={authStyles.label}>رمز التحقق</Text>
+            <TextInput
+              accessibilityLabel="رمز التحقق"
+              style={[authStyles.input, styles.codeInput]}
+              value={verificationCode}
+              onChangeText={setVerificationCode}
+              keyboardType="number-pad"
+              textAlign="center"
+              maxLength={8}
+            />
+          </View>
+        ) : (
+          <>
+            <View style={authStyles.fieldGroup}>
+              <Text style={authStyles.label}>البريد الإلكتروني</Text>
+              <TextInput
+                accessibilityLabel="البريد الإلكتروني"
+                style={[authStyles.input, styles.emailInput]}
+                value={emailAddress}
+                onChangeText={setEmailAddress}
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                textContentType="emailAddress"
+                placeholder="name@example.com"
+                placeholderTextColor="#9AA49B"
+              />
+            </View>
+            <View style={authStyles.fieldGroup}>
+              <Text style={authStyles.label}>كلمة المرور</Text>
+              <TextInput
+                accessibilityLabel="كلمة المرور"
+                style={authStyles.input}
+                value={password}
+                onChangeText={setPassword}
+                autoCapitalize="none"
+                autoComplete="new-password"
+                secureTextEntry
+                textContentType="newPassword"
+                placeholder="أنشئ كلمة مرور"
+                placeholderTextColor="#9AA49B"
+              />
+              <Text style={authStyles.helper}>ستحتاج إلى تأكيد بريدك قبل استخدام الحساب.</Text>
+            </View>
+          </>
+        )}
+
+        {message ? <Text style={authStyles.error}>{message}</Text> : null}
+        {!verificationSent && errors.fields.emailAddress?.message ? (
+          <Text style={authStyles.error}>{errors.fields.emailAddress.message}</Text>
+        ) : null}
+        {!verificationSent && errors.fields.password?.message ? (
+          <Text style={authStyles.error}>{errors.fields.password.message}</Text>
+        ) : null}
+        {verificationSent && errors.fields.code?.message ? (
+          <Text style={authStyles.error}>{errors.fields.code.message}</Text>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={verificationSent ? verifyEmail : submitSignUp}
+          disabled={busy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password))}
+          style={({ pressed }) => [
+            authStyles.button,
+            (busy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password))) && styles.disabled,
+            pressed && styles.pressed,
+          ]}
+        >
+          {busy ? <ActivityIndicator color="#FFFFFF" /> : (
+            <Text style={authStyles.buttonText}>{verificationSent ? 'تأكيد وإنشاء الحساب' : 'إنشاء الحساب'}</Text>
+          )}
+        </Pressable>
+
+        {!verificationSent ? (
+          <>
+            <Text style={authStyles.separator}>أو</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={signUpWithGoogle}
+              disabled={busy}
+              style={({ pressed }) => [authStyles.secondaryButton, pressed && styles.pressed]}
+            >
+              {googleBusy ? <ActivityIndicator color="#26352B" /> : <Feather name="globe" size={17} color="#26352B" />}
+              <Text style={authStyles.secondaryButtonText}>التسجيل باستخدام Google</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => signUp.verifications.sendEmailCode()}
+            style={styles.resend}
+          >
+            <Text style={authStyles.linkAction}>إعادة إرسال الرمز</Text>
+          </Pressable>
+        )}
+
+        <View style={authStyles.linkRow}>
+          <Text style={authStyles.linkText}>لديك حساب؟</Text>
+          <Link href="/sign-in" asChild>
+            <Pressable>
+              <Text style={authStyles.linkAction}>تسجيل الدخول</Text>
+            </Pressable>
+          </Link>
+        </View>
+
+        <View nativeID="clerk-captcha" />
+      </AccountAuthShell>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  emailInput: { textAlign: 'left' },
+  codeInput: { letterSpacing: 5, fontSize: 20, fontWeight: '800' },
+  disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
+  resend: { alignSelf: 'center', paddingVertical: 5 },
+});

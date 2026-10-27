@@ -2,3 +2,4 @@
 - [Nutrition recommendations](nutrition-recommendations.md) — Use sourced or user-recorded nutrition only; keep confidence visible and don't invent macros.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.
+- [Account sync privacy](account-sync-privacy.md) — Keep progress photos and AI photo history device-local unless the user explicitly opts into cloud backup.

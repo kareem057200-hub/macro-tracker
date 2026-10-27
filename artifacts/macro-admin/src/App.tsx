@@ -111,6 +111,11 @@ function AppContent() {
   );
 
   const data = overview.data;
+  const connectionState = overview.isError
+    ? { label: 'تعذر اتصال قاعدة البيانات', className: 'offline' }
+    : overview.data
+      ? { label: 'متصل بقاعدة البيانات', className: 'online' }
+      : { label: 'جارٍ التحقق من الاتصال', className: 'checking' };
   return (
     <main className="dashboard" dir="rtl">
       <aside className="sidebar">
@@ -125,7 +130,7 @@ function AppContent() {
       <section className="workspace">
         <header className="topbar">
           <div><div className="crumb">ماكروز <span>/</span> <strong>الإشعارات</strong></div></div>
-          <div className="topbar-meta"><span className="live-status"><i /> متصل</span><span className="topbar-divider" /><span className="admin-label">مسؤول المجتمع</span><span className="admin-avatar">م</span><button className="mobile-logout" aria-label="تسجيل الخروج" onClick={signOut}><LogOut size={18} /></button></div>
+          <div className="topbar-meta"><span className={`live-status ${connectionState.className}`} role="status"><i /> {connectionState.label}</span><span className="topbar-divider" /><span className="admin-label">مسؤول المجتمع</span><span className="admin-avatar">م</span><button className="mobile-logout" aria-label="تسجيل الخروج" onClick={signOut}><LogOut size={18} /></button></div>
         </header>
         <div className="page-content">
           <div className="page-heading">

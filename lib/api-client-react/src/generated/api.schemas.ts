@@ -154,6 +154,111 @@ export interface BodyProgressAnalysis {
   disclaimer: string;
 }
 
+export type FoodNutritionAnalysisInputImageMimeType = typeof FoodNutritionAnalysisInputImageMimeType[keyof typeof FoodNutritionAnalysisInputImageMimeType];
+
+
+export const FoodNutritionAnalysisInputImageMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface FoodNutritionAnalysisInput {
+  sessionConsent: boolean;
+  /**
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  imageBase64?: string;
+  imageMimeType?: FoodNutritionAnalysisInputImageMimeType;
+  /** @maxLength 120 */
+  productName?: string;
+  /** @maxLength 120 */
+  brand?: string;
+  /** @maxLength 1200 */
+  details: string;
+}
+
+export type FoodNutritionAnalysisStatus = typeof FoodNutritionAnalysisStatus[keyof typeof FoodNutritionAnalysisStatus];
+
+
+export const FoodNutritionAnalysisStatus = {
+  ready: 'ready',
+  needs_details: 'needs_details',
+  unreadable: 'unreadable',
+} as const;
+
+export type FoodNutritionAnalysisBasis = typeof FoodNutritionAnalysisBasis[keyof typeof FoodNutritionAnalysisBasis];
+
+
+export const FoodNutritionAnalysisBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export type FoodNutritionAnalysisConfidence = typeof FoodNutritionAnalysisConfidence[keyof typeof FoodNutritionAnalysisConfidence];
+
+
+export const FoodNutritionAnalysisConfidence = {
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export type FoodNutritionAnalysisSourceType = typeof FoodNutritionAnalysisSourceType[keyof typeof FoodNutritionAnalysisSourceType];
+
+
+export const FoodNutritionAnalysisSourceType = {
+  label: 'label',
+  estimate: 'estimate',
+  unknown: 'unknown',
+} as const;
+
+export interface FoodNutritionAnalysis {
+  status: FoodNutritionAnalysisStatus;
+  /** @maxLength 120 */
+  productName: string;
+  /** @maxLength 120 */
+  brand: string;
+  /**
+     * @minimum 0
+     * @maximum 1200
+     * @nullable
+     */
+  calories: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  protein: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  carbs: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fat: number | null;
+  basis: FoodNutritionAnalysisBasis;
+  confidence: FoodNutritionAnalysisConfidence;
+  sourceType: FoodNutritionAnalysisSourceType;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  notes: string;
+  /**
+     * @maxItems 6
+     * @items.minLength 1
+     * @items.maxLength 120
+     */
+  missingDetails: string[];
+}
+
 export interface WorkoutFrameInput {
   sessionConsent: boolean;
   /**
@@ -296,6 +401,18 @@ export interface PushDeviceRemovalInput {
 
 export interface PushDeviceStatus {
   registered: boolean;
+}
+
+export interface AccountSyncSnapshot { [key: string]: unknown }
+
+export interface AccountSyncInput {
+  snapshot: AccountSyncSnapshot;
+}
+
+export interface AccountSyncResponse {
+  snapshot: AccountSyncSnapshot | null;
+  /** @nullable */
+  updatedAt: string | null;
 }
 
 export interface AdminLoginInput {

@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
-import { todayKey, useMacro, type DiaryEntry } from '@/context/MacroContext';
-import type { FoodProduct } from '@/lib/foods';
+import { useMacro, type DiaryEntry } from '@/context/MacroContext';
+import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
@@ -137,20 +137,26 @@ export default function MealSuggestionsScreen() {
     mealCountGoal,
     setMealCountGoal,
     addFoods,
+    selectedDiaryDate,
   } = useMacro();
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
   const [addedMessage, setAddedMessage] = useState('');
-  const currentDate = todayKey();
-  const todayEntries = entries.filter((entry) => entry.date === currentDate);
-  const todayTotals = sumEntries(todayEntries);
-  const todayMealNames = [...new Set(todayEntries.map((entry) => entry.meal.trim()).filter(Boolean))];
-  const remainingMeals = Math.max(mealCountGoal - todayMealNames.length, 0);
+  const currentDate = selectedDiaryDate;
+  const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString('ar-SA', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const selectedEntries = entries.filter((entry) => entry.date === currentDate);
+  const selectedTotals = sumEntries(selectedEntries);
+  const selectedMealNames = [...new Set(selectedEntries.map((entry) => entry.meal.trim()).filter(Boolean))];
+  const remainingMeals = Math.max(mealCountGoal - selectedMealNames.length, 0);
   const allocationCount = Math.max(remainingMeals, 1);
   const remaining: Totals = {
-    calories: Math.max(goals.calories - todayTotals.calories, 0),
-    protein: Math.max(goals.protein - todayTotals.protein, 0),
-    carbs: Math.max(goals.carbs - todayTotals.carbs, 0),
-    fat: Math.max(goals.fat - todayTotals.fat, 0),
+    calories: Math.max(goals.calories - selectedTotals.calories, 0),
+    protein: Math.max(goals.protein - selectedTotals.protein, 0),
+    carbs: Math.max(goals.carbs - selectedTotals.carbs, 0),
+    fat: Math.max(goals.fat - selectedTotals.fat, 0),
   };
   const mealBudget: Totals = {
     calories: remaining.calories / allocationCount,
@@ -159,14 +165,14 @@ export default function MealSuggestionsScreen() {
     fat: remaining.fat / allocationCount,
   };
   const overGoals: Totals = {
-    calories: Math.max(todayTotals.calories - goals.calories, 0),
-    protein: Math.max(todayTotals.protein - goals.protein, 0),
-    carbs: Math.max(todayTotals.carbs - goals.carbs, 0),
-    fat: Math.max(todayTotals.fat - goals.fat, 0),
+    calories: Math.max(selectedTotals.calories - goals.calories, 0),
+    protein: Math.max(selectedTotals.protein - goals.protein, 0),
+    carbs: Math.max(selectedTotals.carbs - goals.carbs, 0),
+    fat: Math.max(selectedTotals.fat - goals.fat, 0),
   };
 
   const mealGroups = useMemo(() => {
-    const cutoffDate = new Date();
+    const cutoffDate = new Date(`${currentDate}T12:00:00`);
     cutoffDate.setDate(cutoffDate.getDate() - 30);
     const cutoffKey = localDateKey(cutoffDate);
     const groups = new Map<string, DiaryEntry[]>();
@@ -192,9 +198,9 @@ export default function MealSuggestionsScreen() {
       .sort((left, right) => right.date.localeCompare(left.date));
   }, [currentDate, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
 
-  const todayMealGroups = mealGroups.filter((meal) => meal.date === currentDate);
+  const selectedDateMealGroups = mealGroups.filter((meal) => meal.date === currentDate);
   const historicalMeals = mealGroups.filter((meal) => meal.date !== currentDate);
-  const mealSuggestionPool = historicalMeals.length > 0 ? historicalMeals : todayMealGroups;
+  const mealSuggestionPool = historicalMeals.length > 0 ? historicalMeals : selectedDateMealGroups;
   const mealSuggestions = [...mealSuggestionPool]
     .filter((meal) => meal.quality !== 'low')
     .sort((left, right) => left.score - right.score)
@@ -235,11 +241,11 @@ export default function MealSuggestionsScreen() {
       .slice(0, 4);
   }, [customFoods, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
 
-  const nextDefaultMeal = DEFAULT_MEAL_NAMES.find((name) => !todayMealNames.includes(name));
-  let nextMealName = nextDefaultMeal ?? `وجبة إضافية ${todayMealNames.length + 1}`;
+  const nextDefaultMeal = DEFAULT_MEAL_NAMES.find((name) => !selectedMealNames.includes(name));
+  let nextMealName = nextDefaultMeal ?? `وجبة إضافية ${selectedMealNames.length + 1}`;
   if (!nextDefaultMeal) {
-    let suffix = todayMealNames.length + 1;
-    while (todayMealNames.includes(`وجبة إضافية ${suffix}`)) suffix += 1;
+    let suffix = selectedMealNames.length + 1;
+    while (selectedMealNames.includes(`وجبة إضافية ${suffix}`)) suffix += 1;
     nextMealName = `وجبة إضافية ${suffix}`;
   }
   const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
@@ -247,13 +253,13 @@ export default function MealSuggestionsScreen() {
   const addMealSuggestion = (option: MealOption) => {
     addFoods(option.entries.map((entry) => ({ food: entry.food, grams: entry.grams })), nextMealName);
     setAddedOptionIds((current) => [...current, option.id]);
-    setAddedMessage(`أُضيفت الوجبة باسم «${nextMealName}» إلى سجل اليوم.`);
+    setAddedMessage(`أُضيفت الوجبة باسم «${nextMealName}» إلى سجل ${selectedDateLabel}.`);
   };
 
   const addFoodSuggestion = (option: FoodOption) => {
     addFoods([{ food: option.food, grams: option.grams }], nextMealName);
     setAddedOptionIds((current) => [...current, `food:${option.id}`]);
-    setAddedMessage(`أُضيف ${option.food.name} بكمية ${option.grams} غ إلى «${nextMealName}».`);
+    setAddedMessage(`أُضيف ${option.food.name} بكمية ${option.grams} ${foodAmountUnit(option.food)} إلى «${nextMealName}».`);
   };
 
   return (
@@ -276,7 +282,7 @@ export default function MealSuggestionsScreen() {
         <View style={styles.mealCountInfo}>
           <Text style={[styles.mealCountTitle, { color: colors.foreground }]}>كم وجبة تخطط لها اليوم؟</Text>
           <Text style={[styles.mealCountCaption, { color: colors.mutedForeground }]}>
-            سجّلت {todayMealNames.length} من {mealCountGoal} · متبقي {remainingMeals}
+            سجّلت {selectedMealNames.length} من {mealCountGoal} · متبقي {remainingMeals}
           </Text>
         </View>
         <View style={styles.stepper}>
@@ -319,23 +325,23 @@ export default function MealSuggestionsScreen() {
         <MacroNumbers totals={mealBudget} />
         {Object.values(overGoals).some((value) => value > 0) ? (
           <Text style={[styles.overGoalNote, { color: colors.destructive }]}>
-            تجاوزت بعض أهداف اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.
+            تجاوزت بعض أهداف هذا اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.
           </Text>
         ) : null}
         {noRemainingMacros ? (
           <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-            وصلت إلى أهدافك المسجلة اليوم؛ المقارنات أدناه للرجوع فقط.
+            وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.
           </Text>
         ) : null}
       </Card>
 
-      {todayMealGroups.length > 0 ? (
+      {selectedDateMealGroups.length > 0 ? (
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
             <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>مقارنة كل وجبة بميزانية الوجبة القادمة</Text>
-            <SectionTitle>وجبات اليوم</SectionTitle>
+            <SectionTitle>وجبات اليوم المحدد</SectionTitle>
           </View>
-          {todayMealGroups.map((meal) => (
+          {selectedDateMealGroups.map((meal) => (
             <Card key={meal.id} style={styles.mealOptionCard}>
               <View style={styles.mealOptionHeader}>
                 <Text style={[styles.mealCalories, { color: colors.foreground }]}>{Math.round(meal.totals.calories)} سعرة</Text>
@@ -368,7 +374,7 @@ export default function MealSuggestionsScreen() {
                 <View style={styles.suggestionInfo}>
                   <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
                   <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    {meal.date === currentDate ? 'من سجل اليوم' : `سجل ${formatDate(meal.date)}`}
+                    {meal.date === currentDate ? 'من سجل اليوم المحدد' : `سجل ${formatDate(meal.date)}`}
                     {' · '}
                     {meal.entries.length} أصناف
                   </Text>
@@ -383,7 +389,7 @@ export default function MealSuggestionsScreen() {
                 {meal.score <= 0.55 ? 'قريبة من مستهدف الوجبة' : 'قارن الكميات مع المتبقي قبل الإضافة'}
               </Text>
               <ActionButton
-                title={noRemainingMacros ? 'اكتملت أهداف اليوم' : alreadyAdded ? 'أُضيفت كما سُجلت' : `أضفها كما سُجلت إلى ${nextMealName}`}
+                title={noRemainingMacros ? 'اكتملت أهداف هذا اليوم' : alreadyAdded ? 'أُضيفت كما سُجلت' : `أضفها كما سُجلت إلى ${nextMealName}`}
                 onPress={() => addMealSuggestion(meal)}
                 disabled={alreadyAdded || noRemainingMacros}
                 secondary
@@ -401,7 +407,7 @@ export default function MealSuggestionsScreen() {
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
               {excludedLowConfidenceMeals > 0
                 ? 'استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.'
-                : 'سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة اليوم لتبدأ المقارنة.'}
+                : 'سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة لهذا التاريخ لتبدأ المقارنة.'}
             </Text>
             <ActionButton
               title="أضف أصنافًا من المكتبة"
@@ -413,7 +419,7 @@ export default function MealSuggestionsScreen() {
         )}
         {excludedLowConfidenceMeals > 0 ? (
           <Text style={[styles.cautionText, { color: colors.mutedForeground }]}>
-            لم نضع {excludedLowConfidenceMeals} وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة في مقارنة اليوم عند تسجيلها.
+            لم نضع {excludedLowConfidenceMeals} وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة عند مقارنة سجل هذا اليوم.
           </Text>
         ) : null}
       </View>
@@ -432,7 +438,7 @@ export default function MealSuggestionsScreen() {
                 <View style={styles.suggestionInfo}>
                   <Text style={[styles.mealTitle, { color: colors.foreground }]} numberOfLines={2}>{option.food.name}</Text>
                   <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    كمية مقترحة {option.grams} غ · {qualityLabel(option.quality)}
+                    كمية مقترحة {option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
                   </Text>
                 </View>
                 <View style={[styles.rankBadge, { backgroundColor: colors.secondary }]}>
@@ -441,7 +447,7 @@ export default function MealSuggestionsScreen() {
               </View>
               <MacroNumbers totals={option.totals} target={mealBudget} compact />
               <ActionButton
-                title={noRemainingMacros ? 'اكتملت أهداف اليوم' : alreadyAdded ? `أُضيف إلى ${nextMealName}` : `أضف إلى ${nextMealName}`}
+                title={noRemainingMacros ? 'اكتملت أهداف هذا اليوم' : alreadyAdded ? `أُضيف إلى ${nextMealName}` : `أضف إلى ${nextMealName}`}
                 onPress={() => addFoodSuggestion(option)}
                 disabled={alreadyAdded || noRemainingMacros}
                 secondary

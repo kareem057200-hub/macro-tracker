@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
 import { useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import { foodAmountUnit } from '@/lib/foods';
 
 const mealOrder: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 
@@ -99,7 +100,7 @@ function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
           <Text style={[styles.foodBrand, { color: colors.mutedForeground }]}>{entry.food.brand}</Text>
         ) : null}
         <Text style={[styles.foodMacros, { color: colors.mutedForeground }]}>
-          {entry.grams} غ · بروتين {Math.round(entry.protein)} · كربوهيدرات {Math.round(entry.carbs)} · دهون {Math.round(entry.fat)}
+          {entry.grams} {foodAmountUnit(entry.food)} · بروتين {Math.round(entry.protein)} · كربوهيدرات {Math.round(entry.carbs)} · دهون {Math.round(entry.fat)}
         </Text>
       </View>
       <Text style={[styles.foodCalories, { color: colors.primary }]}>{entry.calories} سعرة</Text>

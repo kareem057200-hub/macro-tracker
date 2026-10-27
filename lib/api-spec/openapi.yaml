@@ -18,6 +18,8 @@ tags:
     description: Private body progress analysis
   - name: push
     description: Opt-in device notification registration
+  - name: account
+    description: Authenticated personal data backup and sync
   - name: admin
     description: Protected notification administration
 paths:
@@ -141,6 +143,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /openai/food-nutrition:
+    post:
+      operationId: analyzeFoodNutrition
+      tags: [openai]
+      summary: Read or cautiously estimate nutrition from a product photo and details
+      description: Submitted photos and descriptions are processed for this request only and are not persisted by the application.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodNutritionAnalysisInput"
+      responses:
+        "200":
+          description: Nutrition analysis for user review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodNutritionAnalysis"
+        "400":
+          description: Invalid request or missing consent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Too many analysis requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: AI analysis is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
   /openai/workout-frame:
     post:
       operationId: analyzeWorkoutFrame
@@ -256,6 +295,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PushDeviceStatus"
+  /account/sync:
+    get:
+      operationId: getAccountSync
+      tags: [account]
+      summary: Retrieve the signed-in user's saved app data
+      responses:
+        "200":
+          description: Saved account snapshot, if one exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSyncResponse"
+        "401":
+          description: Authentication required
+    put:
+      operationId: saveAccountSync
+      tags: [account]
+      summary: Save the signed-in user's app data snapshot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountSyncInput"
+      responses:
+        "200":
+          description: Saved account snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSyncResponse"
+        "400":
+          description: Invalid snapshot
+        "401":
+          description: Authentication required
   /admin/session:
     get:
       operationId: getAdminSession
@@ -511,6 +585,91 @@ components:
         - observations
         - focus
         - disclaimer
+    FoodNutritionAnalysisInput:
+      type: object
+      properties:
+        sessionConsent:
+          type: boolean
+        imageBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+        imageMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        productName:
+          type: string
+          maxLength: 120
+        brand:
+          type: string
+          maxLength: 120
+        details:
+          type: string
+          maxLength: 1200
+      required:
+        - sessionConsent
+        - details
+    FoodNutritionAnalysis:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ready, needs_details, unreadable]
+        productName:
+          type: string
+          maxLength: 120
+        brand:
+          type: string
+          maxLength: 120
+        calories:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 1200
+        protein:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        carbs:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fat:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        basis:
+          type: string
+          enum: ["100g", "100ml"]
+        confidence:
+          type: string
+          enum: [medium, low]
+        sourceType:
+          type: string
+          enum: [label, estimate, unknown]
+        notes:
+          type: string
+          minLength: 1
+          maxLength: 500
+        missingDetails:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+      required:
+        - status
+        - productName
+        - brand
+        - calories
+        - protein
+        - carbs
+        - fat
+        - basis
+        - confidence
+        - sourceType
+        - notes
+        - missingDetails
     WorkoutFrameInput:
       type: object
       properties:
@@ -645,6 +804,30 @@ components:
           type: boolean
       required:
         - registered
+    AccountSyncInput:
+      type: object
+      properties:
+        snapshot:
+          $ref: "#/components/schemas/AccountSyncSnapshot"
+      required:
+        - snapshot
+    AccountSyncResponse:
+      type: object
+      properties:
+        snapshot:
+          anyOf:
+            - $ref: "#/components/schemas/AccountSyncSnapshot"
+            - type: "null"
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - snapshot
+        - updatedAt
+    AccountSyncSnapshot:
+      type: object
+      additionalProperties: true
     AdminLoginInput:
       type: object
       properties:

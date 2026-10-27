@@ -20,6 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountSyncInput,
+  AccountSyncResponse,
   AdminLoginInput,
   AdminOverview,
   AdminSessionStatus,
@@ -27,6 +29,8 @@ import type {
   BarcodeImageResult,
   BodyProgressAnalysis,
   BodyProgressAnalysisInput,
+  FoodNutritionAnalysis,
+  FoodNutritionAnalysisInput,
   HealthStatus,
   NotificationBroadcastInput,
   NotificationCampaign,
@@ -411,6 +415,95 @@ export const useAnalyzeBodyProgress = <TError = ErrorType<OpenaiError>,
       return useMutation(getAnalyzeBodyProgressMutationOptions(options));
     }
 
+export const getAnalyzeFoodNutritionUrl = () => {
+
+
+
+
+  return `/api/openai/food-nutrition`
+}
+
+/**
+ * Submitted photos and descriptions are processed for this request only and are not persisted by the application.
+ * @summary Read or cautiously estimate nutrition from a product photo and details
+ */
+export const analyzeFoodNutrition = async (foodNutritionAnalysisInput: FoodNutritionAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<FoodNutritionAnalysis> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FoodNutritionAnalysis>(getAnalyzeFoodNutritionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(foodNutritionAnalysisInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeFoodNutritionMutationKey = () => ['analyzeFoodNutrition'] as const;
+
+export const getAnalyzeFoodNutritionMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeFoodNutrition>>, TError,AnalyzeFoodNutritionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeFoodNutrition>>, TError,AnalyzeFoodNutritionMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeFoodNutritionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeFoodNutrition>>, AnalyzeFoodNutritionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeFoodNutrition(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeFoodNutritionMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeFoodNutrition>>>
+    export type AnalyzeFoodNutritionMutationBody = BodyType<FoodNutritionAnalysisInput>
+    export type AnalyzeFoodNutritionMutationError = ErrorType<OpenaiError>
+    export type AnalyzeFoodNutritionMutationVariables = {data: BodyType<FoodNutritionAnalysisInput>}
+
+    /**
+ * @summary Read or cautiously estimate nutrition from a product photo and details
+ */
+export const useAnalyzeFoodNutrition = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeFoodNutrition>>, TError,AnalyzeFoodNutritionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeFoodNutrition>>,
+        TError,
+        AnalyzeFoodNutritionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeFoodNutritionMutationOptions(options));
+    }
+
 export const getAnalyzeWorkoutFrameUrl = () => {
 
 
@@ -763,6 +856,171 @@ export const useUnregisterPushDevice = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUnregisterPushDeviceMutationOptions(options));
+    }
+
+export const getGetAccountSyncUrl = () => {
+
+
+
+
+  return `/api/account/sync`
+}
+
+/**
+ * @summary Retrieve the signed-in user's saved app data
+ */
+export const getAccountSync = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountSyncResponse> => {
+
+  return customFetch<AccountSyncResponse>(getGetAccountSyncUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAccountSyncQueryKey = () => {
+    return [
+    `/api/account/sync`
+    ] as const;
+    }
+
+
+export const getGetAccountSyncQueryOptions = <TData = Awaited<ReturnType<typeof getAccountSync>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAccountSync>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountSyncQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountSync>>> = ({ signal }) => getAccountSync({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountSync>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAccountSyncQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountSync>>>
+export type GetAccountSyncQueryError = ErrorType<void>
+
+
+/**
+ * @summary Retrieve the signed-in user's saved app data
+ */
+
+export function useGetAccountSync<TData = Awaited<ReturnType<typeof getAccountSync>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAccountSync>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAccountSyncQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveAccountSyncUrl = () => {
+
+
+
+
+  return `/api/account/sync`
+}
+
+/**
+ * @summary Save the signed-in user's app data snapshot
+ */
+export const saveAccountSync = async (accountSyncInput: AccountSyncInput, options?: Parameters<typeof customFetch>[1]): Promise<AccountSyncResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccountSyncResponse>(getSaveAccountSyncUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountSyncInput)
+  }
+);}
+
+
+
+
+
+export const getSaveAccountSyncMutationKey = () => ['saveAccountSync'] as const;
+
+export const getSaveAccountSyncMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAccountSync>>, TError,SaveAccountSyncMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAccountSync>>, TError,SaveAccountSyncMutationVariables, TContext> => {
+
+const mutationKey = getSaveAccountSyncMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAccountSync>>, SaveAccountSyncMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveAccountSync(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAccountSyncMutationResult = NonNullable<Awaited<ReturnType<typeof saveAccountSync>>>
+    export type SaveAccountSyncMutationBody = BodyType<AccountSyncInput>
+    export type SaveAccountSyncMutationError = ErrorType<void>
+    export type SaveAccountSyncMutationVariables = {data: BodyType<AccountSyncInput>}
+
+    /**
+ * @summary Save the signed-in user's app data snapshot
+ */
+export const useSaveAccountSync = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAccountSync>>, TError,SaveAccountSyncMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveAccountSync>>,
+        TError,
+        SaveAccountSyncMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAccountSyncMutationOptions(options));
     }
 
 export const getGetAdminSessionUrl = () => {

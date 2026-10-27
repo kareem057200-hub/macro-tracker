@@ -1,43 +1,214 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import {
+  useAnalyzeFoodNutrition,
+  type FoodNutritionAnalysis,
+} from '@workspace/api-client-react';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
 import { useMacro, type MealName } from '@/context/MacroContext';
+import {
+  foodAmountUnit,
+  searchFoods,
+  type FoodProduct,
+  type FoodSearchProduct,
+} from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Platform, Pressable } from 'react-native';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+
+function isCompleteFood(food: FoodSearchProduct): food is FoodProduct {
+  return food.nutritionComplete !== false;
+}
+
+function readAiError(error: unknown): string {
+  if (error && typeof error === 'object' && 'data' in error) {
+    const data = (error as { data?: { error?: string } }).data;
+    if (data?.error) return data.error;
+  }
+  return 'تعذر تحليل الصورة الآن. تحقق من الاتصال وحاول مرة أخرى.';
+}
 
 export default function ManualFoodScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string }>();
-  const { addFood } = useMacro();
+  const { addFood, cacheProductResults } = useMacro();
+  const analyzeMutation = useAnalyzeFoodNutrition();
   const [name, setName] = useState(typeof params.name === 'string' ? params.name : '');
   const [brand, setBrand] = useState(typeof params.brand === 'string' ? params.brand : '');
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
-  const [grams, setGrams] = useState('100');
+  const [amount, setAmount] = useState('100');
+  const [basis, setBasis] = useState<'100g' | '100ml'>('100g');
   const [meal, setMeal] = useState<MealName>('الغداء');
+  const [details, setDetails] = useState('');
+  const [photoUri, setPhotoUri] = useState('');
+  const [photoBase64, setPhotoBase64] = useState('');
+  const [aiConsent, setAiConsent] = useState(false);
+  const [analysis, setAnalysis] = useState<FoodNutritionAnalysis | null>(null);
+  const [catalogMatches, setCatalogMatches] = useState<FoodProduct[]>([]);
+  const [catalogSearching, setCatalogSearching] = useState(false);
+  const [catalogMessage, setCatalogMessage] = useState('');
+  const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
+
+  const clearCatalogSelection = () => {
+    if (!selectedCatalogFood) return;
+    setSelectedCatalogFood(null);
+    setAnalysis(null);
+  };
+
+  const chooseCatalogFood = (food: FoodProduct) => {
+    setSelectedCatalogFood(food);
+    setAnalysis(null);
+    setName(food.name);
+    setBrand(food.brand);
+    setCalories(String(food.calories));
+    setProtein(String(food.protein));
+    setCarbs(String(food.carbs));
+    setFat(String(food.fat));
+    setBasis(food.nutritionBasis ?? '100g');
+  };
+
+  const choosePhoto = async (source: 'camera' | 'library') => {
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = source === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert(
+            'نحتاج إذنك',
+            source === 'camera'
+              ? 'اسمح باستخدام الكاميرا لتصوير ملصق التغذية.'
+              : 'اسمح باختيار صورة الملصق من مكتبة الصور.',
+          );
+          return;
+        }
+      }
+
+      const result = source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      const asset = result.assets?.[0];
+      if (result.canceled || !asset) return;
+
+      let optimized = await ImageManipulator.manipulateAsync(
+        asset.uri,
+        [{ resize: { width: Math.min(asset.width || 1400, 1400) } }],
+        { compress: 0.62, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+      );
+      if (!optimized.base64) throw new Error('Image processing did not return image data');
+      if (optimized.base64.length > 4_000_000) {
+        optimized = await ImageManipulator.manipulateAsync(
+          asset.uri,
+          [{ resize: { width: 900 } }],
+          { compress: 0.45, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+        );
+      }
+      if (!optimized.base64 || optimized.base64.length > 4_000_000) {
+        Alert.alert('الصورة كبيرة', 'اختر صورة أصغر أو صوّر الملصق عن قرب.');
+        return;
+      }
+
+      setPhotoUri(optimized.uri);
+      setPhotoBase64(optimized.base64);
+      setAnalysis(null);
+      setCatalogMatches([]);
+      setCatalogMessage('');
+      setSelectedCatalogFood(null);
+    } catch {
+      Alert.alert('تعذر فتح الصورة', 'تحقق من أذونات الكاميرا والصور ثم حاول مرة أخرى.');
+    }
+  };
+
+  const analyzeNutrition = async () => {
+    if (!aiConsent) {
+      Alert.alert('الموافقة مطلوبة', 'وافق على إرسال الصورة والوصف إلى OpenAI عبر Replit قبل التحليل.');
+      return;
+    }
+    if (!photoBase64 && !details.trim()) {
+      Alert.alert('أضف معلومات للتحليل', 'صوّر ملصق التغذية أو اكتب تفاصيل المنتج ومكوناته والكمية.');
+      return;
+    }
+    try {
+      setCatalogMatches([]);
+      setCatalogMessage('');
+      setSelectedCatalogFood(null);
+      const result = await analyzeMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          productName: name.trim(),
+          brand: brand.trim(),
+          details: details.trim(),
+          imageBase64: photoBase64 || undefined,
+          imageMimeType: photoBase64 ? 'image/jpeg' : undefined,
+        },
+      });
+      setAnalysis(result);
+      if (result.productName) setName(result.productName);
+      if (result.brand) setBrand(result.brand);
+      setBasis(result.basis);
+      if (result.calories !== null) setCalories(String(result.calories));
+      if (result.protein !== null) setProtein(String(result.protein));
+      if (result.carbs !== null) setCarbs(String(result.carbs));
+      if (result.fat !== null) setFat(String(result.fat));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+      const searchTerm = [result.brand || brand, result.productName || name]
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 160);
+      if (searchTerm) {
+        setCatalogSearching(true);
+        const catalogSearches = await Promise.allSettled([
+          searchFoods(searchTerm, 1, 'saudi'),
+          searchFoods(searchTerm, 1, 'global'),
+        ]);
+        const foundProducts = catalogSearches.flatMap((searchResult) =>
+          searchResult.status === 'fulfilled' ? searchResult.value.foods : [],
+        );
+        const seenProducts = new Set<string>();
+        const completeProducts = foundProducts.filter(isCompleteFood).filter((food) => {
+          const key = food.barcode || food.id;
+          if (seenProducts.has(key)) return false;
+          seenProducts.add(key);
+          return true;
+        }).slice(0, 4);
+        setCatalogMatches(completeProducts);
+        cacheProductResults(completeProducts);
+        setCatalogMessage(completeProducts.length > 0
+          ? 'هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة قبل اختيارها.'
+          : 'لم نجد تطابقًا مكتمل الماكروز. راجع القيم التي قرأناها من الملصق أو أضف التفاصيل يدويًا.');
+        setCatalogSearching(false);
+      }
+    } catch (error) {
+      Alert.alert('تعذر التحليل', readAiError(error));
+      setCatalogSearching(false);
+    }
+  };
 
   const save = () => {
     if ([calories, protein, carbs, fat].some((value) => !value.trim())) {
-      return Alert.alert('الماكروز ناقصة', 'أدخل السعرات والبروتين والكربوهيدرات والدهون من الملصق الغذائي.');
+      return Alert.alert('الماكروز ناقصة', 'أدخل السعرات والبروتين والكربوهيدرات والدهون، ثم راجعها قبل الحفظ.');
     }
-    const values = [calories, protein, carbs, fat, grams].map(Number);
+    const values = [calories, protein, carbs, fat, amount].map(Number);
     if (!name.trim()) return Alert.alert('اسم المنتج مطلوب', 'اكتب اسم المنتج أولًا.');
     if (!meal.trim()) return Alert.alert('اسم الوجبة مطلوب', 'اكتب اسمًا للوجبة أو اختر أحد الخيارات.');
     if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0) {
       return Alert.alert('تحقق من القيم', 'أدخل أرقامًا صحيحة، والكمية يجب أن تكون أكبر من صفر.');
     }
-    addFood(
-      {
+    const food: FoodProduct = selectedCatalogFood ?? {
         id: `manual-${Date.now()}`,
         name: name.trim(),
         brand: brand.trim(),
@@ -45,16 +216,26 @@ export default function ManualFoodScreen() {
         protein: values[1],
         carbs: values[2],
         fat: values[3],
+        nutritionBasis: basis,
+        nutritionConfidence: analysis?.status === 'ready' && analysis.sourceType !== 'unknown'
+          ? analysis.confidence
+          : analysis?.status === 'needs_details' && analysis.sourceType !== 'unknown'
+            ? 'low'
+            : undefined,
+        nutritionIsApproximate: analysis?.sourceType === 'estimate' ? true : undefined,
+        nutritionConfidenceReason: analysis && analysis.status !== 'unreadable' && analysis.sourceType !== 'unknown'
+          ? `مساعدة الذكاء الاصطناعي: ${analysis.notes}`
+          : undefined,
         barcode: typeof params.barcode === 'string' ? params.barcode : undefined,
         nutritionComplete: true,
         source: 'manual',
-      },
-      meal,
-      values[4],
-    );
+      };
+    addFood(food, meal, values[4]);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
+  const unit = foodAmountUnit({ nutritionBasis: basis });
+  const hasAiValues = analysis?.status === 'ready' && !selectedCatalogFood;
 
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -75,8 +256,8 @@ export default function ManualFoodScreen() {
         <Heading
           title={params.name ? 'أكمل بيانات المنتج' : 'أضف بيانات المنتج'}
           subtitle={params.name
-            ? 'بيانات الماكروز ناقصة؛ أكملها من الملصق لكل 100 غرام.'
-            : 'أدخل القيم لكل 100 غرام من الملصق الغذائي'}
+            ? `بيانات الماكروز ناقصة؛ أكملها من الملصق لكل 100 ${unit}.`
+            : `أدخل القيم لكل 100 ${unit} أو استخدم المساعدة الذكية.`}
         />
         {params.barcode ? (
           <Card style={styles.barcodeCard}>
@@ -85,16 +266,206 @@ export default function ManualFoodScreen() {
             <SmallTag label="باركود" active />
           </Card>
         ) : null}
-        <Card style={styles.form}>
-          <Field label="اسم المنتج" value={name} onChangeText={setName} placeholder="مثال: زبادي يوناني" testID="manual-name" />
-          <Field label="العلامة التجارية (اختياري)" value={brand} onChangeText={setBrand} placeholder="اسم الشركة" testID="manual-brand" />
-          <View style={styles.nutrients}>
-            <Field label="السعرات" value={calories} onChangeText={setCalories} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
-            <Field label="البروتين (غ)" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
-            <Field label="الكربوهيدرات (غ)" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
-            <Field label="الدهون (غ)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
+        <Card style={styles.aiCard}>
+          <View style={styles.aiHeading}>
+            <View style={[styles.aiIcon, { backgroundColor: colors.muted }]}>
+              <Feather name="zap" size={17} color={colors.primary} />
+            </View>
+            <View style={styles.aiHeadingText}>
+              <Text style={[styles.aiTitle, { color: colors.foreground }]}>استخراج الماكروز بالذكاء الاصطناعي</Text>
+              <Text style={[styles.aiHint, { color: colors.mutedForeground }]}>
+                صوّر المنتج من جهة جدول التغذية؛ نقرأ الملصق ونبحث عن مطابقات في المكتبة. راجع الاسم والقيم قبل الإضافة.
+              </Text>
+            </View>
           </View>
-          <Field label="الكمية التي أكلتها (غ)" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
+          {photoUri ? (
+            <View style={styles.photoPreviewWrap}>
+              <Image source={{ uri: photoUri }} style={styles.photoPreview} contentFit="cover" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="إزالة الصورة"
+                onPress={() => {
+                  setPhotoUri('');
+                  setPhotoBase64('');
+                  setAnalysis(null);
+                }}
+                style={[styles.removePhoto, { backgroundColor: colors.card }]}
+              >
+                <Feather name="x" size={17} color={colors.destructive} />
+              </Pressable>
+            </View>
+          ) : null}
+          <View style={styles.photoActions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void choosePhoto('camera')}
+              style={[styles.photoButton, { backgroundColor: colors.muted }]}
+              testID="food-photo-camera"
+            >
+              <Feather name="camera" size={16} color={colors.primary} />
+              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>صوّر ملصق المنتج</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void choosePhoto('library')}
+              style={[styles.photoButton, { backgroundColor: colors.muted }]}
+              testID="food-photo-library"
+            >
+              <Feather name="image" size={16} color={colors.primary} />
+              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>أرفق صورة المنتج</Text>
+            </Pressable>
+          </View>
+          <Field
+            label="تفاصيل إضافية (اختياري مع الصورة)"
+            value={details}
+            onChangeText={setDetails}
+            placeholder="مثال: الحصة 170 غ، أو مكونات الوجبة وكمياتها"
+            multiline
+            maxLength={1200}
+            testID="food-ai-details"
+          />
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: aiConsent }}
+            onPress={() => setAiConsent((value) => !value)}
+            style={styles.consentRow}
+            testID="food-ai-consent"
+          >
+            <View style={[
+              styles.checkbox,
+              { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : colors.card },
+            ]}>
+              {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
+            </View>
+            <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
+              أوافق على إرسال الصورة والوصف إلى OpenAI عبر Replit للتحليل. يستهلك ذلك رصيد Replit، ولا يحفظ التطبيق الصورة.
+            </Text>
+          </Pressable>
+          <ActionButton
+            title="حلّل الصورة واستخرج الماكروز"
+            onPress={() => void analyzeNutrition()}
+            loading={analyzeMutation.isPending}
+            disabled={analyzeMutation.isPending || !aiConsent || (!photoBase64 && !details.trim())}
+            icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
+            testID="analyze-food-nutrition"
+          />
+          {analysis ? (
+            <View style={[styles.analysisResult, { backgroundColor: colors.muted }]}>
+              <View style={styles.analysisStatusRow}>
+                <SmallTag
+                  label={
+                    analysis.status === 'unreadable'
+                      ? 'الصورة غير واضحة'
+                      : analysis.sourceType === 'estimate'
+                        ? 'تقدير تقريبي · ثقة منخفضة'
+                        : analysis.status === 'needs_details'
+                          ? 'بيانات ناقصة · راجع الملصق'
+                          : 'قراءة بمساعدة AI · راجع الملصق'
+                  }
+                  active={analysis.status === 'ready' && analysis.confidence === 'medium'}
+                />
+                <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>لكل 100 {foodAmountUnit({ nutritionBasis: analysis.basis })}</Text>
+              </View>
+              <Text style={[styles.analysisNote, { color: colors.foreground }]}>{analysis.notes}</Text>
+              {analysis.missingDetails.length > 0 ? (
+                <Text style={[styles.analysisNote, { color: colors.destructive }]}>
+                  المطلوب: {analysis.missingDetails.join('، ')}
+                </Text>
+              ) : null}
+              {hasAiValues ? (
+                <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
+                  تمت تعبئة الحقول أدناه للمراجعة فقط؛ لم تُحفظ بعد.
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          {catalogSearching ? (
+            <View style={styles.catalogStatus}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
+                نبحث عن المنتج في المكتبتين السعودية والعالمية…
+              </Text>
+            </View>
+          ) : null}
+          {catalogMessage ? (
+            <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>{catalogMessage}</Text>
+          ) : null}
+          {catalogMatches.length > 0 ? (
+            <View style={styles.catalogMatches}>
+              <Text style={[styles.catalogHeading, { color: colors.foreground }]}>مطابقات محتملة من Open Food Facts</Text>
+              {catalogMatches.map((food, index) => {
+                const isSelected = selectedCatalogFood?.id === food.id;
+                const confidenceLabel = food.nutritionConfidence === 'high'
+                  ? 'موثوق'
+                  : food.nutritionConfidence === 'low'
+                    ? 'ثقة منخفضة'
+                    : 'راجع الملصق';
+                const confidenceColor = food.nutritionConfidence === 'high'
+                  ? colors.protein
+                  : food.nutritionConfidence === 'low'
+                    ? colors.destructive
+                    : colors.carbs;
+                return (
+                  <Pressable
+                    key={food.barcode || food.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`اختيار ${food.name}، ${confidenceLabel}`}
+                    onPress={() => chooseCatalogFood(food)}
+                    style={({ pressed }) => [
+                      styles.catalogMatch,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                        opacity: pressed ? 0.75 : 1,
+                      },
+                    ]}
+                    testID={`catalog-photo-match-${index + 1}`}
+                  >
+                    <View style={styles.catalogMatchTop}>
+                      <Feather
+                        name={isSelected ? 'check-circle' : 'plus-circle'}
+                        size={18}
+                        color={isSelected ? colors.primary : colors.mutedForeground}
+                      />
+                      <View style={styles.catalogMatchName}>
+                        <Text style={[styles.catalogProductName, { color: colors.foreground }]}>{food.name}</Text>
+                        <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>
+                          {food.brand || 'علامة غير محددة'} · لكل 100 {foodAmountUnit(food)}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={[styles.catalogMacros, { color: colors.mutedForeground }]}>
+                      {food.calories} سعرة · بروتين {food.protein}غ · كربوهيدرات {food.carbs}غ · دهون {food.fat}غ
+                    </Text>
+                    <View style={[styles.catalogConfidence, { backgroundColor: colors.muted }]}>
+                      <Feather
+                        name={food.nutritionConfidence === 'high' ? 'check-circle' : 'alert-triangle'}
+                        size={12}
+                        color={confidenceColor}
+                      />
+                      <Text style={[styles.catalogConfidenceText, { color: confidenceColor }]}>{confidenceLabel}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          {selectedCatalogFood ? (
+            <Text style={[styles.analysisNote, { color: colors.primary }]}>
+              تم اختيار بيانات المكتبة. أكمل الكمية والوجبة ثم احفظ لإضافتها.
+            </Text>
+          ) : null}
+        </Card>
+        <Card style={styles.form}>
+          <Field label="اسم المنتج" value={name} onChangeText={(value) => { clearCatalogSelection(); setName(value); }} placeholder="مثال: زبادي يوناني" maxLength={120} testID="manual-name" />
+          <Field label="العلامة التجارية (اختياري)" value={brand} onChangeText={(value) => { clearCatalogSelection(); setBrand(value); }} placeholder="اسم الشركة" maxLength={120} testID="manual-brand" />
+          <View style={styles.nutrients}>
+            <Field label="السعرات" value={calories} onChangeText={(value) => { clearCatalogSelection(); setCalories(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
+            <Field label="البروتين (غ)" value={protein} onChangeText={(value) => { clearCatalogSelection(); setProtein(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
+            <Field label="الكربوهيدرات (غ)" value={carbs} onChangeText={(value) => { clearCatalogSelection(); setCarbs(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
+            <Field label="الدهون (غ)" value={fat} onChangeText={(value) => { clearCatalogSelection(); setFat(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
+          </View>
+          <Field label={`الكمية التي أكلتها (${unit})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
           <Field
             label="اسم الوجبة"
             value={meal}
@@ -112,7 +483,7 @@ export default function ManualFoodScreen() {
           </View>
           <ActionButton title="احفظ وأضف إلى يومي" onPress={save} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
         </Card>
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>راجع الملصق الغذائي؛ تختلف القيم باختلاف نوع المنتج وحجم الحصة.</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من أساس القيم (100 غ أو 100 مل) قبل الحفظ.</Text>
       </KeyboardAwareScrollViewCompat>
     </View>
   );
@@ -126,6 +497,35 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 16 },
   barcodeCard: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
   barcodeText: { flex: 1, textAlign: 'right', fontSize: 13, fontWeight: '700', marginHorizontal: 12 },
+  aiCard: { gap: 13 },
+  aiHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  aiIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  aiHeadingText: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  aiTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  aiHint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  photoActions: { flexDirection: 'row-reverse', gap: 9 },
+  photoButton: { flex: 1, minHeight: 42, borderRadius: 13, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
+  photoButtonText: { fontSize: 11, fontWeight: '700' },
+  photoPreviewWrap: { alignSelf: 'flex-end', position: 'relative' },
+  photoPreview: { width: 132, height: 132, borderRadius: 16 },
+  removePhoto: { position: 'absolute', top: 5, left: 5, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  consentRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
+  checkbox: { width: 19, height: 19, borderWidth: 1.5, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  consentText: { flex: 1, fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  analysisResult: { gap: 8, borderRadius: 14, padding: 12 },
+  analysisStatusRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  analysisBasis: { fontSize: 10, fontWeight: '700' },
+  analysisNote: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl', lineHeight: 17 },
+  catalogStatus: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  catalogMatches: { gap: 8 },
+  catalogHeading: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  catalogMatch: { borderWidth: 1, borderRadius: 13, padding: 10, gap: 7 },
+  catalogMatchTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  catalogMatchName: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  catalogProductName: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  catalogMacros: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  catalogConfidence: { flexDirection: 'row-reverse', alignItems: 'center', alignSelf: 'flex-end', gap: 5, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 5 },
+  catalogConfidenceText: { fontSize: 10, fontWeight: '800' },
   form: { gap: 14 },
   nutrients: { gap: 12 },
   mealPicker: { flexDirection: 'row-reverse', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },

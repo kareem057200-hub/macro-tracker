@@ -143,6 +143,70 @@ export const AnalyzeBodyProgressResponse = zod.object({
 
 
 /**
+ * Submitted photos and descriptions are processed for this request only and are not persisted by the application.
+ * @summary Read or cautiously estimate nutrition from a product photo and details
+ */
+export const analyzeFoodNutritionBodyImageBase64Min = 32;
+export const analyzeFoodNutritionBodyImageBase64Max = 4000000;
+
+export const analyzeFoodNutritionBodyProductNameMax = 120;
+
+export const analyzeFoodNutritionBodyBrandMax = 120;
+
+export const analyzeFoodNutritionBodyDetailsMax = 1200;
+
+
+
+export const AnalyzeFoodNutritionBody = zod.object({
+  "sessionConsent": zod.boolean(),
+  "imageBase64": zod.string().min(analyzeFoodNutritionBodyImageBase64Min).max(analyzeFoodNutritionBodyImageBase64Max).optional(),
+  "imageMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+  "productName": zod.string().max(analyzeFoodNutritionBodyProductNameMax).optional(),
+  "brand": zod.string().max(analyzeFoodNutritionBodyBrandMax).optional(),
+  "details": zod.string().max(analyzeFoodNutritionBodyDetailsMax)
+})
+
+export const analyzeFoodNutritionResponseProductNameMax = 120;
+
+export const analyzeFoodNutritionResponseBrandMax = 120;
+
+export const analyzeFoodNutritionResponseCaloriesMin = 0;
+export const analyzeFoodNutritionResponseCaloriesMax = 1200;
+
+export const analyzeFoodNutritionResponseProteinMin = 0;
+export const analyzeFoodNutritionResponseProteinMax = 100;
+
+export const analyzeFoodNutritionResponseCarbsMin = 0;
+export const analyzeFoodNutritionResponseCarbsMax = 100;
+
+export const analyzeFoodNutritionResponseFatMin = 0;
+export const analyzeFoodNutritionResponseFatMax = 100;
+
+export const analyzeFoodNutritionResponseNotesMax = 500;
+
+export const analyzeFoodNutritionResponseMissingDetailsItemMax = 120;
+
+export const analyzeFoodNutritionResponseMissingDetailsMax = 6;
+
+
+
+export const AnalyzeFoodNutritionResponse = zod.object({
+  "status": zod.enum(['ready', 'needs_details', 'unreadable']),
+  "productName": zod.string().max(analyzeFoodNutritionResponseProductNameMax),
+  "brand": zod.string().max(analyzeFoodNutritionResponseBrandMax),
+  "calories": zod.number().min(analyzeFoodNutritionResponseCaloriesMin).max(analyzeFoodNutritionResponseCaloriesMax).nullable(),
+  "protein": zod.number().min(analyzeFoodNutritionResponseProteinMin).max(analyzeFoodNutritionResponseProteinMax).nullable(),
+  "carbs": zod.number().min(analyzeFoodNutritionResponseCarbsMin).max(analyzeFoodNutritionResponseCarbsMax).nullable(),
+  "fat": zod.number().min(analyzeFoodNutritionResponseFatMin).max(analyzeFoodNutritionResponseFatMax).nullable(),
+  "basis": zod.enum(['100g', '100ml']),
+  "confidence": zod.enum(['medium', 'low']),
+  "sourceType": zod.enum(['label', 'estimate', 'unknown']),
+  "notes": zod.string().min(1).max(analyzeFoodNutritionResponseNotesMax),
+  "missingDetails": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMissingDetailsItemMax)).max(analyzeFoodNutritionResponseMissingDetailsMax)
+})
+
+
+/**
  * A single camera frame is analyzed for this request and is not persisted by the application.
  * @summary Analyze a consented exercise camera frame
  */
@@ -264,6 +328,28 @@ export const UnregisterPushDeviceBody = zod.object({
 
 export const UnregisterPushDeviceResponse = zod.object({
   "registered": zod.boolean()
+})
+
+
+/**
+ * @summary Retrieve the signed-in user's saved app data
+ */
+export const GetAccountSyncResponse = zod.object({
+  "snapshot": zod.union([zod.record(zod.string(), zod.unknown()),zod.null()]),
+  "updatedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Save the signed-in user's app data snapshot
+ */
+export const SaveAccountSyncBody = zod.object({
+  "snapshot": zod.record(zod.string(), zod.unknown())
+})
+
+export const SaveAccountSyncResponse = zod.object({
+  "snapshot": zod.union([zod.record(zod.string(), zod.unknown()),zod.null()]),
+  "updatedAt": zod.coerce.date().nullable()
 })
 
 

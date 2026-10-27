@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accountSyncInput';
+export * from './accountSyncResponse';
+export * from './accountSyncSnapshot';
 export * from './adminLoginInput';
 export * from './adminOverview';
 export * from './adminSessionStatus';
@@ -16,6 +19,13 @@ export * from './bodyProgressAnalysis';
 export * from './bodyProgressAnalysisInput';
 export * from './bodyProgressAnalysisInputAfterMimeType';
 export * from './bodyProgressAnalysisInputBeforeMimeType';
+export * from './foodNutritionAnalysis';
+export * from './foodNutritionAnalysisBasis';
+export * from './foodNutritionAnalysisConfidence';
+export * from './foodNutritionAnalysisInput';
+export * from './foodNutritionAnalysisInputImageMimeType';
+export * from './foodNutritionAnalysisSourceType';
+export * from './foodNutritionAnalysisStatus';
 export * from './healthStatus';
 export * from './notificationBroadcastInput';
 export * from './notificationCampaign';

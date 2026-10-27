@@ -4,6 +4,7 @@ import {
   useRegisterPushDevice,
   useUnregisterPushDevice,
 } from '@workspace/api-client-react';
+import { useAuth, useClerk, useUser } from '@clerk/expo';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
@@ -126,7 +127,12 @@ export default function ProgressScreen() {
     addWater,
     setWaterGoal,
     personalProfile,
+    syncStatus,
+    retrySync,
   } = useMacro();
+  const { isSignedIn } = useAuth();
+  const { user } = useUser();
+  const { signOut } = useClerk();
   const [calories, setCalories] = useState(`${goals.calories}`);
   const [proteinGoal, setProteinGoal] = useState(`${goals.protein}`);
   const [carbsGoal, setCarbsGoal] = useState(`${goals.carbs}`);
@@ -329,10 +335,110 @@ export default function ProgressScreen() {
     { label: 'الصدر', value: latestBody?.measurements.chest },
     { label: 'الذراع', value: latestBody?.measurements.arm },
   ].filter((item) => item.value !== undefined);
+  const accountEmail = user?.primaryEmailAddress?.emailAddress
+    ?? user?.emailAddresses[0]?.emailAddress
+    ?? '';
+  const syncLabel = syncStatus === 'syncing'
+    ? 'جارٍ مزامنة بياناتك'
+    : syncStatus === 'synced'
+      ? 'بياناتك محفوظة في حسابك'
+      : syncStatus === 'error'
+        ? 'تعذرت المزامنة؛ بياناتك محفوظة على هذا الجهاز'
+        : 'البيانات محفوظة على هذا الجهاز فقط';
+
+  const confirmSignOut = () => {
+    Alert.alert(
+      'تسجيل الخروج',
+      'تبقى بياناتك محفوظة في حسابك، ويمكنك استعادتها عند تسجيل الدخول مرة أخرى.',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        { text: 'تسجيل الخروج', style: 'destructive', onPress: () => { void signOut(); } },
+      ],
+    );
+  };
 
   return (
     <Page keyboardAware>
       <Heading title="تقدّمك" subtitle="وزنك ومقاساتك وعاداتك اليومية في مكان واحد" />
+
+      <Card style={styles.accountCard}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="cloud" size={18} color={colors.primary} />
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>حسابك ومزامنة بياناتك</Text>
+            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+              استعد سجلك عند تسجيل الدخول من جوال آخر
+            </Text>
+          </View>
+        </View>
+
+        {isSignedIn ? (
+          <>
+            <Text style={[styles.accountEmail, { color: colors.foreground }]}>{accountEmail || 'حسابك متصل'}</Text>
+            <View style={styles.syncStatusRow}>
+              <Feather
+                name={syncStatus === 'synced' ? 'check-circle' : syncStatus === 'error' ? 'alert-circle' : syncStatus === 'syncing' ? 'refresh-cw' : 'smartphone'}
+                size={16}
+                color={syncStatus === 'error' ? '#B42318' : colors.primary}
+              />
+              <Text style={[styles.cardSubtitle, { color: syncStatus === 'error' ? '#B42318' : colors.mutedForeground }]}>
+                {syncLabel}
+              </Text>
+            </View>
+            <Text style={[styles.accountPrivacy, { color: colors.mutedForeground }]}>
+              تتم مزامنة الوجبات والأهداف والوزن والمقاسات والماء والتمارين. صور التقدم تبقى على هذا الجهاز.
+            </Text>
+            <View style={styles.accountActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={retrySync}
+                style={[styles.accountAction, { backgroundColor: colors.secondary }]}
+                testID="retry-account-sync"
+              >
+                <Feather name="refresh-cw" size={15} color={colors.secondaryForeground} />
+                <Text style={[styles.accountActionText, { color: colors.secondaryForeground }]}>مزامنة الآن</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={confirmSignOut}
+                style={[styles.accountAction, { borderColor: colors.border }]}
+                testID="sign-out"
+              >
+                <Feather name="log-out" size={15} color={colors.foreground} />
+                <Text style={[styles.accountActionText, { color: colors.foreground }]}>تسجيل الخروج</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.accountPrivacy, { color: colors.mutedForeground }]}>
+              أنشئ حسابًا بالبريد وكلمة المرور أو تابع باستخدام Google لنسخ بياناتك واستعادتها على جهاز آخر.
+            </Text>
+            <View style={styles.accountActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/sign-up')}
+                style={[styles.accountAction, { backgroundColor: colors.primary }]}
+                testID="create-account"
+              >
+                <Feather name="user-plus" size={15} color={colors.primaryForeground} />
+                <Text style={[styles.accountActionText, { color: colors.primaryForeground }]}>إنشاء حساب</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/sign-in')}
+                style={[styles.accountAction, { borderColor: colors.border }]}
+                testID="open-sign-in"
+              >
+                <Feather name="log-in" size={15} color={colors.foreground} />
+                <Text style={[styles.accountActionText, { color: colors.foreground }]}>تسجيل الدخول</Text>
+              </Pressable>
+            </View>
+          </>
+        )}
+      </Card>
 
       {personalProfile && profileBmi !== null ? (
         <Card style={styles.profileCard}>
@@ -610,6 +716,24 @@ export default function ProgressScreen() {
 }
 
 const styles = StyleSheet.create({
+  accountCard: { gap: 13 },
+  accountEmail: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  syncStatusRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  accountPrivacy: { fontSize: 11, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
+  accountActions: { flexDirection: 'row-reverse', gap: 8 },
+  accountAction: {
+    flex: 1,
+    minHeight: 43,
+    borderWidth: 1,
+    borderRadius: 13,
+    borderColor: 'transparent',
+    paddingHorizontal: 8,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  accountActionText: { fontSize: 11, fontWeight: '800', textAlign: 'center' },
   profileCard: { gap: 13 },
   profileStats: { flexDirection: 'row-reverse', gap: 7 },
   profileStat: { flex: 1, minHeight: 65, borderRadius: 13, padding: 8, justifyContent: 'center', alignItems: 'flex-end', gap: 3 },

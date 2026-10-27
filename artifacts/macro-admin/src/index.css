@@ -462,6 +462,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .topbar-meta { display: flex; align-items: center; gap: 14px; color: #5e6359; font-size: 11px; }
 .live-status { display: flex; align-items: center; gap: 6px; color: #627b59; font-weight: 600; }
 .live-status i { width: 6px; height: 6px; border-radius: 50%; background: #78a768; box-shadow: 0 0 0 3px #78a76820; }
+.live-status.offline { color: #a3413b; }
+.live-status.offline i { background: #c65b52; box-shadow: 0 0 0 3px #c65b5220; }
+.live-status.checking { color: #8a6d2f; }
+.live-status.checking i { background: #d4a84c; box-shadow: 0 0 0 3px #d4a84c20; }
 .topbar-divider { height: 19px; width: 1px; background: #e2e0d8; }.admin-label { color: #77796f; }
 .admin-avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 10px; color: #52664a; background: #e4eadc; font-weight: 700; }
 .mobile-logout { display: none; background: transparent; border: 0; color: #66705f; }

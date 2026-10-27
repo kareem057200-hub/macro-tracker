@@ -3,9 +3,11 @@ import healthRouter from "./health";
 import barcodeRouter from "./barcode";
 import coachRouter from "./coach";
 import bodyProgressRouter from "./body-progress";
+import foodNutritionRouter from "./food-nutrition";
 import workoutLiveCoachRouter from "./workout-live-coach";
 import pushRouter from "./push";
 import adminRouter from "./admin";
+import accountSyncRouter from "./account-sync";
 
 const router: IRouter = Router();
 
@@ -13,8 +15,10 @@ router.use(healthRouter);
 router.use(barcodeRouter);
 router.use(coachRouter);
 router.use(bodyProgressRouter);
+router.use(foodNutritionRouter);
 router.use(workoutLiveCoachRouter);
 router.use(pushRouter);
 router.use(adminRouter);
+router.use(accountSyncRouter);
 
 export default router;
