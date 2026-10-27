@@ -8,3 +8,9 @@ Cloud account sync covers the user's core nutrition and fitness records. Body-pr
 **Why:** Progress photos are sensitive, and local image URIs are not portable across devices; silently uploading them would create privacy and reliability risks.
 
 **How to apply:** When expanding account backup or adding cross-device photo features, ask for explicit consent and use a deliberate secure storage design rather than adding photos to the general sync snapshot.
+
+Device-local storage is not by itself account isolation. Treat ownership of sensitive local history and permission to send it to AI as separate from cloud-backup permission.
+
+**Why:** A shared device may be used by different accounts or a guest; keeping a photo off the server does not justify showing it to the next user or reusing the previous user's AI consent.
+
+**How to apply:** For future privacy fixes, scope local sensitive history and consent to its owner, and avoid assigning unattributed legacy records to the first account automatically.
