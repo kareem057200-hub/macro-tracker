@@ -10,6 +10,7 @@ import {
   useGetAdminSession, useSendAdminBroadcast,
 } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { adminErrorMessage } from '@/lib/api-error';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
@@ -48,7 +49,7 @@ function AppContent() {
         if (result.authenticated) queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
         else setLoginError('تعذر تسجيل الدخول. تحقق من كلمة المرور وحاول مجددًا.');
       },
-      onError: () => setLoginError('تعذر تسجيل الدخول الآن. حاول مرة أخرى.'),
+      onError: (error) => setLoginError(adminErrorMessage(error, 'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.')),
     });
   };
 
@@ -56,6 +57,14 @@ function AppContent() {
     event.preventDefault();
     setActionError('');
     setSentNotice('');
+    if (overview.data?.optedInDevices === 0) {
+      setActionError('لا توجد أجهزة وافقت على الإشعارات بعد. فعّل إشعارات الإدارة من إعدادات التطبيق على هاتف مثبت عليه التطبيق.');
+      return;
+    }
+    if (!overview.data || overview.isError) {
+      setActionError('تعذر التحقق من الأجهزة المستلمة. حدّث بيانات اللوحة قبل الإرسال.');
+      return;
+    }
     sendBroadcast.mutate({ data: { title: title.trim(), message: message.trim() } }, {
       onSuccess: (campaign) => {
         setTitle('');
@@ -63,7 +72,10 @@ function AppContent() {
         setSentNotice(`تم قبول الإرسال إلى ${campaign.acceptedCount} جهازًا من أصل ${campaign.totalRecipients}.`);
         queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
       },
-      onError: () => setActionError('لم يتم إرسال الرسالة. تحقق من الاتصال ثم أعد المحاولة.'),
+      onError: (error) => {
+        setActionError(adminErrorMessage(error, 'تعذر تأكيد نتيجة الإرسال بسبب الاتصال. حدّث سجل الحملات قبل إعادة المحاولة لتجنب إرسال الرسالة مرتين.'));
+        queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
+      },
     });
   };
 
@@ -163,6 +175,7 @@ function AppContent() {
                 <textarea id="broadcast-message" data-testid="input-broadcast-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="اكتب رسالة تحمل قيمة وتشجّع على الاستمرار..." maxLength={1000} rows={4} required />
                 <div className="counter-row"><span>رسالة ودودة، بلا مبالغة</span><span>{message.length} / ١٠٠٠</span></div>
                 {actionError && <div className="inline-error" role="alert"><CircleAlert size={16} />{actionError}</div>}
+                {overview.data?.optedInDevices === 0 && <div className="inline-error" role="status"><CircleAlert size={16} />لا توجد أجهزة مسجلة لاستقبال الإشعارات بعد. فتح الموقع وحده لا يفعّل إشعارات الهاتف؛ يلزم تفعيلها من التطبيق المثبت مع اكتمال إعداد Expo للإشعارات.</div>}
                 {sentNotice && <div className="inline-success" role="status"><Check size={16} />{sentNotice}</div>}
                 <div className="compose-bottom"><span className="audience-note"><UsersRound size={15} /> ستُرسل إلى الأجهزة الموافق عليها</span><button className="button button-primary" data-testid="button-send-broadcast" type="submit" disabled={sendBroadcast.isPending || !title.trim() || !message.trim()}>{sendBroadcast.isPending ? <><span className="mini-spinner" /> جارٍ الإرسال...</> : <>إرسال الإشعار <Send size={16} /></>}</button></div>
               </form>
