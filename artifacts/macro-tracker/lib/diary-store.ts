@@ -76,6 +76,7 @@ export class DiaryStore {
   notice = '';
   private stopped = false;
   private loadGeneration = 0;
+  private loadedSnapshot: Snapshot | null = null;
   private queue: Promise<void> = Promise.resolve();
   private syncing = false;
   private changed = 0;
@@ -103,6 +104,7 @@ export class DiaryStore {
           this.version = parsed.version ?? null;
         } else this.current = this.validate(parsed);
       }
+      this.loadedSnapshot = JSON.parse(JSON.stringify(this.current));
       this.ready = true; this.status = 'saved'; this.notify();
     } catch {
       if (this.stopped || generation !== this.loadGeneration) return;
@@ -149,7 +151,11 @@ export class DiaryStore {
           await this.storage.setItem(`${this.key}:before-versioned-sync`, JSON.stringify(this.current));
           if (this.stopped) return;
           this.notice = 'تم تحميل نسخة الحساب الأحدث. احتُفظ بنسخة الجهاز السابقة منفصلة لحماية المحذوفات؛ لم تُدمج تلقائيًا.';
-          this.current = server;
+          // Do not resurrect old offline records. Preserve only fresh edits made
+          // after this mount's local load, including while the first GET waited.
+          this.current = this.loadedSnapshot
+            ? mergeDiary(this.loadedSnapshot, this.current, server)
+            : server;
         } else if (server && this.base) {
           if (!same(this.base, server) && !same(this.base, this.current)) {
             this.notice = 'دُمجت تغييرات الأجهزة. عند تعديل السجل نفسه في جهازين تُعتمد نسخة الحساب، والحذف له الأولوية.';

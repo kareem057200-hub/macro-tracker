@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '@/components/SafeFeather';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 

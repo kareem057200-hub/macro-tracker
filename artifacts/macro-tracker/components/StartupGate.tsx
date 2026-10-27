@@ -1,20 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { useAuth } from '@clerk/expo';
+import { useAuth, useClerk } from '@clerk/expo';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 
 export function StartupGate({ children, onRetry }: { children: React.ReactNode; onRetry: () => void }) {
   const { isLoaded } = useAuth();
+  const clerk = useClerk();
+  const [status, setStatus] = useState(clerk.status);
+  useEffect(() => {
+    const changed = (next: typeof clerk.status) => setStatus(next);
+    clerk.on('status', changed, { notify: true });
+    return () => clerk.off('status', changed);
+  }, [clerk]);
+  const resolved = isLoaded && status === 'ready';
   const colors = useColors();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (isLoaded) { startupMark('identity'); setSlow(false); return; }
+    if (resolved) { startupMark('identity'); setSlow(false); return; }
     const timer = setTimeout(() => setSlow(true), 12000);
     return () => clearTimeout(timer);
-  }, [isLoaded]);
+  }, [resolved]);
   // Never interpret unresolved/offline auth as a guest, or mount private stores.
-  if (isLoaded) return children;
+  if (resolved) return children;
   return <View testID="startup-wait" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 28, backgroundColor: colors.background }}>
     <ActivityIndicator color={colors.primary} />
     <Text style={{ color: colors.foreground, textAlign: 'center' }}>

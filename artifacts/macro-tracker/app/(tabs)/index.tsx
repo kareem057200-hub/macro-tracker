@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';

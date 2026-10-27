@@ -16,7 +16,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '@/components/SafeFeather';
 import { useColors } from '@/hooks/useColors';
 
 export const WELCOME_INTRO_KEY = 'makroz.welcomeIntro.v1';

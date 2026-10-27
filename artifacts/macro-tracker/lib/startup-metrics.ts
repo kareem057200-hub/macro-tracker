@@ -3,5 +3,5 @@ const recorded = new Set<string>();
 export function startupMark(stage: 'shell' | 'fonts' | 'identity' | 'diary' | 'interactive') {
   if (recorded.has(stage)) return;
   recorded.add(stage);
-  performance.mark?.(`macro:${stage}`);
+  globalThis.performance?.mark?.(`macro:${stage}`);
 }

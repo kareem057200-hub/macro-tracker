@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { reloadAppAsync } from 'expo';
+import { Alert } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -85,7 +87,6 @@ function AuthenticatedApp() {
 }
 
 export default function RootLayout() {
-  const [attempt, setAttempt] = useState(0);
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -107,12 +108,15 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
     <ClerkProvider
-      key={attempt}
       publishableKey={clerkPublishableKey}
       tokenCache={tokenCache}
       proxyUrl={clerkProxyUrl}
     >
-      <StartupGate onRetry={() => setAttempt(value => value + 1)}>
+      <StartupGate onRetry={() => {
+        // Clerk's singleton can remain degraded after a Provider remount.
+        // Reload only the still-gated app; no private store is mounted here.
+        void reloadAppAsync().catch(() => Alert.alert('تعذر إعادة الفتح', 'أغلق التطبيق وافتحه مجددًا بعد التحقق من الاتصال.'));
+      }}>
         <AuthenticatedApp />
       </StartupGate>
     </ClerkProvider>

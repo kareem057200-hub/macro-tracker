@@ -25,7 +25,7 @@ for (const mode of ['cold', 'warm', 'slow-font']) {
       await cdp.send('Network.clearBrowserCache'); await cdp.detach();
     }
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForFunction(() => window.startupSample.interactive, { timeout: 45000 });
+    await page.waitForFunction(() => window.startupSample.interactive, undefined, { timeout: 45000 });
     results.push({ mode, run: i + 1, ...await page.evaluate(() => ({
       ...window.startupSample,
       resources: performance.getEntriesByType('resource').filter(r => /ttf|clerk|entry\.bundle/.test(r.name))

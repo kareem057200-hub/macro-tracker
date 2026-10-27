@@ -13,3 +13,9 @@ Explicit guest import copies missing records only; existing account records and 
 **Why:** Consent to copy guest data is not permission to silently overwrite existing account history. A normal sync would otherwise upload the guest values as intentional account edits.
 
 **How to apply:** Keep import reconciliation separate from offline edit reconciliation. Test same-date collisions and repeated import; do not revive tombstoned IDs.
+
+Fresh edits after a local load must survive an initial cloud fetch, while unchanged legacy records must not be resurrected. Use the loaded snapshot to distinguish newly made edits from unverified old content, retaining server deletion/conflict precedence.
+
+**Why:** Local-first startup exposes editing before the first remote GET completes. Blind replacement then loses new writes; blindly merging all legacy records restores deleted data.
+
+**How to apply:** Test a new entry during a delayed first GET separately from old-device recovery, and guard retries against superseded local reads.

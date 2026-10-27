@@ -367,11 +367,12 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [selectedDiaryDate, setSelectedDiaryDate] = useState(() => localDateKey());
   const [ready, setReady] = useState(false);
   const [loadSlow, setLoadSlow] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     if (ready) { startupMark('diary'); setLoadSlow(false); return; }
     const timer = setTimeout(() => setLoadSlow(true), 10000);
     return () => clearTimeout(timer);
-  }, [ready]);
+  }, [ready, loadAttempt]);
   const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
 
   const applySnapshot = useCallback((snapshot: MacroSnapshot) => {
@@ -467,6 +468,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
 
   const retrySync = useCallback(() => {
     setLoadSlow(false);
+    setLoadAttempt(value => value + 1);
     if (!store.ready) void store.load().then(() => store.sync());
     else void store.persist().then(ok => { if (ok) void store.sync(); });
   }, [store]);

@@ -8,3 +8,4 @@
 - [Diary conflict policy](diary-conflict-policy.md) — Versioned writes preserve deletions; legacy snapshots without a baseline need explicit recovery, not automatic union.
 - [Production context identity](production-context-identity.md) — Development prebundling can mask duplicate React context packages; validate provider fixes against the production build.
 - [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
+- [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.

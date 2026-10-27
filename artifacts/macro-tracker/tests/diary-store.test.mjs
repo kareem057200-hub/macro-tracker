@@ -6,6 +6,38 @@ const storage = () => {
   const values = new Map();
   return {values, getItem: async k => values.get(k) ?? null, setItem: async (k,v) => {values.set(k,v);}};
 };
+test('a superseded local read or read error cannot replace the successful retry', async () => {
+  let rejectOld;
+  let reads = 0;
+  const io = { getItem: () => ++reads === 1 ? new Promise((_, reject) => { rejectOld = reject; })
+    : Promise.resolve(JSON.stringify({ ...empty(), entries: [{ id: 'latest' }] })), setItem: async () => {} };
+  const store = new DiaryStore('owner', io, empty(), x => x, null, () => {});
+  const first = store.load();
+  await store.load();
+  rejectOld(new Error('late read failure')); await first;
+  assert.equal(store.ready, true);
+  assert.equal(store.current.entries[0].id, 'latest');
+  assert.equal(store.status, 'saved');
+});
+test('fresh addition during first remote GET survives without importing old offline entries', async () => {
+  const io = storage();
+  io.values.set('owner', JSON.stringify({ ...empty(), entries: [{ id: 'legacy' }] }));
+  let resolveGet;
+  let entered;
+  const started = new Promise(resolve => { entered = resolve; });
+  const store = new DiaryStore('owner', io, empty(), x => x, {
+    get: () => { entered(); return new Promise(resolve => { resolveGet = resolve; }); },
+    put: async snapshot => ({ snapshot, updatedAt: 'v2' }),
+  }, () => {});
+  await store.load();
+  const syncing = store.sync();
+  await started;
+  store.update({ ...store.current, entries: [...store.current.entries, { id: 'fresh' }] });
+  resolveGet({ snapshot: { ...empty(), entries: [{ id: 'remote' }] }, updatedAt: 'v1' });
+  await syncing;
+  assert.deepEqual(store.current.entries.map(e => e.id).sort(), ['fresh', 'remote']);
+  assert.ok(io.values.has('owner:before-versioned-sync'));
+});
 test('guest copy preserves account records on same date, settings, zeros and tombstones', () => {
   const account = {
     ...empty(),

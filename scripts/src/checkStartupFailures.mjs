@@ -1,0 +1,34 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({ executablePath: '/repl/tools/bin/chromium', headless: true, args: ['--no-sandbox'] });
+try {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const url = `https://${process.env.REPLIT_EXPO_DEV_DOMAIN}/profile-setup`;
+  await page.addInitScript(() => localStorage.setItem('makroz.welcomeIntro.v1', '{"doneAt":1}'));
+  await page.route(/clerk\.accounts\.dev\/v1\//, route => route.abort());
+  await page.goto(url);
+  await page.getByTestId('startup-retry').waitFor({ timeout: 30000 });
+  assert.equal(await page.getByTestId('profile-age').count(), 0);
+  console.log('PASS: failed auth stays gated with retry; no profile mounts');
+  await page.unroute(/clerk\.accounts\.dev\/v1\//);
+  await page.getByTestId('startup-retry').click();
+  await page.getByTestId('profile-age').waitFor({ timeout: 20000 });
+  console.log('PASS: retry recovers to profile after network restored');
+  await context.close();
+  const fonts = await browser.newContext();
+  const p = await fonts.newPage();
+  p.on('pageerror', error => errors.push(error.message));
+  await p.addInitScript(() => localStorage.setItem('makroz.welcomeIntro.v1', '{"doneAt":1}'));
+  await p.route(/\.ttf/, async route => { await new Promise(resolve => setTimeout(resolve, 16000)); await route.abort(); });
+  await p.goto(url);
+  await p.getByTestId('profile-age').waitFor({ timeout: 12000 });
+  await p.getByTestId('profile-age').fill('30');
+  await p.waitForTimeout(18000);
+  assert.equal(await p.getByTestId('profile-age').inputValue(), '30');
+  assert.deepEqual(errors, []);
+  console.log('PASS: font timeout does not crash or discard typed input');
+  await fonts.close();
+} finally { await browser.close(); }

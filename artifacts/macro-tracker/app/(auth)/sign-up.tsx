@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '@/components/SafeFeather';
 import { useAuth, useSignUp, useSSO } from '@clerk/expo';
 import * as WebBrowser from 'expo-web-browser';
 import { Link, useRouter } from 'expo-router';
