@@ -50,7 +50,13 @@ async function analyze(output: unknown) {
   return fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Forwarded-For": `192.0.2.${++requestId}` },
-    body: JSON.stringify({ sessionConsent: true, details: "تفاحة وزنها 100 غ" }),
+    // Exercise label analysis, not the deterministic text-reference branch.
+    // Provider and entitlement middleware are replaced only in this test bundle.
+    body: JSON.stringify({
+      sessionConsent: true, details: "اقرأ جدول التغذية",
+      imageBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=",
+      imageMimeType: "image/png",
+    }),
   });
 }
 

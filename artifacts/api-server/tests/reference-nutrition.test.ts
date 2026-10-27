@@ -1,7 +1,96 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { referenceNutrition } from '../src/lib/reference-nutrition';
+import { referenceNutrition, referenceFoods, normalizeFoodText } from '../src/lib/reference-nutrition';
 import { validSubscriptions } from '../src/lib/subscriptions';
+import { macrosFor } from '../../macro-tracker/lib/meal-draft';
+import { fieldsFromAnalysis, nutritionMetaForSave } from '../../macro-tracker/lib/manual-food-analysis';
+import { DiaryStore } from '../../macro-tracker/lib/diary-store';
+import { parseDecimalInput } from '../../macro-tracker/lib/number-input';
+import type { FoodProduct } from '../../macro-tracker/lib/foods';
+import { AnalyzeFoodNutritionResponse } from '@workspace/api-zod';
+
+test('every Arabic and English alias resolves uniquely to its documented reference', () => {
+  const seen = new Set<string>();
+  for (const food of referenceFoods) {
+    for (const alias of food.aliases) {
+      assert(!seen.has(normalizeFoodText(alias)), alias);
+      seen.add(normalizeFoodText(alias));
+      const result = referenceNutrition(alias)!;
+      assert.equal(result.sourceId, `USDA-FDC-${food.id}`, alias);
+      assert.equal(AnalyzeFoodNutritionResponse.safeParse(result).success, true);
+      assert.equal(result.basis, '100g');
+      assert.equal(result.confidence, 'medium');
+      assert.match(result.notes, /الجزء المأكول/);
+      assert.match(result.notes, /CC0/);
+      assert.equal(result.calories, food.calories);
+      assert.equal(result.protein, food.protein);
+      assert.equal(result.carbs, food.carbs);
+      assert.equal(result.fat, food.fat);
+      for (const quantity of ['150 g', '١٥٠ غرام', '۱۵۰ جرام', '150.5 grams', '١٥٠٫٥ غ', '0.1505 kg']) {
+        assert.deepEqual(referenceNutrition(`${alias} ${quantity}`), result);
+        assert.deepEqual(referenceNutrition(`${quantity} ${alias}`), result);
+      }
+      for (let i = 0; i < 5; i++) assert.deepEqual(referenceNutrition(alias), result);
+    }
+    assert.equal(referenceNutrition(food.name)?.sourceId, `USDA-FDC-${food.id}`);
+  }
+});
+
+test('preparation, skin and enrichment never silently collapse to another food', () => {
+  for (const text of [
+    'rice', 'ارز', 'دجاج', 'chicken breast', 'egg', 'بيض', 'بطاطس',
+    'fried banana', 'banana bread', 'عصير برتقال', 'مانجو بالحليب',
+    'cooked spinach', 'raw hard boiled egg', 'hard boiled egg raw',
+    'fresh cooked enriched long grain white rice', 'رز كبسة', 'سلطة جزر',
+    'تفاح بدون قشر', 'موز بالقشر', 'صدر دجاج مقلي', 'soft boiled egg',
+    'roasted skinless boneless chicken breast with oil',
+    'banana 0g', 'banana -5g', 'banana +5g', 'banana .5g',
+    'banana 1.2.3g', 'banana 1,500g', 'banana 1e3g',
+    'banana 100ml', 'banana 2 pieces', '100g banana 200g',
+    'banana 100g apple', 'Brand banana', 'banana 10g 20g',
+  ]) assert.equal(referenceNutrition(text), null, text);
+  assert.equal(referenceNutrition('raw unenriched long grain white rice')?.calories, 365);
+  assert.equal(referenceNutrition('cooked enriched long grain white rice')?.calories, 130);
+  assert.equal(referenceNutrition('raw skinless boneless chicken breast')?.calories, 120);
+  assert.equal(referenceNutrition('roasted skinless boneless chicken breast')?.calories, 165);
+  assert.equal(referenceNutrition('  أَكَلْتُ   مَوْزَة  ١٥٠٫٥ غرام ')?.calories, 89);
+});
+
+test('decimal reference values scale once and saved diary snapshots survive reload and catalog edits', async () => {
+  const result = referenceNutrition('موز ١٥٠٫٥ غرام')!;
+  const fields = fieldsFromAnalysis(result, {
+    name: '', brand: '', calories: '', protein: '', carbs: '', fat: '', basis: '100g',
+  });
+  const food = {
+    id: result.sourceId, name: fields.name, brand: fields.brand, basis: fields.basis,
+    calories: parseDecimalInput(fields.calories)!, protein: parseDecimalInput(fields.protein)!,
+    carbs: parseDecimalInput(fields.carbs)!, fat: parseDecimalInput(fields.fat)!,
+    ...nutritionMetaForSave(result, false),
+  } as FoodProduct;
+  const grams = parseDecimalInput('١٥٠٫٥')!;
+  const totals = macrosFor(food, grams);
+  assert.deepEqual(totals, { calories: 134, protein: 1.6, carbs: 34.3, fat: 0.5 });
+  const entry = { id: 'reference-entry', food, grams, ...totals, date: '2026-10-27', meal: 'الفطور' };
+  const empty = () => ({ entries: [], customFoods: [] });
+  const values = new Map<string, string>();
+  const disk = { getItem: async (key: string) => values.get(key) ?? null,
+    setItem: async (key: string, value: string) => { values.set(key, value); } };
+  const store = new DiaryStore('guest', disk, empty(), x => x as any, null, () => {});
+  await store.load();
+  store.update({ entries: [entry], customFoods: [food] });
+  await store.persist();
+  const expected = JSON.parse(JSON.stringify(entry));
+  // Editing a custom catalog record must not recalculate saved historical meals.
+  const reload = new DiaryStore('guest', disk, empty(), x => x as any, null, () => {});
+  await reload.load();
+  reload.update({ ...reload.current, customFoods: [{ ...food, calories: 999 }] });
+  await reload.persist();
+  const again = new DiaryStore('guest', disk, empty(), x => x as any, null, () => {});
+  await again.load();
+  assert.deepEqual(again.current.entries[0], expected);
+  assert.equal(again.current.entries[0].food.nutritionConfidence, 'medium');
+  assert.match(again.current.entries[0].food.nutritionConfidenceReason, /173944/);
+});
 test('reference values never change with repeated descriptions or Arabic digits', () => {
   for (let i = 0; i < 12; i++) {
     assert.deepEqual(referenceNutrition('خوخ 150 جرام'), referenceNutrition('خوخ ١٥٠ جرام'));

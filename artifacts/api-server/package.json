@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:reference-nutrition": "esbuild tests/reference-nutrition.test.ts tests/reference-nutrition-route.test.ts --bundle --platform=node --format=cjs --alias:@workspace/integrations-openai-ai-server=./tests/fixtures/food-nutrition-ai.ts --out-extension:.js=.cjs --outdir=/tmp/macro-reference-tests && node --test /tmp/macro-reference-tests/*.test.cjs",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:favorites": "esbuild tests/favorites-sync.test.ts --bundle --platform=node --format=esm --outfile=/tmp/macro-favorites-test.mjs && node --test /tmp/macro-favorites-test.mjs",
-    "test:food-nutrition": "esbuild tests/food-nutrition.test.ts --bundle --platform=node --format=cjs --alias:@workspace/integrations-openai-ai-server=./tests/fixtures/food-nutrition-ai.ts --outfile=/tmp/macro-food-nutrition-test.cjs && node --test /tmp/macro-food-nutrition-test.cjs"
+    "test:food-nutrition": "node tests/build-food-nutrition-test.mjs && node --test /tmp/macro-food-nutrition-test.cjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.83",

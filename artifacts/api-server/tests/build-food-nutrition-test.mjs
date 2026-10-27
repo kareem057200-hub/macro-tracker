@@ -1,0 +1,19 @@
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+
+await build({
+  entryPoints: ['tests/food-nutrition.test.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: '/tmp/macro-food-nutrition-test.cjs',
+  alias: { '@workspace/integrations-openai-ai-server': './tests/fixtures/food-nutrition-ai.ts' },
+  plugins: [{
+    name: 'test-only-entitlement',
+    setup(build) {
+      build.onResolve({ filter: /^\.\.\/lib\/subscriptions$/ }, () => ({
+        path: fileURLToPath(new URL('./fixtures/food-nutrition-subscription.ts', import.meta.url)),
+      }));
+    },
+  }],
+});
