@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
 import { useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
@@ -66,10 +67,20 @@ export default function HistoryScreen() {
                 {meals.map((meal) => (
                   <View key={meal.name} style={[styles.mealGroup, { borderTopColor: colors.border }]}>
                     <View style={styles.mealHeading}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`كرر ${meal.name}`}
+                        onPress={() => router.push({ pathname: '/repeat-meal', params: { date, meal: meal.name } })}
+                        testID={`repeat-meal-${date}-${meal.name}`}
+                        style={({ pressed }) => [styles.repeatBtn, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }]}
+                      >
+                        <Feather name="repeat" size={13} color={colors.secondaryForeground} />
+                        <Text style={[styles.repeatText, { color: colors.secondaryForeground }]}>كرر</Text>
+                      </Pressable>
                       <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>
                         {meal.items.reduce((total, entry) => total + entry.calories, 0)} سعرة
                       </Text>
-                      <Text style={[styles.mealName, { color: colors.foreground }]}>{meal.name}</Text>
+                      <Text style={[styles.mealName, { color: colors.foreground, flex: 1 }]}>{meal.name}</Text>
                     </View>
                     {meal.items.map((entry) => (
                       <HistoryFoodRow key={entry.id} entry={entry} />
@@ -125,7 +136,9 @@ const styles = StyleSheet.create({
   itemCount: { textAlign: 'right', fontSize: 11 },
   mealList: { gap: 12 },
   mealGroup: { borderTopWidth: 1, paddingTop: 11, gap: 9 },
-  mealHeading: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  mealHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  repeatBtn: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 14, minHeight: 34 },
+  repeatText: { fontSize: 12, fontWeight: '800' },
   mealName: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   mealCalories: { fontSize: 10 },
   foodRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9 },

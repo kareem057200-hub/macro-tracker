@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, Card, Heading, MacroBar, Page, SectionTitle } from '@/components/MacroUI';
+import * as Haptics from 'expo-haptics';
+import { Card, Page, SectionTitle } from '@/components/MacroUI';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
@@ -165,6 +166,47 @@ function WeekdayCalendar({
   );
 }
 
+function QuickTile({
+  icon,
+  label,
+  sub,
+  onPress,
+  testID,
+  strong = false,
+}: {
+  icon: React.ComponentProps<typeof Feather>['name'];
+  label: string;
+  sub?: string;
+  onPress: () => void;
+  testID: string;
+  strong?: boolean;
+}) {
+  const colors = useColors();
+  const fg = strong ? colors.primaryForeground : colors.foreground;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.quickTile,
+        {
+          backgroundColor: strong ? colors.primary : colors.card,
+          borderColor: strong ? colors.primary : colors.border,
+          opacity: pressed ? 0.82 : 1,
+        },
+      ]}
+    >
+      <View style={[styles.quickIcon, { backgroundColor: strong ? 'rgba(255,255,255,0.18)' : colors.secondary }]}>
+        <Feather name={icon} size={18} color={strong ? colors.primaryForeground : colors.secondaryForeground} />
+      </View>
+      <Text numberOfLines={1} style={[styles.quickLabel, { color: fg }]}>{label}</Text>
+      {sub ? <Text numberOfLines={1} style={[styles.quickSub, { color: strong ? colors.primaryForeground : colors.mutedForeground }]}>{sub}</Text> : null}
+    </Pressable>
+  );
+}
+
 export default function TodayScreen() {
   const colors = useColors();
   const {
@@ -175,31 +217,46 @@ export default function TodayScreen() {
     mealCountGoal,
     selectedDiaryDate,
     setSelectedDiaryDate,
+    waterLogs,
+    waterGoal,
+    addWater,
   } = useMacro();
-  const macroColors = { protein: colors.protein, carbs: colors.carbs, fat: colors.fat };
   const selectedEntries = entries.filter((entry) => entry.date === selectedDiaryDate);
   const total = sumEntries(selectedEntries);
   const remaining = Math.max(goals.calories - total.calories, 0);
+  const over = Math.max(total.calories - goals.calories, 0);
   const loggedMeals = new Set(selectedEntries.map((entry) => entry.meal.trim()).filter(Boolean)).size;
   const remainingMeals = Math.max(mealCountGoal - loggedMeals, 0);
   const defaultMeals: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
   const customMeals = [...new Set(selectedEntries.map((entry) => entry.meal))]
     .filter((meal) => !defaultMeals.includes(meal));
   const meals = [...defaultMeals, ...customMeals];
-  const selectedDate = dateFromKey(selectedDiaryDate);
   const isToday = selectedDiaryDate === todayKey();
-  const dateLabel = selectedDate.toLocaleDateString('ar-SA', {
+  const isFuture = selectedDiaryDate > todayKey();
+  const dateLabel = dateFromKey(selectedDiaryDate).toLocaleDateString('ar-SA', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
   });
+  const water = waterLogs[selectedDiaryDate] ?? 0;
+  const progress = Math.min(total.calories / Math.max(goals.calories, 1), 1);
+  const macroRows = [
+    { key: 'protein', label: 'بروتين', value: total.protein, goal: goals.protein, tint: colors.protein },
+    { key: 'carbs', label: 'كارب', value: total.carbs, goal: goals.carbs, tint: colors.carbs },
+    { key: 'fat', label: 'دهون', value: total.fat, goal: goals.fat, tint: colors.fat },
+  ];
 
   const askRemove = (entry: DiaryEntry) => {
     Alert.alert('حذف الصنف؟', `سيتم حذف ${entry.food.name} من سجل هذا اليوم.`, [
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حذف', style: 'destructive', onPress: () => removeEntry(entry.id) },
     ]);
+  };
+
+  const logWater = (ml: number) => {
+    if (isFuture) return;
+    addWater(ml, selectedDiaryDate);
+    Haptics.selectionAsync().catch(() => {});
   };
 
   return (
@@ -214,73 +271,101 @@ export default function TodayScreen() {
           accessibilityLabel="افتح التمارين والجداول"
           testID="open-workouts"
           onPress={() => router.push('/workouts')}
-          style={({ pressed }) => [
-            styles.workoutTopShortcut,
-            { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 },
-          ]}
+          style={({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}
         >
           <Feather name="activity" size={14} color={colors.accentForeground} />
           <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>تمارين</Text>
         </Pressable>
       </View>
-      <WeekdayCalendar
-        selectedDate={selectedDiaryDate}
-        entries={entries}
-        onSelectDate={setSelectedDiaryDate}
-      />
-      <Heading title={isToday ? 'ملخص اليوم' : 'ملخص اليوم المحدد'} subtitle={dateLabel} />
-      <MotivationBanner />
+      <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
 
-      <Card style={styles.calorieCard}>
-        <View style={styles.calorieTop}>
+      <Card style={styles.heroCard}>
+        <View style={styles.heroTop}>
+          <Text style={[styles.heroDate, { color: colors.mutedForeground }]}>{isToday ? `اليوم · ${dateLabel}` : dateLabel}</Text>
+          {!isToday ? (
+            <View style={[styles.pastPill, { backgroundColor: colors.secondary }]}>
+              <Text style={[styles.pastPillText, { color: colors.secondaryForeground }]}>{isFuture ? 'يوم قادم' : 'يوم سابق'}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.heroNumbers}>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.calorieNumber, { color: colors.foreground }]}>{ready ? total.calories : '—'}</Text>
-            <Text style={[styles.calorieCaption, { color: colors.mutedForeground }]}>سعرة مستهلكة</Text>
+            <Text style={[styles.heroBig, { color: over > 0 ? colors.destructive : colors.foreground }]}>
+              {ready ? (over > 0 ? `+${over}` : remaining) : '—'}
+            </Text>
+            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>
+              {over > 0 ? 'سعرة فوق هدفك' : 'سعرة متبقية'}
+            </Text>
           </View>
-          <View style={[styles.calorieIcon, { backgroundColor: colors.accent }]}>
-            <Feather name="target" size={22} color={colors.accentForeground} />
+          <View style={{ alignItems: 'flex-start' }}>
+            <Text style={[styles.heroSmall, { color: colors.foreground }]}>{total.calories} / {goals.calories}</Text>
+            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>مستهلك / الهدف</Text>
           </View>
         </View>
         <View style={[styles.calorieTrack, { backgroundColor: colors.muted }]}>
-          <View
-            style={[
-              styles.calorieProgress,
-              {
-                width: `${Math.min(total.calories / Math.max(goals.calories, 1), 1) * 100}%`,
-                backgroundColor: colors.primary,
-              },
-            ]}
-          />
+          <View style={[styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? colors.destructive : colors.primary }]} />
         </View>
-        <View style={styles.calorieFoot}>
-          <Text style={[styles.calorieCaption, { color: colors.mutedForeground }]}>هدفك {goals.calories}</Text>
-          <Text style={[styles.remaining, { color: colors.primary }]}>{remaining} متبقية</Text>
+        <View style={styles.macroLeftRow}>
+          {macroRows.map((row) => {
+            const left = Math.round(row.goal - row.value);
+            return (
+              <View key={row.key} style={styles.macroLeft}>
+                <View style={[styles.macroMiniTrack, { backgroundColor: colors.muted }]}>
+                  <View style={[styles.macroMiniFill, { width: `${Math.min(row.value / Math.max(row.goal, 1), 1) * 100}%`, backgroundColor: row.tint }]} />
+                </View>
+                <Text style={[styles.macroLeftValue, { color: colors.foreground }]}>
+                  {left >= 0 ? `${left} غ` : `+${-left} غ`}
+                </Text>
+                <Text style={[styles.macroLeftLabel, { color: colors.mutedForeground }]}>
+                  {row.label} {left >= 0 ? 'متبقي' : 'زيادة'}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </Card>
 
-      <View style={styles.macroGrid}>
-        <Card style={styles.macroTile}>
-          <Text style={[styles.macroAmount, { color: colors.foreground }]}>{Math.round(total.protein)} غ</Text>
-          <Text style={[styles.macroName, { color: colors.mutedForeground }]}>بروتين</Text>
-          <View style={[styles.dot, { backgroundColor: macroColors.protein }]} />
-        </Card>
-        <Card style={styles.macroTile}>
-          <Text style={[styles.macroAmount, { color: colors.foreground }]}>{Math.round(total.carbs)} غ</Text>
-          <Text style={[styles.macroName, { color: colors.mutedForeground }]}>كربوهيدرات</Text>
-          <View style={[styles.dot, { backgroundColor: macroColors.carbs }]} />
-        </Card>
-        <Card style={styles.macroTile}>
-          <Text style={[styles.macroAmount, { color: colors.foreground }]}>{Math.round(total.fat)} غ</Text>
-          <Text style={[styles.macroName, { color: colors.mutedForeground }]}>دهون</Text>
-          <View style={[styles.dot, { backgroundColor: macroColors.fat }]} />
-        </Card>
+      <View style={styles.quickGrid}>
+        <QuickTile strong icon="plus" label="أضف أكل" sub="من مكتبة الأغذية" onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
+        <QuickTile icon="zap" label="اكتب وش أكلت" sub="وصف سريع" onPress={() => router.push('/quick-food')} testID="quick-add-food" />
+        <QuickTile icon="camera" label="امسح باركود" sub="منتج معبأ" onPress={() => router.push('/scan')} testID="scan-barcode" />
+        <QuickTile icon="image" label="صوّر الملصق" sub="استخراج الماكروز" onPress={() => router.push('/manual-food')} testID="analyze-product-photo" />
       </View>
 
-      <Card style={styles.progressCard}>
-        <SectionTitle>تقدم الماكروز</SectionTitle>
-        <MacroBar label="بروتين" value={total.protein} goal={goals.protein} tint={macroColors.protein} />
-        <MacroBar label="كربوهيدرات" value={total.carbs} goal={goals.carbs} tint={macroColors.carbs} />
-        <MacroBar label="دهون" value={total.fat} goal={goals.fat} tint={macroColors.fat} />
+      <Card style={styles.waterCard}>
+        <View style={styles.waterHead}>
+          <View style={[styles.waterIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="droplet" size={17} color={colors.secondaryForeground} />
+          </View>
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <Text style={[styles.waterTitle, { color: colors.foreground }]}>الماء {isToday ? 'اليوم' : `· ${dateLabel}`}</Text>
+            <Text style={[styles.waterSub, { color: colors.mutedForeground }]}>{water} / {waterGoal} مل</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="إنقاص 250 مل"
+            disabled={isFuture || water <= 0}
+            onPress={() => logWater(-250)}
+            testID="water-minus"
+            style={[styles.waterBtn, { backgroundColor: colors.muted, opacity: isFuture || water <= 0 ? 0.4 : 1 }]}
+          >
+            <Feather name="minus" size={16} color={colors.foreground} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="أضف كوب ماء 250 مل"
+            disabled={isFuture}
+            onPress={() => logWater(250)}
+            testID="water-add"
+            style={[styles.waterAdd, { backgroundColor: colors.primary, opacity: isFuture ? 0.4 : 1 }]}
+          >
+            <Feather name="plus" size={15} color={colors.primaryForeground} />
+            <Text style={[styles.waterAddText, { color: colors.primaryForeground }]}>250</Text>
+          </Pressable>
+        </View>
+        <View style={[styles.calorieTrack, { backgroundColor: colors.muted, height: 8 }]}>
+          <View style={[styles.calorieProgress, { height: 8, width: `${Math.min(water / Math.max(waterGoal, 1), 1) * 100}%`, backgroundColor: colors.protein }]} />
+        </View>
       </Card>
 
       <Pressable
@@ -305,36 +390,6 @@ export default function TodayScreen() {
         </Card>
       </Pressable>
 
-      <View style={styles.quickActions}>
-        <ActionButton
-          title="اكتب وش أكلت"
-          onPress={() => router.push('/quick-food')}
-          icon={<Feather name="zap" size={18} color={colors.primaryForeground} />}
-          testID="quick-add-food"
-        />
-        <ActionButton
-          title="ابحث عن منتج أو وجبة"
-          secondary
-          onPress={() => router.push('/(tabs)/search')}
-          icon={<Feather name="search" size={18} color={colors.secondaryForeground} />}
-          testID="add-meal"
-        />
-        <ActionButton
-          title="امسح باركود"
-          secondary
-          onPress={() => router.push('/scan')}
-          icon={<Feather name="camera" size={18} color={colors.secondaryForeground} />}
-          testID="scan-barcode"
-        />
-        <ActionButton
-          title="صوّر المنتج لاستخراج الماكروز"
-          secondary
-          onPress={() => router.push('/manual-food')}
-          icon={<Feather name="image" size={18} color={colors.secondaryForeground} />}
-          testID="analyze-product-photo"
-        />
-      </View>
-
       <View style={styles.mealsHeader}>
         <SectionTitle>وجباتك</SectionTitle>
         <Text style={[styles.mutedText, { color: colors.mutedForeground }]}>{selectedEntries.length} عناصر</Text>
@@ -345,33 +400,81 @@ export default function TodayScreen() {
         return (
           <Card key={meal} style={styles.mealCard}>
             <View style={styles.mealHeading}>
-              <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>{mealCalories} سعرة</Text>
               <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal}</Text>
+              <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>{mealCalories} سعرة</Text>
+              {mealEntries.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`كرر ${meal}`}
+                  hitSlop={6}
+                  onPress={() => router.push({ pathname: '/repeat-meal', params: { date: selectedDiaryDate, meal } })}
+                  testID={`home-repeat-${meal}`}
+                  style={[styles.mealRepeat, { backgroundColor: colors.muted }]}
+                >
+                  <Feather name="repeat" size={13} color={colors.foreground} />
+                </Pressable>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`أضف إلى ${meal}`}
+                  hitSlop={6}
+                  onPress={() => router.push('/(tabs)/search')}
+                  style={[styles.mealRepeat, { backgroundColor: colors.muted }]}
+                >
+                  <Feather name="plus" size={14} color={colors.primary} />
+                </Pressable>
+              )}
             </View>
-            {mealEntries.length === 0 ? (
-              <Text style={[styles.emptyMeal, { color: colors.mutedForeground }]}>لم تسجل أي شيء بعد</Text>
-            ) : (
-              mealEntries.map((entry) => (
-                <View key={entry.id} style={[styles.foodLine, { borderTopColor: colors.border }]}>
-                  <Pressable onPress={() => askRemove(entry)} accessibilityLabel={`حذف ${entry.food.name}`} testID={`remove-${entry.id}`}>
-                    <Feather name="x" size={17} color={colors.mutedForeground} />
-                  </Pressable>
-                  <View style={styles.foodInfo}>
-                    <Text numberOfLines={1} style={[styles.foodTitle, { color: colors.foreground }]}>{entry.food.name}</Text>
-                    <Text style={[styles.foodMeta, { color: colors.mutedForeground }]}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} سعرة</Text>
-                  </View>
-                  <View style={[styles.foodDot, { backgroundColor: colors.accent }]}><Feather name="check" size={14} color={colors.accentForeground} /></View>
+            {mealEntries.map((entry) => (
+              <View key={entry.id} style={[styles.foodLine, { borderTopColor: colors.border }]}>
+                <View style={[styles.foodDot, { backgroundColor: colors.accent }]}><Feather name="check" size={14} color={colors.accentForeground} /></View>
+                <View style={styles.foodInfo}>
+                  <Text numberOfLines={1} style={[styles.foodTitle, { color: colors.foreground }]}>{entry.food.name}</Text>
+                  <Text style={[styles.foodMeta, { color: colors.mutedForeground }]}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} سعرة</Text>
                 </View>
-              ))
-            )}
+                <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={`حذف ${entry.food.name}`} testID={`remove-${entry.id}`}>
+                  <Feather name="x" size={17} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
+            ))}
           </Card>
         );
       })}
+      <MotivationBanner />
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  heroCard: { gap: 14 },
+  heroTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  heroDate: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  pastPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  pastPillText: { fontSize: 11, fontWeight: '800' },
+  heroNumbers: { flexDirection: 'row-reverse', alignItems: 'flex-end', justifyContent: 'space-between' },
+  heroBig: { fontSize: 46, lineHeight: 52, fontWeight: '800' },
+  heroSmall: { fontSize: 15, fontWeight: '800' },
+  heroCaption: { fontSize: 12 },
+  macroLeftRow: { flexDirection: 'row-reverse', gap: 10 },
+  macroLeft: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  macroMiniTrack: { width: '100%', height: 6, borderRadius: 3, overflow: 'hidden', flexDirection: 'row-reverse' },
+  macroMiniFill: { height: 6, borderRadius: 3 },
+  macroLeftValue: { fontSize: 15, fontWeight: '800' },
+  macroLeftLabel: { fontSize: 10 },
+  quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 20, padding: 14, gap: 6, alignItems: 'flex-end', minHeight: 104 },
+  quickIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  quickSub: { fontSize: 11, textAlign: 'right' },
+  waterCard: { gap: 12, paddingVertical: 14 },
+  waterHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  waterIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  waterTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  waterSub: { fontSize: 12 },
+  waterBtn: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  waterAdd: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 12, borderRadius: 13 },
+  waterAddText: { fontSize: 13, fontWeight: '800' },
+  mealRepeat: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   topline: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9, marginBottom: 2 },
   brandMark: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   brand: { fontSize: 17, fontWeight: '800' },
@@ -419,8 +522,8 @@ const styles = StyleSheet.create({
   mealsHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
   mutedText: { fontSize: 12 },
   mealCard: { gap: 12, paddingVertical: 16 },
-  mealHeading: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
-  mealTitle: { fontSize: 16, fontWeight: '800' },
+  mealHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  mealTitle: { flex: 1, fontSize: 16, fontWeight: '800', textAlign: 'right' },
   mealCalories: { fontSize: 12 },
   emptyMeal: { textAlign: 'right', fontSize: 13, paddingVertical: 2 },
   foodLine: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, borderTopWidth: 1, paddingTop: 12 },

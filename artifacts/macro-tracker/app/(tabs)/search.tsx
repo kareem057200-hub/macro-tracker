@@ -1,624 +1,569 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
-import { useMacro, type MealName } from '@/context/MacroContext';
-import { foodAmountUnit, getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton, Card, Page } from '@/components/MacroUI';
+import { ProductTile, TileSkeleton } from '@/components/FoodCatalogUI';
+import { ProductDetailSheet } from '@/components/ProductDetailSheet';
+import { MealDraftEditor } from '@/components/MealDraftEditor';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { useFavorites } from '@/context/FavoritesContext';
+import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import { getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { draftId, formatDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
 
-const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
 const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1.0/';
-const CATEGORY_SEARCHES = [
-  { label: 'حليب وألبان', query: 'حليب' },
-  { label: 'زبادي', query: 'زبادي' },
-  { label: 'جبن', query: 'جبن' },
-  { label: 'تمور', query: 'تمر' },
-  { label: 'شوفان', query: 'oats' },
-  { label: 'أرز وحبوب', query: 'أرز' },
-  { label: 'خبز', query: 'خبز' },
-  { label: 'دجاج', query: 'دجاج' },
-  { label: 'تونة', query: 'تونة' },
-  { label: 'مشروبات', query: 'مشروبات' },
-  { label: 'منتجات بروتين', query: 'protein' },
-  { label: 'وجبات خفيفة', query: 'snack' },
-];
+/** Keyword shortcuts that run a text search. They are not official categories. */
+const KEYWORD_SHORTCUTS = [
+  { label: 'حليب وألبان', query: 'حليب', icon: 'droplet' },
+  { label: 'زبادي', query: 'زبادي', icon: 'circle' },
+  { label: 'جبن', query: 'جبن', icon: 'square' },
+  { label: 'تمور', query: 'تمر', icon: 'sun' },
+  { label: 'شوفان', query: 'oats', icon: 'wind' },
+  { label: 'أرز وحبوب', query: 'أرز', icon: 'grid' },
+  { label: 'خبز', query: 'خبز', icon: 'layers' },
+  { label: 'دجاج', query: 'دجاج', icon: 'feather' },
+  { label: 'تونة', query: 'تونة', icon: 'anchor' },
+  { label: 'مشروبات', query: 'مشروبات', icon: 'coffee' },
+  { label: 'بروتين', query: 'protein', icon: 'zap' },
+  { label: 'سناكات', query: 'snack', icon: 'package' },
+] as const;
 
-function foodSourceLabel(food: FoodSearchProduct): string {
-  if (food.source === 'manual') {
-    return food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
-      ? 'إدخال بمساعدة AI'
-      : 'إدخال يدوي';
-  }
-  return food.catalog === 'saudi' || food.marketCountry === 'Saudi Arabia'
-    ? 'Open Food Facts · السعودية'
-    : 'Open Food Facts · عالمي';
+type View_ = 'catalog' | 'favorites' | 'recent';
+
+function uniqueByKey(foods: FoodSearchProduct[]): FoodSearchProduct[] {
+  const seen = new Set<string>();
+  return foods.filter((food) => {
+    const key = food.barcode || food.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
-function foodMarketLabel(food: FoodSearchProduct): string {
-  if (food.source === 'manual') return '';
-  if (food.originCountries?.length) return `المنشأ: ${food.originCountries[0]}`;
-  if (food.marketCountry === 'Saudi Arabia') return 'متوفر في السعودية';
-  if (food.marketCountries?.length) return `متوفر في ${food.marketCountries[0]}`;
-  return 'السوق غير محدد';
-}
-
-function ConfidenceBadge({ food }: { food: FoodSearchProduct }) {
+export default function CatalogScreen() {
   const colors = useColors();
-  const confidence = food.nutritionConfidence ?? (food.source === 'manual' ? 'manual' : 'medium');
-  const aiAssistedManual = food.source === 'manual' && Boolean(food.nutritionConfidence);
-  const label = food.nutritionComplete === false
-    ? 'ماكروز ناقصة'
-    : aiAssistedManual && confidence === 'low'
-      ? 'تقدير AI · منخفض'
-      : aiAssistedManual && confidence === 'medium'
-        ? 'قراءة AI · تحقق'
-    : confidence === 'high'
-    ? 'مصدر الشركة'
-    : confidence === 'medium'
-      ? 'راجع الملصق'
-      : confidence === 'low'
-        ? 'تحذير غذائي'
-        : 'إدخال يدوي';
-  const icon = confidence === 'high'
-    ? 'check-circle'
-    : confidence === 'medium'
-      ? 'alert-triangle'
-      : confidence === 'low'
-        ? 'alert-circle'
-        : 'edit-3';
-  const tint = confidence === 'high'
-    ? colors.protein
-    : confidence === 'medium'
-      ? colors.carbs
-      : confidence === 'low'
-        ? colors.destructive
-        : colors.mutedForeground;
-
-  return (
-    <View style={[styles.confidenceBadge, { backgroundColor: colors.muted }]}>
-      <Feather name={icon} size={12} color={tint} />
-      <Text style={[styles.confidenceText, { color: tint }]}>{label}</Text>
-    </View>
-  );
-}
-
-export default function SearchScreen() {
-  const colors = useColors();
+  const insets = useSafeAreaInsets();
   const {
+    entries,
     selectedFood,
     setSelectedFood,
     addFoods,
     customFoods,
     productLibrary,
     cacheProductResults,
-  } = useMacro();
+    selectedDiaryDate,
+    setSelectedDiaryDate,
+    userSignedIn,
+  } = useMacroWithAccount();
+  const { favorites, isFavorite, toggleFavorite, favoritesReady } = useFavorites();
+
+  const [view, setView] = useState<View_>('catalog');
+  const [scope, setScope] = useState<FoodCatalog>('saudi');
   const [term, setTerm] = useState('');
+  const [searchedTerm, setSearchedTerm] = useState('');
   const [results, setResults] = useState<FoodSearchProduct[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [searchedTerm, setSearchedTerm] = useState('');
-  const [searchCatalog, setSearchCatalog] = useState<FoodCatalog | null>(null);
-  const [searchPage, setSearchPage] = useState(1);
-  const [searchPageCount, setSearchPageCount] = useState(0);
-  const [remoteTotal, setRemoteTotal] = useState(0);
-  const [remoteCountExact, setRemoteCountExact] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [mealName, setMealName] = useState<MealName>('الغداء');
-  const [grams, setGrams] = useState('100');
+  const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [draftItems, setDraftItems] = useState<{ id: string; food: FoodProduct; grams: number }[]>([]);
-  const draftCalories = draftItems.reduce(
-    (sum, item) => sum + Math.round(item.food.calories * item.grams / 100),
-    0,
-  );
-  const libraryCount = new Set(
-    [...customFoods, ...productLibrary].map((food) => food.barcode || food.id),
-  ).size;
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [countExact, setCountExact] = useState(true);
+  const requestIdRef = useRef(0);
+
+  const [detail, setDetail] = useState<FoodSearchProduct | null>(null);
+  const [detailGrams, setDetailGrams] = useState(100);
+  const [draft, setDraft] = useState<DraftItem[]>([]);
+  const [draftOpen, setDraftOpen] = useState(false);
+  const [mealName, setMealName] = useState('الغداء');
+  const [draftDate, setDraftDate] = useState(selectedDiaryDate);
+  const [toast, setToast] = useState('');
+
+  const library = useMemo(() => uniqueByKey([...customFoods, ...productLibrary]), [customFoods, productLibrary]);
+  const recent = useMemo(() => recentFoodsFromEntries(entries), [entries]);
+  const draftTotals = sumDraft(draft.filter((item) => Number.isFinite(item.grams)));
+
+  // Barcode scanner hands back a product through context; open it in detail.
+  useEffect(() => {
+    if (!selectedFood) return;
+    setDetail(selectedFood);
+    setDetailGrams(100);
+    setSelectedFood(null);
+  }, [selectedFood, setSelectedFood]);
 
   useEffect(() => {
-    if (!selectedFood?.barcode || selectedFood.source !== 'Open Food Facts') return;
-    setResults((current) => [selectedFood, ...current.filter((item) => item.id !== selectedFood.id)]);
-  }, [selectedFood]);
+    if (!draftOpen && draft.length === 0) setDraftDate(selectedDiaryDate);
+  }, [selectedDiaryDate, draftOpen, draft.length]);
 
   useEffect(() => {
-    if (searchedTerm) return;
-    const seen = new Set<string>();
-    const library = [...customFoods, ...productLibrary].filter((food) => {
-      const key = food.barcode || food.id;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    setResults(library.slice(0, 24));
-  }, [customFoods, productLibrary, searchedTerm]);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
 
-  const runSearch = async (query = term) => {
+  const runSearch = async (query: string, catalog: FoodCatalog = scope) => {
     const cleaned = query.trim();
-    if (!cleaned || loading) return;
+    if (!cleaned) return;
+    const requestId = ++requestIdRef.current;
+    setView('catalog');
     setLoading(true);
+    setLoadingMore(false);
     setError('');
     setNotice('');
     setSearchedTerm(cleaned);
-    setSearchCatalog(null);
-    setSearchPage(1);
-    setSearchPageCount(0);
-    setRemoteTotal(0);
-    setRemoteCountExact(true);
-    const seenLocal = new Set<string>();
-    const localMatches = [...customFoods, ...productLibrary].filter((food) => {
-      const key = food.barcode || food.id;
-      if (seenLocal.has(key)) return false;
-      seenLocal.add(key);
-      return `${food.name} ${food.brand} ${food.barcode ?? ''}`
-        .toLocaleLowerCase()
-        .includes(cleaned.toLocaleLowerCase());
-    });
+    setPage(1);
+    setPageCount(0);
+    setTotal(0);
+    const needle = cleaned.toLocaleLowerCase();
+    const localMatches = library.filter((food) =>
+      `${food.name} ${food.brand} ${food.barcode ?? ''}`.toLocaleLowerCase().includes(needle));
+    setResults(localMatches);
     try {
       if (/^\d{8,14}$/.test(cleaned)) {
         const found = await getFoodByBarcode(cleaned);
+        if (requestId !== requestIdRef.current) return;
         if (found) cacheProductResults([found]);
-        const combined = found
-          ? [found, ...localMatches.filter((item) => item.id !== found.id)]
-          : localMatches;
+        const combined = uniqueByKey(found ? [found, ...localMatches] : localMatches);
         setResults(combined);
-        if (combined.length === 0) setNotice('ما لقينا المنتج. جرّب اسمًا آخر أو أضفه يدويًا.');
+        if (combined.length === 0) setNotice('لم نجد هذا الباركود. أضفه يدويًا من الملصق.');
         return;
       }
-      const found = await searchFoods(cleaned, 1);
+      const found = await searchFoods(cleaned, 1, catalog);
+      if (requestId !== requestIdRef.current) return;
       cacheProductResults(found.foods);
-      const combined = [...localMatches, ...found.foods.filter((item) => !localMatches.some((local) => local.id === item.id))];
-      setResults(combined);
-      setSearchCatalog(found.catalog);
-      setSearchPage(found.page);
-      setSearchPageCount(found.pageCount);
-      setRemoteTotal(found.total);
-      setRemoteCountExact(found.countIsExact);
-      if (combined.length === 0) {
-        setNotice(found.total > 0
-          ? 'وجدنا منتجات، لكن ماكروزها الأساسية غير مكتملة. جرّب باركودًا آخر أو أضف بياناتها يدويًا.'
-          : 'ما لقينا المنتج. جرّب اسمًا آخر أو أضفه يدويًا.');
+      setResults(uniqueByKey([...localMatches, ...found.foods]));
+      setPage(found.page);
+      setPageCount(found.pageCount);
+      setTotal(found.total);
+      setCountExact(found.countIsExact);
+      if (localMatches.length + found.foods.length === 0) {
+        setNotice(catalog === 'saudi'
+          ? 'لا نتائج في السوق السعودي. جرّب البحث العالمي أو كلمة أخرى.'
+          : 'لا نتائج. جرّب كلمة بالعربية أو الإنجليزية، أو أضف المنتج يدويًا.');
       }
     } catch (err) {
-      setResults(localMatches);
-      setSearchCatalog(null);
-      if (localMatches.length === 0) setError(err instanceof Error ? err.message : 'حدث خطأ أثناء البحث. حاول مرة أخرى.');
-      else setNotice('تعذر الاتصال بالكتالوج الآن؛ تظهر منتجاتك المحفوظة على الجهاز.');
+      if (requestId !== requestIdRef.current) return;
+      if (localMatches.length === 0) setError(err instanceof Error ? err.message : 'تعذر الوصول للكتالوج.');
+      else setNotice('تعذر الاتصال بالكتالوج؛ تظهر منتجاتك المحفوظة على الجهاز فقط.');
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   };
 
-  const loadMoreResults = async () => {
-    if (!searchCatalog || searchPage >= searchPageCount || loadingMore) return;
+  const loadMore = async () => {
+    if (loading || loadingMore || page >= pageCount || !searchedTerm) return;
+    const requestId = requestIdRef.current;
     setLoadingMore(true);
-    setNotice('');
     try {
-      const nextPage = await searchFoods(searchedTerm, searchPage + 1, searchCatalog);
-      cacheProductResults(nextPage.foods);
-      setResults((current) => {
-        const seen = new Set(current.map((item) => item.id));
-        return [...current, ...nextPage.foods.filter((item) => !seen.has(item.id))];
-      });
-      setSearchPage(nextPage.page);
-      setSearchPageCount(nextPage.pageCount);
-      setRemoteTotal(nextPage.total);
-      setRemoteCountExact(nextPage.countIsExact);
+      const next = await searchFoods(searchedTerm, page + 1, scope);
+      if (requestId !== requestIdRef.current) return;
+      cacheProductResults(next.foods);
+      setResults((current) => uniqueByKey([...current, ...next.foods]));
+      setPage(next.page);
+      setPageCount(next.pageCount);
+      setTotal(next.total);
+      setCountExact(next.countIsExact);
     } catch {
-      setNotice('تعذر تحميل المزيد الآن. حاول مرة أخرى بعد قليل.');
+      if (requestId === requestIdRef.current) setNotice('تعذر تحميل المزيد. حاول مرة أخرى.');
     } finally {
-      setLoadingMore(false);
+      if (requestId === requestIdRef.current) setLoadingMore(false);
     }
   };
 
-  const loadGlobalProducts = async () => {
-    if (!searchedTerm || searchCatalog !== 'saudi' || loadingMore) return;
-    setLoadingMore(true);
+  const switchScope = (next: FoodCatalog) => {
+    if (next === scope) return;
+    setScope(next);
+    if (searchedTerm) void runSearch(searchedTerm, next);
+  };
+
+  const clearSearch = () => {
+    requestIdRef.current += 1;
+    setTerm('');
+    setSearchedTerm('');
+    setResults([]);
+    setLoading(false);
+    setLoadingMore(false);
+    setError('');
     setNotice('');
-    try {
-      const globalPage = await searchFoods(searchedTerm, 1, 'global');
-      cacheProductResults(globalPage.foods);
-      setResults((current) => {
-        const seen = new Set(current.map((item) => item.id));
-        return [...current, ...globalPage.foods.filter((item) => !seen.has(item.id))];
-      });
-      setSearchCatalog('global');
-      setSearchPage(globalPage.page);
-      setSearchPageCount(globalPage.pageCount);
-      setRemoteTotal(globalPage.total);
-      setRemoteCountExact(globalPage.countIsExact);
-      setNotice('تم توسيع البحث إلى المنتجات العالمية.');
-    } catch {
-      setNotice('تعذر تحميل النتائج العالمية الآن. حاول مرة أخرى بعد قليل.');
-    } finally {
-      setLoadingMore(false);
-    }
+    setPageCount(0);
   };
 
-  const choose = (food: FoodSearchProduct) => {
-    if (food.nutritionComplete === false) {
-      router.push({
-        pathname: '/manual-food',
-        params: {
-          name: food.name,
-          brand: food.brand,
-          barcode: food.barcode,
-        },
-      });
-      return;
-    }
-    setSelectedFood(food);
-    setNotice('');
-    Haptics.selectionAsync();
+  const openDetail = (food: FoodSearchProduct, grams = 100) => {
+    setDetail(food);
+    setDetailGrams(grams);
+    Haptics.selectionAsync().catch(() => {});
   };
 
-  const addSelected = () => {
-    const amount = Number(grams);
-    if (!selectedFood || !Number.isFinite(amount) || amount <= 0) {
-      setNotice('أدخل كمية صحيحة بالجرام.');
-      return;
-    }
-    setDraftItems((current) => [
-      ...current,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        food: selectedFood,
-        grams: amount,
-      },
-    ]);
-    setSelectedFood(null);
-    setGrams('100');
-    setNotice('أضيف الصنف للوجبة. تقدر تبحث عن صنف ثاني أو تحفظها الآن.');
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const addToDraft = (food: FoodProduct, grams: number) => {
+    setDraft((current) => [...current, { id: draftId(), food, grams }]);
+    setDetail(null);
+    setToast(`أضيف ${food.name} للمسودة`);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
-  const saveDraftMeal = () => {
-    const name = mealName.trim();
-    if (draftItems.length === 0) return;
-    if (!name) {
-      setNotice('اكتب اسم الوجبة قبل حفظها.');
-      return;
-    }
-    const count = draftItems.length;
-    addFoods(draftItems.map(({ food, grams }) => ({ food, grams })), name);
-    setDraftItems([]);
+  const saveDraft = (items: DraftItem[], name: string, date: string) => {
+    addFoods(items.map(({ food, grams }) => ({ food, grams })), name, date);
+    setSelectedDiaryDate(date);
+    setDraft([]);
+    setDraftOpen(false);
     setMealName('الغداء');
-    setNotice(`تم حفظ الوجبة وإضافة ${count} أصناف إلى سجل اليوم.`);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setToast(`حُفظت ${name} في ${formatDateKey(date)}`);
   };
+
+  const showCatalogHome = view === 'catalog' && !searchedTerm;
+  const gridItems: { food: FoodSearchProduct; caption?: string; grams?: number }[] =
+    view === 'favorites'
+      ? favorites.map((food) => ({ food }))
+      : view === 'recent'
+        ? recent.map((item) => ({ food: item.food, grams: item.lastGrams, caption: `آخر مرة ${formatDateKey(item.lastUsed)} · ${item.lastGrams}` }))
+        : showCatalogHome
+          ? library.slice(0, 12).map((food) => ({ food }))
+          : results.map((food) => ({ food }));
 
   return (
-    <Page>
-      <Heading title="ابحث عن منتج" subtitle="مكتبة سعودية وعالمية · ابحث بالاسم أو امسح الباركود" />
-      <View style={styles.searchRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="مسح باركود"
-          testID="open-scanner"
-          onPress={() => router.push('/scan')}
-          style={({ pressed }) => [styles.scanButton, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}
-        >
-          <Feather name="camera" size={20} color={colors.accentForeground} />
-        </Pressable>
-        <View style={styles.searchField}>
-          <Field
-            label="اسم المنتج أو الباركود"
-            value={term}
-            onChangeText={setTerm}
-            placeholder="مثال: حليب، زبادي، شوفان"
-            returnKeyType="search"
-            onSubmitEditing={() => runSearch()}
-            autoCapitalize="none"
-            testID="food-search-input"
-          />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Page>
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.foreground }]}>مكتبة الأغذية</Text>
+          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+            منتجات البقالة بقيمها لكل 100 غ أو 100 مل · ابحث بالعربي أو English
+          </Text>
         </View>
-      </View>
-      <ActionButton
-        title="ابحث في مكتبة المنتجات"
-        onPress={() => runSearch()}
-        icon={<Feather name="search" size={17} color={colors.primaryForeground} />}
-        loading={loading}
-        disabled={!term.trim()}
-        testID="search-foods"
-      />
-      <View style={styles.quickLinks}>
-        <Pressable style={styles.quickLink} onPress={() => router.push('/scan')}>
-          <Text style={[styles.quickLinkText, { color: colors.primary }]}>مسح بالكاميرا</Text>
-          <Feather name="camera" size={14} color={colors.primary} />
-        </Pressable>
-        <Pressable style={styles.quickLink} onPress={() => router.push('/manual-food')}>
-          <Text style={[styles.quickLinkText, { color: colors.primary }]}>إضافة منتج يدوي</Text>
-          <Feather name="edit-3" size={14} color={colors.primary} />
-        </Pressable>
-        <Pressable
-          style={styles.quickLink}
-          onPress={() => router.push('/manual-food')}
-          testID="analyze-product-photo-link"
-        >
-          <Text style={[styles.quickLinkText, { color: colors.primary }]}>صورة المنتج والذكاء الاصطناعي</Text>
-          <Feather name="image" size={14} color={colors.primary} />
-        </Pressable>
-        <Pressable style={styles.quickLink} onPress={() => router.push('/quick-food')} testID="quick-food-link">
-          <Text style={[styles.quickLinkText, { color: colors.primary }]}>اكتب وصف الوجبة</Text>
-          <Feather name="zap" size={14} color={colors.primary} />
-        </Pressable>
-      </View>
-      {!searchedTerm ? (
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeading}>
-            <SectionTitle>تصفّح مكتبة المنتجات</SectionTitle>
-            <Text style={[styles.categoryHint, { color: colors.mutedForeground }]}>
-              ابدأ بالمنتجات السعودية، ثم وسّع النتائج إلى كتالوج العالم
-            </Text>
+
+        <View style={styles.searchRow}>
+          <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="search" size={18} color={colors.mutedForeground} />
+            <TextInput
+              value={term}
+              onChangeText={setTerm}
+              placeholder="حليب، labneh، باركود..."
+              placeholderTextColor={colors.mutedForeground}
+              returnKeyType="search"
+              onSubmitEditing={() => void runSearch(term)}
+              autoCapitalize="none"
+              testID="food-search-input"
+              style={[styles.searchInput, { color: colors.foreground }]}
+            />
+            {term || searchedTerm ? (
+              <Pressable onPress={clearSearch} hitSlop={8} accessibilityLabel="مسح البحث" testID="clear-search">
+                <Feather name="x-circle" size={18} color={colors.mutedForeground} />
+              </Pressable>
+            ) : null}
           </View>
-          <View style={styles.categoryGrid}>
-            {CATEGORY_SEARCHES.map((category, index) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="ابحث"
+            onPress={() => void runSearch(term)}
+            disabled={!term.trim()}
+            testID="search-foods"
+            style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.primary, opacity: !term.trim() ? 0.5 : pressed ? 0.8 : 1 }]}
+          >
+            <Feather name="arrow-left" size={20} color={colors.primaryForeground} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="مسح باركود"
+            onPress={() => router.push('/scan')}
+            testID="open-scanner"
+            style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}
+          >
+            <Feather name="camera" size={20} color={colors.accentForeground} />
+          </Pressable>
+        </View>
+
+        <View style={[styles.segment, { backgroundColor: colors.muted }]}>
+          {([
+            ['catalog', 'الكتالوج', 'book-open'],
+            ['favorites', `المفضلة${favorites.length ? ` ${favorites.length}` : ''}`, 'heart'],
+            ['recent', 'الأخيرة', 'clock'],
+          ] as const).map(([key, label, icon]) => {
+            const active = view === key;
+            return (
               <Pressable
-                key={category.label}
-                accessibilityRole="button"
-                onPress={() => {
-                  setTerm(category.query);
-                  void runSearch(category.query);
-                }}
-                style={({ pressed }) => [
-                  styles.categoryChip,
-                  { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 },
-                ]}
-                testID={`food-category-${index}`}
+                key={key}
+                onPress={() => setView(key)}
+                testID={`catalog-view-${key}`}
+                accessibilityState={{ selected: active }}
+                style={[styles.segmentItem, active && { backgroundColor: colors.card }]}
               >
-                <Text style={[styles.categoryChipText, { color: colors.foreground }]}>{category.label}</Text>
+                <Feather name={icon} size={14} color={active ? colors.primary : colors.mutedForeground} />
+                <Text style={[styles.segmentText, { color: active ? colors.foreground : colors.mutedForeground }]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {view === 'catalog' ? (
+          <View style={styles.scopeRow}>
+            <Text style={[styles.scopeLabel, { color: colors.mutedForeground }]}>سوق البيع:</Text>
+            {([['saudi', 'السعودية'], ['global', 'عالمي']] as const).map(([key, label]) => (
+              <Pressable
+                key={key}
+                onPress={() => switchScope(key)}
+                testID={`catalog-scope-${key}`}
+                style={[styles.scopeChip, { borderColor: scope === key ? colors.primary : colors.border, backgroundColor: scope === key ? colors.primary : 'transparent' }]}
+              >
+                <Text style={[styles.scopeText, { color: scope === key ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
               </Pressable>
             ))}
           </View>
-        </Card>
-      ) : null}
-      <Card style={styles.mealNameCard}>
-        <Field
-          label="اسم الوجبة"
-          value={mealName}
-          onChangeText={setMealName}
-          placeholder="مثال: غداء العمل"
-          maxLength={32}
-          testID="meal-name-input"
-        />
-        <View style={styles.mealChoice}>
-          {MEALS.map((option) => (
-            <Pressable key={option} onPress={() => setMealName(option)} testID={`meal-name-${option}`}>
-              <SmallTag label={option} active={mealName === option} />
-            </Pressable>
-          ))}
-        </View>
-        <Text style={[styles.mealHint, { color: colors.mutedForeground }]}>
-          {draftItems.length > 0
-            ? `${draftItems.length} أصناف جاهزة للإضافة إلى الوجبة`
-            : 'أضف أكثر من صنف، ثم احفظها كوجبة واحدة.'}
-        </Text>
-      </Card>
-      {loading ? (
-        <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={{ color: colors.mutedForeground }}>جاري البحث في قاعدة المنتجات...</Text></View>
-      ) : null}
-      {error ? (
-        <Card style={styles.messageCard}>
-          <Text style={[styles.message, { color: colors.destructive }]}>{error}</Text>
-          <ActionButton title="إعادة المحاولة" secondary onPress={() => runSearch()} />
-        </Card>
-      ) : null}
-      {notice ? <Text style={[styles.notice, { color: colors.mutedForeground }]}>{notice}</Text> : null}
-      {results.length > 0 ? (
-        <View style={styles.results}>
-          <SectionTitle>{searchedTerm ? 'نتائج البحث' : 'مكتبتك المحفوظة على الجهاز'}</SectionTitle>
-          {!searchedTerm ? (
-            <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
-              {libraryCount} منتجًا محفوظًا للبحث دون اتصال
-            </Text>
-          ) : null}
-          {searchCatalog && remoteTotal > 0 ? (
-            <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
-              {remoteCountExact
-                ? `يعرض المصدر ${remoteTotal.toLocaleString('ar')} نتيجة لهذا البحث؛ حمّل المزيد للتصفح.`
-                : 'الكتالوج يعرض أكثر من 10,000 نتيجة محتملة؛ تابع التصفح صفحةً بعد صفحة.'}
-            </Text>
-          ) : null}
-          {results.map((food) => (
-            <Pressable key={food.id} onPress={() => choose(food)} testID={`food-result-${food.id}`}>
-              <Card style={[styles.resultCard, selectedFood?.id === food.id && { borderColor: colors.primary, borderWidth: 2 }]}>
-                {food.image ? <Image source={{ uri: food.image }} style={styles.productImage} /> : (
-                  <View style={[styles.productImage, styles.productPlaceholder, { backgroundColor: colors.accent }]}>
-                    <Feather name="package" size={22} color={colors.accentForeground} />
+        ) : null}
+
+        {showCatalogHome ? (
+          <View style={styles.shortcutWrap}>
+            <Text style={[styles.sectionLabel, { color: colors.foreground }]}>اختصارات بحث سريعة</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutRow} style={{ transform: [{ scaleX: -1 }] }}>
+              {KEYWORD_SHORTCUTS.map((item, index) => (
+                <Pressable
+                  key={item.label}
+                  onPress={() => {
+                    setTerm(item.query);
+                    void runSearch(item.query);
+                  }}
+                  testID={`food-category-${index}`}
+                  style={({ pressed }) => [styles.shortcut, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1, transform: [{ scaleX: -1 }] }]}
+                >
+                  <View style={[styles.shortcutIcon, { backgroundColor: colors.secondary }]}>
+                    <Feather name={item.icon} size={16} color={colors.secondaryForeground} />
                   </View>
-                )}
-                <View style={styles.resultInfo}>
-                  <Text numberOfLines={2} style={[styles.productName, { color: colors.foreground }]}>{food.name}</Text>
-                  <Text numberOfLines={1} style={[styles.productBrand, { color: colors.mutedForeground }]}>{food.brand || 'منتج غذائي'}</Text>
-                  <View style={styles.productBadgeRow}>
-                    <ConfidenceBadge food={food} />
-                    <SmallTag label={foodSourceLabel(food)} active />
-                    {foodMarketLabel(food) ? <SmallTag label={foodMarketLabel(food)} /> : null}
-                  </View>
-                  {food.nutritionComplete === false ? (
-                    <Text style={[styles.incompleteNote, { color: colors.destructive }]}>
-                      {food.nutritionConfidenceReason}
-                    </Text>
-                  ) : (
-                    <Text style={[styles.productMacros, { color: colors.mutedForeground }]}>
-                      {food.nutritionIsApproximate ? '≈ ' : ''}
-                      {food.calories} سعرة · P {food.protein} · C {food.carbs} · F {food.fat} / 100{food.nutritionBasis === '100ml' ? 'مل' : 'غ'}
-                    </Text>
-                  )}
-                  {food.nutritionComplete !== false && food.nutritionConfidence !== 'high' && food.nutritionConfidenceReason ? (
-                    <Text style={[styles.approximationNote, { color: colors.mutedForeground }]}>{food.nutritionConfidenceReason}</Text>
-                  ) : null}
-                </View>
-                <Feather
-                  name={food.nutritionComplete === false ? 'edit-3' : selectedFood?.id === food.id ? 'check-circle' : 'plus-circle'}
-                  size={21}
-                  color={food.nutritionComplete === false ? colors.destructive : selectedFood?.id === food.id ? colors.primary : colors.mutedForeground}
-                />
-              </Card>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      {searchCatalog && searchPage < searchPageCount ? (
-        <ActionButton
-          title="عرض المزيد من المنتجات"
-          secondary
-          onPress={() => void loadMoreResults()}
-          loading={loadingMore}
-          disabled={loadingMore}
-          icon={<Feather name="plus-circle" size={17} color={colors.secondaryForeground} />}
-          testID="load-more-products"
-        />
-      ) : null}
-      {searchCatalog === 'saudi' ? (
-        <ActionButton
-          title="وسّع البحث للمنتجات العالمية والمستوردة"
-          secondary
-          onPress={() => void loadGlobalProducts()}
-          loading={loadingMore}
-          disabled={loadingMore}
-          icon={<Feather name="globe" size={17} color={colors.secondaryForeground} />}
-          testID="load-global-products"
-        />
-      ) : null}
-      {selectedFood ? (
-        <Card style={[styles.addCard, { borderColor: colors.primary }]}>
-          <View style={styles.selectedTitle}>
-            <View style={styles.productBadgeRow}>
-              <ConfidenceBadge food={selectedFood} />
-              <SmallTag label={foodSourceLabel(selectedFood)} active />
-                {foodMarketLabel(selectedFood) ? <SmallTag label={foodMarketLabel(selectedFood)} /> : null}
+                  <Text style={[styles.shortcutText, { color: colors.foreground }]}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              الاختصارات كلمات بحث وليست تصنيفات رسمية.
+            </Text>
+            <View style={styles.linkRow}>
+              <LinkChip icon="edit-3" label="منتج يدوي" onPress={() => router.push('/manual-food')} testID="analyze-product-photo-link" />
+              <LinkChip icon="zap" label="اكتب وش أكلت" onPress={() => router.push('/quick-food')} testID="quick-food-link" />
             </View>
-            <Text style={[styles.selectedName, { color: colors.foreground }]}>{selectedFood.name}</Text>
           </View>
-          <Field label={`الكمية (${foodAmountUnit(selectedFood)})`} value={grams} onChangeText={setGrams} keyboardType="decimal-pad" placeholder="100" />
-          <Text style={[styles.targetMeal, { color: colors.mutedForeground }]}>
-            سيُضاف إلى: {mealName.trim() || 'وجبتك'}
-          </Text>
-          <ActionButton title="أضف الصنف إلى الوجبة" onPress={addSelected} icon={<Feather name="plus" size={17} color={colors.primaryForeground} />} testID="confirm-add-food" />
-        </Card>
-      ) : null}
-      {draftItems.length > 0 ? (
-        <Card style={styles.draftCard}>
-          <View style={styles.draftHeading}>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <SectionTitle>{mealName.trim() || 'وجبة جديدة'}</SectionTitle>
-              <Text style={[styles.draftSummary, { color: colors.mutedForeground }]}>
-                {draftItems.length} أصناف · {draftCalories} سعرة تقريبًا
+        ) : null}
+
+        {view === 'catalog' && searchedTerm ? (
+          <View style={styles.resultHead}>
+            <Text style={[styles.sectionLabel, { color: colors.foreground }]}>نتائج «{searchedTerm}»</Text>
+            {!loading && total > 0 ? (
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                {countExact ? `${total.toLocaleString('ar')} نتيجة في المصدر` : 'أكثر من 10,000 نتيجة محتملة'} · {scope === 'saudi' ? 'السوق السعودي' : 'عالمي'}
               </Text>
-            </View>
-            <View style={[styles.draftIcon, { backgroundColor: colors.accent }]}>
-              <Feather name="shopping-bag" size={17} color={colors.accentForeground} />
-            </View>
+            ) : null}
           </View>
-          {draftItems.map((item) => (
-            <View key={item.id} style={[styles.draftItem, { borderTopColor: colors.border }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`إزالة ${item.food.name} من الوجبة`}
-                onPress={() => setDraftItems((current) => current.filter((draft) => draft.id !== item.id))}
-                style={styles.removeDraftItem}
-                testID={`remove-draft-${item.id}`}
-              >
-                <Feather name="x" size={17} color={colors.mutedForeground} />
-              </Pressable>
-              <View style={styles.draftFoodInfo}>
-                <Text numberOfLines={1} style={[styles.draftFoodName, { color: colors.foreground }]}>{item.food.name}</Text>
-                <Text style={[styles.draftSummary, { color: colors.mutedForeground }]}>
-                  {item.grams} {foodAmountUnit(item.food)} · {Math.round(item.food.calories * item.grams / 100)} سعرة
-                </Text>
-              </View>
-              <View style={[styles.draftFoodIcon, { backgroundColor: colors.muted }]}>
-                <Feather name="check" size={13} color={colors.primary} />
-              </View>
-            </View>
-          ))}
+        ) : null}
+        {showCatalogHome && library.length > 0 ? (
+          <Text style={[styles.sectionLabel, { color: colors.foreground }]}>محفوظ على جهازك · {library.length}</Text>
+        ) : null}
+        {view === 'favorites' ? (
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+            المفضلة محفوظة على هذا الجهاز فقط{userSignedIn ? ' ولحسابك الحالي' : ' للزائر'}، ولا تُزامن مع السحابة.
+          </Text>
+        ) : null}
+
+        {error ? (
+          <Card style={styles.stateCard}>
+            <Feather name="wifi-off" size={22} color={colors.destructive} />
+            <Text style={[styles.stateText, { color: colors.foreground }]}>{error}</Text>
+            <ActionButton title="إعادة المحاولة" secondary onPress={() => void runSearch(searchedTerm)} testID="retry-search" />
+          </Card>
+        ) : null}
+        {notice ? <Text style={[styles.notice, { color: colors.mutedForeground }]}>{notice}</Text> : null}
+
+        {view === 'catalog' && searchedTerm && scope === 'saudi' && !loading && page >= pageCount ? (
           <ActionButton
-            title={`احفظ الوجبة · ${draftItems.length} أصناف`}
-            onPress={saveDraftMeal}
-            icon={<Feather name="check" size={17} color={colors.primaryForeground} />}
-            testID="save-draft-meal"
+            title="ابحث في الكتالوج العالمي"
+            secondary
+            onPress={() => switchScope('global')}
+            icon={<Feather name="globe" size={17} color={colors.secondaryForeground} />}
+            testID="load-global-products"
           />
-        </Card>
+        ) : null}
+
+        <View style={styles.grid}>
+          {gridItems.map(({ food, caption, grams }) => (
+            <ProductTile
+              key={`${view}-${food.barcode || food.id}`}
+              food={food}
+              caption={caption}
+              favorite={isFavorite(food)}
+              onPress={() => openDetail(food, grams)}
+              onToggleFavorite={() => toggleFavorite(food)}
+            />
+          ))}
+          {loading || (view === 'favorites' && !favoritesReady)
+            ? Array.from({ length: 4 }, (_, i) => <TileSkeleton key={`sk-${i}`} />)
+            : null}
+        </View>
+
+        {!loading && gridItems.length === 0 && !error ? (
+          <Card style={styles.stateCard}>
+            <Feather name={view === 'favorites' ? 'heart' : view === 'recent' ? 'clock' : 'search'} size={24} color={colors.primary} />
+            <Text style={[styles.stateTitle, { color: colors.foreground }]}>
+              {view === 'favorites' ? 'لا مفضلة بعد' : view === 'recent' ? 'لا منتجات مستخدمة بعد' : searchedTerm ? 'لا نتائج' : 'ابدأ ببحث أو اختصار'}
+            </Text>
+            <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+              {view === 'favorites'
+                ? 'اضغط القلب على أي منتج لتجده هنا بسرعة.'
+                : view === 'recent'
+                  ? 'المنتجات التي تسجلها في يومياتك تظهر هنا بالأحدث أولًا.'
+                  : 'جرّب اسمًا آخر أو امسح الباركود.'}
+            </Text>
+          </Card>
+        ) : null}
+
+        {view === 'catalog' && searchedTerm && page < pageCount && !loading ? (
+          <ActionButton
+            title="عرض المزيد"
+            secondary
+            onPress={() => void loadMore()}
+            loading={loadingMore}
+            icon={<Feather name="chevron-down" size={17} color={colors.secondaryForeground} />}
+            testID="load-more-products"
+          />
+        ) : null}
+
+        <View style={styles.legend}>
+          <Text style={[styles.legendText, { color: colors.mutedForeground }]}>
+            الأخضر: ثقة عالية من مصدر الشركة · الأصفر: راجع الملصق أو قيم تقريبية · الأحمر: ثقة منخفضة أو قيم ناقصة. القيم المجهولة لا تُعرض كصفر. البيانات من مجتمع Open Food Facts وليست اعتمادًا رسميًا.
+          </Text>
+          <View style={styles.linkRow}>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(ODBL_URL)}>
+              <Text style={[styles.legendLink, { color: colors.primary }]}>ترخيص ODbL</Text>
+            </Pressable>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(OPEN_FOOD_FACTS_URL)}>
+              <Text style={[styles.legendLink, { color: colors.primary }]}>مصدر البيانات: Open Food Facts</Text>
+            </Pressable>
+          </View>
+        </View>
+        {draft.length > 0 ? <View style={{ height: 70 }} /> : null}
+      </Page>
+
+      {toast ? (
+        <View pointerEvents="none" style={[styles.toast, { backgroundColor: colors.foreground, bottom: (draft.length > 0 ? 170 : 110) + insets.bottom }]}>
+          <Text style={[styles.toastText, { color: colors.background }]}>{toast}</Text>
+        </View>
       ) : null}
-      <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-        البيانات من مجتمع Open Food Facts وليست اعتمادًا رسميًا. إذا كانت الماكروز ناقصة، افتح المنتج وأكملها من الملصق قبل تسجيله.
-      </Text>
-      <Text style={[styles.confidenceLegend, { color: colors.mutedForeground }]}>
-        الأخضر: مصدر شركة بلا تحذير تغذوي · الأصفر: مصدر مجتمعي أو قيم تقريبية · الأحمر: ماكروز ناقصة أو تحذير غذائي. العلامة تقديرية وليست تحققًا رسميًا.
-      </Text>
-      <View style={styles.attributionLinks}>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(ODBL_URL)}>
-          <Text style={[styles.attributionText, { color: colors.primary }]}>ترخيص ODbL</Text>
+
+      {draft.length > 0 ? (
+        <Pressable
+          onPress={() => setDraftOpen(true)}
+          testID="open-meal-draft"
+          style={({ pressed }) => [styles.draftBar, { backgroundColor: colors.primary, bottom: 96 + insets.bottom, opacity: pressed ? 0.9 : 1 }]}
+        >
+          <View style={[styles.draftCount, { backgroundColor: colors.primaryForeground }]}>
+            <Text style={[styles.draftCountText, { color: colors.primary }]}>{draft.length}</Text>
+          </View>
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <Text style={[styles.draftTitle, { color: colors.primaryForeground }]}>مراجعة الوجبة وحفظها</Text>
+            <Text style={[styles.draftSub, { color: colors.primaryForeground }]}>{draftTotals.calories} سعرة · {formatDateKey(draftDate)}</Text>
+          </View>
+          <Feather name="chevron-up" size={20} color={colors.primaryForeground} />
         </Pressable>
-        <Text style={[styles.attributionText, { color: colors.mutedForeground }]}>·</Text>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(OPEN_FOOD_FACTS_URL)}>
-          <Text style={[styles.attributionText, { color: colors.primary }]}>مصدر البيانات: Open Food Facts</Text>
-        </Pressable>
-      </View>
-    </Page>
+      ) : null}
+
+      <ProductDetailSheet
+        food={detail}
+        initialGrams={detailGrams}
+        favorite={detail ? isFavorite(detail) : false}
+        onToggleFavorite={() => detail && toggleFavorite(detail)}
+        onClose={() => setDetail(null)}
+        onAdd={addToDraft}
+      />
+
+      <Modal visible={draftOpen} animationType="slide" transparent onRequestClose={() => setDraftOpen(false)}>
+        <View style={styles.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDraftOpen(false)} />
+          <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 12 }]}>
+            <View style={styles.sheetHead}>
+              <Pressable onPress={() => setDraftOpen(false)} hitSlop={8} testID="close-meal-draft" style={[styles.closeBtn, { backgroundColor: colors.muted }]}>
+                <Feather name="x" size={18} color={colors.foreground} />
+              </Pressable>
+              <Pressable onPress={() => setDraftOpen(false)} testID="draft-add-more">
+                <Text style={[styles.addMore, { color: colors.primary }]}>أضف صنفًا آخر</Text>
+              </Pressable>
+            </View>
+            <KeyboardAwareScrollViewCompat contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
+              <MealDraftEditor
+                items={draft}
+                onItemsChange={setDraft}
+                mealName={mealName}
+                onMealNameChange={setMealName}
+                date={draftDate}
+                onDateChange={setDraftDate}
+                onSave={saveDraft}
+              />
+            </KeyboardAwareScrollViewCompat>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function useMacroWithAccount() {
+  const macro = useMacro();
+  return { ...macro, userSignedIn: macro.syncStatus !== 'local' };
+}
+
+function LinkChip({ icon, label, onPress, testID }: { icon: React.ComponentProps<typeof Feather>['name']; label: string; onPress: () => void; testID?: string }) {
+  const colors = useColors();
+  return (
+    <Pressable onPress={onPress} testID={testID} style={({ pressed }) => [styles.linkChip, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }]}>
+      <Feather name={icon} size={14} color={colors.secondaryForeground} />
+      <Text style={[styles.linkChipText, { color: colors.secondaryForeground }]}>{label}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  searchRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 10 },
-  scanButton: { width: 50, height: 50, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
-  searchField: { flex: 1 },
-  quickLinks: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: -5 },
-  quickLink: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingVertical: 7 },
-  quickLinkText: { fontSize: 12, fontWeight: '700' },
-  categoryCard: { gap: 12 },
-  categoryHeading: { alignItems: 'flex-end', gap: 4 },
-  categoryHint: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
-  categoryGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  categoryChip: { borderRadius: 16, paddingHorizontal: 11, paddingVertical: 8 },
-  categoryChipText: { fontSize: 11, fontWeight: '700', textAlign: 'right' },
-  loading: { flexDirection: 'row-reverse', justifyContent: 'center', alignItems: 'center', gap: 10, paddingVertical: 18 },
-  messageCard: { gap: 12 },
-  message: { textAlign: 'right', lineHeight: 22 },
-  notice: { fontSize: 13, textAlign: 'right', writingDirection: 'rtl', lineHeight: 21 },
-  results: { gap: 10 },
-  resultCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, padding: 12, borderRadius: 18 },
-  productImage: { width: 52, height: 52, borderRadius: 13, resizeMode: 'cover' },
-  productPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  resultInfo: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  productName: { fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
-  productBrand: { fontSize: 11, textAlign: 'right' },
-  productMacros: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl' },
-  incompleteNote: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl', lineHeight: 15 },
-  approximationNote: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl' },
-  resultCount: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
-  productBadgeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
-  confidenceBadge: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 7, borderRadius: 20 },
-  confidenceText: { fontSize: 9, fontWeight: '800' },
-  addCard: { gap: 14 },
-  mealNameCard: { gap: 12 },
-  selectedTitle: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  selectedName: { flex: 1, fontSize: 16, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
-  mealChoice: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 5 },
-  mealHint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
-  targetMeal: { fontSize: 12, textAlign: 'right', writingDirection: 'rtl' },
-  draftCard: { gap: 13 },
-  draftHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  draftIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  draftSummary: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
-  draftItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 10 },
-  removeDraftItem: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  draftFoodInfo: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  draftFoodName: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
-  draftFoodIcon: { width: 26, height: 26, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  disclaimer: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
-  confidenceLegend: { fontSize: 10, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
-  attributionLinks: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start', gap: 7 },
-  attributionText: { fontSize: 10, textAlign: 'right' },
+  header: { alignItems: 'flex-end', gap: 4 },
+  title: { fontSize: 28, fontWeight: '800', textAlign: 'right' },
+  subtitle: { fontSize: 13, lineHeight: 19, textAlign: 'right', writingDirection: 'rtl' },
+  searchRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  searchBox: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, minHeight: 50 },
+  searchInput: { flex: 1, fontSize: 15, textAlign: 'right', writingDirection: 'rtl', paddingVertical: 10 },
+  iconBtn: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexDirection: 'row-reverse', borderRadius: 16, padding: 4, gap: 4 },
+  segmentItem: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 12 },
+  segmentText: { fontSize: 13, fontWeight: '800' },
+  scopeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  scopeLabel: { fontSize: 12 },
+  scopeChip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
+  scopeText: { fontSize: 12, fontWeight: '800' },
+  shortcutWrap: { gap: 10 },
+  shortcutRow: { gap: 8, paddingVertical: 2 },
+  shortcut: { alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, minWidth: 82 },
+  shortcutIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  shortcutText: { fontSize: 12, fontWeight: '700' },
+  sectionLabel: { fontSize: 16, fontWeight: '800', textAlign: 'right' },
+  hint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  linkRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  linkChip: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
+  linkChipText: { fontSize: 12, fontWeight: '800' },
+  resultHead: { gap: 3 },
+  stateCard: { alignItems: 'center', gap: 10, paddingVertical: 24 },
+  stateTitle: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  stateText: { fontSize: 13, lineHeight: 20, textAlign: 'center', writingDirection: 'rtl', maxWidth: 280 },
+  notice: { fontSize: 13, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
+  grid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  legend: { gap: 8, marginTop: 4 },
+  legendText: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  legendLink: { fontSize: 11, fontWeight: '700' },
+  toast: { position: 'absolute', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, maxWidth: '86%' },
+  toastText: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  draftBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row-reverse', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12 },
+  draftCount: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  draftCountText: { fontSize: 14, fontWeight: '800' },
+  draftTitle: { fontSize: 14, fontWeight: '800' },
+  draftSub: { fontSize: 11, opacity: 0.9 },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,24,20,0.45)' },
+  sheet: { maxHeight: '92%', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 12 },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
+  closeBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  addMore: { fontSize: 13, fontWeight: '800' },
 });

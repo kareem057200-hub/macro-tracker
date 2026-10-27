@@ -156,7 +156,7 @@ export default function ScanScreen() {
           return;
         }
         setSelectedFood(product);
-        router.back();
+        router.replace('/(tabs)/search');
         return;
       }
       router.replace({ pathname: '/manual-food', params: { barcode } });

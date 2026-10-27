@@ -121,7 +121,7 @@ type MacroContextValue = {
   removeEntry: (id: string) => void;
   addWeight: (kilograms: number) => void;
   addMeasurements: (measurements: BodyMeasurements) => void;
-  addWater: (milliliters: number) => void;
+  addWater: (milliliters: number, date?: string) => void;
   setWaterGoal: (milliliters: number) => void;
   setMealCountGoal: (count: number) => void;
   savePersonalProfile: (profile: PersonalProfile, goals: Goals) => void;
@@ -521,7 +521,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         for (const food of manualFoods) {
           next = [
             food,
-            ...next.filter((item) => item.id !== food.id && item.barcode !== food.barcode),
+            ...next.filter((item) => item.id !== food.id && (!food.barcode || item.barcode !== food.barcode)),
           ];
         }
         return next;
@@ -558,8 +558,8 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       ].slice(0, 365);
     });
   }, []);
-  const addWater = useCallback((milliliters: number) => {
-    const date = localDateKey();
+  const addWater = useCallback((milliliters: number, targetDate?: string) => {
+    const date = targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate) ? targetDate : localDateKey();
     setWaterLogs((current) => ({ ...current, [date]: Math.max(0, (current[date] ?? 0) + milliliters) }));
   }, []);
   const setWaterGoal = useCallback((milliliters: number) => setWaterGoalState(milliliters), []);
