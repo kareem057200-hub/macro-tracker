@@ -501,9 +501,19 @@ export interface FavoritesSyncResponse {
   entries: FavoriteEntry[];
 }
 
+export type AccountSyncInputProtocol = typeof AccountSyncInputProtocol[keyof typeof AccountSyncInputProtocol];
+
+
+export const AccountSyncInputProtocol = {
+  NUMBER_2: 2,
+} as const;
+
 export interface AccountSyncSnapshot { [key: string]: unknown }
 
 export interface AccountSyncInput {
+  protocol: AccountSyncInputProtocol;
+  /** @nullable */
+  expectedUpdatedAt: string | null;
   snapshot: AccountSyncSnapshot;
 }
 

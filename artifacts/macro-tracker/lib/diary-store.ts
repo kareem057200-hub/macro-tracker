@@ -1,0 +1,187 @@
+// Three-way reconciliation: unchanged stale data never overwrites the server.
+// Arrays are records, not sets to union. Absence after observation is a deletion.
+export type Snapshot = Record<string, any>;
+const collections: Record<string, string> = {
+  entries: 'id', customFoods: 'id', weightLogs: 'date', bodyLogs: 'date',
+  workoutPlans: 'id', workoutSessions: 'id',
+};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// Import is a copy of missing records, never an edit to an account record.
+// Existing values (including zero water and default goals) remain authoritative.
+export function importGuestDiary(account: Snapshot, guest: Snapshot): Snapshot {
+  const next: Snapshot = { ...account };
+  for (const [key, field] of Object.entries(collections)) {
+    const current = account[key] ?? [];
+    const existing = new Set(current.map((item: any) => item[field]));
+    const removed = new Set(account._deleted?.[key] ?? []);
+    const additions = (guest[key] ?? []).filter((item: any) => {
+      const id = item[field];
+      if (existing.has(id) || removed.has(id)) return false;
+      existing.add(id);
+      return true;
+    });
+    next[key] = [...current, ...additions];
+  }
+  next.waterLogs = { ...(guest.waterLogs ?? {}), ...(account.waterLogs ?? {}) };
+  // Profile, goals and active workout are settings/state, not missing records.
+  // Keep them unchanged; users can edit them separately after import.
+  return next;
+}
+
+export function mergeDiary(base: Snapshot, local: Snapshot, remote: Snapshot): Snapshot {
+  const next: Snapshot = { ...remote };
+  for (const key of Object.keys(local)) {
+    if (key.startsWith('_')) continue;
+    if (collections[key]) {
+      const id = collections[key];
+      const index = (items: any[]) => new Map((items ?? []).map((item) => [item[id], item]));
+      const b = index(base[key]), l = index(local[key]), r = index(remote[key]);
+      const deleted = new Set<string>(remote._deleted?.[key] ?? []);
+      const result: any[] = [];
+      for (const recordId of new Set([...r.keys(), ...l.keys(), ...b.keys()])) {
+        if (deleted.has(recordId)) continue;
+        // Delete wins over edits; callers create a new id for an explicit re-add.
+        if (b.has(recordId) && (!l.has(recordId) || !r.has(recordId))) continue;
+        const value = same(l.get(recordId), b.get(recordId))
+          ? r.get(recordId)
+          : same(r.get(recordId), b.get(recordId)) ? l.get(recordId) : r.get(recordId) ?? l.get(recordId);
+        if (value !== undefined) result.push(value);
+      }
+      next[key] = result;
+    } else if (key === 'waterLogs') {
+      const dates = new Set([...Object.keys(local[key] ?? {}), ...Object.keys(remote[key] ?? {})]);
+      next[key] = Object.fromEntries([...dates].map((date) => [
+        date, Math.max(0, (remote[key]?.[date] ?? 0) + (local[key]?.[date] ?? 0) - (base[key]?.[date] ?? 0)),
+      ]));
+    } else {
+      next[key] = same(local[key], base[key]) ? remote[key]
+        : same(remote[key], base[key]) ? local[key] : remote[key];
+    }
+  }
+  return next;
+}
+
+type Storage = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
+type Remote = { snapshot: Snapshot | null; updatedAt: string | null };
+type Transport = { get(): Promise<Remote>; put(snapshot: Snapshot, version: string | null): Promise<Remote> };
+export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
+
+export class DiaryStore {
+  current: Snapshot;
+  base: Snapshot | null = null;
+  version: string | null = null;
+  ready = false;
+  status: SaveStatus = 'loading';
+  syncStatus: 'local' | 'syncing' | 'synced' | 'error' = 'local';
+  notice = '';
+  private stopped = false;
+  private queue: Promise<void> = Promise.resolve();
+  private syncing = false;
+  private changed = 0;
+  constructor(
+    readonly key: string,
+    private storage: Storage,
+    initial: Snapshot,
+    private validate: (raw: unknown) => Snapshot,
+    private transport: Transport | null,
+    private notify: () => void,
+  ) { this.current = initial; }
+  start() { this.stopped = false; }
+  stop() { this.stopped = true; }
+  async load() {
+    this.status = 'loading'; this.notify();
+    try {
+      const raw = await this.storage.getItem(this.key);
+      if (this.stopped) return;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.format === 2) {
+          this.current = this.validate(parsed.current);
+          this.base = parsed.base ? this.validate(parsed.base) : null;
+          this.version = parsed.version ?? null;
+        } else this.current = this.validate(parsed);
+      }
+      this.ready = true; this.status = 'saved'; this.notify();
+    } catch {
+      this.status = 'error'; this.ready = false; this.notify();
+    }
+  }
+  update(next: Snapshot) {
+    if (this.stopped || !this.ready || same(next, this.current)) return;
+    this.current = next; this.changed++;
+    if (this.transport) this.syncStatus = 'syncing';
+    void this.persist();
+  }
+  async persist(): Promise<boolean> {
+    if (this.stopped || !this.ready) return false;
+    const serial = this.changed;
+    const raw = JSON.stringify({ format: 2, current: this.current, base: this.base, version: this.version });
+    this.status = 'saving'; this.notify();
+    let success = false;
+    this.queue = this.queue.catch(() => {}).then(async () => {
+      try {
+        await this.storage.setItem(this.key, raw);
+        success = true;
+        if (!this.stopped && serial === this.changed) this.status = 'saved';
+      } catch {
+        if (!this.stopped) this.status = 'error';
+      }
+      if (!this.stopped) this.notify();
+    });
+    await this.queue;
+    return success;
+  }
+  async sync() {
+    if (!this.transport || this.stopped || !this.ready || this.syncing) return;
+    this.syncing = true; this.syncStatus = 'syncing'; this.notify();
+    try {
+      if (!await this.persist()) throw new Error('Local save failed');
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const remote = await this.transport.get();
+        if (this.stopped) return;
+        const server = remote.snapshot ? this.validate(remote.snapshot) : null;
+        if (server && !this.base) {
+          // Pre-protocol clients cannot distinguish an offline addition from a
+          // remotely deleted record. Preserve the old file, never auto-union it.
+          await this.storage.setItem(`${this.key}:before-versioned-sync`, JSON.stringify(this.current));
+          if (this.stopped) return;
+          this.notice = 'تم تحميل نسخة الحساب الأحدث. احتُفظ بنسخة الجهاز السابقة منفصلة لحماية المحذوفات؛ لم تُدمج تلقائيًا.';
+          this.current = server;
+        } else if (server && this.base) {
+          if (!same(this.base, server) && !same(this.base, this.current)) {
+            this.notice = 'دُمجت تغييرات الأجهزة. عند تعديل السجل نفسه في جهازين تُعتمد نسخة الحساب، والحذف له الأولوية.';
+          }
+          this.current = mergeDiary(this.base, this.current, server);
+        }
+        this.base = server;
+        this.version = remote.updatedAt;
+        this.changed++; this.notify();
+        if (!await this.persist()) throw new Error('Local save failed');
+        const sent = this.current;
+        if (server && same(sent, server)) {
+          this.syncStatus = 'synced';
+          return;
+        }
+        try {
+          const result = await this.transport.put(sent, this.version);
+          if (this.stopped) return;
+          const accepted = this.validate(result.snapshot);
+          this.current = mergeDiary(sent, this.current, accepted);
+          this.base = accepted; this.version = result.updatedAt;
+          this.changed++; this.notify();
+          if (!await this.persist()) throw new Error('Local save failed');
+          this.syncStatus = same(this.current, accepted) ? 'synced' : 'syncing';
+          return;
+        } catch (error) {
+          if ((error as { status?: number }).status !== 409) throw error;
+        }
+      }
+      throw new Error('Concurrent changes; retry later');
+    } catch {
+      if (!this.stopped) this.syncStatus = 'error';
+    } finally {
+      this.syncing = false;
+      if (!this.stopped) this.notify();
+    }
+  }
+}

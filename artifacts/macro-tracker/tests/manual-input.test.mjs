@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseDecimalInput, parseDecimalInRange } from '../lib/number-input.ts';
+import { fieldsFromAnalysis, nutritionMetaForSave, createRequestGate } from '../lib/manual-food-analysis.ts';
+import { passwordResetErrorMessage } from '../lib/auth-errors.ts';
+
+test('parses western, Arabic-Indic and Persian digits', () => {
+  assert.equal(parseDecimalInput('150'), 150);
+  assert.equal(parseDecimalInput('١٥٠'), 150);
+  assert.equal(parseDecimalInput('۷۵'), 75);
+  assert.equal(parseDecimalInput(' ٧٥ '), 75);
+});
+
+test('parses decimal separators', () => {
+  assert.equal(parseDecimalInput('69.8'), 69.8);
+  assert.equal(parseDecimalInput('٦٩٫٨'), 69.8);
+  assert.equal(parseDecimalInput('69,8'), 69.8);
+  assert.equal(parseDecimalInput('٦٩،٨'), 69.8);
+  assert.equal(parseDecimalInput('.5'), 0.5);
+  assert.equal(parseDecimalInput('١٬٥٠٠'), 1500);
+  assert.equal(parseDecimalInput('\u200F١٢'), 12);
+});
+
+test('rejects invalid, negative and unbounded input', () => {
+  for (const bad of ['', ' ', 'abc', '-5', '1e3', 'Infinity', 'NaN', '1.2.3', '1,2,3', '1.2,3', '0x10', '9'.repeat(400)]) {
+    assert.equal(parseDecimalInput(bad), null, bad);
+  }
+});
+
+test('range check', () => {
+  assert.equal(parseDecimalInRange('٧٥', 20, 500), 75);
+  assert.equal(parseDecimalInRange('١٠', 20, 500), null);
+  assert.equal(parseDecimalInRange('', 20, 500), null);
+});
+
+const productA = { name: 'A', brand: 'BrandA', calories: '120', protein: '9', carbs: '14', fat: '3', basis: '100g' };
+const base = { status: 'ready', basis: '100ml', confidence: 'high', sourceType: 'label', notes: 'n' };
+
+test('partial analysis clears previous product macros', () => {
+  const next = fieldsFromAnalysis({ ...base, status: 'needs_details', productName: 'B', brand: null, calories: 45, protein: null, carbs: 11, fat: null }, productA);
+  assert.deepEqual(next, { name: 'B', brand: 'BrandA', calories: '45', protein: '', carbs: '11', fat: '', basis: '100ml' });
+});
+
+test('unreadable analysis clears all macros but keeps typed name and basis', () => {
+  const next = fieldsFromAnalysis({ ...base, status: 'unreadable', productName: null, brand: null, calories: null, protein: null, carbs: null, fat: null }, productA);
+  assert.deepEqual(next, { name: 'A', brand: 'BrandA', calories: '', protein: '', carbs: '', fat: '', basis: '100g' });
+});
+
+test('successive analyses never mix values', () => {
+  const first = fieldsFromAnalysis({ ...base, productName: 'A', brand: 'x', calories: 100, protein: 10, carbs: 12, fat: 2 }, productA);
+  const second = fieldsFromAnalysis({ ...base, status: 'needs_details', productName: 'B', brand: 'y', calories: null, protein: null, carbs: null, fat: 1 }, first);
+  assert.deepEqual([second.calories, second.protein, second.carbs, second.fat], ['', '', '', '1']);
+});
+
+test('confidence dropped after manual edit or unreadable', () => {
+  const ready = { ...base, productName: 'B', brand: null, calories: 1, protein: 1, carbs: 1, fat: 1 };
+  assert.equal(nutritionMetaForSave(ready, false).nutritionConfidence, 'high');
+  assert.deepEqual(nutritionMetaForSave(ready, true), {});
+  assert.deepEqual(nutritionMetaForSave({ ...ready, status: 'unreadable' }, false), {});
+  assert.equal(nutritionMetaForSave({ ...ready, status: 'needs_details' }, false).nutritionConfidence, 'low');
+  assert.equal(nutritionMetaForSave({ ...ready, sourceType: 'estimate' }, false).nutritionIsApproximate, true);
+  assert.deepEqual(nutritionMetaForSave(null, false), {});
+});
+
+test('request gate drops superseded results', () => {
+  const gate = createRequestGate();
+  const a = gate.next();
+  const b = gate.next();
+  assert.equal(gate.isCurrent(a), false);
+  assert.equal(gate.isCurrent(b), true);
+  gate.invalidate();
+  assert.equal(gate.isCurrent(b), false);
+});
+
+test('password reset errors are Arabic and specific', () => {
+  assert.match(passwordResetErrorMessage({ errors: [{ code: 'verification_expired' }] }), /انتهت صلاحية/);
+  assert.match(passwordResetErrorMessage({ errors: [{ code: 'form_code_incorrect' }] }), /غير صحيح/);
+  assert.match(passwordResetErrorMessage(new TypeError('Failed to fetch')), /الاتصال/);
+  assert.match(passwordResetErrorMessage({ code: 'form_identifier_not_found' }), /لا يوجد حساب/);
+  assert.doesNotMatch(passwordResetErrorMessage({ message: 'Something odd' }), /odd/);
+});

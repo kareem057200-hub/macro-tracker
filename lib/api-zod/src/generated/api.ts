@@ -466,6 +466,8 @@ export const GetAccountSyncResponse = zod.object({
  * @summary Save the signed-in user's app data snapshot
  */
 export const SaveAccountSyncBody = zod.object({
+  "protocol": zod.literal(2),
+  "expectedUpdatedAt": zod.string().nullable(),
   "snapshot": zod.record(zod.string(), zod.unknown())
 })
 

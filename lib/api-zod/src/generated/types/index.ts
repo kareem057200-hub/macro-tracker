@@ -7,6 +7,7 @@
  */
 
 export * from './accountSyncInput';
+export * from './accountSyncInputProtocol';
 export * from './accountSyncResponse';
 export * from './accountSyncSnapshot';
 export * from './adminLoginInput';

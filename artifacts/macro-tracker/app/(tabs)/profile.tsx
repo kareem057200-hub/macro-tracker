@@ -32,6 +32,7 @@ import {
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
 import { bmiCategory, calculateBmi } from '@/lib/nutrition-calculations';
 import { useColors } from '@/hooks/useColors';
+import { parseDecimalInput } from '@/lib/number-input';
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', options);
@@ -255,7 +256,7 @@ export default function ProgressScreen() {
   }, [ready, goals, waterGoal, bodyLogs]);
 
   const saveWeight = () => {
-    const value = Number(weightInput);
+    const value = parseDecimalInput(weightInput) ?? Number.NaN;
     if (!Number.isFinite(value) || value < 20 || value > 500) {
       Alert.alert('تحقق من الوزن', 'أدخل وزنًا بالكيلوغرام بين 20 و500.');
       return;
@@ -275,7 +276,7 @@ export default function ProgressScreen() {
     const next: BodyMeasurements = {};
     for (const [key, raw] of entries) {
       if (!raw.trim()) continue;
-      const value = Number(raw);
+      const value = parseDecimalInput(raw) ?? Number.NaN;
       if (!Number.isFinite(value) || value < 10 || value > 250) {
         Alert.alert('تحقق من القياسات', 'أدخل قياسات بالسنتيمتر بين 10 و250.');
         return;
@@ -287,22 +288,22 @@ export default function ProgressScreen() {
       return;
     }
     addMeasurements(next);
-    setSavedNotice('تم حفظ قياساتك على الجهاز.');
+    setSavedNotice('تم تعديل القياسات؛ جارٍ حفظها. تابع حالة الحفظ أعلى الشاشة.');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const saveWaterTarget = () => {
-    const value = Number(waterGoalInput);
+    const value = parseDecimalInput(waterGoalInput) ?? Number.NaN;
     if (!Number.isFinite(value) || value < 250 || value > 10000) {
       Alert.alert('تحقق من هدف الماء', 'أدخل هدفًا بين 250 و10000 ملليلتر.');
       return;
     }
     setWaterGoal(Math.round(value / 50) * 50);
-    setSavedNotice('تم تحديث هدف شرب الماء.');
+    setSavedNotice('تم تعديل هدف شرب الماء؛ جارٍ حفظه.');
   };
 
   const saveNutritionGoals = () => {
-    const values = [calories, proteinGoal, carbsGoal, fatGoal].map(Number);
+    const values = [calories, proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
       Alert.alert('تحقق من الأرقام', 'أدخل أهدافًا أكبر من صفر وأقل من 10000.');
       return;
@@ -313,7 +314,7 @@ export default function ProgressScreen() {
       carbs: values[2],
       fat: values[3],
     });
-    setSavedNotice('تم تحديث أهداف التغذية.');
+    setSavedNotice('تم تعديل أهداف التغذية؛ جارٍ حفظها.');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
@@ -343,13 +344,15 @@ export default function ProgressScreen() {
     : syncStatus === 'synced'
       ? 'بياناتك محفوظة في حسابك'
       : syncStatus === 'error'
-        ? 'تعذرت المزامنة؛ بياناتك محفوظة على هذا الجهاز'
-        : 'البيانات محفوظة على هذا الجهاز فقط';
+        ? 'تعذرت المزامنة؛ آخر تعديلاتك لم تصل إلى حسابك بعد'
+        : 'البيانات على هذا الجهاز فقط وغير مزامنة';
 
   const confirmSignOut = () => {
     Alert.alert(
       'تسجيل الخروج',
-      'تبقى بياناتك محفوظة في حسابك، ويمكنك استعادتها عند تسجيل الدخول مرة أخرى.',
+      syncStatus === 'synced'
+        ? 'ما تمت مزامنته يبقى في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.'
+        : 'لديك تعديلات لم تتم مزامنتها؛ تبقى على هذا الجهاز فقط وقد لا تظهر في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.',
       [
         { text: 'إلغاء', style: 'cancel' },
         { text: 'تسجيل الخروج', style: 'destructive', onPress: () => { void signOut(); } },

@@ -1,0 +1,15 @@
+---
+name: Diary conflict and legacy ownership
+description: Why legacy snapshots must not be automatically merged during versioned sync.
+---
+Diary sync must reject unversioned writers and preserve deletions server-side. Reconcile against the device's last observed server version; delete wins and a concurrently changed server record wins over an offline edit, with a visible notice.
+
+**Why:** A union merge resurrects removed records, and a full snapshot overwrite loses concurrent updates.
+
+**How to apply:** Do not bypass conditional writes or remove tombstones to fix a sync error. For old devices with no observed baseline, retain the old snapshot separately rather than automatically combining it with an existing account. Such a snapshot cannot distinguish an offline addition from a remote deletion. Any future recovery UI must review ownership and records explicitly. Unattributed sensitive data and formerly claimed guest data must not be assigned to the first new account or guest.
+
+Explicit guest import copies missing records only; existing account records and settings win on collisions, including weight/body measurements for the same date and zero water values.
+
+**Why:** Consent to copy guest data is not permission to silently overwrite existing account history. A normal sync would otherwise upload the guest values as intentional account edits.
+
+**How to apply:** Keep import reconciliation separate from offline edit reconciliation. Test same-date collisions and repeated import; do not revive tombstoned IDs.

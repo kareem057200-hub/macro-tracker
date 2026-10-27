@@ -10,6 +10,10 @@ import React, {
   type ReactNode,
 } from 'react';
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
+import { useSession } from '@clerk/expo';
+import { AppState, View, Text, Pressable } from 'react-native';
+import { DiaryStore, importGuestDiary } from '@/lib/diary-store';
+import { useColors } from '@/hooks/useColors';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
 import { isPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
@@ -84,6 +88,7 @@ export type AccountSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 // Favorites use their own revisioned endpoint/store. Do not add them (or body
 // images) to this whole-snapshot replacement contract: old clients overwrite it.
 type MacroSnapshot = {
+  _deleted?: Record<string, string[]>;
   entries: DiaryEntry[];
   customFoods: FoodProduct[];
   weightLogs: WeightEntry[];
@@ -141,7 +146,8 @@ type MacroContextValue = {
 };
 
 const STORAGE_KEY = 'macro-tracker-local-v1';
-const GUEST_STORAGE_KEY = `${STORAGE_KEY}:guest`;
+const GUEST_STORAGE_KEY = `${STORAGE_KEY}:guest:v2`;
+const LEGACY_GUEST_STORAGE_KEY = `${STORAGE_KEY}:guest`;
 const GUEST_CLAIM_KEY = `${STORAGE_KEY}:guest-claim`;
 const PRODUCT_LIBRARY_STORAGE_KEY = 'macro-tracker-product-library-v1';
 const PRODUCT_LIBRARY_LIMIT = 2000;
@@ -149,6 +155,15 @@ const DEFAULT_GOALS: Goals = { calories: 2000, protein: 130, carbs: 220, fat: 65
 const DEFAULT_WATER_GOAL = 2000;
 const DEFAULT_MEAL_COUNT_GOAL = 4;
 const MacroContext = createContext<MacroContextValue | null>(null);
+
+async function readGuestSnapshot() {
+  const current = await AsyncStorage.getItem(GUEST_STORAGE_KEY);
+  if (current) return current;
+  // Old auto-import left claimed guest snapshots on some offline devices.
+  // Preserve those files, but never expose them to a new guest/account.
+  if (await AsyncStorage.getItem(GUEST_CLAIM_KEY)) return null;
+  return AsyncStorage.getItem(LEGACY_GUEST_STORAGE_KEY);
+}
 
 function emptySnapshot(): MacroSnapshot {
   return {
@@ -170,6 +185,7 @@ function emptySnapshot(): MacroSnapshot {
 function normalizeSnapshot(input: unknown): MacroSnapshot {
   const data = input && typeof input === 'object' ? input as Partial<MacroSnapshot> : {};
   return {
+    _deleted: data._deleted,
     entries: Array.isArray(data.entries) ? data.entries : [],
     customFoods: Array.isArray(data.customFoods) ? data.customFoods : [],
     weightLogs: Array.isArray(data.weightLogs) ? data.weightLogs : [],
@@ -189,11 +205,50 @@ function normalizeSnapshot(input: unknown): MacroSnapshot {
 
 function parseStoredSnapshot(raw: string | null): MacroSnapshot | null {
   if (!raw) return null;
-  try {
-    return normalizeSnapshot(JSON.parse(raw) as unknown);
-  } catch {
-    return null;
+  return validateSnapshot(JSON.parse(raw));
+}
+
+function validateSnapshot(raw: unknown): MacroSnapshot {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid diary');
+  const data = raw as Record<string, any>;
+  if (!Array.isArray(data.entries) || !data.goals || typeof data.goals !== 'object') throw new Error('Incomplete diary');
+  if (data.personalProfile != null && !isPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
+  if (data._deleted !== undefined && (!data._deleted || typeof data._deleted !== 'object' ||
+    !Object.values(data._deleted).every(v => Array.isArray(v) && v.every(id => typeof id === 'string')))) throw new Error('Invalid deletion history');
+  const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+  const dated = (v: any) => {
+    if (!v || typeof v.id !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return false;
+    const instant = new Date(`${v.date}T12:00:00Z`);
+    return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === v.date;
+  };
+  const food = (v: any) => v && typeof v.id === 'string' && typeof v.name === 'string' &&
+    ['calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k]));
+  const checks: Record<string, (v: any) => boolean> = {
+    entries: v => dated(v) && typeof v.meal === 'string' && food(v.food) &&
+      ['grams', 'calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])),
+    customFoods: food,
+    weightLogs: v => dated(v) && finite(v.kilograms),
+    bodyLogs: v => dated(v) && v.measurements && Object.values(v.measurements).every(finite),
+    workoutPlans: v => v && typeof v.id === 'string' && typeof v.name === 'string' &&
+      Array.isArray(v.exercises) && v.exercises.every((e: any) => e && typeof e.id === 'string' &&
+        typeof e.name === 'string' && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => finite(e[k]))),
+    workoutSessions: validSession,
+  };
+  for (const [key, check] of Object.entries(checks)) {
+    if (data[key] !== undefined && (!Array.isArray(data[key]) || !data[key].every(check))) throw new Error('Invalid diary records');
   }
+  if (data.activeWorkout && !validSession(data.activeWorkout)) throw new Error('Invalid workout');
+  if (data.goals && !Object.values(data.goals).every(finite)) throw new Error('Invalid goals');
+  if (data.waterLogs && !Object.values(data.waterLogs).every(finite)) throw new Error('Invalid water');
+  return normalizeSnapshot(data);
+}
+
+function validSession(v: any): boolean {
+  return v && typeof v.id === 'string' && typeof v.planName === 'string' &&
+    Array.isArray(v.exercises) && v.exercises.every((e: any) => e && typeof e.id === 'string' &&
+      typeof e.name === 'string' && Array.isArray(e.sets) && e.sets.every((s: any) => s &&
+        typeof s.id === 'string' && typeof s.completed === 'boolean' &&
+        ['reps', 'weightKg', 'restSeconds'].every(k => typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0)));
 }
 
 function hasUserData(snapshot: MacroSnapshot): boolean {
@@ -263,6 +318,37 @@ function createLocalId(): string {
 }
 
 export function MacroProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
+  const colors = useColors();
+  const { session } = useSession();
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [, rerender] = useState(0);
+  const [guestAvailable, setGuestAvailable] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const storeChanged = useRef<() => void>(() => {});
+  const [store] = useState(() => {
+    const headers = async () => {
+      const owner = sessionRef.current;
+      if (!owner || owner.user.id !== userId) throw new Error('Account changed');
+      const token = await owner.getToken();
+      if (!token || sessionRef.current?.id !== owner.id) throw new Error('Account changed');
+      return { Authorization: `Bearer ${token}` };
+    };
+    const diaryStorage = {
+      getItem: async (key: string) => {
+        if (key === GUEST_STORAGE_KEY) return readGuestSnapshot();
+        return AsyncStorage.getItem(key);
+      },
+      setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
+    };
+    return new DiaryStore(userId ? `${STORAGE_KEY}:user:${userId}` : GUEST_STORAGE_KEY,
+      diaryStorage, emptySnapshot(), validateSnapshot, userId ? {
+        get: async () => getAccountSync({ headers: await headers() }),
+        put: async (snapshot, version) => saveAccountSync({
+          protocol: 2, expectedUpdatedAt: version, snapshot,
+        }, { headers: await headers() }),
+      } : null, () => storeChanged.current());
+  });
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [customFoods, setCustomFoods] = useState<FoodProduct[]>([]);
   const [productLibrary, setProductLibrary] = useState<FoodSearchProduct[]>([]);
@@ -280,13 +366,6 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [selectedDiaryDate, setSelectedDiaryDate] = useState(() => localDateKey());
   const [ready, setReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
-  const [syncAttempt, setSyncAttempt] = useState(0);
-  const [cloudReady, setCloudReady] = useState(false);
-  const localSnapshotRef = useRef<MacroSnapshot>(emptySnapshot());
-  const activeStorageKeyRef = useRef<string | null>(null);
-  const guestImportPendingRef = useRef(false);
-  const lastUploadedSnapshotRef = useRef<string | null>(null);
-  const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const applySnapshot = useCallback((snapshot: MacroSnapshot) => {
     setEntries(snapshot.entries);
@@ -303,69 +382,41 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     setActiveWorkout(snapshot.activeWorkout);
   }, []);
 
+  const appliedRef = useRef('');
+  storeChanged.current = () => {
+    const json = JSON.stringify(store.current);
+    if (store.ready && json !== appliedRef.current) {
+      appliedRef.current = json;
+      applySnapshot(store.current as MacroSnapshot);
+    }
+    setReady(store.ready); setSyncStatus(store.syncStatus);
+    rerender(n => n + 1);
+  };
   useEffect(() => {
+    store.start();
+    void store.load().then(() => store.sync());
+    const timer = setInterval(() => { void store.sync(); }, 15000);
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') void store.sync(); });
     let active = true;
-    setReady(false);
-    setCloudReady(false);
-    setSyncStatus(userId ? 'syncing' : 'local');
-    activeStorageKeyRef.current = userId ? `${STORAGE_KEY}:user:${userId}` : GUEST_STORAGE_KEY;
-    guestImportPendingRef.current = false;
-    lastUploadedSnapshotRef.current = null;
-
-    Promise.all([
-      AsyncStorage.getItem(STORAGE_KEY).catch(() => null),
-      AsyncStorage.getItem(GUEST_STORAGE_KEY).catch(() => null),
-      userId ? AsyncStorage.getItem(`${STORAGE_KEY}:user:${userId}`).catch(() => null) : Promise.resolve(null),
-      AsyncStorage.getItem(GUEST_CLAIM_KEY).catch(() => null),
-      AsyncStorage.getItem(PRODUCT_LIBRARY_STORAGE_KEY).catch(() => null),
-    ])
-      .then(async ([legacySaved, guestSaved, userSaved, guestClaimedBy, savedProducts]) => {
-        if (!active) return;
-        let savedGuest = guestSaved;
-        if (!savedGuest && legacySaved) {
-          savedGuest = legacySaved;
-          await AsyncStorage.setItem(GUEST_STORAGE_KEY, legacySaved).catch(() => {});
-        }
-
-        let saved = userId ? userSaved : savedGuest;
-        if (userId && savedGuest && guestClaimedBy === userId) {
-          guestImportPendingRef.current = true;
-        }
-        if (userId && !userSaved && savedGuest && (!guestClaimedBy || guestClaimedBy === userId)) {
-          saved = savedGuest;
-          guestImportPendingRef.current = true;
-          await AsyncStorage.setItem(GUEST_CLAIM_KEY, userId).catch(() => {});
-        }
-        if (!userId && guestClaimedBy) {
-          saved = null;
-          activeStorageKeyRef.current = null;
-        }
-
-        const localSnapshot = parseStoredSnapshot(saved) ?? emptySnapshot();
-        localSnapshotRef.current = localSnapshot;
-        applySnapshot(localSnapshot);
-
-        if (savedProducts) {
-          try {
-            const products = JSON.parse(savedProducts) as unknown;
-            if (Array.isArray(products)) setProductLibrary(products as FoodSearchProduct[]);
-          } catch {
-            // Ignore a corrupt local cache and continue with online search.
-          }
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setReady(true);
-          if (!userId) setSyncStatus('local');
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [applySnapshot, userId]);
+    void AsyncStorage.getItem(STORAGE_KEY).then(raw => {
+      if (active && raw) {
+        store.notice = 'توجد نسخة قديمة غير منسوبة لمالك على الجهاز. احتُفظ بها دون نقلها تلقائيًا إلى هذا الحساب أو الزائر.';
+        rerender(n => n + 1);
+      }
+    }).catch(() => {});
+    void AsyncStorage.getItem(PRODUCT_LIBRARY_STORAGE_KEY).then(raw => {
+      if (active && raw) { const products = JSON.parse(raw); if (Array.isArray(products)) setProductLibrary(products); }
+    }).catch(() => {}); // Public search cache only; never user data.
+    if (userId) {
+      void Promise.all([readGuestSnapshot(), AsyncStorage.getItem(`${store.key}:guest-choice`)]).then(([raw, choice]) => {
+        if (active && raw && !choice) setGuestAvailable(true);
+      }).catch(() => {});
+    }
+    return () => { active = false; store.stop(); clearInterval(timer); sub.remove(); };
+  }, [store, userId]);
 
   const snapshot = useMemo<MacroSnapshot>(() => ({
+    _deleted: store.current._deleted,
     entries,
     customFoods,
     weightLogs,
@@ -393,90 +444,13 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     activeWorkout,
   ]);
   const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot]);
-  localSnapshotRef.current = snapshot;
-
   useEffect(() => {
-    if (ready && activeStorageKeyRef.current) {
-      AsyncStorage.setItem(activeStorageKeyRef.current, snapshotJson).catch(() => {});
-    }
-  }, [ready, snapshotJson]);
-
-  useEffect(() => {
-    if (!ready || !userId) return;
-    let active = true;
-    setCloudReady(false);
-    setSyncStatus('syncing');
-
-    const reconcile = async () => {
-      try {
-        const response = await getAccountSync();
-        const remoteSnapshot = response.snapshot ? normalizeSnapshot(response.snapshot) : null;
-        const localSnapshot = localSnapshotRef.current;
-        const nextSnapshot = remoteSnapshot
-          ? hasUserData(localSnapshot)
-            ? mergeSnapshots(remoteSnapshot, localSnapshot)
-            : remoteSnapshot
-          : localSnapshot;
-        const nextJson = JSON.stringify(nextSnapshot);
-        const remoteJson = remoteSnapshot ? JSON.stringify(remoteSnapshot) : null;
-
-        if (!active) return;
-        localSnapshotRef.current = nextSnapshot;
-        applySnapshot(nextSnapshot);
-
-        if (!remoteSnapshot || nextJson !== remoteJson) {
-          await saveAccountSync({ snapshot: nextSnapshot as unknown as Record<string, unknown> });
-        }
-        if (!active) return;
-
-        lastUploadedSnapshotRef.current = nextJson;
-        if (guestImportPendingRef.current) {
-          await AsyncStorage.multiRemove([GUEST_STORAGE_KEY, GUEST_CLAIM_KEY, STORAGE_KEY]).catch(() => {});
-          guestImportPendingRef.current = false;
-        }
-        setCloudReady(true);
-        setSyncStatus('synced');
-      } catch {
-        if (active) {
-          setCloudReady(false);
-          setSyncStatus('error');
-        }
-      }
-    };
-
-    void reconcile();
-    return () => {
-      active = false;
-    };
-  }, [applySnapshot, ready, syncAttempt, userId]);
-
-  useEffect(() => {
-    if (!ready || !userId || !cloudReady || snapshotJson === lastUploadedSnapshotRef.current) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      setSyncStatus('syncing');
-      const snapshotAtSchedule = snapshot;
-      syncQueueRef.current = syncQueueRef.current
-        .catch(() => {})
-        .then(async () => {
-          if (!active) return;
-          await saveAccountSync({
-            snapshot: snapshotAtSchedule as unknown as Record<string, unknown>,
-          });
-          lastUploadedSnapshotRef.current = JSON.stringify(snapshotAtSchedule);
-          if (active && JSON.stringify(localSnapshotRef.current) === lastUploadedSnapshotRef.current) {
-            setSyncStatus('synced');
-          }
-        })
-        .catch(() => {
-          if (active) setSyncStatus('error');
-        });
-    }, 900);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [cloudReady, ready, snapshot, snapshotJson, userId]);
+    if (!ready || snapshotJson === appliedRef.current) return;
+    appliedRef.current = snapshotJson;
+    store.update(snapshot);
+    const timer = setTimeout(() => { void store.sync(); }, 900);
+    return () => clearTimeout(timer);
+  }, [ready, snapshotJson, store]);
 
   useEffect(() => {
     if (ready) {
@@ -485,8 +459,9 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   }, [productLibrary, ready]);
 
   const retrySync = useCallback(() => {
-    if (userId) setSyncAttempt((attempt) => attempt + 1);
-  }, [userId]);
+    if (!store.ready) void store.load().then(() => store.sync());
+    else void store.persist().then(ok => { if (ok) void store.sync(); });
+  }, [store]);
 
   const cacheProductResults = useCallback((foods: FoodSearchProduct[]) => {
     const newProducts = foods.filter((food) => food.source === 'Open Food Facts');
@@ -764,7 +739,41 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     ],
   );
 
-  return <MacroContext.Provider value={value}>{children}</MacroContext.Provider>;
+  const guestChoice = async (importData: boolean) => {
+    setImportBusy(true);
+    try {
+      if (importData) {
+        const raw = await readGuestSnapshot();
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const guest = validateSnapshot(parsed.format === 2 ? parsed.current : parsed);
+          store.update(importGuestDiary(store.current, guest));
+          if (!await store.persist()) throw new Error('Save failed');
+        }
+      }
+      await AsyncStorage.setItem(`${store.key}:guest-choice`, importData ? 'imported' : 'declined');
+      setGuestAvailable(false);
+      void store.sync();
+    } catch { store.notice = 'تعذر حفظ اختيار الاستيراد. لم نحذف بيانات الزائر. أعد المحاولة.'; }
+    finally { setImportBusy(false); }
+  };
+  return <MacroContext.Provider value={value}>
+    <View style={{ flex: 1 }}>
+      {Boolean(!ready || store.status !== 'saved' || store.notice) && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
+        <Text style={{ textAlign: 'right' }}>{store.status === 'error'
+          ? 'تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.'
+          : !ready ? 'جارٍ فتح سجلك…' : store.status === 'saving' ? 'جارٍ حفظ التغييرات على الجهاز…' : store.notice}</Text>
+        {store.status === 'error' && <Pressable onPress={retrySync}><Text>إعادة المحاولة</Text></Pressable>}
+        {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>فهمت</Text></Pressable>}
+      </View>}
+      {ready && guestAvailable && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
+        <Text>توجد يوميات زائر على هذا الجهاز. هل تخصك وتريد نسخ السجلات غير الموجودة إلى حسابك؟ سنُبقي بيانات الحساب عند تطابق التاريخ أو السجل، ولن نغيّر أهدافك أو ملفك.</Text>
+        <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>نعم، استورد يومياتي</Text></Pressable>
+        <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>لا، أبقها منفصلة</Text></Pressable>
+      </View>}
+      {ready ? children : null}
+    </View>
+  </MacroContext.Provider>;
 }
 
 export function useMacro() {

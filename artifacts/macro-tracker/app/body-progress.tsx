@@ -23,6 +23,7 @@ import {
 import { ActionButton, Card, Heading, Page, SectionTitle } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 
 type ProgressPhoto = {
   id: string;
@@ -76,9 +77,14 @@ function readAiError(error: unknown): string {
 }
 
 export default function BodyProgressScreen() {
+  const owner = usePrivateOwner();
+  const PHOTOS_KEY = owner.key('macro-body-progress-photos-v1');
+  const REPORT_KEY = owner.key('macro-body-progress-report-v1');
+  const AI_CONSENT_KEY = owner.key('macro-body-progress-ai-consent-v1');
+  const AUTO_WEEKLY_KEY = owner.key('macro-body-progress-auto-weekly-v1');
   const colors = useColors();
   const { weightLogs, bodyLogs } = useMacro();
-  const compareMutation = useAnalyzeBodyProgress();
+  const compareMutation = useAnalyzeBodyProgress({ request: { signal: owner.signal } });
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [report, setReport] = useState<SavedReport | null>(null);
   const [loadingSaved, setLoadingSaved] = useState(true);
@@ -150,6 +156,7 @@ export default function BodyProgressScreen() {
       if (result.canceled || !result.assets[0]) return;
 
       const asset = result.assets[0];
+      if (!owner.active()) return;
       const optimized = await ImageManipulator.manipulateAsync(
         asset.uri,
         [{ resize: { width: Math.min(asset.width || 1200, 1200) } }],
@@ -171,6 +178,7 @@ export default function BodyProgressScreen() {
         measurements: bodyLogs.find((entry) => entry.date === today)?.measurements ?? {},
       };
       const next = [photo, ...photos].slice(0, 60);
+      if (!owner.active()) return;
       await AsyncStorage.setItem(PHOTOS_KEY, JSON.stringify(next));
       setPhotos(next);
     } catch {
@@ -187,6 +195,7 @@ export default function BodyProgressScreen() {
         text: 'حذف',
         style: 'destructive',
         onPress: () => {
+          if (!owner.active()) return;
           void (async () => {
             const next = photos.filter((item) => item.id !== photo.id);
             try {
@@ -203,11 +212,13 @@ export default function BodyProgressScreen() {
   };
 
   const comparePhotoPair = async (olderPhoto: ProgressPhoto, newerPhoto: ProgressPhoto) => {
+    if (!owner.active()) return;
     try {
       const [beforePhotoBase64, afterPhotoBase64] = await Promise.all([
         FileSystem.readAsStringAsync(olderPhoto.uri, { encoding: 'base64' }),
         FileSystem.readAsStringAsync(newerPhoto.uri, { encoding: 'base64' }),
       ]);
+      if (!owner.active()) return;
       const result = await compareMutation.mutateAsync({
         data: {
           adultConfirmed: true,
@@ -227,6 +238,7 @@ export default function BodyProgressScreen() {
         generatedAt: new Date().toISOString(),
         result,
       };
+      if (!owner.active()) return;
       await AsyncStorage.setItem(REPORT_KEY, JSON.stringify(nextReport));
       setReport(nextReport);
     } catch (error) {
@@ -261,6 +273,7 @@ export default function BodyProgressScreen() {
         {
           text: 'أوافق وأفعّل',
           onPress: () => {
+            if (!owner.active()) return;
             void AsyncStorage.multiSet([
               [AI_CONSENT_KEY, 'accepted'],
               [AUTO_WEEKLY_KEY, 'enabled'],
@@ -287,6 +300,7 @@ export default function BodyProgressScreen() {
           text: 'إلغاء الموافقة',
           style: 'destructive',
           onPress: () => {
+            if (!owner.active()) return;
             void AsyncStorage.multiRemove([AI_CONSENT_KEY, AUTO_WEEKLY_KEY, REPORT_KEY])
               .then(() => {
                 autoAttemptedPair.current = '';
@@ -311,8 +325,10 @@ export default function BodyProgressScreen() {
           {
             text: 'أوافق وأحلّل',
             onPress: () => {
+              if (!owner.active()) return;
               void AsyncStorage.setItem(AI_CONSENT_KEY, 'accepted')
                 .then(() => {
+                  if (!owner.active()) return;
                   setHasConsent(true);
                   return compareLatestPhotos();
                 })

@@ -8,7 +8,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
@@ -20,6 +20,8 @@ import {
   type FoodSearchProduct,
 } from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
+import { parseDecimalInput } from '@/lib/number-input';
+import { createRequestGate, fieldsFromAnalysis, nutritionMetaForSave } from '@/lib/manual-food-analysis';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
@@ -60,6 +62,10 @@ export default function ManualFoodScreen() {
   const [catalogSearching, setCatalogSearching] = useState(false);
   const [catalogMessage, setCatalogMessage] = useState('');
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
+  const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const gateRef = useRef(createRequestGate());
+  const savingRef = useRef(false);
 
   const clearCatalogSelection = () => {
     if (!selectedCatalogFood) return;
@@ -67,7 +73,26 @@ export default function ManualFoodScreen() {
     setAnalysis(null);
   };
 
+  // Any manual change to numbers or basis means the AI confidence no longer describes the values.
+  const markNumbersEdited = () => {
+    clearCatalogSelection();
+    if (analysis) setEditedAfterAnalysis(true);
+  };
+
+  const cancelPendingAnalysis = () => {
+    gateRef.current.invalidate();
+    setAnalyzing(false);
+    setCatalogSearching(false);
+  };
+
+  const chooseBasis = (next: '100g' | '100ml') => {
+    if (next === basis) return;
+    markNumbersEdited();
+    setBasis(next);
+  };
+
   const chooseCatalogFood = (food: FoodProduct) => {
+    setEditedAfterAnalysis(false);
     setSelectedCatalogFood(food);
     setAnalysis(null);
     setName(food.name);
@@ -120,6 +145,7 @@ export default function ManualFoodScreen() {
         return;
       }
 
+      cancelPendingAnalysis();
       setPhotoUri(optimized.uri);
       setPhotoBase64(optimized.base64);
       setAnalysis(null);
@@ -140,6 +166,9 @@ export default function ManualFoodScreen() {
       Alert.alert('أضف معلومات للتحليل', 'صوّر ملصق التغذية أو اكتب تفاصيل المنتج ومكوناته والكمية.');
       return;
     }
+    const token = gateRef.current.next();
+    setAnalyzing(true);
+    setCatalogSearching(false);
     try {
       setCatalogMatches([]);
       setCatalogMessage('');
@@ -154,17 +183,21 @@ export default function ManualFoodScreen() {
           imageMimeType: photoBase64 ? 'image/jpeg' : undefined,
         },
       });
+      if (!gateRef.current.isCurrent(token)) return;
+      const next = fieldsFromAnalysis(result, { name, brand, calories, protein, carbs, fat, basis });
       setAnalysis(result);
-      if (result.productName) setName(result.productName);
-      if (result.brand) setBrand(result.brand);
-      setBasis(result.basis);
-      if (result.calories !== null) setCalories(String(result.calories));
-      if (result.protein !== null) setProtein(String(result.protein));
-      if (result.carbs !== null) setCarbs(String(result.carbs));
-      if (result.fat !== null) setFat(String(result.fat));
+      setEditedAfterAnalysis(false);
+      setName(next.name);
+      setBrand(next.brand);
+      setBasis(next.basis);
+      setCalories(next.calories);
+      setProtein(next.protein);
+      setCarbs(next.carbs);
+      setFat(next.fat);
+      setAnalyzing(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      const searchTerm = [result.brand || brand, result.productName || name]
+      const searchTerm = [next.brand, next.name]
         .map((value) => value.trim())
         .filter(Boolean)
         .join(' ')
@@ -175,6 +208,7 @@ export default function ManualFoodScreen() {
           searchFoods(searchTerm, 1, 'saudi'),
           searchFoods(searchTerm, 1, 'global'),
         ]);
+        if (!gateRef.current.isCurrent(token)) return;
         const foundProducts = catalogSearches.flatMap((searchResult) =>
           searchResult.status === 'fulfilled' ? searchResult.value.foods : [],
         );
@@ -193,21 +227,28 @@ export default function ManualFoodScreen() {
         setCatalogSearching(false);
       }
     } catch (error) {
-      Alert.alert('تعذر التحليل', readAiError(error));
+      if (!gateRef.current.isCurrent(token)) return;
+      setAnalyzing(false);
       setCatalogSearching(false);
+      Alert.alert('تعذر التحليل', readAiError(error));
     }
   };
 
   const save = () => {
+    if (savingRef.current) return;
+    if (analyzing || analyzeMutation.isPending) {
+      return Alert.alert('التحليل جارٍ', 'انتظر حتى ينتهي التحليل وراجع القيم قبل الحفظ.');
+    }
     if ([calories, protein, carbs, fat].some((value) => !value.trim())) {
       return Alert.alert('الماكروز ناقصة', 'أدخل السعرات والبروتين والكربوهيدرات والدهون، ثم راجعها قبل الحفظ.');
     }
-    const values = [calories, protein, carbs, fat, amount].map(Number);
+    const values = [calories, protein, carbs, fat, amount].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     if (!name.trim()) return Alert.alert('اسم المنتج مطلوب', 'اكتب اسم المنتج أولًا.');
     if (!meal.trim()) return Alert.alert('اسم الوجبة مطلوب', 'اكتب اسمًا للوجبة أو اختر أحد الخيارات.');
     if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0) {
       return Alert.alert('تحقق من القيم', 'أدخل أرقامًا صحيحة، والكمية يجب أن تكون أكبر من صفر.');
     }
+    const meta = nutritionMetaForSave(analysis, editedAfterAnalysis);
     const food: FoodProduct = selectedCatalogFood ?? {
         id: `manual-${Date.now()}`,
         name: name.trim(),
@@ -217,25 +258,21 @@ export default function ManualFoodScreen() {
         carbs: values[2],
         fat: values[3],
         nutritionBasis: basis,
-        nutritionConfidence: analysis?.status === 'ready' && analysis.sourceType !== 'unknown'
-          ? analysis.confidence
-          : analysis?.status === 'needs_details' && analysis.sourceType !== 'unknown'
-            ? 'low'
-            : undefined,
-        nutritionIsApproximate: analysis?.sourceType === 'estimate' ? true : undefined,
-        nutritionConfidenceReason: analysis && analysis.status !== 'unreadable' && analysis.sourceType !== 'unknown'
-          ? `مساعدة الذكاء الاصطناعي: ${analysis.notes}`
-          : undefined,
+        nutritionConfidence: meta.nutritionConfidence,
+        nutritionIsApproximate: meta.nutritionIsApproximate,
+        nutritionConfidenceReason: meta.nutritionConfidenceReason,
         barcode: typeof params.barcode === 'string' ? params.barcode : undefined,
         nutritionComplete: true,
         source: 'manual',
       };
+    savingRef.current = true;
     addFood(food, meal, values[4]);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
   const unit = foodAmountUnit({ nutritionBasis: basis });
-  const hasAiValues = analysis?.status === 'ready' && !selectedCatalogFood;
+  const hasAiValues = analysis?.status === 'ready' && !selectedCatalogFood && !editedAfterAnalysis;
+  const isAnalyzing = analyzing || analyzeMutation.isPending;
 
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -285,6 +322,7 @@ export default function ManualFoodScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="إزالة الصورة"
                 onPress={() => {
+                  cancelPendingAnalysis();
                   setPhotoUri('');
                   setPhotoBase64('');
                   setAnalysis(null);
@@ -344,8 +382,8 @@ export default function ManualFoodScreen() {
           <ActionButton
             title="حلّل الصورة واستخرج الماكروز"
             onPress={() => void analyzeNutrition()}
-            loading={analyzeMutation.isPending}
-            disabled={analyzeMutation.isPending || !aiConsent || (!photoBase64 && !details.trim())}
+            loading={isAnalyzing}
+            disabled={isAnalyzing || !aiConsent || (!photoBase64 && !details.trim())}
             icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
             testID="analyze-food-nutrition"
           />
@@ -370,6 +408,11 @@ export default function ManualFoodScreen() {
               {analysis.missingDetails.length > 0 ? (
                 <Text style={[styles.analysisNote, { color: colors.destructive }]}>
                   المطلوب: {analysis.missingDetails.join('، ')}
+                </Text>
+              ) : null}
+              {analysis.status !== 'unreadable' && editedAfterAnalysis && !selectedCatalogFood ? (
+                <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
+                  عدّلت القيم يدويًا؛ لن تُنسب ثقة التحليل لهذه القيم.
                 </Text>
               ) : null}
               {hasAiValues ? (
@@ -459,11 +502,29 @@ export default function ManualFoodScreen() {
         <Card style={styles.form}>
           <Field label="اسم المنتج" value={name} onChangeText={(value) => { clearCatalogSelection(); setName(value); }} placeholder="مثال: زبادي يوناني" maxLength={120} testID="manual-name" />
           <Field label="العلامة التجارية (اختياري)" value={brand} onChangeText={(value) => { clearCatalogSelection(); setBrand(value); }} placeholder="اسم الشركة" maxLength={120} testID="manual-brand" />
+          <View style={styles.basisRow}>
+            <Text style={[styles.basisLabel, { color: colors.foreground }]}>القيم في الملصق لكل</Text>
+            <View style={styles.basisOptions} accessibilityRole="radiogroup">
+              {(['100g', '100ml'] as const).map((option) => (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: basis === option, disabled: isAnalyzing }}
+                  accessibilityLabel={option === '100g' ? '100 غرام' : '100 ملليلتر'}
+                  disabled={isAnalyzing}
+                  onPress={() => chooseBasis(option)}
+                  testID={`manual-basis-${option}`}
+                >
+                  <SmallTag label={option === '100g' ? '100 غ' : '100 مل'} active={basis === option} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
           <View style={styles.nutrients}>
-            <Field label="السعرات" value={calories} onChangeText={(value) => { clearCatalogSelection(); setCalories(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
-            <Field label="البروتين (غ)" value={protein} onChangeText={(value) => { clearCatalogSelection(); setProtein(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
-            <Field label="الكربوهيدرات (غ)" value={carbs} onChangeText={(value) => { clearCatalogSelection(); setCarbs(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
-            <Field label="الدهون (غ)" value={fat} onChangeText={(value) => { clearCatalogSelection(); setFat(value); }} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
+            <Field label="السعرات" value={calories} onChangeText={(value) => { markNumbersEdited(); setCalories(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
+            <Field label="البروتين (غ)" value={protein} onChangeText={(value) => { markNumbersEdited(); setProtein(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
+            <Field label="الكربوهيدرات (غ)" value={carbs} onChangeText={(value) => { markNumbersEdited(); setCarbs(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
+            <Field label="الدهون (غ)" value={fat} onChangeText={(value) => { markNumbersEdited(); setFat(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
           </View>
           <Field label={`الكمية التي أكلتها (${unit})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
           <Field
@@ -481,7 +542,7 @@ export default function ManualFoodScreen() {
               </Pressable>
             ))}
           </View>
-          <ActionButton title="احفظ وأضف إلى يومي" onPress={save} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
+          <ActionButton title={isAnalyzing ? 'انتظر انتهاء التحليل' : 'احفظ وأضف إلى يومي'} onPress={save} disabled={isAnalyzing} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
         </Card>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من أساس القيم (100 غ أو 100 مل) قبل الحفظ.</Text>
       </KeyboardAwareScrollViewCompat>
@@ -528,6 +589,9 @@ const styles = StyleSheet.create({
   catalogConfidenceText: { fontSize: 10, fontWeight: '800' },
   form: { gap: 14 },
   nutrients: { gap: 12 },
+  basisRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  basisLabel: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  basisOptions: { flexDirection: 'row-reverse', gap: 8 },
   mealPicker: { flexDirection: 'row-reverse', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   hint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
 });

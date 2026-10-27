@@ -48,7 +48,7 @@ type Status = 'loading' | 'show' | 'hidden';
 
 export function WelcomeIntro() {
   const pathname = usePathname() ?? '';
-  const onAuthRoute = /^\/?(sign-in|sign-up)/.test(pathname.replace(/^\/\(auth\)/, ''));
+  const onAuthRoute = /^\/?(sign-in|sign-up|forgot-password)/.test(pathname.replace(/^\/\(auth\)/, ''));
   const [status, setStatus] = useState<Status>('loading');
   const [readFailed, setReadFailed] = useState(false);
 

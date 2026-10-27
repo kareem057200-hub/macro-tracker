@@ -182,6 +182,11 @@ export default function SignInScreen() {
                 placeholderTextColor="#9AA49B"
               />
             </View>
+            <Link href="/forgot-password" asChild>
+              <Pressable accessibilityRole="link" style={styles.forgot} testID="forgot-password-link">
+                <Text style={authStyles.linkAction}>نسيت كلمة المرور؟</Text>
+              </Pressable>
+            </Link>
           </>
         )}
 
@@ -251,4 +256,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
   resend: { alignSelf: 'center', paddingVertical: 5 },
+  forgot: { alignSelf: 'flex-end', paddingVertical: 2 },
 });

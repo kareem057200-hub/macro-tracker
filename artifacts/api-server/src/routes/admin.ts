@@ -185,9 +185,6 @@ async function sendExpoPushMessages(
           }
         }
       }
-      if (tickets.length < chunk.length) {
-        failedCount += chunk.length - tickets.length;
-      }
     } catch (error) {
       failedCount += chunk.length;
       request.log.error({ err: error, batchSize: chunk.length }, "Expo push batch failed");

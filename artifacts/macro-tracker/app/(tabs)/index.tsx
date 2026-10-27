@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Card, Page, SectionTitle } from '@/components/MacroUI';
 import { MotivationBanner } from '@/components/MotivationBanner';
@@ -247,6 +247,10 @@ export default function TodayScreen() {
   ];
 
   const askRemove = (entry: DiaryEntry) => {
+    if (Platform.OS === 'web') {
+      if (window.confirm(`حذف ${entry.food.name} من سجل هذا اليوم؟`)) removeEntry(entry.id);
+      return;
+    }
     Alert.alert('حذف الصنف؟', `سيتم حذف ${entry.food.name} من سجل هذا اليوم.`, [
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حذف', style: 'destructive', onPress: () => removeEntry(entry.id) },

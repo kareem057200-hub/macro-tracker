@@ -10,6 +10,7 @@ import {
 } from "@workspace/api-zod";
 import { db, accountSyncTable, accountFavoritesTable } from "@workspace/db";
 import { reconcileFavorites } from "../lib/favorites-sync";
+import { validDiary, retainDiaryDeletions } from "../lib/diary-validation";
 
 const router: IRouter = Router();
 
@@ -82,31 +83,38 @@ router.put("/account/sync", async (req, res): Promise<void> => {
     return;
   }
 
+  if (req.body?.protocol !== 2) {
+    res.status(426).json({ error: "حدّث التطبيق قبل المزامنة لحماية سجلاتك." });
+    return;
+  }
   const parsed = SaveAccountSyncBody.safeParse(req.body);
-  if (!parsed.success) {
+  if (!parsed.success || !validDiary(parsed.data.snapshot)) {
     res.status(400).json({ error: "بيانات المزامنة غير صالحة." });
     return;
   }
 
-  const updatedAt = new Date();
-  const [record] = await db
-    .insert(accountSyncTable)
-    .values({
-      userId,
-      snapshot: parsed.data.snapshot,
-      updatedAt,
-    })
-    .onConflictDoUpdate({
-      target: accountSyncTable.userId,
-      set: {
-        snapshot: parsed.data.snapshot,
-        updatedAt,
-      },
-    })
-    .returning({
-      snapshot: accountSyncTable.snapshot,
-      updatedAt: accountSyncTable.updatedAt,
-    });
+  const record = await db.transaction(async (tx) => {
+    // The initial insert is also conditional: concurrent first writers cannot
+    // both succeed with a null version.
+    if (parsed.data.expectedUpdatedAt === null) {
+      const [created] = await tx.insert(accountSyncTable).values({
+        userId, snapshot: retainDiaryDeletions({}, parsed.data.snapshot), updatedAt: new Date(),
+      }).onConflictDoNothing().returning();
+      return created ?? null;
+    }
+    const [current] = await tx.select().from(accountSyncTable)
+      .where(eq(accountSyncTable.userId, userId)).for("update");
+    if (!current || current.updatedAt.toISOString() !== parsed.data.expectedUpdatedAt) return null;
+    const [updated] = await tx.update(accountSyncTable).set({
+      snapshot: retainDiaryDeletions(current.snapshot, parsed.data.snapshot),
+      updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+    }).where(eq(accountSyncTable.userId, userId)).returning();
+    return updated;
+  });
+  if (!record) {
+    res.status(409).json({ error: "تغيرت نسخة الحساب؛ أعد جلبها قبل الحفظ." });
+    return;
+  }
 
   res.json(
     SaveAccountSyncResponse.parse({

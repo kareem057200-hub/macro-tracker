@@ -352,6 +352,10 @@ paths:
           description: Invalid snapshot
         "401":
           description: Authentication required
+        "409":
+          description: Snapshot changed; fetch latest and reconcile before retrying
+        "426":
+          description: Update app to use versioned sync
   /admin/session:
     get:
       operationId: getAdminSession
@@ -881,10 +885,18 @@ components:
     AccountSyncInput:
       type: object
       properties:
+        protocol:
+          type: integer
+          enum: [2]
+        expectedUpdatedAt:
+          type: string
+          nullable: true
         snapshot:
           $ref: "#/components/schemas/AccountSyncSnapshot"
       required:
         - snapshot
+        - protocol
+        - expectedUpdatedAt
     AccountSyncResponse:
       type: object
       properties:

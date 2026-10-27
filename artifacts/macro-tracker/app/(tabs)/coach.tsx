@@ -17,6 +17,7 @@ import {
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
+import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 
 type CoachMessage = {
   id: string;
@@ -37,12 +38,14 @@ function makeId() {
 async function streamReply(
   messages: ApiMessage[],
   onChunk: (content: string) => void,
+  signal: AbortSignal,
 ): Promise<void> {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (!domain) throw new Error('تعذر الاتصال بالخادم. أعد فتح التطبيق وحاول مرة أخرى.');
 
   const response = await expoFetch(`https://${domain}/api/openai/coach`, {
     method: 'POST',
+    signal,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
@@ -103,6 +106,9 @@ function TypingIndicator() {
 }
 
 export default function CoachScreen() {
+  const owner = usePrivateOwner();
+  const CONSENT_KEY = owner.key('macro-coach-consent-v1');
+  const HISTORY_KEY = owner.key('macro-coach-history-v1');
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const inputRef = useRef<TextInput>(null);
@@ -137,6 +143,7 @@ export default function CoachScreen() {
   }, []);
 
   const acceptConsent = async () => {
+    if (!owner.active()) return;
     try {
       await AsyncStorage.setItem(CONSENT_KEY, 'accepted');
       setConsent(true);
@@ -147,6 +154,7 @@ export default function CoachScreen() {
   };
 
   const saveHistory = async (next: CoachMessage[]) => {
+    if (!owner.active()) return;
     try {
       await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next.slice(-40)));
     } catch {
@@ -183,6 +191,7 @@ export default function CoachScreen() {
     let assistantAdded = false;
     try {
       await streamReply(history, (chunk) => {
+        if (!owner.active()) return;
         responseText += chunk;
         if (!assistantAdded) {
           assistantAdded = true;
@@ -193,13 +202,14 @@ export default function CoachScreen() {
             message.id === assistantId ? { ...message, content: responseText } : message,
           ));
         }
-      });
+      }, owner.signal);
       if (!responseText) throw new Error('وصل رد فارغ. حاول مرة أخرى.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'تعذر الحصول على رد الآن.';
       setError(message);
     } finally {
+      if (!owner.active()) return;
       setShowTyping(false);
       setStreaming(false);
       const finalMessages = assistantAdded

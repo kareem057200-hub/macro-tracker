@@ -1,0 +1,101 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DiaryStore, mergeDiary, importGuestDiary } from '../lib/diary-store.ts';
+const empty = () => ({ entries: [], waterLogs: {}, goals: {calories: 2000} });
+const storage = () => {
+  const values = new Map();
+  return {values, getItem: async k => values.get(k) ?? null, setItem: async (k,v) => {values.set(k,v);}};
+};
+test('guest copy preserves account records on same date, settings, zeros and tombstones', () => {
+  const account = {
+    ...empty(),
+    weightLogs: [{ id: 'account-weight', date: '2026-10-27', kilograms: 80 }],
+    bodyLogs: [{ id: 'account-body', date: '2026-10-27', measurements: { waist: 90 } }],
+    waterLogs: { '2026-10-27': 0 },
+    personalProfile: { age: 30 },
+    activeWorkout: { id: 'active-account' },
+    _deleted: { entries: ['removed'] },
+  };
+  const guest = {
+    ...empty(), goals: { calories: 1200 },
+    entries: [{ id: 'removed' }, { id: 'new' }, { id: 'new' }],
+    weightLogs: [
+      { id: 'guest-weight', date: '2026-10-27', kilograms: 55 },
+      { id: 'guest-new-weight', date: '2026-10-26', kilograms: 56 },
+    ],
+    bodyLogs: [
+      { id: 'guest-body', date: '2026-10-27', measurements: { waist: 60 } },
+      { id: 'guest-new-body', date: '2026-10-26', measurements: { waist: 61 } },
+    ],
+    waterLogs: { '2026-10-27': 500, '2026-10-26': 250 },
+    personalProfile: { age: 18 }, activeWorkout: { id: 'guest-active' },
+  };
+  const copied = importGuestDiary(account, guest);
+  assert.deepEqual(copied.weightLogs[0], account.weightLogs[0]);
+  assert.deepEqual(copied.bodyLogs[0], account.bodyLogs[0]);
+  assert.equal(copied.weightLogs.length, 2);
+  assert.equal(copied.bodyLogs.length, 2);
+  assert.deepEqual(copied.goals, account.goals);
+  assert.deepEqual(copied.personalProfile, account.personalProfile);
+  assert.deepEqual(copied.activeWorkout, account.activeWorkout);
+  assert.equal(copied.waterLogs['2026-10-27'], 0);
+  assert.equal(copied.waterLogs['2026-10-26'], 250);
+  assert.deepEqual(copied.entries, [{id:'new'}]);
+  assert.deepEqual(importGuestDiary(copied, guest), copied);
+  // The next ordinary sync also cannot turn a skipped collision into an edit.
+  const synced = mergeDiary(account, copied, account);
+  assert.deepEqual(synced.weightLogs[0], account.weightLogs[0]);
+  assert.deepEqual(synced.bodyLogs[0], account.bodyLogs[0]);
+});
+test('observed deletion wins over stale data and concurrent edit', () => {
+  const base = {...empty(), entries:[{id:'a',meal:'old'}]};
+  assert.deepEqual(mergeDiary(base, base, empty()).entries, []);
+  assert.deepEqual(mergeDiary(base, empty(), {...base, entries:[{id:'a',meal:'edit'}]}).entries, []);
+});
+test('separate additions merge and water increments add', () => {
+  const result = mergeDiary(empty(), {...empty(),entries:[{id:'a'}],waterLogs:{today:250}},
+    {...empty(),entries:[{id:'b'}],waterLogs:{today:500}});
+  assert.equal(result.entries.length,2); assert.equal(result.waterLogs.today,750);
+});
+test('server tombstone suppresses pre-baseline stale record', () => {
+  assert.deepEqual(mergeDiary(empty(), {...empty(),entries:[{id:'a'}]},
+    {...empty(),_deleted:{entries:['a']}}).entries, []);
+});
+test('read error does not overwrite saved data or permit edits', async () => {
+  let writes=0;
+  const store=new DiaryStore('a',{getItem:async()=>{throw Error();},setItem:async()=>{writes++;}},empty(),x=>x,null,()=>{});
+  await store.load();store.update({entries:[{id:'a'}]});
+  assert.equal(store.ready,false);assert.equal(store.status,'error');assert.equal(writes,0);
+});
+test('write failure explicit, retry saves pending changes', async () => {
+  const disk=storage();let fail=true;
+  const store=new DiaryStore('a',{...disk,setItem:async(k,v)=>{if(fail)throw Error(); await disk.setItem(k,v);}},empty(),x=>x,null,()=>{});
+  await store.load();store.update({...empty(),entries:[{id:'a'}]});await store.persist();
+  assert.equal(store.status,'error');fail=false;await store.persist();assert.equal(store.status,'saved');
+  assert.equal(JSON.parse(disk.values.get('a')).current.entries.length,1);
+});
+test('two owners never read one another; guest never auto imported', async () => {
+  const disk=storage();disk.values.set('guest',JSON.stringify({...empty(),entries:[{id:'private'}]}));
+  const a=new DiaryStore('user:a',disk,empty(),x=>x,null,()=>{});
+  const b=new DiaryStore('user:b',disk,empty(),x=>x,null,()=>{});
+  await a.load();a.update({...empty(),entries:[{id:'a'}]});await a.persist();await b.load();
+  assert.equal(b.current.entries.length,0);assert.ok(disk.values.get('guest'));
+});
+test('old unversioned device preserved separately, not merged into server', async () => {
+  const disk=storage();disk.values.set('a',JSON.stringify({...empty(),entries:[{id:'deleted'}]}));
+  const store=new DiaryStore('a',disk,empty(),x=>x,{
+    get:async()=>({snapshot:empty(),updatedAt:'v1'}),
+    put:async(snapshot)=>({snapshot,updatedAt:'v2'}),
+  },()=>{});
+  await store.load();await store.sync();
+  assert.equal(store.current.entries.length,0);assert.ok(disk.values.get('a:before-versioned-sync'));
+});
+test('409 refetch merges independent concurrent edits', async () => {
+  const disk=storage();disk.values.set('a',JSON.stringify({format:2,current:{...empty(),entries:[{id:'local'}]},base:empty(),version:'v1'}));
+  let calls=0;
+  const store=new DiaryStore('a',disk,empty(),x=>x,{
+    get:async()=>({snapshot:calls?{...empty(),entries:[{id:'remote'}]}:empty(),updatedAt:`v${calls+1}`}),
+    put:async(snapshot)=>{if(!calls++){throw Object.assign(Error(),{status:409});}return {snapshot,updatedAt:'v3'};},
+  },()=>{});
+  await store.load();await store.sync();assert.equal(store.current.entries.length,2);assert.equal(store.syncStatus,'synced');
+});
