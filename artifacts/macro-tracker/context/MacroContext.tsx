@@ -14,6 +14,7 @@ import { useSession } from '@clerk/expo';
 import { AppState, View, Text, Pressable } from 'react-native';
 import { DiaryStore, importGuestDiary } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
+import { startupMark } from '@/lib/startup-metrics';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
 import { isPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
@@ -365,6 +366,12 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [selectedFood, setSelectedFood] = useState<FoodProduct | null>(null);
   const [selectedDiaryDate, setSelectedDiaryDate] = useState(() => localDateKey());
   const [ready, setReady] = useState(false);
+  const [loadSlow, setLoadSlow] = useState(false);
+  useEffect(() => {
+    if (ready) { startupMark('diary'); setLoadSlow(false); return; }
+    const timer = setTimeout(() => setLoadSlow(true), 10000);
+    return () => clearTimeout(timer);
+  }, [ready]);
   const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
 
   const applySnapshot = useCallback((snapshot: MacroSnapshot) => {
@@ -459,6 +466,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   }, [productLibrary, ready]);
 
   const retrySync = useCallback(() => {
+    setLoadSlow(false);
     if (!store.ready) void store.load().then(() => store.sync());
     else void store.persist().then(ok => { if (ok) void store.sync(); });
   }, [store]);
@@ -763,7 +771,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         <Text style={{ textAlign: 'right' }}>{store.status === 'error'
           ? 'تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.'
           : !ready ? 'جارٍ فتح سجلك…' : store.status === 'saving' ? 'جارٍ حفظ التغييرات على الجهاز…' : store.notice}</Text>
-        {store.status === 'error' && <Pressable onPress={retrySync}><Text>إعادة المحاولة</Text></Pressable>}
+        {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>إعادة المحاولة</Text></Pressable>}
         {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>فهمت</Text></Pressable>}
       </View>}
       {ready && guestAvailable && <View style={{ padding: 12, backgroundColor: colors.secondary }}>

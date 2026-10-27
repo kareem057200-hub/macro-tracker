@@ -12,6 +12,7 @@ import {
   type PersonalProfile,
 } from '@/lib/nutrition-calculations';
 import { useColors } from '@/hooks/useColors';
+import { startupMark } from '@/lib/startup-metrics';
 
 type ChoiceProps<T extends string> = {
   label: string;
@@ -54,6 +55,7 @@ export default function ProfileSetupScreen() {
   const colors = useColors();
   const params = useLocalSearchParams<{ returnTo?: string }>();
   const { ready, personalProfile, goals, savePersonalProfile } = useMacro();
+  useEffect(() => { if (ready) startupMark('interactive'); }, [ready]);
   const [age, setAge] = useState(personalProfile ? String(personalProfile.age) : '');
   const [heightCm, setHeightCm] = useState(personalProfile ? String(personalProfile.heightCm) : '');
   const [currentWeightKg, setCurrentWeightKg] = useState(

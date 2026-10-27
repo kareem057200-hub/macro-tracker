@@ -75,6 +75,7 @@ export class DiaryStore {
   syncStatus: 'local' | 'syncing' | 'synced' | 'error' = 'local';
   notice = '';
   private stopped = false;
+  private loadGeneration = 0;
   private queue: Promise<void> = Promise.resolve();
   private syncing = false;
   private changed = 0;
@@ -87,12 +88,13 @@ export class DiaryStore {
     private notify: () => void,
   ) { this.current = initial; }
   start() { this.stopped = false; }
-  stop() { this.stopped = true; }
+  stop() { this.stopped = true; this.loadGeneration++; }
   async load() {
+    const generation = ++this.loadGeneration;
     this.status = 'loading'; this.notify();
     try {
       const raw = await this.storage.getItem(this.key);
-      if (this.stopped) return;
+      if (this.stopped || generation !== this.loadGeneration) return;
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.format === 2) {
@@ -103,6 +105,7 @@ export class DiaryStore {
       }
       this.ready = true; this.status = 'saved'; this.notify();
     } catch {
+      if (this.stopped || generation !== this.loadGeneration) return;
       this.status = 'error'; this.ready = false; this.notify();
     }
   }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -13,7 +13,9 @@ import {
 } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { ClerkLoaded, ClerkProvider, useAuth } from '@clerk/expo';
+import { ClerkProvider, useAuth } from '@clerk/expo';
+import { StartupGate } from '@/components/StartupGate';
+import { startupMark } from '@/lib/startup-metrics';
 import { tokenCache } from '@clerk/expo/token-cache';
 import { WelcomeIntro } from '@/components/WelcomeIntro';
 import { MacroProvider } from '@/context/MacroContext';
@@ -22,7 +24,7 @@ import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
@@ -83,6 +85,7 @@ function AuthenticatedApp() {
 }
 
 export default function RootLayout() {
+  const [attempt, setAttempt] = useState(0);
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -91,22 +94,28 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    startupMark('shell');
+    // Paint a useful shell immediately; bundled fonts load independently of auth.
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
+  useEffect(() => {
     if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
+      startupMark('fonts');
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
-
   return (
+    <ErrorBoundary>
     <ClerkProvider
+      key={attempt}
       publishableKey={clerkPublishableKey}
       tokenCache={tokenCache}
       proxyUrl={clerkProxyUrl}
     >
-      <ClerkLoaded>
+      <StartupGate onRetry={() => setAttempt(value => value + 1)}>
         <AuthenticatedApp />
-      </ClerkLoaded>
+      </StartupGate>
     </ClerkProvider>
+    </ErrorBoundary>
   );
 }

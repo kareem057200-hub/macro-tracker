@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { startupMark } from '@/lib/startup-metrics';
 import { ActivityIndicator, Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { Feather } from '@expo/vector-icons';
@@ -139,6 +140,7 @@ function ClassicTabLayout() {
 export default function TabLayout() {
   const colors = useColors();
   const { ready, personalProfile } = useMacro();
+  useEffect(() => { if (ready && personalProfile) startupMark('interactive'); }, [ready, personalProfile]);
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
