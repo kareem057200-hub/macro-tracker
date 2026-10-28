@@ -55,6 +55,10 @@ Still required:
 
 ### Downloaded APK inspection
 
+Following the owner's request, the current Expo simulator documentation was read and the official `eas-simulator` skill was installed from the Expo skills repository under `.local`. The standard skills installer required a newer Node runtime, so the official repository was cloned and the skill linked locally instead.
+
+The requested `npx --yes eas-cli@latest simulator:availability --json` was executed from the mobile app directory. It failed with project authorization denied, rather than returning an availability result. `whoami` confirmed the CLI uses Replit's managed identity, not the owner's Expo account. That session was left unchanged. The earlier account-connected Expo simulator call separately reported the feature unavailable. No simulator was started and no screenshots or recording were captured.
+
 The successful Android artifact was downloaded and inspected directly (not run).
 SHA-256: `3a273ac86476758bd3cc4d3f1c2d78df88f07d967e5c790632fb9f14d6f953dc`.
 
