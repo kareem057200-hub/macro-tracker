@@ -1,5 +1,6 @@
 import React, { Component, ComponentType, PropsWithChildren } from 'react';
 import { ErrorFallback, ErrorFallbackProps } from '@/components/ErrorFallback';
+import { DiagnosticFallback } from '@/components/DiagnosticFallback';
 
 export type ErrorBoundaryProps = PropsWithChildren<{
   FallbackComponent?: ComponentType<ErrorFallbackProps>;
@@ -40,6 +41,10 @@ export class ErrorBoundary extends Component<
 
   render() {
     const { FallbackComponent } = this.props;
+
+    if (this.state.error && process.env.EXPO_PUBLIC_STARTUP_DIAGNOSTICS === 'true') {
+      return <DiagnosticFallback error={this.state.error} resetError={this.resetError} />;
+    }
 
     return this.state.error && FallbackComponent ? (
       <FallbackComponent

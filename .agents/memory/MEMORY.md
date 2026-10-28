@@ -11,3 +11,4 @@
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
 - [Form validation feedback](form-validation-feedback.md) — Numeric editors need visible inline errors; native alerts alone are not reliable in the web preview.
 - [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.
+- [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.

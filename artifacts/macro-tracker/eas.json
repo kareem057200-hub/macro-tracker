@@ -1,5 +1,12 @@
 {
   "build": {
+    "diagnostic": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_MODE": "test",
+        "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "true"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
