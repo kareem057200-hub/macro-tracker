@@ -38,7 +38,7 @@ The initial audit found no Expo owner/project ID, iOS bundle identifier, or Andr
 - The previous Expo build failed during dependency installation: its pnpm 8 could not read lockfile version 9. The preview profile now selects pnpm 10.26.1, Node 22.23.3, and the latest Android build image.
 - Build profile remains `preview`, internal APK, test billing, with no store submission profile. The Expo GitHub build base directory must be `artifacts/macro-tracker`.
 - Approved Android package: `com.macros.nutritiontracker`. Approved existing Expo project ID: `77f6f801-ef58-4cdb-b8e7-54673d74d9c8`.
-- Changes are local to this task. GitHub repository access could not be obtained through the attached connection, so the updated source has not been verified on GitHub and no new cloud build has been started.
+- GitHub access is confirmed through the secure Git provider proxy. The general integration connection helper did not expose this source-control connection; that was not evidence of a disconnected account. The approved `app.json` and updated `eas.json` have been pushed to the separate branch `android-apk-preview-20261028`. GitHub main was not modified. No new cloud build has been started.
 - Before building, confirm the Expo preview environment supplies `EXPO_PUBLIC_DOMAIN`, `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY`; Replit's development command injects some values that a cloud build does not inherit automatically. Never copy server secrets into the mobile bundle.
 - Android push also requires matching Firebase client configuration and FCM delivery credentials. These have not been verified; linking an Expo project ID alone does not enable delivery.
 
