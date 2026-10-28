@@ -2,6 +2,12 @@
   "expo": {
     "name": "ماكروز",
     "slug": "macro-tracker",
+    "owner": "kareem057200",
+    "extra": {
+      "eas": {
+        "projectId": "77f6f801-ef58-4cdb-b8e7-54673d74d9c8"
+      }
+    },
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -10,7 +16,9 @@
     "ios": {
       "supportsTablet": false
     },
-    "android": {},
+    "android": {
+      "package": "com.macros.nutritiontracker"
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },
