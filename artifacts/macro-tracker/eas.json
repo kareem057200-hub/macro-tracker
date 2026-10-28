@@ -2,7 +2,11 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
+      "node": "22.23.3",
+      "pnpm": "10.26.1",
       "android": {
+        "image": "latest",
         "buildType": "apk"
       },
       "env": {
