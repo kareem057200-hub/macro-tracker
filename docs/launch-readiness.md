@@ -53,4 +53,15 @@ Still required:
 
 ## Local checks
 
+### Downloaded APK inspection
+
+The successful Android artifact was downloaded and inspected directly (not run).
+SHA-256: `3a273ac86476758bd3cc4d3f1c2d78df88f07d967e5c790632fb9f14d6f953dc`.
+
+- ZIP integrity passed; Android manifest and bundled JavaScript are present.
+- Native libraries include arm64-v8a, armeabi-v7a, x86, and x86_64.
+- Compiled resources contain neither `google_app_id` nor `gcm_defaultSenderId` nor Firebase `project_id`. Combined with the absent Firebase client configuration in the source, this is a push-readiness blocker requiring Firebase/FCM configuration and a rebuilt APK. It is not a measured delivery test.
+- The owner authorized a maximum 20-minute Android simulator test. Expo rejected session creation because EAS Simulator is not yet available on this account. A subsequent session listing was empty. No device session was started and no runtime tests were executed.
+- Startup, authentication, notification permission/delivery, purchases, restore, and expiry remain unverified on an installed device. Browser testing cannot substitute for these native checks.
+
 The existing subscription-presentation tests were located but did not run: installed Node 20 does not support `--experimental-strip-types`, and `tsx` is not available in the API workspace. Neither invocation constitutes a passing test. No dependencies were changed for this audit.
