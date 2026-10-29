@@ -160,7 +160,7 @@ export default function SubscriptionScreen() {
         <Card style={styles.gap}>
           <Text style={[styles.title, { color: colors.foreground }]}>اختر خطتك</Text>
           {sub.sdkState === 'notConfigured' ? (
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>المدفوعات غير مُعدّة في هذا الإصدار.</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{sub.sdkError ?? 'المدفوعات غير مُعدّة في هذا الإصدار.'}</Text>
           ) : sub.sdkState === 'error' ? (
             <Text style={[styles.body, { color: colors.destructive }]}>تعذر تهيئة المتجر: {sub.sdkError}</Text>
           ) : sub.sdkState === 'configuring' || sub.offeringsLoading ? (

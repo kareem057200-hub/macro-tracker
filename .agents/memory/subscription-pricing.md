@@ -19,3 +19,15 @@ The owner requested preparing real payments for final testing and delivering fut
 **Why:** The owner explicitly requested real billing rather than temporarily disabling subscriptions, and wants remote updates for routine changes.
 
 **How to apply:** Preserve the approved prices. Confirm platform store readiness before enabling billing. Read prices from the store and distinguish remote configuration and compatible over-the-air changes from native changes requiring a store build. Never promise silent price changes for existing subscribers or that every change can ship over the air.
+
+RevenueCat Test Store keys must not initialize the native SDK in release builds, including internally distributed APKs.
+
+**Why:** An installed APK displayed RevenueCat's “Wrong API Key” dialog and deliberately exited. Internal distribution does not make a release binary a debug build.
+
+**How to apply:** Use platform-specific store keys for release builds and store sandbox testers for purchase testing. Fail visibly without initializing the SDK if the platform key is missing or wrong; never fall back to a Test Store key.
+
+The owner repeatedly requested a complete, coordinated candidate before another build, with admin-to-app integration as the priority, rather than rebuilding after individual fixes.
+
+**Why:** The owner wants to avoid repeated uploads and installations.
+
+**How to apply:** Gather external prerequisites together, complete independent implementation before handing off a build, and clearly separate verified readiness from blockers. Explain any unavoidable initial store upload or native rebuild rather than promising one upload will always suffice.

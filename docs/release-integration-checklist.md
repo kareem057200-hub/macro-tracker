@@ -1,0 +1,32 @@
+# One coordinated Android release
+
+Do not ask the owner to rebuild after each small change. Prepare and verify the complete release candidate, then provide one build handoff. Do not represent a successful build as proof of payments or notification delivery.
+
+## Current integration boundaries
+
+- Admin and mobile use the shared API server. The admin broadcast endpoint sends Expo push tickets to registered opted-in devices.
+- An accepted Expo ticket is **not** proof of delivery. Push receipt validation and installed-device delivery remain required.
+- Google Play real-time developer notifications (RevenueCat Pub/Sub) carry purchase events. They are **not** the Firebase/Expo push notification credentials.
+- Prices come from store products through RevenueCat, not hardcoded admin values. Existing subscriber price changes follow Google Play consent/notification rules.
+- There is no complete generic admin remote-settings or coupon-management feature yet. Do not describe these as implemented.
+- Store offers/codes must be configured in Google Play and tested against the purchasing user's eligibility. Never use client-only coupon discounts to grant paid entitlements.
+
+## OTA behavior
+
+Expo Updates is installed and configured for the linked project. The store candidate uses the `production` channel and fingerprint-based runtime compatibility.
+
+On app launch, a compatible update is checked and downloaded without blocking startup; it normally becomes active on a later launch. This is not an immediate forced restart and does not publish changes simply because code or admin data was edited.
+
+New native dependencies, permissions and incompatible runtime changes require a new store binary. A controlled release process must publish updates to the matching project/channel/runtime and preserve environment settings. Never ship an OTA test key to a live binary.
+
+## Blocking checks before the combined build handoff
+
+- Production backend reachable, correct authentication configuration and mobile API domain.
+- Google Play public RevenueCat key configured for the build, production server entitlement environment aligned, and no test-key fallback.
+- Google Play subscriptions/base plans created at owner-approved prices, offering and entitlement attached; verify purchase, cancel, restore, expiry and account switching.
+- Correct Firebase Android configuration packaged, FCM v1 service credentials configured in Expo; opt-in, actual receipt/delivery and opt-out tested.
+- Admin public configuration/content and store-offer surfaces completed as agreed, including authorization, persistence and client refresh.
+- OTA installed-binary compatibility and update/restart behavior verified.
+- Production database changes and code merged through normal workflow; do not deploy from a task fork.
+
+The initial AAB needed to unlock Google Play product setup may precede successful end-to-end purchase verification. Therefore "one upload only" cannot be guaranteed.
