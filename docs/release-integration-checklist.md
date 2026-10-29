@@ -51,3 +51,9 @@ Owner screenshots show production EAS variables and an uploaded FCM v1 credentia
 - Tests cover public draft/code redaction, input validation, HTTP create/edit/publish/disable/clear, and stale revision conflicts. HTTP CRUD tests use isolated storage and auth fixtures, not production accounts.
 - Requests to the running development API confirm public read returns 200 and unauthenticated admin read/write return 401.
 - A Play promo code is deliberately displayed only as a store-issued code. It cannot locally reduce a price or unlock paid access.
+
+## Native Replit Clerk proxy
+
+Replit-managed Clerk's native production SDK must use the published app's `/api/__clerk` proxy. The web bundler forwards this URL in `scripts/build.js`, but EAS builds do not run that bundler. Android release pre-install therefore adds the proxy URL to the temporary static Expo config from the production `EXPO_PUBLIC_DOMAIN`; `_layout.tsx` reads it as a fallback. Never put the Clerk secret in the mobile app.
+
+A device recording from an installed internal build showed the startup identity gate timing out before the sign-in/app screen. The published API health endpoint responded successfully and the production Clerk proxy returned HTTP 200 in a safe unauthenticated environment probe. The previous AAB/APK build logs contained the public key/domain but no proxy URL variable. The build-config fallback addresses that mismatch; only a newly rebuilt and installed Android candidate can verify the fix. Browser preview cannot prove native Clerk session restoration.
