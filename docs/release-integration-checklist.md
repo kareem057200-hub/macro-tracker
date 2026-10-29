@@ -21,6 +21,8 @@ New native dependencies, permissions and incompatible runtime changes require a 
 
 ## Blocking checks before the combined build handoff
 
+Firebase Android client configuration is supplied through the EAS **file** variable `GOOGLE_SERVICES_JSON` in the build's environment. The pre-install hook validates its package and rejects service-account keys, copies it into the ephemeral build checkout, and updates that checkout's static app.json before native prebuild. Store builds fail explicitly if it is missing. The generated file is ignored by Git and Replit deployment. Native fingerprint-based OTA publication must use the same materialized Firebase configuration as the original binary; an unmatched fingerprint will not update that binary. The file is not the FCM v1 server credential, which is configured separately in Expo.
+
 - Production backend reachable, correct authentication configuration and mobile API domain.
 - Google Play public RevenueCat key configured for the build, production server entitlement environment aligned, and no test-key fallback.
 - Google Play subscriptions/base plans created at owner-approved prices, offering and entitlement attached; verify purchase, cancel, restore, expiry and account switching.
