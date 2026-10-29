@@ -32,3 +32,11 @@ Firebase Android client configuration is supplied through the EAS **file** varia
 - Production database changes and code merged through normal workflow; do not deploy from a task fork.
 
 The initial AAB needed to unlock Google Play product setup may precede successful end-to-end purchase verification. Therefore "one upload only" cannot be guaranteed.
+
+## Release build guard and remaining verification
+
+The pre-install hook validates the `play-internal` build inputs before preparing Firebase: a production hostname (no protocol/path or Replit development host), a production Clerk public key, live billing mode, and a Google Play public SDK key. Errors name the setting, never print its supplied value. This checks configuration shape, not credential validity or backend availability.
+
+The mobile build's billing mode does not configure the API server. The server independently reads `EXPO_PUBLIC_REVENUECAT_MODE`; verify its production setting before purchase testing. Its current entitlement filter intentionally excludes sandbox purchases from production access. A licensed Play tester's sandbox purchase therefore cannot by itself prove production paid-AI access; use an isolated test backend/environment for that check, not a blanket sandbox bypass in production.
+
+Owner screenshots show production EAS variables and an uploaded FCM v1 credential, but their contents and installed-device behavior have not been independently verified. Generic remote admin content, coupon management, durable push receipt tracking, store catalog readiness, and native end-to-end tests remain open. Do not describe this audit as a completed release.

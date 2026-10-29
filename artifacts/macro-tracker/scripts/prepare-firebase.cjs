@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { validateRelease } = require('./validate-release.cjs');
 
 function prepareFirebase(root, env) {
   if (env.EAS_BUILD_PLATFORM !== 'android') return false;
@@ -19,10 +20,11 @@ function prepareFirebase(root, env) {
   const configPath = path.join(root, 'app.json');
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const packageName = config.expo.android.package;
-  if (firebase.type === 'service_account' || firebase.private_key ||
+  if (!firebase || firebase.type === 'service_account' || firebase.private_key ||
       !firebase.project_info?.project_number ||
-      !firebase.client?.some(c =>
-        c.client_info?.android_client_info?.package_name === packageName &&
+      !Array.isArray(firebase.client) ||
+      !firebase.client.some(c =>
+        c?.client_info?.android_client_info?.package_name === packageName &&
         c.client_info?.mobilesdk_app_id)) {
     throw new Error('Firebase file is not an Android client configuration matching this app. Do not use a service-account key.');
   }
@@ -35,6 +37,7 @@ function prepareFirebase(root, env) {
 module.exports = { prepareFirebase };
 if (require.main === module) {
   try {
+    validateRelease(process.env);
     if (prepareFirebase(path.resolve(__dirname, '..'), process.env)) {
       console.log('Firebase Android configuration prepared and package validated.');
     }
