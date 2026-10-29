@@ -5,8 +5,18 @@ import ts from 'typescript';
 const { outputText } = ts.transpileModule(readFileSync(new URL('../lib/billing-config.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext },
 });
-const { billingConfig } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { billingConfig, purchaseReadinessError } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const base = { mode: 'test', platform: 'android', development: false, testKey: 'test_example' };
+test('checkout requires a fresh configured backend with matching billing mode', () => {
+  for (const kind of ['idle', 'loading', 'signedOut', 'offline', 'error', 'unavailable']) {
+    assert.ok(purchaseReadinessError('live', { kind }));
+  }
+  for (const mode of ['live', 'test']) {
+    assert.equal(purchaseReadinessError(mode, { kind: 'ok', status: { configured: true, mode } }), null);
+    assert.ok(purchaseReadinessError(mode, { kind: 'ok', status: { configured: false, mode } }));
+    assert.ok(purchaseReadinessError(mode, { kind: 'ok', status: { configured: true, mode: mode === 'live' ? 'test' : 'live' } }));
+  }
+});
 test('blocks test keys on native release builds', () => {
   assert.equal(billingConfig(base).key, '');
   assert.ok(billingConfig(base).error);

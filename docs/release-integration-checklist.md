@@ -35,6 +35,10 @@ The initial AAB needed to unlock Google Play product setup may precede successfu
 
 ## Release build guard and remaining verification
 
+RevenueCat read-only audit on 2026-10-29 confirmed that the Android Play Store app exists, but the project's product list contains only Test Store products. The `macro_pro` entitlement links only the Test Store `macro_monthly` and `macro_annual` products. The current `macro_pro` offering has monthly and annual packages. This does not establish a purchasable Google Play catalog; store products must be created/imported and attached before native purchase testing.
+
+Before opening a purchase sheet the mobile client now fetches fresh server status and requires a configured backend with the same billing mode. Unavailable or mismatched backend status blocks purchase with a visible explanation. Restore remains available and still verifies access on the server. Unit tests cover both modes and failed status states; installed Google Play checkout is not verified by these tests.
+
 The pre-install hook validates the `play-internal` build inputs before preparing Firebase: a production hostname (no protocol/path or Replit development host), a production Clerk public key, live billing mode, and a Google Play public SDK key. Errors name the setting, never print its supplied value. This checks configuration shape, not credential validity or backend availability.
 
 The mobile build's billing mode does not configure the API server. The server independently reads `EXPO_PUBLIC_REVENUECAT_MODE`; verify its production setting before purchase testing. Its current entitlement filter intentionally excludes sandbox purchases from production access. A licensed Play tester's sandbox purchase therefore cannot by itself prove production paid-AI access; use an isolated test backend/environment for that check, not a blanket sandbox bypass in production.

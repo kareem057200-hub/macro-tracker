@@ -1,3 +1,16 @@
+export function purchaseReadinessError(
+  mode: 'test' | 'live',
+  server: { kind: string; status?: { configured: boolean; mode: 'test' | 'live' } },
+): string | null {
+  if (server.kind !== 'ok' || !server.status?.configured) {
+    return 'تعذر التأكد من جاهزية خدمة الاشتراكات. لم تبدأ عملية الدفع؛ حاول لاحقًا.';
+  }
+  if (server.status.mode !== mode) {
+    return 'إعداد الدفع في التطبيق لا يطابق الخادم. لم تبدأ عملية الدفع؛ تواصل مع الدعم.';
+  }
+  return null;
+}
+
 export function billingConfig(input: {
   mode: string | undefined;
   platform: string;

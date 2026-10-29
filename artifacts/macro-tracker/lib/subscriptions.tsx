@@ -9,7 +9,7 @@ import Purchases, {
   type PurchasesPackage,
 } from 'react-native-purchases';
 
-import { billingConfig } from './billing-config';
+import { billingConfig, purchaseReadinessError } from './billing-config';
 
 export const ENTITLEMENT_ID = 'macro_pro';
 export const OFFERING_ID = 'macro_pro';
@@ -330,6 +330,12 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (sdkId !== owner || sdkUserId !== owner) {
           return { kind: 'error', message: 'هوية المتجر لا تطابق حسابك الحالي. أعد المحاولة بعد لحظات.' };
         }
+        if (kind === 'purchase') {
+          const currentServer = await fetchServer(gen);
+          if (isStale()) return { kind: 'stale' };
+          const readinessError = purchaseReadinessError(REVENUECAT_MODE, currentServer);
+          if (readinessError) return { kind: 'error', message: readinessError };
+        }
         await op();
         if (isStale()) return { kind: 'stale' };
         void loadManagementUrl(gen);
@@ -343,7 +349,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (gen === genRef.current && mountedRef.current) setBusy(null);
       }
     },
-    [sdkState, verifyWithServer, loadManagementUrl],
+    [sdkState, verifyWithServer, loadManagementUrl, fetchServer],
   );
 
   const purchase = useCallback(
