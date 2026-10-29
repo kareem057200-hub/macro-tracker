@@ -109,7 +109,7 @@ function clearSessionCookie(request: Request, response: Response): void {
   );
 }
 
-function requireAdmin(request: Request, response: Response, next: NextFunction): void {
+export function requireAdmin(request: Request, response: Response, next: NextFunction): void {
   if (!hasValidSession(request)) {
     response.status(401).json({ error: "سجّل دخول المشرف للمتابعة." });
     return;

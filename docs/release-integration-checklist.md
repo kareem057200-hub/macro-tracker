@@ -8,7 +8,7 @@ Do not ask the owner to rebuild after each small change. Prepare and verify the 
 - An accepted Expo ticket is **not** proof of delivery. Push receipt validation and installed-device delivery remain required.
 - Google Play real-time developer notifications (RevenueCat Pub/Sub) carry purchase events. They are **not** the Firebase/Expo push notification credentials.
 - Prices come from store products through RevenueCat, not hardcoded admin values. Existing subscriber price changes follow Google Play consent/notification rules.
-- There is no complete generic admin remote-settings or coupon-management feature yet. Do not describe these as implemented.
+- The admin now supports one persistent in-app content card: draft, publish, edit, disable, and clear. It can display an existing Google Play promo code; it does not create store offers or implement a general remote-settings system.
 - Store offers/codes must be configured in Google Play and tested against the purchasing user's eligibility. Never use client-only coupon discounts to grant paid entitlements.
 
 ## OTA behavior
@@ -27,7 +27,7 @@ Firebase Android client configuration is supplied through the EAS **file** varia
 - Google Play public RevenueCat key configured for the build, production server entitlement environment aligned, and no test-key fallback.
 - Google Play subscriptions/base plans created at owner-approved prices, offering and entitlement attached; verify purchase, cancel, restore, expiry and account switching.
 - Correct Firebase Android configuration packaged, FCM v1 service credentials configured in Expo; opt-in, actual receipt/delivery and opt-out tested.
-- Admin public configuration/content and store-offer surfaces completed as agreed, including authorization, persistence and client refresh.
+- Admin content is authorized, persisted, and version-checked. The mobile profile refreshes public content on focus/resume and every minute while visible; disabled/draft codes are omitted by the server. Browser verification of the signed-in editor and installed-device refresh still remains.
 - OTA installed-binary compatibility and update/restart behavior verified.
 - Production database changes and code merged through normal workflow; do not deploy from a task fork.
 
@@ -43,4 +43,11 @@ The pre-install hook validates the `play-internal` build inputs before preparing
 
 The mobile build's billing mode does not configure the API server. The server independently reads `EXPO_PUBLIC_REVENUECAT_MODE`; verify its production setting before purchase testing. Its current entitlement filter intentionally excludes sandbox purchases from production access. A licensed Play tester's sandbox purchase therefore cannot by itself prove production paid-AI access; use an isolated test backend/environment for that check, not a blanket sandbox bypass in production.
 
-Owner screenshots show production EAS variables and an uploaded FCM v1 credential, but their contents and installed-device behavior have not been independently verified. Generic remote admin content, coupon management, durable push receipt tracking, store catalog readiness, and native end-to-end tests remain open. Do not describe this audit as a completed release.
+Owner screenshots show production EAS variables and an uploaded FCM v1 credential, but their contents and installed-device behavior have not been independently verified. Store-side offer creation/redemption, durable push receipt tracking, store catalog readiness, and native end-to-end tests remain open. Do not describe this audit as a completed release.
+
+## Verification of remote content
+
+- Development schema applied with the existing Drizzle push workflow. The existing post-merge setup pushes schema changes; the production schema must also contain the new table before a binary uses this endpoint.
+- Tests cover public draft/code redaction, input validation, HTTP create/edit/publish/disable/clear, and stale revision conflicts. HTTP CRUD tests use isolated storage and auth fixtures, not production accounts.
+- Requests to the running development API confirm public read returns 200 and unauthenticated admin read/write return 401.
+- A Play promo code is deliberately displayed only as a store-issued code. It cannot locally reduce a price or unlock paid access.

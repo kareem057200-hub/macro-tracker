@@ -13,6 +13,8 @@ export * from './accountSyncSnapshot';
 export * from './adminLoginInput';
 export * from './adminOverview';
 export * from './adminSessionStatus';
+export * from './appContent';
+export * from './appContentInput';
 export * from './barcodeImageInput';
 export * from './barcodeImageResult';
 export * from './bodyMeasurementsSnapshot';

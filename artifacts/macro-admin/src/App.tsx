@@ -5,11 +5,12 @@ import {
   LogOut, MessageCircle, RefreshCw, Send, ShieldCheck, UsersRound, X,
 } from 'lucide-react';
 import {
-  getGetAdminOverviewQueryKey, getGetAdminSessionQueryKey,
+  getGetAdminAppContentQueryKey, getGetAdminOverviewQueryKey, getGetAdminSessionQueryKey,
   useCreateAdminSession, useDeleteAdminSession, useGetAdminOverview,
   useGetAdminSession, useSendAdminBroadcast,
 } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { ContentEditor } from '@/components/content-editor';
 import { adminErrorMessage } from '@/lib/api-error';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -83,6 +84,7 @@ function AppContent() {
     onSuccess: () => {
       queryClient.setQueryData(getGetAdminSessionQueryKey(), { authenticated: false });
       queryClient.removeQueries({ queryKey: getGetAdminOverviewQueryKey() });
+      queryClient.removeQueries({ queryKey: getGetAdminAppContentQueryKey() });
     },
   });
 
@@ -190,6 +192,8 @@ function AppContent() {
               </div>
               <div className="preset-foot"><span className="preset-foot-mark"><Check size={14} /></span><span>يمكنك تعديل كل رسالة قبل إرسالها</span></div>
             </section>
+
+            <ContentEditor />
 
             <section className="panel campaigns-panel">
               <div className="panel-heading campaigns-heading"><div className="heading-icon sand"><Clock3 size={18} /></div><div><h2>آخر الحملات</h2><p>ملخص عمليات الإرسال الأخيرة</p></div><span className="campaign-count">{data?.recentCampaigns?.length ?? 0} حملات</span></div>

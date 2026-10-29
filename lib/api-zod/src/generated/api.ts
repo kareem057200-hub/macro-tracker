@@ -487,6 +487,81 @@ export const SaveAccountSyncResponse = zod.object({
 })
 
 
+export const getAppContentResponseOneRevisionMin = 0;
+
+export const getAppContentResponseOneTitleMax = 120;
+
+export const getAppContentResponseOneMessageMax = 2000;
+
+export const getAppContentResponseOnePlayPromoCodeMax = 100;
+
+
+
+export const GetAppContentResponse = zod.object({
+  "revision": zod.number().int().min(getAppContentResponseOneRevisionMin),
+  "enabled": zod.boolean(),
+  "title": zod.string().max(getAppContentResponseOneTitleMax),
+  "message": zod.string().max(getAppContentResponseOneMessageMax),
+  "playPromoCode": zod.string().max(getAppContentResponseOnePlayPromoCodeMax).describe('Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.')
+})
+
+
+export const getAdminAppContentResponseOneRevisionMin = 0;
+
+export const getAdminAppContentResponseOneTitleMax = 120;
+
+export const getAdminAppContentResponseOneMessageMax = 2000;
+
+export const getAdminAppContentResponseOnePlayPromoCodeMax = 100;
+
+
+
+export const GetAdminAppContentResponse = zod.object({
+  "revision": zod.number().int().min(getAdminAppContentResponseOneRevisionMin),
+  "enabled": zod.boolean(),
+  "title": zod.string().max(getAdminAppContentResponseOneTitleMax),
+  "message": zod.string().max(getAdminAppContentResponseOneMessageMax),
+  "playPromoCode": zod.string().max(getAdminAppContentResponseOnePlayPromoCodeMax).describe('Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.')
+})
+
+
+export const updateAdminAppContentBodyRevisionMin = 0;
+
+export const updateAdminAppContentBodyTitleMax = 120;
+
+export const updateAdminAppContentBodyMessageMax = 2000;
+
+export const updateAdminAppContentBodyPlayPromoCodeMax = 100;
+
+
+
+export const UpdateAdminAppContentBody = zod.object({
+  "revision": zod.number().int().min(updateAdminAppContentBodyRevisionMin),
+  "enabled": zod.boolean(),
+  "title": zod.string().max(updateAdminAppContentBodyTitleMax),
+  "message": zod.string().max(updateAdminAppContentBodyMessageMax),
+  "playPromoCode": zod.string().max(updateAdminAppContentBodyPlayPromoCodeMax).describe('Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.')
+})
+
+export const updateAdminAppContentResponseOneRevisionMin = 0;
+
+export const updateAdminAppContentResponseOneTitleMax = 120;
+
+export const updateAdminAppContentResponseOneMessageMax = 2000;
+
+export const updateAdminAppContentResponseOnePlayPromoCodeMax = 100;
+
+
+
+export const UpdateAdminAppContentResponse = zod.object({
+  "revision": zod.number().int().min(updateAdminAppContentResponseOneRevisionMin),
+  "enabled": zod.boolean(),
+  "title": zod.string().max(updateAdminAppContentResponseOneTitleMax),
+  "message": zod.string().max(updateAdminAppContentResponseOneMessageMax),
+  "playPromoCode": zod.string().max(updateAdminAppContentResponseOnePlayPromoCodeMax).describe('Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.')
+})
+
+
 /**
  * @summary Check whether the current browser has an admin session
  */

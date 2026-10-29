@@ -11,6 +11,12 @@ The Expo Go and web previews can render notification controls without proving th
 
 The owner explicitly approved using `com.macros.nutritiontracker` and the existing Expo project now linked in app configuration for the Android test build.
 
+The owner explicitly requested keeping the Firebase Android client configuration variable global in their Expo account.
+
+**Why:** The owner approved that scope rather than project-only storage.
+
+**How to apply:** Do not repeatedly ask to move it to project scope. Still verify the file matches this Android package and the selected build environment.
+
 **Why:** These identities were confirmed by the owner, rather than chosen from an imported configuration without consent.
 
 **How to apply:** Preserve these identities for subsequent builds. This approval is not permission to activate live billing or submit the app to stores.

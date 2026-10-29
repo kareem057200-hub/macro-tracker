@@ -9,6 +9,7 @@ import pushRouter from "./push";
 import adminRouter from "./admin";
 import accountSyncRouter from "./account-sync";
 import subscriptionRouter from "./subscription";
+import appContentRouter from "./app-content";
 
 const router: IRouter = Router();
 
@@ -21,6 +22,7 @@ router.use(foodNutritionRouter);
 router.use(workoutLiveCoachRouter);
 router.use(pushRouter);
 router.use(adminRouter);
+router.use(appContentRouter);
 router.use(accountSyncRouter);
 
 export default router;
