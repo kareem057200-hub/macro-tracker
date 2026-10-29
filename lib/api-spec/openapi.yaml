@@ -371,6 +371,47 @@ paths:
           description: Snapshot changed; fetch latest and reconcile before retrying
         "426":
           description: Update app to use versioned sync
+  /app-content:
+    get:
+      operationId: getAppContent
+      responses:
+        "200":
+          description: Published in-app content, refreshed without a store update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+  /admin/app-content:
+    get:
+      operationId: getAdminAppContent
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Current content including unpublished draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+    put:
+      operationId: updateAdminAppContent
+      security:
+        - AdminCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppContentInput"
+      responses:
+        "200":
+          description: Saved content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+        "409":
+          description: Content changed in another session; refresh before saving
   /admin/session:
     get:
       operationId: getAdminSession
@@ -1005,6 +1046,29 @@ components:
     NotificationCampaign:
       allOf:
         - $ref: "#/components/schemas/NotificationCampaignSummary"
+    AppContentInput:
+      type: object
+      additionalProperties: false
+      required: [revision, enabled, title, message, playPromoCode]
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        enabled:
+          type: boolean
+        title:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 2000
+        playPromoCode:
+          type: string
+          maxLength: 100
+          description: Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.
+    AppContent:
+      allOf:
+        - $ref: "#/components/schemas/AppContentInput"
     AdminOverview:
       type: object
       properties:

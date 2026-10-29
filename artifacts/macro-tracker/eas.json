@@ -1,5 +1,21 @@
 {
   "build": {
+    "play-internal": {
+      "distribution": "store",
+      "channel": "production",
+      "environment": "production",
+      "node": "22.23.3",
+      "pnpm": "10.26.1",
+      "autoIncrement": true,
+      "android": {
+        "image": "latest",
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_MODE": "live",
+        "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
+      }
+    },
     "diagnostic": {
       "extends": "preview",
       "env": {

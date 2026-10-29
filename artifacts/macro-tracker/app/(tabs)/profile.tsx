@@ -31,6 +31,7 @@ import {
 } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
 import { bmiCategory, calculateBmi } from '@/lib/nutrition-calculations';
+import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 
@@ -380,6 +381,8 @@ export default function ProgressScreen() {
   return (
     <Page keyboardAware scrollRef={scrollRef}>
       <Heading title="ملفك الشخصي" subtitle="وزنك وأهدافك اليومية وعاداتك في مكان واحد" />
+
+      <RemoteContentCard />
 
       <Card style={styles.summaryCard}>
         <View style={styles.summaryHead}>

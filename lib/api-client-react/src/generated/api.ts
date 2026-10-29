@@ -25,6 +25,8 @@ import type {
   AdminLoginInput,
   AdminOverview,
   AdminSessionStatus,
+  AppContent,
+  AppContentInput,
   BarcodeImageInput,
   BarcodeImageResult,
   BodyProgressAnalysis,
@@ -1183,6 +1185,230 @@ export const useSaveAccountSync = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getSaveAccountSyncMutationOptions(options));
+    }
+
+export const getGetAppContentUrl = () => {
+
+
+
+
+  return `/api/app-content`
+}
+
+export const getAppContent = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppContent> => {
+
+  return customFetch<AppContent>(getGetAppContentUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppContentQueryKey = () => {
+    return [
+    `/api/app-content`
+    ] as const;
+    }
+
+
+export const getGetAppContentQueryOptions = <TData = Awaited<ReturnType<typeof getAppContent>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppContentQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppContent>>> = ({ signal }) => getAppContent({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAppContentQueryResult = NonNullable<Awaited<ReturnType<typeof getAppContent>>>
+export type GetAppContentQueryError = ErrorType<unknown>
+
+
+
+export function useGetAppContent<TData = Awaited<ReturnType<typeof getAppContent>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAppContentQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminAppContentUrl = () => {
+
+
+
+
+  return `/api/admin/app-content`
+}
+
+export const getAdminAppContent = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppContent> => {
+
+  return customFetch<AppContent>(getGetAdminAppContentUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminAppContentQueryKey = () => {
+    return [
+    `/api/admin/app-content`
+    ] as const;
+    }
+
+
+export const getGetAdminAppContentQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAppContent>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminAppContentQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAppContent>>> = ({ signal }) => getAdminAppContent({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminAppContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminAppContentQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAppContent>>>
+export type GetAdminAppContentQueryError = ErrorType<unknown>
+
+
+
+export function useGetAdminAppContent<TData = Awaited<ReturnType<typeof getAdminAppContent>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminAppContentQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminAppContentUrl = () => {
+
+
+
+
+  return `/api/admin/app-content`
+}
+
+export const updateAdminAppContent = async (appContentInput: AppContentInput, options?: Parameters<typeof customFetch>[1]): Promise<AppContent> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppContent>(getUpdateAdminAppContentUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appContentInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminAppContentMutationKey = () => ['updateAdminAppContent'] as const;
+
+export const getUpdateAdminAppContentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAppContent>>, TError,UpdateAdminAppContentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminAppContent>>, TError,UpdateAdminAppContentMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminAppContentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminAppContent>>, UpdateAdminAppContentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminAppContent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminAppContentMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminAppContent>>>
+    export type UpdateAdminAppContentMutationBody = BodyType<AppContentInput>
+    export type UpdateAdminAppContentMutationError = ErrorType<void>
+    export type UpdateAdminAppContentMutationVariables = {data: BodyType<AppContentInput>}
+
+    export const useUpdateAdminAppContent = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAppContent>>, TError,UpdateAdminAppContentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminAppContent>>,
+        TError,
+        UpdateAdminAppContentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminAppContentMutationOptions(options));
     }
 
 export const getGetAdminSessionUrl = () => {
