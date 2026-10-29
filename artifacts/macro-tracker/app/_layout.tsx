@@ -19,6 +19,7 @@ import { ClerkProvider, useAuth } from '@clerk/expo';
 import { StartupGate } from '@/components/StartupGate';
 import { startupMark } from '@/lib/startup-metrics';
 import { tokenCache } from '@clerk/expo/token-cache';
+import Constants from 'expo-constants';
 import { WelcomeIntro } from '@/components/WelcomeIntro';
 import { MacroProvider } from '@/context/MacroContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
@@ -34,7 +35,8 @@ if (process.env.EXPO_PUBLIC_DOMAIN) {
 
 const queryClient = new QueryClient();
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
+const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL ||
+  Constants.expoConfig?.extra?.replitClerkProxyUrl || undefined;
 
 function RootLayoutNav() {
   return (
