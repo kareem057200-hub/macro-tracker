@@ -16,6 +16,15 @@
         "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
       }
     },
+    "device-test": {
+      "extends": "play-internal",
+      "distribution": "internal",
+      "channel": "device-test",
+      "android": {
+        "image": "latest",
+        "buildType": "apk"
+      }
+    },
     "diagnostic": {
       "extends": "preview",
       "env": {
