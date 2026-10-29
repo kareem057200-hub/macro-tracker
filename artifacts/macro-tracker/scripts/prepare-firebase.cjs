@@ -6,8 +6,8 @@ function prepareFirebase(root, env) {
   if (env.EAS_BUILD_PLATFORM !== 'android') return false;
   const source = env.GOOGLE_SERVICES_JSON;
   if (!source) {
-    if (env.EAS_BUILD_PROFILE === 'play-internal') {
-      throw new Error('Set GOOGLE_SERVICES_JSON as an EAS file variable before building play-internal.');
+    if (['play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) {
+      throw new Error('Set GOOGLE_SERVICES_JSON as an EAS file variable before building a release test profile.');
     }
     return false;
   }

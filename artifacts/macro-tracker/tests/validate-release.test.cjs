@@ -12,6 +12,8 @@ const good = {
 
 test('allows configured release and leaves preview untouched', () => {
   assert.doesNotThrow(() => validateRelease(good));
+  assert.doesNotThrow(() => validateRelease({ ...good, EAS_BUILD_PROFILE: 'device-test' }));
+  assert.throws(() => validateRelease({ EAS_BUILD_PROFILE: 'device-test' }));
   assert.doesNotThrow(() => validateRelease({ EAS_BUILD_PROFILE: 'preview' }));
 });
 
