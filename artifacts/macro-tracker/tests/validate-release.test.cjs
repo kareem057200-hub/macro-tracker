@@ -1,6 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { validateRelease } = require('../scripts/validate-release.cjs');
+
+test('Play release uses a remote, auto-incremented Android version code', () => {
+  const root = path.resolve(__dirname, '..');
+  const eas = JSON.parse(fs.readFileSync(path.join(root, 'eas.json'), 'utf8'));
+  const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  assert.equal(eas.cli.appVersionSource, 'remote');
+  assert.equal(eas.build['play-internal'].autoIncrement, true);
+  assert.ok(Number.isInteger(app.expo.android.versionCode) && app.expo.android.versionCode > 0);
+});
 
 const good = {
   EAS_BUILD_PROFILE: 'play-internal',

@@ -57,3 +57,7 @@ Owner screenshots show production EAS variables and an uploaded FCM v1 credentia
 Replit-managed Clerk's native production SDK must use the published app's `/api/__clerk` proxy. The web bundler forwards this URL in `scripts/build.js`, but EAS builds do not run that bundler. Android release pre-install therefore adds the proxy URL to the temporary static Expo config from the production `EXPO_PUBLIC_DOMAIN`; `_layout.tsx` reads it as a fallback. Never put the Clerk secret in the mobile app.
 
 A device recording from an installed internal build showed the startup identity gate timing out before the sign-in/app screen. The published API health endpoint responded successfully and the production Clerk proxy returned HTTP 200 in a safe unauthenticated environment probe. The previous AAB/APK build logs contained the public key/domain but no proxy URL variable. The build-config fallback addresses that mismatch; only a newly rebuilt and installed Android candidate can verify the fix. Browser preview cannot prove native Clerk session restoration.
+
+## Android release version codes
+
+Google Play requires a version code not previously uploaded. Keep EAS on the remote app-version source with auto-increment enabled for the Play profile, and seed `android.versionCode` at least to the latest code already uploaded. Build release candidates sequentially; overlapping EAS builds can resolve the same remote counter before either finishes.

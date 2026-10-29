@@ -10,6 +10,7 @@
 - [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
 - [Native Clerk proxy](native-clerk-proxy.md) — EAS native release builds need the Replit production Clerk proxy set in Expo config; web bundler forwarding does not reach them.
+- [Android release version codes](android-release-version-codes.md) — Use remote EAS auto-increment and queue Android store builds sequentially to avoid duplicate Google Play version codes.
 - [Form validation feedback](form-validation-feedback.md) — Numeric editors need visible inline errors; native alerts alone are not reliable in the web preview.
 - [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.
 - [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.
