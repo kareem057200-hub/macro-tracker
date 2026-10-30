@@ -46,3 +46,25 @@ was available.
 **How to apply:** Diagnose codec support separately from HTTP delivery. Do not
 interpret a browser-only codec failure as proof that native playback is broken,
 or a successful download as proof that playback works.
+
+The owner also wants an assistant inside «تماريني» that explains unfamiliar gym
+equipment or an exercise from a photo or its written name, including technique
+and setup guidance.
+
+**Why:** The owner described a gym visitor photographing a machine or exercise,
+or typing its name, and asking how to use it.
+
+**How to apply:** Distinguish identifying equipment from reviewing a single
+visible posture. Ask for clarification when uncertain; a still photo never
+proves the full movement is correct or safe.
+
+Treat this assistant's photos and conversation as transient, not a new saved
+photo archive or account backup.
+
+**Why:** One-off gym questions do not justify retaining sensitive images or
+images of bystanders. This is separate from the existing device-local progress
+photo feature, where the user deliberately saves photos.
+
+**How to apply:** Require explicit consent before AI photo submission, clear
+assistant content on close/account change, and obtain a separate decision before
+adding saved conversation or photo history.

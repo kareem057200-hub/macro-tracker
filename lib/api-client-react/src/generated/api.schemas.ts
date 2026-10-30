@@ -5,6 +5,128 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type ExerciseAssistantInputIntent = typeof ExerciseAssistantInputIntent[keyof typeof ExerciseAssistantInputIntent];
+
+
+export const ExerciseAssistantInputIntent = {
+  equipment: 'equipment',
+  technique: 'technique',
+  question: 'question',
+} as const;
+
+export type ExerciseAssistantInputMimeType = typeof ExerciseAssistantInputMimeType[keyof typeof ExerciseAssistantInputMimeType];
+
+
+export const ExerciseAssistantInputMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type ExerciseAssistantInputHistoryItemRole = typeof ExerciseAssistantInputHistoryItemRole[keyof typeof ExerciseAssistantInputHistoryItemRole];
+
+
+export const ExerciseAssistantInputHistoryItemRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export type ExerciseAssistantInputHistoryItem = {
+  role: ExerciseAssistantInputHistoryItemRole;
+  /**
+     * @minLength 1
+     * @maxLength 2500
+     */
+  content: string;
+};
+
+export interface ExerciseAssistantInput {
+  /** @maxLength 1000 */
+  question?: string;
+  intent: ExerciseAssistantInputIntent;
+  /**
+     * @minLength 32
+     * @maxLength 2400000
+     */
+  imageBase64?: string;
+  mimeType?: ExerciseAssistantInputMimeType;
+  photoConsent?: boolean;
+  /** @maxItems 6 */
+  history?: ExerciseAssistantInputHistoryItem[];
+}
+
+export type ExerciseAssistantReplyStatus = typeof ExerciseAssistantReplyStatus[keyof typeof ExerciseAssistantReplyStatus];
+
+
+export const ExerciseAssistantReplyStatus = {
+  guidance: 'guidance',
+  needs_details: 'needs_details',
+  stop: 'stop',
+} as const;
+
+export type ExerciseAssistantReplyConfidence = typeof ExerciseAssistantReplyConfidence[keyof typeof ExerciseAssistantReplyConfidence];
+
+
+export const ExerciseAssistantReplyConfidence = {
+  low: 'low',
+  medium: 'medium',
+} as const;
+
+export type ExerciseAssistantReplySource = typeof ExerciseAssistantReplySource[keyof typeof ExerciseAssistantReplySource];
+
+
+export const ExerciseAssistantReplySource = {
+  image: 'image',
+  text: 'text',
+} as const;
+
+export interface ExerciseAssistantReply {
+  status: ExerciseAssistantReplyStatus;
+  confidence: ExerciseAssistantReplyConfidence;
+  source: ExerciseAssistantReplySource;
+  /** @maxLength 120 */
+  exerciseName: string;
+  /**
+     * @minLength 1
+     * @maxLength 1600
+     */
+  answer: string;
+  /**
+     * @maxItems 6
+     * @items.maxLength 150
+     */
+  targetMuscles: string[];
+  /**
+     * @maxItems 5
+     * @items.maxLength 350
+     */
+  setup: string[];
+  /** @maxLength 500 */
+  seatGuidance: string;
+  /**
+     * @maxItems 6
+     * @items.maxLength 350
+     */
+  steps: string[];
+  /**
+     * @maxItems 5
+     * @items.maxLength 350
+     */
+  mistakes: string[];
+  /**
+     * @maxItems 4
+     * @items.maxLength 350
+     */
+  observations: string[];
+  /** @maxLength 400 */
+  clarificationQuestion: string;
+  /**
+     * @minLength 1
+     * @maxLength 800
+     */
+  safetyNote: string;
+}
+
 export type SubscriptionStatusMode = typeof SubscriptionStatusMode[keyof typeof SubscriptionStatusMode];
 
 

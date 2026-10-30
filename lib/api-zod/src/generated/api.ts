@@ -9,6 +9,81 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Subscriber exercise guidance from text or a consented still photo
+ */
+export const askExerciseAssistantBodyQuestionMax = 1000;
+
+export const askExerciseAssistantBodyImageBase64Min = 32;
+export const askExerciseAssistantBodyImageBase64Max = 2400000;
+
+export const askExerciseAssistantBodyHistoryItemContentMax = 2500;
+
+export const askExerciseAssistantBodyHistoryMax = 6;
+
+
+
+export const AskExerciseAssistantBody = zod.object({
+  "question": zod.string().max(askExerciseAssistantBodyQuestionMax).optional(),
+  "intent": zod.enum(['equipment', 'technique', 'question']),
+  "imageBase64": zod.string().min(askExerciseAssistantBodyImageBase64Min).max(askExerciseAssistantBodyImageBase64Max).optional(),
+  "mimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+  "photoConsent": zod.boolean().optional(),
+  "history": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string().min(1).max(askExerciseAssistantBodyHistoryItemContentMax)
+})).max(askExerciseAssistantBodyHistoryMax).optional()
+})
+
+export const askExerciseAssistantResponseExerciseNameMax = 120;
+
+export const askExerciseAssistantResponseAnswerMax = 1600;
+
+export const askExerciseAssistantResponseTargetMusclesItemMax = 150;
+
+export const askExerciseAssistantResponseTargetMusclesMax = 6;
+
+export const askExerciseAssistantResponseSetupItemMax = 350;
+
+export const askExerciseAssistantResponseSetupMax = 5;
+
+export const askExerciseAssistantResponseSeatGuidanceMax = 500;
+
+export const askExerciseAssistantResponseStepsItemMax = 350;
+
+export const askExerciseAssistantResponseStepsMax = 6;
+
+export const askExerciseAssistantResponseMistakesItemMax = 350;
+
+export const askExerciseAssistantResponseMistakesMax = 5;
+
+export const askExerciseAssistantResponseObservationsItemMax = 350;
+
+export const askExerciseAssistantResponseObservationsMax = 4;
+
+export const askExerciseAssistantResponseClarificationQuestionMax = 400;
+
+export const askExerciseAssistantResponseSafetyNoteMax = 800;
+
+
+
+export const AskExerciseAssistantResponse = zod.object({
+  "status": zod.enum(['guidance', 'needs_details', 'stop']),
+  "confidence": zod.enum(['low', 'medium']),
+  "source": zod.enum(['image', 'text']),
+  "exerciseName": zod.string().max(askExerciseAssistantResponseExerciseNameMax),
+  "answer": zod.string().min(1).max(askExerciseAssistantResponseAnswerMax),
+  "targetMuscles": zod.array(zod.string().max(askExerciseAssistantResponseTargetMusclesItemMax)).max(askExerciseAssistantResponseTargetMusclesMax),
+  "setup": zod.array(zod.string().max(askExerciseAssistantResponseSetupItemMax)).max(askExerciseAssistantResponseSetupMax),
+  "seatGuidance": zod.string().max(askExerciseAssistantResponseSeatGuidanceMax),
+  "steps": zod.array(zod.string().max(askExerciseAssistantResponseStepsItemMax)).max(askExerciseAssistantResponseStepsMax),
+  "mistakes": zod.array(zod.string().max(askExerciseAssistantResponseMistakesItemMax)).max(askExerciseAssistantResponseMistakesMax),
+  "observations": zod.array(zod.string().max(askExerciseAssistantResponseObservationsItemMax)).max(askExerciseAssistantResponseObservationsMax),
+  "clarificationQuestion": zod.string().max(askExerciseAssistantResponseClarificationQuestionMax),
+  "safetyNote": zod.string().min(1).max(askExerciseAssistantResponseSafetyNoteMax)
+})
+
+
+/**
  * @summary Read an allowlisted educational exercise media asset
  */
 export const GetExerciseMediaParams = zod.object({

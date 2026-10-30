@@ -23,6 +23,36 @@ tags:
   - name: admin
     description: Protected notification administration
 paths:
+  /openai/exercise-assistant:
+    post:
+      operationId: askExerciseAssistant
+      summary: Subscriber exercise guidance from text or a consented still photo
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseAssistantInput"
+      responses:
+        "200":
+          description: Educational guidance or clarification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseAssistantReply"
+        "400":
+          description: Invalid input or missing photo consent
+        "401":
+          description: Sign in required
+        "402":
+          description: Active subscription required
+        "429":
+          description: Request in progress or rate limit reached
+        "502":
+          description: AI response unavailable
+        "503":
+          description: Subscription verification unavailable
   /exercise-media/{exerciseId}/{asset}:
     get:
       operationId: getExerciseMedia
@@ -817,6 +847,89 @@ components:
       type: http
       scheme: bearer
   schemas:
+    ExerciseAssistantInput:
+      type: object
+      properties:
+        question:
+          type: string
+          maxLength: 1000
+        intent:
+          type: string
+          enum: [equipment, technique, question]
+        imageBase64:
+          type: string
+          minLength: 32
+          maxLength: 2400000
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        photoConsent:
+          type: boolean
+        history:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+                minLength: 1
+                maxLength: 2500
+            required: [role, content]
+      required: [intent]
+    ExerciseAssistantReply:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [guidance, needs_details, stop]
+        confidence:
+          type: string
+          enum: [low, medium]
+        source:
+          type: string
+          enum: [image, text]
+        exerciseName:
+          type: string
+          maxLength: 120
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 1600
+        targetMuscles:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 150 }
+        setup:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 350 }
+        seatGuidance:
+          type: string
+          maxLength: 500
+        steps:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 350 }
+        mistakes:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 350 }
+        observations:
+          type: array
+          maxItems: 4
+          items: { type: string, maxLength: 350 }
+        clarificationQuestion:
+          type: string
+          maxLength: 400
+        safetyNote:
+          type: string
+          minLength: 1
+          maxLength: 800
+      required: [status, confidence, source, exerciseName, answer, targetMuscles, setup, seatGuidance, steps, mistakes, observations, clarificationQuestion, safetyNote]
     SubscriptionStatus:
       type: object
       required: [configured, mode, active, expiresAt]

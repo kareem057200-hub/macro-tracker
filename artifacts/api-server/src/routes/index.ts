@@ -14,11 +14,13 @@ import appContentRouter from "./app-content";
 import adminUsersRouter from "./admin-users";
 import accessCouponRouter from "./access-coupon";
 import exerciseMediaRouter from "./exercise-media";
+import exerciseAssistantRouter from "./exercise-assistant";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(exerciseMediaRouter);
+router.use(exerciseAssistantRouter);
 router.use(subscriptionRouter);
 router.use(adminAccessAdjustmentsRouter);
 router.use(barcodeRouter);

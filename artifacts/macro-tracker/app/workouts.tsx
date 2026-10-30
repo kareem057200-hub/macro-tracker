@@ -10,6 +10,7 @@ import {
 } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import ExerciseLibraryModal from '@/components/ExerciseLibrary';
+import ExerciseAssistantModal, { ExerciseAssistantEntry } from '@/components/ExerciseAssistant';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise, exerciseMatchesLibrary as matchesLibrary, type LibraryExercise } from '@/lib/exercise-library';
 
@@ -71,6 +72,7 @@ export default function WorkoutsScreen() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const fail = (title: string, message = '') => {
     setFormError(message ? `${title}: ${message}` : title);
@@ -239,6 +241,8 @@ export default function WorkoutsScreen() {
           />
         </Card>
       ) : null}
+
+      <ExerciseAssistantEntry onPress={() => setAssistantOpen(true)} />
 
       {!editorVisible ? (
         <>
@@ -542,6 +546,7 @@ export default function WorkoutsScreen() {
         onAdd={addFromLibrary}
         addLabel={editorVisible ? 'أضف للمسودة' : 'ابدأ جدولًا بها'}
       />
+      <ExerciseAssistantModal visible={assistantOpen} onClose={() => setAssistantOpen(false)} />
       <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
     </Page>
   );
