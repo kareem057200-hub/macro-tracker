@@ -13,7 +13,8 @@ import { useFavorites } from '@/context/FavoritesContext';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
-import { draftId, formatDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
+import { draftId, formatDateKey, isValidDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
+import { todayKey } from '@/context/MacroContext';
 
 const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
 const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1.0/';
@@ -78,6 +79,11 @@ export default function CatalogScreen() {
   const requestIdRef = useRef(0);
 
   const [detail, setDetail] = useState<FoodSearchProduct | null>(null);
+  const [detailFromBarcode, setDetailFromBarcode] = useState(false);
+  const [barcodeDate, setBarcodeDate] = useState(selectedDiaryDate);
+  const [barcodeMeal, setBarcodeMeal] = useState('الغداء');
+  const [detailError, setDetailError] = useState('');
+  const barcodeAddedRef = useRef(false);
   const [detailGrams, setDetailGrams] = useState(100);
   const [draft, setDraft] = useState<DraftItem[]>([]);
   const [draftOpen, setDraftOpen] = useState(false);
@@ -94,8 +100,13 @@ export default function CatalogScreen() {
     if (!selectedFood) return;
     setDetail(selectedFood);
     setDetailGrams(100);
+    setDetailFromBarcode(true);
+    setBarcodeDate(selectedDiaryDate);
+    setBarcodeMeal('الغداء');
+    setDetailError('');
+    barcodeAddedRef.current = false;
     setSelectedFood(null);
-  }, [selectedFood, setSelectedFood]);
+  }, [selectedFood, setSelectedFood, selectedDiaryDate]);
 
   useEffect(() => {
     if (!draftOpen && draft.length === 0) setDraftDate(selectedDiaryDate);
@@ -195,12 +206,33 @@ export default function CatalogScreen() {
   };
 
   const openDetail = (food: FoodSearchProduct, grams = 100) => {
+    setDetailFromBarcode(false);
+    setDetailError('');
     setDetail(food);
     setDetailGrams(grams);
     Haptics.selectionAsync().catch(() => {});
   };
 
   const addToDraft = (food: FoodProduct, grams: number) => {
+    if (detailFromBarcode) {
+      if (barcodeAddedRef.current) return;
+      if (!isValidDateKey(barcodeDate) || barcodeDate > todayKey() || !barcodeMeal.trim() ||
+        !Number.isFinite(grams) || grams <= 0 || grams > 5000) {
+        setDetailError('راجع الكمية والتاريخ والوجبة قبل الإضافة.');
+        return;
+      }
+      // A barcode confirmation commits to the diary, not the unrelated meal draft.
+      // Capture the chosen target explicitly; never silently replace it with today.
+      barcodeAddedRef.current = true;
+      addFoods([{ food, grams }], barcodeMeal, barcodeDate);
+      setSelectedDiaryDate(barcodeDate);
+      setDetail(null);
+      setDetailFromBarcode(false);
+      setDetailError('');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      router.replace('/(tabs)');
+      return;
+    }
     setDraft((current) => [...current, { id: draftId(), food, grams }]);
     setDetail(null);
     setToast(`أضيف ${food.name} للمسودة`);
@@ -483,6 +515,13 @@ export default function CatalogScreen() {
         onToggleFavorite={() => detail && toggleFavorite(detail)}
         onClose={() => setDetail(null)}
         onAdd={addToDraft}
+        error={detailError}
+        diaryTarget={detailFromBarcode ? {
+          date: barcodeDate,
+          meal: barcodeMeal,
+          onDateChange: date => { setBarcodeDate(date); setDetailError(''); },
+          onMealChange: meal => { setBarcodeMeal(meal); setDetailError(''); },
+        } : undefined}
       />
 
       <Modal visible={draftOpen} animationType="slide" transparent onRequestClose={() => setDraftOpen(false)}>

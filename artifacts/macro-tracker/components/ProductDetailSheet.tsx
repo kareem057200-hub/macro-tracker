@@ -5,6 +5,8 @@ import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/MacroUI';
+import { DateStepper } from '@/components/MealDraftEditor';
+import { todayKey } from '@/context/MacroContext';
 import {
   ConfidenceBadge,
   FavoriteButton,
@@ -16,7 +18,15 @@ import {
 } from '@/components/FoodCatalogUI';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
-import { macrosFor } from '@/lib/meal-draft';
+import { DEFAULT_MEALS, isValidDateKey, macrosFor } from '@/lib/meal-draft';
+import { parseDecimalInput } from '@/lib/number-input';
+
+type DiaryTarget = {
+  date: string;
+  meal: string;
+  onDateChange: (date: string) => void;
+  onMealChange: (meal: string) => void;
+};
 
 const QUICK_AMOUNTS = [30, 50, 100, 150, 200, 250];
 
@@ -27,6 +37,8 @@ export function ProductDetailSheet({
   onToggleFavorite,
   onClose,
   onAdd,
+  diaryTarget,
+  error,
 }: {
   food: FoodSearchProduct | null;
   favorite: boolean;
@@ -34,6 +46,8 @@ export function ProductDetailSheet({
   onToggleFavorite: () => void;
   onClose: () => void;
   onAdd: (food: FoodProduct, grams: number) => void;
+  diaryTarget?: DiaryTarget;
+  error?: string;
 }) {
   return (
     <Modal visible={!!food} animationType="slide" transparent onRequestClose={onClose}>
@@ -46,6 +60,8 @@ export function ProductDetailSheet({
           onToggleFavorite={onToggleFavorite}
           onClose={onClose}
           onAdd={onAdd}
+          diaryTarget={diaryTarget}
+          error={error}
         />
       ) : null}
     </Modal>
@@ -59,6 +75,8 @@ function SheetBody({
   onToggleFavorite,
   onClose,
   onAdd,
+  diaryTarget,
+  error,
 }: {
   food: FoodSearchProduct;
   favorite: boolean;
@@ -66,12 +84,15 @@ function SheetBody({
   onToggleFavorite: () => void;
   onClose: () => void;
   onAdd: (food: FoodProduct, grams: number) => void;
+  diaryTarget?: DiaryTarget;
+  error?: string;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState(String(initialGrams));
-  const amount = Number(text.replace(',', '.'));
+  const amount = parseDecimalInput(text) ?? NaN;
   const valid = Number.isFinite(amount) && amount > 0 && amount <= 5000;
+  const targetValid = !diaryTarget || (isValidDateKey(diaryTarget.date) && diaryTarget.date <= todayKey() && !!diaryTarget.meal.trim());
   const complete = food.nutritionComplete !== false;
   const unit = foodAmountUnit(complete ? food : {});
   const scaled = complete && valid ? macrosFor(food, amount) : null;
@@ -160,10 +181,32 @@ function SheetBody({
                 </View>
               </View>
               {!valid ? <Text style={[styles.warn, { color: colors.destructive }]}>أدخل كمية بين 1 و 5000.</Text> : null}
+              {diaryTarget ? (
+                <View style={{ gap: 10 }}>
+                  <Text style={[styles.missingTitle, { color: colors.foreground }]}>الإضافة إلى سجل يومك مباشرة</Text>
+                  <DateStepper date={diaryTarget.date} onChange={diaryTarget.onDateChange} testIDPrefix="barcode-diary-date" />
+                  <Text style={[styles.brand, { color: colors.foreground }]}>الوجبة</Text>
+                  <View style={styles.quickRow}>
+                    {DEFAULT_MEALS.map(meal => (
+                      <Pressable
+                        key={meal}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: diaryTarget.meal === meal }}
+                        testID={`barcode-meal-${DEFAULT_MEALS.indexOf(meal)}`}
+                        onPress={() => diaryTarget.onMealChange(meal)}
+                        style={[styles.quick, { backgroundColor: diaryTarget.meal === meal ? colors.primary : colors.muted }]}
+                      >
+                        <Text style={[styles.quickText, { color: diaryTarget.meal === meal ? colors.primaryForeground : colors.foreground }]}>{meal}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              {error ? <Text accessibilityRole="alert" testID="detail-add-error" style={[styles.warn, { color: colors.destructive }]}>{error}</Text> : null}
               <ActionButton
-                title="أضف إلى الوجبة"
-                onPress={() => valid && onAdd(food, amount)}
-                disabled={!valid}
+                title={diaryTarget ? 'إضافة إلى يومي' : 'أضف إلى مسودة الوجبة'}
+                onPress={() => valid && targetValid && onAdd(food, amount)}
+                disabled={!valid || !targetValid}
                 icon={<Feather name="plus" size={17} color={colors.primaryForeground} />}
                 testID="confirm-add-food"
               />
