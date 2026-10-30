@@ -12,7 +12,7 @@ import React, {
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
 import { useSession } from '@clerk/expo';
 import { AppState, View, Text, Pressable } from 'react-native';
-import { DiaryStore, importGuestDiary } from '@/lib/diary-store';
+import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
@@ -123,6 +123,7 @@ type MacroContextValue = {
   setSelectedDiaryDate: (date: string) => void;
   ready: boolean;
   syncStatus: AccountSyncStatus;
+  syncFailureStage: SyncFailureStage | null;
   retrySync: () => void;
   addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string) => void;
   addFoods: (items: MealFoodInput[], meal: MealName, date?: string) => void;
@@ -368,6 +369,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [ready, setReady] = useState(false);
   const [loadSlow, setLoadSlow] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [syncFailureStage, setSyncFailureStage] = useState<SyncFailureStage | null>(null);
   useEffect(() => {
     if (ready) { startupMark('diary'); setLoadSlow(false); return; }
     const timer = setTimeout(() => setLoadSlow(true), 10000);
@@ -397,7 +399,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       appliedRef.current = json;
       applySnapshot(store.current as MacroSnapshot);
     }
-    setReady(store.ready); setSyncStatus(store.syncStatus);
+    setReady(store.ready); setSyncStatus(store.syncStatus); setSyncFailureStage(store.syncFailureStage);
     rerender(n => n + 1);
   };
   useEffect(() => {
@@ -685,6 +687,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setSelectedDiaryDate,
       ready,
       syncStatus,
+      syncFailureStage,
       retrySync,
       addFood,
       addFoods,
@@ -726,6 +729,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setSelectedDiaryDate,
       ready,
       syncStatus,
+      syncFailureStage,
       retrySync,
       addFood,
       addFoods,

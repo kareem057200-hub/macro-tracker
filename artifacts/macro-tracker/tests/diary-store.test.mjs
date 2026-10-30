@@ -155,3 +155,49 @@ test('409 refetch merges independent concurrent edits', async () => {
   },()=>{});
   await store.load();await store.sync();assert.equal(store.current.entries.length,2);assert.equal(store.syncStatus,'synced');
 });
+
+test('sync requested while a read is pending queues a follow-up pass', async () => {
+  const disk = storage();
+  let reads = 0;
+  let resolveFirstRead;
+  let firstReadStarted;
+  const firstReadEntered = new Promise(resolve => { firstReadStarted = resolve; });
+  let writes = 0;
+  const store = new DiaryStore('owner', disk, empty(), x => x, {
+    get: async () => {
+      reads++;
+      if (reads === 1) {
+        firstReadStarted();
+        return new Promise(resolve => { resolveFirstRead = resolve; });
+      }
+      return { snapshot: { ...empty(), entries: [{ id: 'fresh' }] }, updatedAt: 'v2' };
+    },
+    put: async snapshot => {
+      writes++;
+      return { snapshot, updatedAt: 'v2' };
+    },
+  }, () => {});
+  await store.load();
+  const firstSync = store.sync();
+  await firstReadEntered;
+  store.update({ ...store.current, entries: [{ id: 'fresh' }] });
+  void store.sync();
+  resolveFirstRead({ snapshot: empty(), updatedAt: 'v1' });
+  await firstSync;
+  assert.equal(reads, 2);
+  assert.equal(writes, 1);
+  assert.equal(store.syncStatus, 'synced');
+});
+
+test('invalid remote account snapshot reports its safe failure stage', async () => {
+  const store = new DiaryStore('owner', storage(), empty(), () => {
+    throw new Error('invalid remote snapshot');
+  }, {
+    get: async () => ({ snapshot: { invalid: true }, updatedAt: 'v1' }),
+    put: async snapshot => ({ snapshot, updatedAt: 'v2' }),
+  }, () => {});
+  await store.load();
+  await store.sync();
+  assert.equal(store.syncStatus, 'error');
+  assert.equal(store.syncFailureStage, 'account-data');
+});

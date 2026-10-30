@@ -131,6 +131,7 @@ export default function ProgressScreen() {
     setWaterGoal,
     personalProfile,
     syncStatus,
+    syncFailureStage,
     retrySync,
   } = useMacro();
   const { isSignedIn } = useAuth();
@@ -358,12 +359,27 @@ export default function ProgressScreen() {
   const accountEmail = user?.primaryEmailAddress?.emailAddress
     ?? user?.emailAddresses[0]?.emailAddress
     ?? '';
+  const syncFailureLabel = syncFailureStage === 'local-save'
+    ? 'حفظ البيانات على الجهاز'
+    : syncFailureStage === 'account-read'
+      ? 'قراءة بيانات الحساب'
+      : syncFailureStage === 'account-data'
+        ? 'فحص بيانات الحساب'
+        : syncFailureStage === 'local-backup'
+          ? 'حفظ نسخة الحماية على الجهاز'
+          : syncFailureStage === 'account-write'
+            ? 'إرسال التعديلات إلى الحساب'
+            : syncFailureStage === 'account-response'
+              ? 'تأكيد استجابة الحساب'
+              : syncFailureStage === 'account-conflict'
+                ? 'حل تعارض التعديلات'
+                : 'الاتصال بالحساب';
   const syncLabel = syncStatus === 'syncing'
     ? 'جارٍ مزامنة بياناتك'
     : syncStatus === 'synced'
       ? 'بياناتك محفوظة في حسابك'
       : syncStatus === 'error'
-        ? 'تعذرت المزامنة؛ آخر تعديلاتك لم تصل إلى حسابك بعد'
+        ? `تعذرت المزامنة أثناء ${syncFailureLabel}؛ لم نحذف بيانات الجهاز`
         : 'البيانات على هذا الجهاز فقط وغير مزامنة';
 
   const confirmSignOut = () => {
