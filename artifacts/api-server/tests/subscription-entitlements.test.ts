@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeEntitlementExpiry, promotionalGrantPeriod } from "../src/lib/revenuecat-access";
+import { activeEntitlementExpiry, promotionalGrantPeriod, RevenueCatHttpError } from "../src/lib/revenuecat-access";
 import { validSubscriptions } from "../src/lib/subscriptions";
 
 const now = Date.UTC(2026, 9, 30);
+
+test("provider failures expose status and operation without response or customer data", () => {
+  const error = new RevenueCatHttpError(403, 'grant_entitlement');
+  assert.equal(error.status, 403);
+  assert.equal(error.operation, 'grant_entitlement');
+  assert.equal(error.message, 'RevenueCat request failed (403)');
+});
 
 test("active entitlement expiry ignores other entitlements and expired access", () => {
   assert.equal(activeEntitlementExpiry([

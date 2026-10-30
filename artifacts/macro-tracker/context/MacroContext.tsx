@@ -16,7 +16,7 @@ import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
-import { isPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import { isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
 export type MealName = string;
 export type MealFoodInput = { food: FoodProduct; grams: number };
@@ -197,7 +197,7 @@ function normalizeSnapshot(input: unknown): MacroSnapshot {
     mealCountGoal: typeof data.mealCountGoal === 'number' && data.mealCountGoal >= 1 && data.mealCountGoal <= 8
       ? Math.round(data.mealCountGoal)
       : DEFAULT_MEAL_COUNT_GOAL,
-    personalProfile: isPersonalProfile(data.personalProfile) ? data.personalProfile : null,
+    personalProfile: isStoredPersonalProfile(data.personalProfile) ? data.personalProfile : null,
     goals: data.goals ? { ...DEFAULT_GOALS, ...data.goals } : DEFAULT_GOALS,
     workoutPlans: Array.isArray(data.workoutPlans) ? data.workoutPlans : [],
     workoutSessions: Array.isArray(data.workoutSessions) ? data.workoutSessions : [],
@@ -214,7 +214,7 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid diary');
   const data = raw as Record<string, any>;
   if (!Array.isArray(data.entries) || !data.goals || typeof data.goals !== 'object') throw new Error('Incomplete diary');
-  if (data.personalProfile != null && !isPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
+  if (data.personalProfile != null && !isStoredPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
   if (data._deleted !== undefined && (!data._deleted || typeof data._deleted !== 'object' ||
     !Object.values(data._deleted).every(v => Array.isArray(v) && v.every(id => typeof id === 'string')))) throw new Error('Invalid deletion history');
   const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;

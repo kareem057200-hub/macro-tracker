@@ -1,11 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DiaryStore, mergeDiary, importGuestDiary } from '../lib/diary-store.ts';
+import { isStoredPersonalProfile, isPersonalProfile, calculateNutritionEstimate } from '../lib/nutrition-calculations.ts';
 const empty = () => ({ entries: [], waterLogs: {}, goals: {calories: 2000} });
 const storage = () => {
   const values = new Map();
   return {values, getItem: async k => values.get(k) ?? null, setItem: async (k,v) => {values.set(k,v);}};
 };
+test('out-of-range historical health profile syncs unchanged but cannot generate recommendations', async () => {
+  const profile = { age: 30, heightCm: 170, currentWeightKg: 10,
+    sexForFormula: 'male', activityLevel: 'light', goal: 'maintain' };
+  assert.equal(isStoredPersonalProfile(profile), true);
+  assert.equal(isPersonalProfile(profile), false);
+  assert.equal(calculateNutritionEstimate(profile), null);
+  const remote = { ...empty(), personalProfile: profile };
+  const writes = [];
+  const validate = value => {
+    if (value.personalProfile != null && !isStoredPersonalProfile(value.personalProfile)) throw new Error('Invalid profile');
+    return value;
+  };
+  const store = new DiaryStore('owner', storage(), empty(), validate, {
+    get: async () => ({ snapshot: remote, updatedAt: 'v1' }),
+    put: async snapshot => {
+      writes.push(snapshot);
+      return { snapshot, updatedAt: 'v2' };
+    },
+  }, () => {});
+  await store.load();
+  await store.sync();
+  assert.equal(store.syncStatus, 'synced');
+  assert.deepEqual(store.current.personalProfile, profile);
+  assert.equal(writes.length, 0);
+  store.update({ ...store.current, goals: { calories: 2100 } });
+  await store.sync();
+  assert.equal(store.syncStatus, 'synced');
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].personalProfile, profile);
+  for (const bad of [-1, NaN, Infinity, '10']) {
+    assert.equal(isStoredPersonalProfile({ ...profile, currentWeightKg: bad }), false);
+  }
+  assert.equal(isPersonalProfile({ ...profile, currentWeightKg: 70 }), true);
+});
+test('empty or malformed server envelopes cannot erase local data or trigger writes', async () => {
+  for (const remote of [null, undefined, {}, { snapshot: null }, { snapshot: [], updatedAt: null }]) {
+    let writes = 0;
+    const snapshot = { ...empty(), entries: [{ id: 'local-record' }] };
+    const store = new DiaryStore('owner', storage(), snapshot, x => x, {
+      get: async () => remote,
+      put: async () => { writes++; throw new Error('Unexpected write'); },
+    }, () => {});
+    await store.load();
+    await store.sync();
+    assert.equal(writes, 0);
+    assert.deepEqual(store.current.entries, snapshot.entries);
+    assert.equal(store.syncFailureStage, 'account-response');
+  }
+});
 test('profile targets and weight persist without changing historical nutrition or the guest owner', async () => {
   const io = storage();
   const historical = { id: 'past-meal', date: '2026-10-20', calories: 410, protein: 25, carbs: 55, fat: 10 };

@@ -8,3 +8,9 @@ Verify native OAuth return behavior separately from web rendering and static che
 **Why:** A user-recorded Android flow returned from Google without an active session and later showed Expo Go's error screen, while the web sign-in screen rendered normally. The precise native failure was not established by those screenshots.
 
 **How to apply:** Distinguish browser cancellation, incomplete account requirements, and successful session activation. Log only result/status categories, never full OAuth results, return URLs, nonces, or session identifiers. Ask whether a failing QR is the development preview or a published Expo Go bundle before diagnosing environment-specific behavior.
+
+Resolve the test-account identity in the same Clerk environment as the failing request before inspecting production records.
+
+**Why:** Development and production can hold the same email under different IDs; a historical production row for the development ID can make a wrong-account lookup appear valid.
+
+**How to apply:** Match the production request's account identity to the authorized test action, not merely an email lookup through the workspace's development Clerk client.

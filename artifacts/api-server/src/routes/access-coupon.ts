@@ -205,6 +205,7 @@ router.post("/access-coupon/redeem", async (req, res): Promise<void> => {
     }));
   } catch (error) {
     if (error instanceof RevenueCatHttpError && error.status < 500) {
+      req.log.error({ providerStatus: error.status, operation: error.operation }, "RevenueCat rejected coupon grant");
       await db.update(accessGrantsTable).set({ status: "failed" }).where(eq(accessGrantsTable.id, reservation.grant.id));
       res.status(503).json({ error: "تعذر تأكيد القسيمة من خدمة الاشتراك. يمكنك المحاولة لاحقًا." });
       return;

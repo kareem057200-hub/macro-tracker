@@ -17,3 +17,4 @@
 - [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.
 - [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.
 - [Codegen runtime](build-tooling-runtime.md) — Use Node 22+ for API generation; Node 20 can leave partially generated outputs.
+- [Historical health data](historical-health-data.md) — Recommendation limits must not block diary sync or erase structurally valid historical values.

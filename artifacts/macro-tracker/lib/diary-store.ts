@@ -178,6 +178,13 @@ export class DiaryStore {
         stage = 'account-read';
         const remote = await transport.get();
         if (this.stopped) return;
+        stage = 'account-response';
+        if (!remote || typeof remote !== 'object' || Array.isArray(remote) ||
+            !('snapshot' in remote) || !('updatedAt' in remote) ||
+            (remote.snapshot !== null && (typeof remote.snapshot !== 'object' || Array.isArray(remote.snapshot))) ||
+            (remote.updatedAt !== null && typeof remote.updatedAt !== 'string')) {
+          throw new Error('Invalid account response envelope');
+        }
         stage = 'account-data';
         const server = remote.snapshot ? this.validate(remote.snapshot) : null;
         if (server && !this.base) {
