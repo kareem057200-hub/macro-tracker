@@ -17,6 +17,28 @@ test('checkout requires a fresh configured backend with matching billing mode', 
     assert.ok(purchaseReadinessError(mode, { kind: 'ok', status: { configured: true, mode: mode === 'live' ? 'test' : 'live' } }));
   }
 });
+test('internal Google Play license testing allows live store with sandbox verification only on Android', () => {
+  const sandbox = { kind: 'ok', status: { configured: true, mode: 'test' } };
+  assert.equal(purchaseReadinessError('live', sandbox, {
+    platform: 'android',
+    allowPlaySandboxTesting: true,
+  }), null);
+  assert.ok(purchaseReadinessError('live', sandbox, {
+    platform: 'android',
+    allowPlaySandboxTesting: false,
+  }));
+  assert.ok(purchaseReadinessError('live', sandbox, {
+    platform: 'ios',
+    allowPlaySandboxTesting: true,
+  }));
+  assert.ok(purchaseReadinessError('live', {
+    kind: 'ok',
+    status: { configured: false, mode: 'test' },
+  }, {
+    platform: 'android',
+    allowPlaySandboxTesting: true,
+  }));
+});
 test('blocks test keys on native release builds', () => {
   assert.equal(billingConfig(base).key, '');
   assert.ok(billingConfig(base).error);

@@ -16,6 +16,7 @@
       },
       "env": {
         "EXPO_PUBLIC_REVENUECAT_MODE": "live",
+        "EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING": "true",
         "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
       }
     },

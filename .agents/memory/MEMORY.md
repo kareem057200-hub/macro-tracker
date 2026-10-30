@@ -8,6 +8,7 @@
 - [Diary conflict policy](diary-conflict-policy.md) — Versioned writes preserve deletions; legacy snapshots without a baseline need explicit recovery, not automatic union.
 - [Production context identity](production-context-identity.md) — Development prebundling can mask duplicate React context packages; validate provider fixes against the production build.
 - [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
+- [Google Play sandbox billing](google-play-sandbox-billing.md) — Internal license-test purchases use Play billing on-device while RevenueCat verifies the sandbox environment.
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
 - [Native Clerk proxy](native-clerk-proxy.md) — EAS native release builds need the Replit production Clerk proxy set in Expo config; web bundler forwarding does not reach them.
 - [Android release version codes](android-release-version-codes.md) — Use remote EAS auto-increment and queue Android store builds sequentially to avoid duplicate Google Play version codes.

@@ -15,6 +15,8 @@ export const ENTITLEMENT_ID = 'macro_pro';
 export const OFFERING_ID = 'macro_pro';
 
 export const REVENUECAT_MODE: 'test' | 'live' = process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? 'live' : 'test';
+export const PLAY_SANDBOX_TESTING =
+  Platform.OS === 'android' && process.env.EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING === 'true';
 const billing = billingConfig({
   mode: REVENUECAT_MODE,
   platform: Platform.OS,
@@ -342,7 +344,10 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (kind === 'purchase') {
           const currentServer = await fetchServer(gen);
           if (isStale()) return { kind: 'stale' };
-          const readinessError = purchaseReadinessError(REVENUECAT_MODE, currentServer);
+          const readinessError = purchaseReadinessError(REVENUECAT_MODE, currentServer, {
+            platform: Platform.OS,
+            allowPlaySandboxTesting: PLAY_SANDBOX_TESTING,
+          });
           if (readinessError) return { kind: 'error', message: readinessError };
         }
         await op();

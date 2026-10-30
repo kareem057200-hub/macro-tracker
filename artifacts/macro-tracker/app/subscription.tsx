@@ -7,6 +7,7 @@ import { ActionButton, Card, Heading, Page } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 import {
   REVENUECAT_MODE,
+  PLAY_SANDBOX_TESTING,
   isExpoGoPreview,
   packagePeriodLabel,
   useSubscription,
@@ -35,6 +36,7 @@ export default function SubscriptionScreen() {
   const status = sub.server.kind === 'ok' ? sub.server.status : null;
   const active = status?.active === true;
   const isTest = (status?.mode ?? REVENUECAT_MODE) === 'test';
+  const isPlaySandboxTest = isTest && REVENUECAT_MODE === 'live' && PLAY_SANDBOX_TESTING;
 
   const handleOutcome = (o: PurchaseOutcome, verb: string) => {
     if (o.kind === 'stale') return;
@@ -106,7 +108,9 @@ export default function SubscriptionScreen() {
         <View style={[styles.banner, { backgroundColor: colors.accent }]} testID="test-mode-banner">
           <Feather name="info" size={16} color={colors.accentForeground} />
           <Text style={[styles.bannerText, { color: colors.accentForeground }]}>
-            وضع تجريبي: المشتريات تتم عبر متجر الاختبار ولا يتم خصم أي مبلغ حقيقي.
+            {isPlaySandboxTest
+              ? 'اختبار داخلي عبر Google Play: استخدم حسابًا مُضافًا إلى اختبار الترخيص؛ عندها لا يُفترض خصم مبلغ حقيقي.'
+              : 'وضع تجريبي: المشتريات تتم عبر متجر الاختبار ولا يتم خصم أي مبلغ حقيقي.'}
             {isExpoGoPreview ? ' في Expo Go تكون العمليات محاكاة ولا تفعّل الميزات المدفوعة.' : ''}
           </Text>
         </View>
@@ -243,7 +247,9 @@ export default function SubscriptionScreen() {
             <Text style={[styles.title, { color: colors.foreground }]}>تأكيد شراء تجريبي</Text>
             <Text style={[styles.body, { color: colors.foreground }]}>
               {isTest
-                ? `ستشتري خطة ${confirmPkg ? packagePeriodLabel(confirmPkg) : ''} بسعر ${confirmPkg?.product.priceString ?? ''} عبر متجر الاختبار. هذه عملية تجريبية ولن يتم خصم أي مبلغ حقيقي.`
+                ? isPlaySandboxTest
+                  ? `ستختبر خطة ${confirmPkg ? packagePeriodLabel(confirmPkg) : ''} بسعر ${confirmPkg?.product.priceString ?? ''} عبر Google Play. أكمل فقط بحساب مُضاف إلى اختبار الترخيص؛ وإلا فقد يتم تحصيل المبلغ.`
+                  : `ستشتري خطة ${confirmPkg ? packagePeriodLabel(confirmPkg) : ''} بسعر ${confirmPkg?.product.priceString ?? ''} عبر متجر الاختبار. هذه عملية تجريبية ولن يتم خصم أي مبلغ حقيقي.`
                 : 'هذه عملية دفع حقيقية.'}
             </Text>
             <View style={styles.modalActions}>
