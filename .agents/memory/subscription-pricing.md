@@ -2,6 +2,12 @@
 name: Subscription pricing
 description: User-approved pricing and payment direction for ماكروز.
 ---
+The owner wants administrators to increase or reduce access days for **all** subscriptions, including paid store subscribers.
+
+**Why:** The owner explicitly chose all subscriptions after being told that reducing in-app access does not cancel Google Play renewal or refund payments.
+
+**How to apply:** Treat these as administrative application-access decisions, not changes to store billing or duplicate purchase records. Show the billing warning and reduction confirmation. Keep the adjusted expiry authoritative, even through renewal or expiry, until an explicit reset returns to RevenueCat truth.
+
 The current Play Store prices are SAR 16.99 monthly and SAR 114.99 annually; these supersede the earlier approved figures of SAR 14.80 and SAR 99.80.
 
 **Why:** On 2026-10-30, the owner explicitly chose to keep the prices shown in Google Play Console after being told they differed from the earlier approved figures.

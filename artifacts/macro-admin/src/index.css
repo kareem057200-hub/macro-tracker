@@ -3,6 +3,13 @@
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
+.adjust-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.adjust-dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.adjust-dialog fieldset > label { display: block; margin: 14px 0 7px; font-size: 11px; font-weight: 700; }
+.adjust-dialog select { width: 100%; padding: 12px; border: 1px solid #e6e4dc; border-radius: 9px; background: #fcfbf8; color: #33372f; font: inherit; }
+.adjust-dialog > p,.adjust-dialog fieldset > p { font-size: 11px; line-height: 1.9; }
+.adjust-dialog .content-toggle { line-height: 1.9; }
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

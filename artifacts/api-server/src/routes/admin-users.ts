@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, ne } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import { Router } from "express";
 import {
@@ -12,6 +12,7 @@ import { accessGrantsTable, db } from "@workspace/db";
 import { adminSubscriptionSummary } from "../lib/subscriptions";
 import { grantPromotionalEntitlement, RevenueCatHttpError } from "../lib/revenuecat-access";
 import { requireAdmin } from "./admin";
+import { ADMIN_ADJUST_SOURCE } from "../lib/admin-access-policy";
 
 const router = Router();
 
@@ -37,6 +38,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
       ? await db.select().from(accessGrantsTable).where(and(
           inArray(accessGrantsTable.userId, userIds),
           eq(accessGrantsTable.status, "granted"),
+          ne(accessGrantsTable.source, ADMIN_ADJUST_SOURCE),
           gt(accessGrantsTable.expiresAt, new Date()),
         ))
       : [];
@@ -61,7 +63,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
           const expiresAt = subscription.expiresAt ? Date.parse(subscription.expiresAt) : 0;
           const email = user.emailAddresses.find((entry) => entry.id === user.primaryEmailAddressId)
             ?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? "";
-          const accessType = subscription.storeActive && promotionalActive
+          const accessType = subscription.adjusted ? "manual" : subscription.storeActive && promotionalActive
             ? "combined"
             : promotionalActive
               ? "promotional"
@@ -77,11 +79,13 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
             createdAt: new Date(user.createdAt).toISOString(),
             subscription: {
               active,
+              adjusted: subscription.adjusted,
+              adjustmentRevision: subscription.adjustmentRevision,
               status: active ? "active" : "inactive",
               expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
               accessType,
-              periodDays: activePromotionalGrant?.durationDays ?? subscription.periodDays,
-              daysRemaining: expiresAt ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 86_400_000)) : null,
+              periodDays: subscription.adjusted ? null : activePromotionalGrant?.durationDays ?? subscription.periodDays,
+              daysRemaining: subscription.daysRemaining,
             },
           };
         } catch {
@@ -94,6 +98,8 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
             createdAt: new Date(user.createdAt).toISOString(),
             subscription: {
               active: false,
+              adjusted: false,
+              adjustmentRevision: 0,
               status: "unavailable",
               expiresAt: null,
               accessType: "unknown",
@@ -147,6 +153,16 @@ router.post("/admin/users/:userId/grant", requireAdmin, async (req, res): Promis
   )).limit(1);
   if (pendingGrant) {
     res.status(409).json({ error: "توجد منحة سابقة لم تُحسم نتيجتها. حدّث حالة العضو قبل إنشاء منحة أخرى." });
+    return;
+  }
+  try {
+    const current = await adminSubscriptionSummary(userId);
+    if (current.adjusted) {
+      res.status(409).json({ error: "يوجد تعديل إداري لهذا العضو. استخدم تعديل الأيام أو ألغِ التعديل قبل المنح الترويجي." });
+      return;
+    }
+  } catch {
+    res.status(503).json({ error: "تعذر التحقق من حالة الوصول. لم تُنشأ منحة." });
     return;
   }
 

@@ -570,6 +570,44 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /admin/users/{userId}/adjust:
+    post:
+      operationId: adjustAdminUserAccess
+      tags: [admin]
+      summary: Adjust application access without changing store billing
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1500
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccessAdjustmentInput"
+      responses:
+        "200":
+          description: Application access adjusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessAdjustmentResult"
+        "400":
+          description: Invalid adjustment
+        "401":
+          description: Admin session required
+        "404":
+          description: Registered user not found
+        "409":
+          description: Access changed since the form was opened
+        "503":
+          description: Could not verify access
   /admin/users/{userId}/grant:
     post:
       operationId: grantAdminUserAccess
@@ -1295,8 +1333,13 @@ components:
     AdminUserSubscription:
       type: object
       additionalProperties: false
-      required: [active, status, expiresAt, accessType, periodDays, daysRemaining]
+      required: [active, status, expiresAt, accessType, periodDays, daysRemaining, adjusted, adjustmentRevision]
       properties:
+        adjusted:
+          type: boolean
+        adjustmentRevision:
+          type: integer
+          minimum: 0
         active:
           type: boolean
         status:
@@ -1307,7 +1350,7 @@ components:
           format: date-time
         accessType:
           type: string
-          enum: [none, store, promotional, combined, unknown]
+          enum: [none, store, promotional, combined, unknown, manual]
         periodDays:
           type: ["integer", "null"]
           minimum: 1
@@ -1348,6 +1391,41 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AdminUser"
+    AdminAccessAdjustmentInput:
+      type: object
+      additionalProperties: false
+      required: [action, deltaDays, reason, revision, expectedExpiresAt]
+      properties:
+        action:
+          type: string
+          enum: [adjust, reset]
+        deltaDays:
+          type: integer
+          minimum: -365
+          maximum: 365
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+        revision:
+          type: integer
+          minimum: 0
+        expectedExpiresAt:
+          type: ["string", "null"]
+          format: date-time
+    AdminAccessAdjustmentResult:
+      type: object
+      required: [userId, adjusted, expiresAt, revision]
+      properties:
+        userId:
+          type: string
+        adjusted:
+          type: boolean
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        revision:
+          type: integer
     AdminUserGrantInput:
       type: object
       additionalProperties: false

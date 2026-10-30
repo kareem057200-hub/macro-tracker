@@ -620,9 +620,13 @@ export const AdminUserSubscriptionAccessType = {
   promotional: 'promotional',
   combined: 'combined',
   unknown: 'unknown',
+  manual: 'manual',
 } as const;
 
 export interface AdminUserSubscription {
+  adjusted: boolean;
+  /** @minimum 0 */
+  adjustmentRevision: number;
   active: boolean;
   status: AdminUserSubscriptionStatus;
   /** @nullable */
@@ -656,6 +660,40 @@ export interface AdminUsersPage {
   /** @minimum 1 */
   limit: number;
   users: AdminUser[];
+}
+
+export type AdminAccessAdjustmentInputAction = typeof AdminAccessAdjustmentInputAction[keyof typeof AdminAccessAdjustmentInputAction];
+
+
+export const AdminAccessAdjustmentInputAction = {
+  adjust: 'adjust',
+  reset: 'reset',
+} as const;
+
+export interface AdminAccessAdjustmentInput {
+  action: AdminAccessAdjustmentInputAction;
+  /**
+     * @minimum -365
+     * @maximum 365
+     */
+  deltaDays: number;
+  /**
+     * @minLength 3
+     * @maxLength 200
+     */
+  reason: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @nullable */
+  expectedExpiresAt: string | null;
+}
+
+export interface AdminAccessAdjustmentResult {
+  userId: string;
+  adjusted: boolean;
+  /** @nullable */
+  expiresAt: string | null;
+  revision: number;
 }
 
 export interface AdminUserGrantInput {

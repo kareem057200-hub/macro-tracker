@@ -662,6 +662,8 @@ export const getAdminUsersResponseTotalMin = 0;
 export const getAdminUsersResponseOffsetMin = 0;
 
 
+export const getAdminUsersResponseUsersItemSubscriptionAdjustmentRevisionMin = 0;
+
 
 export const getAdminUsersResponseUsersItemSubscriptionDaysRemainingMin = 0;
 
@@ -677,14 +679,53 @@ export const GetAdminUsersResponse = zod.object({
   "email": zod.string(),
   "createdAt": zod.coerce.date(),
   "subscription": zod.object({
+  "adjusted": zod.boolean(),
+  "adjustmentRevision": zod.number().int().min(getAdminUsersResponseUsersItemSubscriptionAdjustmentRevisionMin),
   "active": zod.boolean(),
   "status": zod.enum(['active', 'inactive', 'unavailable']),
   "expiresAt": zod.coerce.date().nullable(),
-  "accessType": zod.enum(['none', 'store', 'promotional', 'combined', 'unknown']),
+  "accessType": zod.enum(['none', 'store', 'promotional', 'combined', 'unknown', 'manual']),
   "periodDays": zod.number().int().min(1).nullable(),
   "daysRemaining": zod.number().int().min(getAdminUsersResponseUsersItemSubscriptionDaysRemainingMin).nullable()
 })
 }))
+})
+
+
+/**
+ * @summary Adjust application access without changing store billing
+ */
+export const adjustAdminUserAccessPathUserIdMax = 1500;
+
+
+
+export const AdjustAdminUserAccessParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(adjustAdminUserAccessPathUserIdMax)
+})
+
+export const adjustAdminUserAccessBodyDeltaDaysMin = -365;
+export const adjustAdminUserAccessBodyDeltaDaysMax = 365;
+
+export const adjustAdminUserAccessBodyReasonMin = 3;
+export const adjustAdminUserAccessBodyReasonMax = 200;
+
+export const adjustAdminUserAccessBodyRevisionMin = 0;
+
+
+
+export const AdjustAdminUserAccessBody = zod.object({
+  "action": zod.enum(['adjust', 'reset']),
+  "deltaDays": zod.number().int().min(adjustAdminUserAccessBodyDeltaDaysMin).max(adjustAdminUserAccessBodyDeltaDaysMax),
+  "reason": zod.string().min(adjustAdminUserAccessBodyReasonMin).max(adjustAdminUserAccessBodyReasonMax),
+  "revision": zod.number().int().min(adjustAdminUserAccessBodyRevisionMin),
+  "expectedExpiresAt": zod.coerce.date().nullable()
+})
+
+export const AdjustAdminUserAccessResponse = zod.object({
+  "userId": zod.string(),
+  "adjusted": zod.boolean(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "revision": zod.number().int()
 })
 
 

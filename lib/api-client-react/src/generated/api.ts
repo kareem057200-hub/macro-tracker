@@ -23,6 +23,8 @@ import type {
   AccessCouponRedemption,
   AccountSyncInput,
   AccountSyncResponse,
+  AdminAccessAdjustmentInput,
+  AdminAccessAdjustmentResult,
   AdminAccessCoupon,
   AdminLoginInput,
   AdminOverview,
@@ -1906,6 +1908,95 @@ export function useGetAdminUsers<TData = Awaited<ReturnType<typeof getAdminUsers
 
 
 
+
+export const getAdjustAdminUserAccessUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/users/${userId}/adjust`
+}
+
+/**
+ * @summary Adjust application access without changing store billing
+ */
+export const adjustAdminUserAccess = async (userId: string,
+    adminAccessAdjustmentInput: AdminAccessAdjustmentInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminAccessAdjustmentResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminAccessAdjustmentResult>(getAdjustAdminUserAccessUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminAccessAdjustmentInput)
+  }
+);}
+
+
+
+
+
+export const getAdjustAdminUserAccessMutationKey = () => ['adjustAdminUserAccess'] as const;
+
+export const getAdjustAdminUserAccessMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustAdminUserAccess>>, TError,AdjustAdminUserAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustAdminUserAccess>>, TError,AdjustAdminUserAccessMutationVariables, TContext> => {
+
+const mutationKey = getAdjustAdminUserAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustAdminUserAccess>>, AdjustAdminUserAccessMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  adjustAdminUserAccess(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustAdminUserAccessMutationResult = NonNullable<Awaited<ReturnType<typeof adjustAdminUserAccess>>>
+    export type AdjustAdminUserAccessMutationBody = BodyType<AdminAccessAdjustmentInput>
+    export type AdjustAdminUserAccessMutationError = ErrorType<void>
+    export type AdjustAdminUserAccessMutationVariables = {userId: string;data: BodyType<AdminAccessAdjustmentInput>}
+
+    /**
+ * @summary Adjust application access without changing store billing
+ */
+export const useAdjustAdminUserAccess = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustAdminUserAccess>>, TError,AdjustAdminUserAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adjustAdminUserAccess>>,
+        TError,
+        AdjustAdminUserAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdjustAdminUserAccessMutationOptions(options));
+    }
 
 export const getGrantAdminUserAccessUrl = (userId: string,) => {
 

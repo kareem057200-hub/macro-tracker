@@ -15,4 +15,5 @@ export const AdminUserSubscriptionAccessType = {
   promotional: 'promotional',
   combined: 'combined',
   unknown: 'unknown',
+  manual: 'manual',
 } as const;

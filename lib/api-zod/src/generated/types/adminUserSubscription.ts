@@ -9,6 +9,9 @@ import type { AdminUserSubscriptionAccessType } from './adminUserSubscriptionAcc
 import type { AdminUserSubscriptionStatus } from './adminUserSubscriptionStatus';
 
 export interface AdminUserSubscription {
+  adjusted: boolean;
+  /** @minimum 0 */
+  adjustmentRevision: number;
   active: boolean;
   status: AdminUserSubscriptionStatus;
   /** @nullable */

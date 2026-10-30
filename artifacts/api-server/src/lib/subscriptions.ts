@@ -1,6 +1,7 @@
 import { getAuth } from '@clerk/express';
 import type { Request, Response, NextFunction } from 'express';
 import { activeEntitlementExpiry, getRevenueCatAccessSnapshot } from './revenuecat-access';
+import { effectiveAdminAccess, getAdminAccessPolicy } from './admin-access-policy';
 
 export function validSubscriptions(items: any[], entitlement: string, environment: string, now = Date.now()) {
   return items.filter(s => s.environment === environment && s.gives_access === true &&
@@ -29,18 +30,19 @@ export async function subscriptionStatus(userId: string) {
     ...valid.map((subscription) => subscription.current_period_ends_at as number),
     ...(grantExpiry ? [grantExpiry] : []),
   ];
-  if (!expiries.length) return empty;
-  return { ...empty, active: true, expiresAt: new Date(Math.max(...expiries)).toISOString() };
+  const providerExpiry = expiries.length ? new Date(Math.max(...expiries)).toISOString() : null;
+  const access = effectiveAdminAccess(providerExpiry, await getAdminAccessPolicy(userId));
+  return { ...empty, active: access.active, expiresAt: access.expiresAt };
 }
 
-export async function adminSubscriptionSummary(userId: string) {
+export async function adminSubscriptionSummary(userId: string, ignorePolicy = false) {
   const project = process.env.REVENUECAT_PROJECT_ID;
   const entitlement = process.env.REVENUECAT_ENTITLEMENT_ID;
   if (!project || !entitlement) throw new Error('RevenueCat is not configured');
   const snapshot = await getRevenueCatAccessSnapshot(userId);
   const now = Date.now();
   const storeSubscriptions = [
-    ...validSubscriptions(snapshot.subscriptions, entitlement, 'sandbox', now),
+    ...(process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? [] : validSubscriptions(snapshot.subscriptions, entitlement, 'sandbox', now)),
     ...validSubscriptions(snapshot.subscriptions, entitlement, 'production', now),
   ];
   const storeExpiry = storeSubscriptions.length
@@ -54,12 +56,16 @@ export async function adminSubscriptionSummary(userId: string) {
   const periodDays = period
     ? Math.max(1, Math.ceil(((period.current_period_ends_at as number) - (period.current_period_starts_at as number)) / 86_400_000))
     : null;
+  const policy = ignorePolicy ? null : await getAdminAccessPolicy(userId);
+  const access = effectiveAdminAccess(expiry > now ? new Date(expiry).toISOString() : null, policy, now);
   return {
-    active: expiry > now,
-    expiresAt: expiry > now ? new Date(expiry).toISOString() : null,
+    active: access.active,
+    expiresAt: access.expiresAt,
+    adjusted: access.adjusted,
+    adjustmentRevision: policy?.id ?? 0,
     storeActive: storeExpiry !== null && storeExpiry > now,
     periodDays,
-    daysRemaining: expiry > now ? Math.max(0, Math.ceil((expiry - now) / 86_400_000)) : null,
+    daysRemaining: access.expiresAt ? Math.max(0, Math.ceil((Date.parse(access.expiresAt) - now) / 86_400_000)) : null,
   };
 }
 

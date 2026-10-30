@@ -9,6 +9,7 @@ import pushRouter from "./push";
 import adminRouter from "./admin";
 import accountSyncRouter from "./account-sync";
 import subscriptionRouter from "./subscription";
+import adminAccessAdjustmentsRouter from "./admin-access-adjustments";
 import appContentRouter from "./app-content";
 import adminUsersRouter from "./admin-users";
 import accessCouponRouter from "./access-coupon";
@@ -17,6 +18,7 @@ const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(subscriptionRouter);
+router.use(adminAccessAdjustmentsRouter);
 router.use(barcodeRouter);
 router.use(coachRouter);
 router.use(bodyProgressRouter);

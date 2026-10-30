@@ -11,6 +11,7 @@ import {
 } from '@workspace/api-client-react';
 import type { AdminAccessCoupon, AdminUser } from '@workspace/api-client-react';
 import { adminErrorMessage } from '@/lib/api-error';
+import { AdjustAccessDialog } from './adjust-access-dialog';
 
 const PAGE_SIZE = 20;
 type CouponDraft = Pick<AdminAccessCoupon, 'enabled' | 'code' | 'durationDays' | 'maxRedemptions' | 'expiresAt'>;
@@ -25,6 +26,7 @@ export function UsersAccessPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [offset, setOffset] = useState(0);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [adjustUser, setAdjustUser] = useState<AdminUser | null>(null);
   const [grantDays, setGrantDays] = useState('30');
   const [grantReason, setGrantReason] = useState('');
   const [grantError, setGrantError] = useState('');
@@ -50,7 +52,7 @@ export function UsersAccessPage() {
     limit: PAGE_SIZE,
   }), [debouncedSearch, offset]);
   const users = useGetAdminUsers(userParams, {
-    query: { queryKey: getGetAdminUsersQueryKey(userParams), retry: false },
+    query: { queryKey: getGetAdminUsersQueryKey(userParams), retry: false, refetchInterval: 60_000, refetchOnMount: 'always' },
   });
   const coupon = useGetAdminAccessCoupon({
     query: { queryKey: getGetAdminAccessCouponQueryKey(), retry: false },
@@ -179,7 +181,8 @@ export function UsersAccessPage() {
                 <td><AccessStatus user={user} /></td>
                 <td><span className={`access-type type-${user.subscription.accessType}`}>{accessTypeLabel(user.subscription.accessType)}</span></td>
                  <td><div className="expiry-cell">{user.subscription.status === 'unavailable' ? 'غير متاح' : user.subscription.expiresAt ? <><span>{formatDate(user.subscription.expiresAt, false)}</span>{user.subscription.periodDays !== null && <small>المدة: {user.subscription.periodDays.toLocaleString('ar-SA')} يوم</small>}{user.subscription.daysRemaining !== null && <small>المتبقي: {user.subscription.daysRemaining.toLocaleString('ar-SA')} يوم</small>}</> : <span className="muted-dash">—</span>}</div></td>
-                <td><button className="grant-button" type="button" onClick={() => openGrant(user)}><KeyRound size={14} /> منح أيام</button></td>
+                <td><button className="grant-button" type="button" disabled={user.subscription.status === 'unavailable'} onClick={() => { setGrantSuccess(''); setAdjustUser(user); }}><CalendarDays size={14} /> تعديل الأيام</button>
+                  {!user.subscription.adjusted && <button className="grant-button" type="button" disabled={user.subscription.status === 'unavailable'} onClick={() => openGrant(user)}><KeyRound size={14} /> منح ترويجي</button>}</td>
               </tr>)}</tbody>
             </table></div>}
         {page && page.total > 0 && <div className="table-pagination">
@@ -225,6 +228,10 @@ export function UsersAccessPage() {
           </form>}
       </section>
 
+      {adjustUser && <AdjustAccessDialog user={adjustUser} onClose={() => { setAdjustUser(null); void users.refetch(); }} onSaved={(message) => {
+        setGrantSuccess(message); setAdjustUser(null);
+        void queryClient.invalidateQueries({ queryKey: getGetAdminUsersQueryKey() });
+      }} />}
       {selectedUser && <div className="grant-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !grant.isPending) setSelectedUser(null); }}>
         <section className="grant-dialog" role="dialog" aria-modal="true" aria-labelledby="grant-title" dir="rtl">
           <button className="dialog-close" type="button" onClick={() => setSelectedUser(null)} aria-label="إغلاق" disabled={grant.isPending}><X size={18} /></button>
@@ -256,7 +263,7 @@ function AccessStatus({ user }: { user: AdminUser }) {
 }
 
 function accessTypeLabel(type: AdminUser['subscription']['accessType']) {
-  return ({ none: 'بدون وصول', store: 'متجر', promotional: 'ترويجي', combined: 'متعدد', unknown: 'غير معروف' })[type];
+  return ({ none: 'بدون وصول', store: 'متجر', promotional: 'ترويجي', combined: 'متعدد', unknown: 'غير معروف', manual: 'تعديل إداري' })[type];
 }
 
 function formatDate(value: string, withTime = true) {

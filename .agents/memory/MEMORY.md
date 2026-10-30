@@ -7,7 +7,7 @@
 - [Favorites conflict policy](favorites-conflicts.md) — Deletions survive old-device migration; explicit re-add requires observing deletion, and guest favorites never auto-import.
 - [Diary conflict policy](diary-conflict-policy.md) — Versioned writes preserve deletions; legacy snapshots without a baseline need explicit recovery, not automatic union.
 - [Production context identity](production-context-identity.md) — Development prebundling can mask duplicate React context packages; validate provider fixes against the production build.
-- [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
+- [Subscription pricing and access](subscription-pricing.md) — Owner-approved SAR prices, subscriber AI and administrative access-day policy.
 - [Google Play sandbox billing](google-play-sandbox-billing.md) — Internal license-test purchases use Play billing on-device while RevenueCat verifies the sandbox environment.
 - [Play purchase credential access](google-play-credential-access.md) — Play Console app permissions and GCP Pub/Sub roles are separate; a connected topic does not prove purchase validation access.
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
