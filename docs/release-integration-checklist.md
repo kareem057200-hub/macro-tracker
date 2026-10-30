@@ -87,6 +87,18 @@ worked. The managed OAuth connection's requested scopes include customer read
 but not `customer_information:customers:read_write`, required by the V2 grant
 endpoint. Reconnecting with those same scopes does not add that permission.
 
+After the owner supplied the scoped V2 credential, one consented ten-minute
+provider grant returned 201. Read-back through the existing managed connection
+confirmed active access, an exact expiry match, and visibility with the
+`environment=production` filter. This verifies provider authorization, not the
+published admin/coupon HTTP routes or the native paid-AI journey. No purchase
+was performed. The diagnostic grant expires automatically; verify no remaining
+active diagnostic access after expiry without deleting subscription history.
+
+The scheduled read-back after the ten-minute expiry succeeded: both the
+unfiltered active-entitlements query and the production-filtered query returned
+zero items. Diagnostic access has ended; subscription history was retained.
+
 Customer creation and grants can use a separately scoped RevenueCat V2 secret
 stored only on the API server as `REVENUECAT_CUSTOMER_WRITE_KEY`. Grant it
 Customer Information / Customers Read & Write for the same RevenueCat project.
