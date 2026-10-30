@@ -78,3 +78,26 @@ A device recording from an installed internal build showed the startup identity 
 ## Android release version codes
 
 Google Play requires a version code not previously uploaded. Keep EAS on the remote app-version source with auto-increment enabled for the Play profile, and seed `android.versionCode` at least to the latest code already uploaded. Build release candidates sequentially; overlapping EAS builds can resolve the same remote counter before either finishes.
+
+## RevenueCat promotional write authorization
+
+A consented ten-minute grant probe on the dedicated test account returned HTTP
+403 `authorization_error` on 2026-10-30; no entitlement was created. Read calls
+worked. The managed OAuth connection's requested scopes include customer read
+but not `customer_information:customers:read_write`, required by the V2 grant
+endpoint. Reconnecting with those same scopes does not add that permission.
+
+Customer creation and grants can use a separately scoped RevenueCat V2 secret
+stored only on the API server as `REVENUECAT_CUSTOMER_WRITE_KEY`. Grant it
+Customer Information / Customers Read & Write for the same RevenueCat project.
+Never place it in mobile/EAS public variables or the browser. Reads continue
+through the managed connector. Invalid secret responses are not retried with
+another credential, to avoid duplicate grants after ambiguous failures.
+
+Provision the secret using the secure settings flow for the environment being
+tested; a development secret is not proof of production configuration. Run
+`checkRevenueCatReadiness.ts` read-only first. Run the API server's standalone
+`src/scripts/probe-temporary-entitlement.ts` via the scripts workspace's `tsx`
+only with explicit consent for the supplied dedicated test-account ID and its
+`--consented-ten-minutes` flag. It refuses existing access, attempts one grant,
+and verifies the fixed expiry; it never purchases or charges.

@@ -18,3 +18,4 @@
 - [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.
 - [Codegen runtime](build-tooling-runtime.md) — Use Node 22+ for API generation; Node 20 can leave partially generated outputs.
 - [Historical health data](historical-health-data.md) — Recommendation limits must not block diary sync or erase structurally valid historical values.
+- [RevenueCat write authorization](revenuecat-write-authorization.md) — Customer reads can work while grants fail; check OAuth write scopes before reconnecting.

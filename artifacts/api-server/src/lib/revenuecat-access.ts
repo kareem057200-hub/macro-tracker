@@ -1,4 +1,5 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
+import { customerWriter } from "./revenuecat-customer-write";
 
 type RevenueCatList<T> = { items?: T[]; next_page?: string | null };
 type RevenueCatSubscription = {
@@ -105,10 +106,7 @@ async function ensureRevenueCatCustomer(userId: string): Promise<void> {
   if (existing.ok) return;
   if (existing.status !== 404) throw new RevenueCatHttpError(existing.status, "get_customer");
 
-  const created = await connector.proxy("revenuecat", root, {
-    method: "POST",
-    body: { id: userId },
-  });
+  const created = await customerWriter(connector)(root, { id: userId });
   if (!created.ok && created.status !== 409) {
     throw new RevenueCatHttpError(created.status, "create_customer");
   }
@@ -126,9 +124,8 @@ export async function grantPromotionalEntitlement(
   const period = promotionalGrantPeriod(currentExpiry, durationDays);
   const connector = new ReplitConnectors();
   const path = `/v2/projects/${encodeURIComponent(config.projectId)}/customers/${encodeURIComponent(userId)}/actions/grant_entitlement`;
-  const response = await connector.proxy("revenuecat", path, {
-    method: "POST",
-    body: { entitlement_id: config.entitlementId, expires_at: period.expiresAt },
+  const response = await customerWriter(connector)(path, {
+    entitlement_id: config.entitlementId, expires_at: period.expiresAt,
   });
   if (!response.ok) throw new RevenueCatHttpError(response.status, "grant_entitlement");
   return { startsAt: new Date(period.startsAt), expiresAt: new Date(period.expiresAt) };
