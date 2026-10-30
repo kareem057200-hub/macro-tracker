@@ -132,6 +132,15 @@ function isNetworkError(e: unknown): boolean {
   return err.code === PURCHASES_ERROR_CODE.NETWORK_ERROR || /network|fetch/i.test(err.message ?? '');
 }
 
+function offeringsErrorMessage(e: unknown): string {
+  if (isNetworkError(e)) return 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم حدّث الخطط.';
+  const message = errorMessage(e);
+  if (/configuration|product|store|offering/i.test(message)) {
+    return 'عروض المتجر غير جاهزة لهذه النسخة. تحقّق من ربط منتجات الاشتراك بالعرض الحالي في RevenueCat، ثم حدّث الخطط.';
+  }
+  return 'تعذّر تحميل خطط الاشتراك من المتجر. حاول مرة أخرى بعد قليل.';
+}
+
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const { isSignedIn, userId: clerkUserId, getToken } = useAuth();
   const userId = isSignedIn ? clerkUserId ?? null : null;
@@ -214,7 +223,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setOffering(offerings.all[OFFERING_ID] ?? null);
     } catch (e) {
       if (gen !== genRef.current || !mountedRef.current) return;
-      setOfferingsError(isNetworkError(e) ? 'لا يوجد اتصال بالإنترنت' : errorMessage(e));
+      setOfferingsError(offeringsErrorMessage(e));
     } finally {
       if (gen === genRef.current && mountedRef.current) setOfferingsLoading(false);
     }

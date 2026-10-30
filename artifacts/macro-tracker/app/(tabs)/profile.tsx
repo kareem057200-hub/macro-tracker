@@ -32,6 +32,7 @@ import {
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
 import { bmiCategory, calculateBmi } from '@/lib/nutrition-calculations';
 import { RemoteContentCard } from '@/components/RemoteContentCard';
+import { MeasurementGuide } from '@/components/MeasurementGuide';
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 
@@ -708,6 +709,7 @@ export default function ProgressScreen() {
             <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تابع تغيّرات المقاسات بالسنتيمتر</Text>
           </View>
         </View>
+        <MeasurementGuide />
         {bodySummary.length > 0 ? (
           <View style={styles.measurementSummary}>
             {bodySummary.map((item) => (
