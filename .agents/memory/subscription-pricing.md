@@ -14,6 +14,12 @@ The owner agreed to collecting subscription proceeds into their account and payi
 
 **How to apply:** Do not claim that customer payments go directly to Replit or that usage is cost-free; test purchases without real charges before production activation.
 
+Public Google Play releases must be final, without experimental-version messaging, and AI must be available to accounts with a verified active subscription.
+
+**Why:** The owner explicitly requested a final Google Play version and subscriber-only AI.
+
+**How to apply:** Use the production release profile with sandbox purchase UI and startup diagnostics disabled. Keep server-side subscription verification enabled and align the published server billing mode with live store billing; rebuilding the phone app does not update the published server.
+
 The owner requested preparing real payments for final testing and delivering future basic changes, including subscription prices, without requiring a new app installation wherever supported.
 
 **Why:** The owner explicitly requested real billing rather than temporarily disabling subscriptions, and wants remote updates for routine changes.
