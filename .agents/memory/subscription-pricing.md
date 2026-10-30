@@ -31,3 +31,9 @@ The owner repeatedly requested a complete, coordinated candidate before another 
 **Why:** The owner wants to avoid repeated uploads and installations.
 
 **How to apply:** Gather external prerequisites together, complete independent implementation before handing off a build, and clearly separate verified readiness from blockers. Explain any unavoidable initial store upload or native rebuild rather than promising one upload will always suffice.
+
+The owner wants the public-release experience as an ordinary downloading user, with AI remaining subscription-gated and no special access for their account.
+
+**Why:** The owner explicitly rejected a specially activated testing experience and requested a complete public-release candidate.
+
+**How to apply:** Do not grant account-specific access or bypass subscription checks to make a demo succeed. Keep public-release settings distinct from sandbox-specific behavior, and disclose any unresolved release verification.

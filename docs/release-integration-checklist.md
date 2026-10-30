@@ -21,6 +21,23 @@ New native dependencies, permissions and incompatible runtime changes require a 
 
 ## Blocking checks before the combined build handoff
 
+Use `play-production` for the public-release candidate. It inherits the store AAB,
+production environment/channel, and remote auto-increment from `play-internal`,
+but explicitly disables Play sandbox testing UI behavior and startup diagnostics.
+Its pre-install validation enforces those flags plus the same Firebase, production
+Clerk proxy and live billing requirements. This profile does not change backend
+billing settings or grant access to any account. Do not label a build final solely
+because this configuration validation passes.
+
+Release blocker observed on 2026-10-30: the workspace's effective production
+environment settings inherit `EXPO_PUBLIC_REVENUECAT_MODE=test` from shared.
+This is a configuration inspection, not proof of the running deployment's
+environment. The production paid-AI middleware explicitly rejects test mode.
+Before the coordinated main-app release, scope development/test billing
+separately and configure production billing as live using the environment
+settings flow. Verify authenticated subscription status on the deployed service.
+An Android build's live-mode setting alone cannot change this server setting.
+
 Firebase Android client configuration is supplied through the EAS **file** variable `GOOGLE_SERVICES_JSON` in the build's environment. The pre-install hook validates its package and rejects service-account keys, copies it into the ephemeral build checkout, and updates that checkout's static app.json before native prebuild. Store builds fail explicitly if it is missing. The generated file is ignored by Git and Replit deployment. Native fingerprint-based OTA publication must use the same materialized Firebase configuration as the original binary; an unmatched fingerprint will not update that binary. The file is not the FCM v1 server credential, which is configured separately in Expo.
 
 - Production backend reachable, correct authentication configuration and mobile API domain.

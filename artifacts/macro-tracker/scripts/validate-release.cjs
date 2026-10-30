@@ -1,7 +1,12 @@
 // Validate release inputs without printing credential values.
 function validateRelease(env) {
-  if (!['play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) return;
+  if (!['play-production', 'play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) return;
   const errors = [];
+  if (env.EAS_BUILD_PROFILE === 'play-production') {
+    for (const flag of ['EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING', 'EXPO_PUBLIC_STARTUP_DIAGNOSTICS']) {
+      if (env[flag] !== 'false') errors.push(`${flag} must explicitly be false for public releases.`);
+    }
+  }
   const domain = env.EXPO_PUBLIC_DOMAIN || '';
   if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(domain) ||
       !domain.includes('.') || domain.endsWith('.replit.dev') ||

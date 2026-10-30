@@ -32,6 +32,8 @@ test('Android build configuration validates identity and excludes service-accoun
     const configuredApp = JSON.parse(fs.readFileSync(path.join(root, 'app.json')));
     assert.equal(configuredApp.expo.android.googleServicesFile, './google-services.json');
     assert.equal(configuredApp.expo.extra.replitClerkProxyUrl, 'https://macro-tracker-kareem057200.replit.app/api/__clerk');
+    assert.equal(prepareFirebase(root, { ...env, EAS_BUILD_PROFILE: 'play-production' }), true);
+    assert.throws(() => prepareFirebase(root, { ...env, EAS_BUILD_PROFILE: 'play-production', GOOGLE_SERVICES_JSON: '' }), /file variable/);
     assert.throws(() => prepareFirebase(root, { ...env, EXPO_PUBLIC_DOMAIN: 'app.replit.dev' }), /production app hostname/);
     assert.equal(prepareFirebase(root, {}), false);
   } finally {
