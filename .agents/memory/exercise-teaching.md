@@ -1,0 +1,48 @@
+---
+name: Exercise teaching
+description: Owner preferences and accuracy constraints for the exercise library and instructional media.
+---
+
+The owner wants exercises organized by muscle and regional emphasis, selectable
+into their workout tables, with method, targeting and seat adjustment guidance.
+They explicitly clarified that «الكرشي» means the machine seat, and selected
+landscape 16:9, 1080p video with Arabic spoken explanations.
+
+**Why:** The owner confirmed these preferences when describing their exercise-library reference.
+
+**How to apply:** Keep this product's media landscape and narrated in Arabic.
+Never prescribe a universal seat number; teach joint/handle alignment and let
+the user record their own machine's setting.
+
+Do not use an AI-generated workout clip simply because it was successfully
+generated. Wrong equipment, mismatched exercises and incomplete motion can look
+convincing. Prefer a clearly labelled controlled motion diagram and written
+instructions when generation cannot demonstrate the intended exercise reliably.
+Agent visual inspection is not a qualified fitness trainer's review.
+
+**Why:** Photorealistic generations repeatedly displayed unrelated machine
+configurations or incomplete movements despite detailed exercise prompts.
+
+**How to apply:** Inspect the whole movement before publishing any instructional
+clip, disclose synthetic/illustrated content, and do not describe it as certified.
+Keep written instructions accessible independently of media or the network.
+
+Generate Arabic narration in small batches rather than unbounded parallel calls.
+
+**Why:** The speech provider enforces a per-project rate limit; mass parallel
+requests can fail even when some output files appear.
+
+**How to apply:** Await small batches, and add only successful durable media
+uploads to the app's playback manifests.
+
+Automated preview browsers may lack H.264/AAC playback even when a valid MP4
+downloads and independently decodes correctly. Keep an open-codec browser
+variant as well as the native Android MP4, and retain a text/audio fallback.
+
+**Why:** The preview tester reported no H.264 High/AAC capability and media error
+4 despite a successful, intact MP4 response; its open-codec playback capability
+was available.
+
+**How to apply:** Diagnose codec support separately from HTTP delivery. Do not
+interpret a browser-only codec failure as proof that native playback is broken,
+or a successful download as proof that playback works.

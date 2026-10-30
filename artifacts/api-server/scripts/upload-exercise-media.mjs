@@ -1,0 +1,58 @@
+/**
+ * Upload curated assets only, never user files.
+ * Usage: node scripts/upload-exercise-media.mjs <approved-assets.json>
+ * Input: [{id, audio: workspace-relative-path, video?: path, poster?: path}]
+ * Run from workspace root. The resulting manifests contain content-hashed public
+ * app URLs, not bucket names, private object paths, or signed URLs.
+ */
+import { Storage } from '@google-cloud/storage';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+
+const endpoint = 'http://127.0.0.1:1106';
+const storage = new Storage({
+  credentials: {
+    audience: 'replit', subject_token_type: 'access_token',
+    token_url: `${endpoint}/token`, type: 'external_account',
+    credential_source: { url: `${endpoint}/credential`, format: { type: 'json', subject_token_field_name: 'access_token' } },
+    universe_domain: 'googleapis.com',
+  },
+  projectId: '',
+});
+const root = process.env.PUBLIC_OBJECT_SEARCH_PATHS?.split(',')[0]?.trim();
+if (!root || !root.startsWith('/')) throw new Error('Public media storage is not configured');
+const [, bucket, ...prefix] = root.split('/');
+const input = JSON.parse(await readFile(process.argv[2], 'utf8'));
+const server = {};
+const client = {};
+for (const item of input) {
+  if (!/^[a-z0-9-]+$/.test(item.id)) throw new Error('Invalid exercise ID');
+  server[item.id] = [];
+  client[item.id] = {};
+  for (const kind of ['audio', 'video', 'webVideo', 'poster']) {
+    if (!item[kind]) continue;
+    const bytes = await readFile(item[kind]);
+    const ext = { audio: '.mp3', video: '.mp4', webVideo: '.webm', poster: '.jpg' }[kind];
+    if (path.extname(item[kind]) !== ext) throw new Error('Unexpected asset extension');
+    const asset = `${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}${ext}`;
+    const object = [...prefix, 'exercise-library', item.id, asset].join('/');
+    await storage.bucket(bucket).file(object).save(bytes, {
+      resumable: false,
+      metadata: {
+        contentType: { audio: 'audio/mpeg', video: 'video/mp4', webVideo: 'video/webm', poster: 'image/jpeg' }[kind],
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    });
+    server[item.id].push(asset);
+    client[item.id][kind] = `/api/exercise-media/${item.id}/${asset}`;
+  }
+  console.log(`Uploaded ${item.id}: ${Object.keys(client[item.id]).join(', ')}`);
+}
+await writeFile('artifacts/api-server/src/lib/exercise-media-manifest.json', `${JSON.stringify(server, null, 2)}\n`);
+await writeFile('artifacts/macro-tracker/lib/exercise-media.ts',
+  `// Generated from successfully uploaded educational media. Do not add unavailable files.\n` +
+  `export type ExerciseMedia = { audio?: string; video?: string; webVideo?: string; poster?: string };\n` +
+  `export const EXERCISE_MEDIA: Record<string, ExerciseMedia> = ${JSON.stringify(client, null, 2)};\n` +
+  `export function exerciseMediaUrl(path?: string) {\n  if (!path) return undefined;\n  const domain = process.env.EXPO_PUBLIC_DOMAIN;\n  return domain ? \`https://\${domain}\${path}\` : path;\n}\n`);
+console.log(`Published manifest for ${input.length} exercises`);

@@ -6,6 +6,8 @@ import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
 import { useMacro, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
+import { getLibraryExercise } from '@/lib/exercise-library';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 
@@ -45,6 +47,7 @@ export default function WorkoutSessionScreen() {
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
+  const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
 
   useEffect(() => {
     if (restEndsAt === null) return undefined;
@@ -254,7 +257,24 @@ export default function WorkoutSessionScreen() {
               <Text style={[styles.exerciseIndex, { color: colors.mutedForeground }]}>تمرين {exerciseIndex + 1}</Text>
               <Text style={[styles.exerciseTitle, { color: colors.foreground }]}>{exercise.name}</Text>
             </View>
+            {getLibraryExercise(exercise.libraryId) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`طريقة أداء ${exercise.name}`}
+                onPress={() => setGuide({ id: exercise.libraryId!, seatNote: exercise.seatNote })}
+                style={[styles.guideButton, { backgroundColor: colors.secondary }]}
+                testID={`guide-${exerciseIndex + 1}`}
+              >
+                <Feather name="info" size={18} color={colors.secondaryForeground} />
+              </Pressable>
+            ) : null}
           </View>
+          {exercise.seatNote ? (
+            <View style={[styles.seatNote, { backgroundColor: colors.accent }]}>
+              <Feather name="bookmark" size={14} color={colors.accentForeground} />
+              <Text style={[styles.seatNoteText, { color: colors.accentForeground }]}>ضبطك: {exercise.seatNote}</Text>
+            </View>
+          ) : null}
 
           {exercise.sets.map((set, setIndex) => (
             <View key={set.id} style={[styles.setCard, { borderColor: colors.border }]}>
@@ -282,7 +302,7 @@ export default function WorkoutSessionScreen() {
               </View>
               <View style={styles.setFields}>
                 {([
-                  { field: 'reps' as const, label: 'التكرار', keyboardType: 'number-pad' as const },
+                  { field: 'reps' as const, label: isHoldExercise(exercise.libraryId) ? 'ثواني' : 'التكرار', keyboardType: 'number-pad' as const },
                   { field: 'weightKg' as const, label: 'الوزن كغ', keyboardType: 'decimal-pad' as const },
                   { field: 'restMinutes' as const, label: 'راحة د', keyboardType: 'decimal-pad' as const },
                 ]).map(({ field, label, keyboardType }) => {
@@ -340,11 +360,15 @@ export default function WorkoutSessionScreen() {
       >
         <Text style={[styles.discardText, { color: colors.destructive }]}>إلغاء التمرين الجاري</Text>
       </Pressable>
+      <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  guideButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  seatNote: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
+  seatNoteText: { flex: 1, fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
   topBar: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
   topBarTitle: { flex: 1, alignItems: 'flex-end', gap: 4 },
   kicker: { fontSize: 12, textAlign: 'right' },

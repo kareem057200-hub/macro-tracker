@@ -59,6 +59,8 @@ export type WorkoutSet = {
 export type WorkoutExercisePlan = {
   id: string;
   name: string;
+  libraryId?: string;
+  seatNote?: string;
   sets: number;
   reps: number;
   weightKg: number;
@@ -73,6 +75,8 @@ export type WorkoutPlan = {
 export type WorkoutSessionExercise = {
   id: string;
   name: string;
+  libraryId?: string;
+  seatNote?: string;
   sets: WorkoutSet[];
 };
 export type WorkoutSession = {
@@ -233,7 +237,7 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
     bodyLogs: v => dated(v) && v.measurements && Object.values(v.measurements).every(finite),
     workoutPlans: v => v && typeof v.id === 'string' && typeof v.name === 'string' &&
       Array.isArray(v.exercises) && v.exercises.every((e: any) => e && typeof e.id === 'string' &&
-        typeof e.name === 'string' && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => finite(e[k]))),
+        typeof e.name === 'string' && validExerciseMetadata(e) && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => finite(e[k]))),
     workoutSessions: validSession,
   };
   for (const [key, check] of Object.entries(checks)) {
@@ -245,10 +249,15 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
   return normalizeSnapshot(data);
 }
 
+function validExerciseMetadata(e: any): boolean {
+  return (e.libraryId === undefined || typeof e.libraryId === 'string') &&
+    (e.seatNote === undefined || typeof e.seatNote === 'string');
+}
+
 function validSession(v: any): boolean {
   return v && typeof v.id === 'string' && typeof v.planName === 'string' &&
     Array.isArray(v.exercises) && v.exercises.every((e: any) => e && typeof e.id === 'string' &&
-      typeof e.name === 'string' && Array.isArray(e.sets) && e.sets.every((s: any) => s &&
+      typeof e.name === 'string' && validExerciseMetadata(e) && Array.isArray(e.sets) && e.sets.every((s: any) => s &&
         typeof s.id === 'string' && typeof s.completed === 'boolean' &&
         ['reps', 'weightKg', 'restSeconds'].every(k => typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0)));
 }
@@ -593,6 +602,8 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       exercises: plan.exercises.map((exercise) => ({
         id: createLocalId(),
         name: exercise.name,
+        libraryId: exercise.libraryId,
+        seatNote: exercise.seatNote,
         sets: Array.from({ length: exercise.sets }, () => ({
           id: createLocalId(),
           reps: exercise.reps,

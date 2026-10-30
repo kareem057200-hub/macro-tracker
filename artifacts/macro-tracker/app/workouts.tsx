@@ -9,6 +9,9 @@ import {
   type WorkoutPlan,
 } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import ExerciseLibraryModal from '@/components/ExerciseLibrary';
+import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
+import { getLibraryExercise, exerciseMatchesLibrary as matchesLibrary, type LibraryExercise } from '@/lib/exercise-library';
 
 type ExerciseDraft = {
   id: string;
@@ -17,14 +20,23 @@ type ExerciseDraft = {
   reps: string;
   weightKg: string;
   restMinutes: string;
+  libraryId?: string;
+  seatNote: string;
 };
+
+function fromLibrary(ex: LibraryExercise): ExerciseDraft {
+  return {
+    id: makeId(), name: ex.name, sets: String(ex.defaults.sets), reps: String(ex.defaults.reps),
+    weightKg: '0', restMinutes: minutesLabel(ex.defaults.restSeconds), libraryId: ex.id, seatNote: '',
+  };
+}
 
 function makeId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
 function makeExerciseDraft(): ExerciseDraft {
-  return { id: makeId(), name: '', sets: '3', reps: '10', weightKg: '0', restMinutes: '2' };
+  return { id: makeId(), name: '', sets: '3', reps: '10', weightKg: '0', restMinutes: '2', seatNote: '' };
 }
 
 function minutesLabel(seconds: number) {
@@ -56,18 +68,45 @@ export default function WorkoutsScreen() {
   const [planName, setPlanName] = useState('');
   const [exerciseDrafts, setExerciseDrafts] = useState<ExerciseDraft[]>(() => [makeExerciseDraft()]);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const fail = (title: string, message = '') => {
+    setFormError(message ? `${title}: ${message}` : title);
+    Alert.alert(title, message || undefined);
+  };
+
+  const addFromLibrary = (items: LibraryExercise[]) => {
+    const added = items.map(fromLibrary);
+    if (!editorVisible) {
+      setEditingPlanId(null);
+      setPlanName('');
+      setExerciseDrafts(added);
+      setEditorVisible(true);
+    } else {
+      setExerciseDrafts((current) => {
+        const blankOnly = current.length === 1 && !current[0].name.trim() && !current[0].libraryId;
+        return blankOnly ? added : [...current, ...added];
+      });
+    }
+    setFormError(null);
+    setLibraryOpen(false);
+  };
 
   const resetEditor = () => {
     setEditorVisible(false);
     setEditingPlanId(null);
     setPlanName('');
     setExerciseDrafts([makeExerciseDraft()]);
+    setFormError(null);
   };
 
   const beginNewPlan = () => {
     setEditingPlanId(null);
     setPlanName('');
     setExerciseDrafts([makeExerciseDraft()]);
+    setFormError(null);
     setEditorVisible(true);
   };
 
@@ -81,7 +120,10 @@ export default function WorkoutsScreen() {
       reps: String(exercise.reps),
       weightKg: String(exercise.weightKg),
       restMinutes: minutesLabel(exercise.restSeconds),
+      libraryId: exercise.libraryId,
+      seatNote: exercise.seatNote ?? '',
     })));
+    setFormError(null);
     setEditorVisible(true);
   };
 
@@ -89,16 +131,17 @@ export default function WorkoutsScreen() {
     setExerciseDrafts((current) => current.map((exercise) =>
       exercise.id === id ? { ...exercise, ...update } : exercise,
     ));
+    setFormError(null);
   };
 
   const savePlan = () => {
     const cleanedName = planName.trim();
     if (!cleanedName) {
-      Alert.alert('اكتب اسم الجدول', 'مثال: علوي A أو تمرين الأرجل.');
+      fail('اكتب اسم الجدول', 'مثال: علوي A أو تمرين الأرجل.');
       return;
     }
     if (exerciseDrafts.length === 0) {
-      Alert.alert('أضف تمرينًا واحدًا على الأقل');
+      fail('أضف تمرينًا واحدًا على الأقل');
       return;
     }
 
@@ -109,16 +152,17 @@ export default function WorkoutsScreen() {
       const weightKg = parseNumber(exercise.weightKg);
       const restMinutes = parseNumber(exercise.restMinutes);
       if (!exercise.name.trim()) {
-        Alert.alert('اسم التمرين ناقص', `أكمل اسم التمرين رقم ${index + 1}.`);
+        fail('اسم التمرين ناقص', `أكمل اسم التمرين رقم ${index + 1}.`);
         return;
       }
       if (
+        !exercise.sets.trim() || !exercise.reps.trim() || !exercise.weightKg.trim() || !exercise.restMinutes.trim() ||
         !Number.isInteger(sets) || sets < 1 ||
         !Number.isInteger(reps) || reps < 1 ||
         !Number.isFinite(weightKg) || weightKg < 0 ||
         !Number.isFinite(restMinutes) || restMinutes < 0
       ) {
-        Alert.alert('راجع تفاصيل التمرين', 'المجموعات والتكرارات أعداد صحيحة، والوزن والراحة لا يمكن أن يكونا أقل من صفر.');
+        fail(`راجع تفاصيل التمرين ${index + 1}`, 'المجموعات والتكرارات (أو الثواني) أعداد صحيحة من 1 فأكثر، والوزن والراحة لا تقل عن صفر ولا تُترك فارغة.');
         return;
       }
       exercises.push({
@@ -128,6 +172,8 @@ export default function WorkoutsScreen() {
         reps,
         weightKg,
         restSeconds: Math.round(restMinutes * 60),
+        ...(exercise.libraryId && matchesLibrary(exercise.name, exercise.libraryId) ? { libraryId: exercise.libraryId } : {}),
+        ...(exercise.seatNote.trim() ? { seatNote: exercise.seatNote.trim() } : {}),
       });
     }
 
@@ -195,12 +241,30 @@ export default function WorkoutsScreen() {
       ) : null}
 
       {!editorVisible ? (
-        <ActionButton
-          title="أنشئ جدولًا جديدًا"
-          onPress={beginNewPlan}
-          icon={<Feather name="plus" size={18} color={colors.primaryForeground} />}
-          testID="create-workout-plan"
-        />
+        <>
+          <ActionButton
+            title="أنشئ جدولًا جديدًا"
+            onPress={beginNewPlan}
+            icon={<Feather name="plus" size={18} color={colors.primaryForeground} />}
+            testID="create-workout-plan"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="استكشف مكتبة التمارين"
+            onPress={() => setLibraryOpen(true)}
+            style={({ pressed }) => [styles.libraryEntry, { backgroundColor: colors.secondary, opacity: pressed ? 0.85 : 1 }]}
+            testID="open-exercise-library"
+          >
+            <View style={[styles.libraryIcon, { backgroundColor: colors.card }]}>
+              <Feather name="book-open" size={19} color={colors.primary} />
+            </View>
+            <View style={styles.alignEnd}>
+              <Text style={[styles.cardTitle, { color: colors.secondaryForeground }]}>مكتبة التمارين</Text>
+              <Text style={[styles.cardSubtitle, { color: colors.secondaryForeground }]}>صدر، ظهر، باي، تراي وأرجل · ضبط الجهاز وطريقة الأداء</Text>
+            </View>
+            <Feather name="chevron-left" size={18} color={colors.secondaryForeground} />
+          </Pressable>
+        </>
       ) : (
         <Card style={styles.editorCard}>
           <View style={styles.rowBetween}>
@@ -222,7 +286,10 @@ export default function WorkoutsScreen() {
             maxLength={40}
             testID="workout-plan-name"
           />
-          {exerciseDrafts.map((exercise, index) => (
+          {exerciseDrafts.map((exercise, index) => {
+            const linked = matchesLibrary(exercise.name, exercise.libraryId) ? getLibraryExercise(exercise.libraryId) : undefined;
+            const hold = isHoldExercise(linked?.id);
+            return (
             <Card key={exercise.id} style={styles.exerciseDraftCard}>
               <View style={styles.rowBetween}>
                 {exerciseDrafts.length > 1 ? (
@@ -240,11 +307,27 @@ export default function WorkoutsScreen() {
               <Field
                 label="اسم التمرين"
                 value={exercise.name}
-                onChangeText={(name) => updateExerciseDraft(exercise.id, { name })}
+                onChangeText={(name) => updateExerciseDraft(exercise.id, {
+                  name,
+                  libraryId: matchesLibrary(name, exercise.libraryId) ? exercise.libraryId : undefined,
+                })}
                 placeholder="مثال: ضغط صدر"
                 maxLength={50}
                 testID={`exercise-name-${index + 1}`}
               />
+              {linked ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`دليل ${linked.name}`}
+                  onPress={() => setGuide({ id: linked.id, seatNote: exercise.seatNote.trim() || undefined })}
+                  style={[styles.linkedRow, { backgroundColor: colors.accent }]}
+                >
+                  <Feather name="info" size={15} color={colors.accentForeground} />
+                  <Text style={[styles.linkedText, { color: colors.accentForeground }]}>
+                    من المكتبة · {linked.target} · الأرقام أمثلة قابلة للتعديل
+                  </Text>
+                </Pressable>
+              ) : null}
               <View style={styles.draftColumns}>
                 <View style={styles.draftField}>
                   <Field
@@ -258,7 +341,7 @@ export default function WorkoutsScreen() {
                 </View>
                 <View style={styles.draftField}>
                   <Field
-                    label="التكرارات"
+                    label={hold ? 'الثواني' : 'التكرارات'}
                     value={exercise.reps}
                     onChangeText={(reps) => updateExerciseDraft(exercise.id, { reps })}
                     keyboardType="number-pad"
@@ -285,8 +368,24 @@ export default function WorkoutsScreen() {
                 placeholder="2"
                 testID={`exercise-rest-${index + 1}`}
               />
+              <Field
+                label="ملاحظة ضبط الجهاز (اختياري)"
+                value={exercise.seatNote}
+                onChangeText={(seatNote) => updateExerciseDraft(exercise.id, { seatNote })}
+                placeholder="مثال: الكرسي 4 · جهاز رقم 12"
+                maxLength={60}
+                testID={`exercise-seat-${index + 1}`}
+              />
             </Card>
-          ))}
+            );
+          })}
+          <ActionButton
+            title="اختر من مكتبة التمارين"
+            secondary
+            onPress={() => setLibraryOpen(true)}
+            icon={<Feather name="book-open" size={17} color={colors.secondaryForeground} />}
+            testID="add-from-library"
+          />
           <ActionButton
             title="أضف تمرينًا للجدول"
             secondary
@@ -294,6 +393,12 @@ export default function WorkoutsScreen() {
             icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />}
             testID="add-exercise-to-plan"
           />
+          {formError ? (
+            <View style={[styles.errorBox, { borderColor: colors.destructive }]} accessibilityLiveRegion="polite">
+              <Feather name="alert-circle" size={15} color={colors.destructive} />
+              <Text style={[styles.errorText, { color: colors.destructive }]}>{formError}</Text>
+            </View>
+          ) : null}
           <ActionButton
             title={editingPlanId ? 'حفظ التعديلات' : 'حفظ الجدول'}
             onPress={savePlan}
@@ -354,9 +459,21 @@ export default function WorkoutsScreen() {
               {plan.exercises.map((exercise) => (
                 <View key={exercise.id} style={[styles.exerciseSummary, { borderTopColor: colors.border }]}>
                   <Text style={[styles.exerciseSummaryText, { color: colors.mutedForeground }]}>
-                    {exercise.sets} × {exercise.reps} · {exercise.weightKg > 0 ? `${exercise.weightKg} كغ` : 'وزن جسم'} · راحة {minutesLabel(exercise.restSeconds)} د
+                    {exercise.sets} × {exercise.reps}{isHoldExercise(exercise.libraryId) ? ' ث' : ''} · {exercise.weightKg > 0 ? `${exercise.weightKg} كغ` : 'لم يُسجَّل وزن إضافي'} · راحة {minutesLabel(exercise.restSeconds)} د
                   </Text>
-                  <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
+                  {getLibraryExercise(exercise.libraryId) ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`دليل ${exercise.name}`}
+                      onPress={() => setGuide({ id: exercise.libraryId!, seatNote: exercise.seatNote })}
+                      style={styles.summaryNameBtn}
+                    >
+                      <Feather name="info" size={13} color={colors.primary} />
+                      <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
+                  )}
                 </View>
               ))}
             </View>
@@ -407,7 +524,7 @@ export default function WorkoutsScreen() {
                         <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
                         {exercise.sets.map((set, setIndex) => (
                           <Text key={set.id} style={[styles.historySet, { color: colors.mutedForeground }]}>
-                            مجموعة {setIndex + 1} · {set.reps} عدة · {set.weightKg > 0 ? `${set.weightKg} كغ` : 'وزن جسم'} · راحة {minutesLabel(set.restSeconds)} د · {set.completed ? 'مكتملة' : 'غير مكتملة'}
+                            مجموعة {setIndex + 1} · {set.reps} {isHoldExercise(exercise.libraryId) ? 'ثانية' : 'عدة'} · {set.weightKg > 0 ? `${set.weightKg} كغ` : 'لم يُسجَّل وزن إضافي'} · راحة {minutesLabel(set.restSeconds)} د · {set.completed ? 'مكتملة' : 'غير مكتملة'}
                           </Text>
                         ))}
                       </View>
@@ -419,11 +536,25 @@ export default function WorkoutsScreen() {
           })}
         </>
       ) : null}
+      <ExerciseLibraryModal
+        visible={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onAdd={addFromLibrary}
+        addLabel={editorVisible ? 'أضف للمسودة' : 'ابدأ جدولًا بها'}
+      />
+      <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  libraryEntry: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, minHeight: 64 },
+  libraryIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  linkedRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 44, borderRadius: 12 },
+  linkedText: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  errorBox: { flexDirection: 'row-reverse', gap: 8, alignItems: 'center', borderWidth: 1, borderRadius: 12, padding: 10 },
+  errorText: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  summaryNameBtn: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, minHeight: 32, flexShrink: 1 },
   topBar: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
   topBarTitle: { flex: 1, alignItems: 'flex-end', gap: 4 },
   kicker: { fontSize: 12, textAlign: 'right' },

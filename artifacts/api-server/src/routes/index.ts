@@ -13,10 +13,12 @@ import adminAccessAdjustmentsRouter from "./admin-access-adjustments";
 import appContentRouter from "./app-content";
 import adminUsersRouter from "./admin-users";
 import accessCouponRouter from "./access-coupon";
+import exerciseMediaRouter from "./exercise-media";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(exerciseMediaRouter);
 router.use(subscriptionRouter);
 router.use(adminAccessAdjustmentsRouter);
 router.use(barcodeRouter);

@@ -21,3 +21,14 @@ test('server deletion is durable and ignores client tombstone tampering', () => 
   const stale=retainDiaryDeletions(deleted,{...previous,_deleted:{}});
   assert.deepEqual(stale.entries,[]);
 });
+
+test('library links and personal seat settings survive sync without breaking older workouts', () => {
+  const e={id:'exercise',name:'ضغط صدر بالجهاز',sets:3,reps:10,weightKg:0,restSeconds:90};
+  const plan={id:'plan',name:'جدولي',createdAt:'2026-10-31T00:00:00Z',exercises:[e]};
+  assert.equal(validDiary({...empty(),workoutPlans:[plan]}),true);
+  const linked={...e,libraryId:'machine-chest-press',seatNote:'المقعد 4'};
+  const snapshot={...empty(),workoutPlans:[{...plan,exercises:[linked]}]};
+  assert.equal(validDiary(snapshot),true);
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot)).workoutPlans[0].exercises[0],linked);
+  assert.equal(validDiary({...empty(),workoutPlans:[{...plan,exercises:[{...linked,seatNote:4}]}]}),false);
+});

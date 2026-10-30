@@ -23,6 +23,46 @@ tags:
   - name: admin
     description: Protected notification administration
 paths:
+  /exercise-media/{exerciseId}/{asset}:
+    get:
+      operationId: getExerciseMedia
+      summary: Read an allowlisted educational exercise media asset
+      tags: [exercises]
+      parameters:
+        - in: path
+          name: exerciseId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: asset
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Range
+          schema: { type: string }
+      responses:
+        "200":
+          description: Complete media file
+          content:
+            video/mp4:
+              schema: { type: string, format: binary }
+            video/webm:
+              schema: { type: string, format: binary }
+            audio/mpeg:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "206":
+          description: Requested byte range
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404":
+          description: Asset is not in the curated library
+        "416":
+          description: Unsatisfiable byte range
+        "503":
+          description: Media storage unavailable
   /subscription/status:
     get:
       operationId: getSubscriptionStatus

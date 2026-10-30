@@ -87,6 +87,88 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getGetExerciseMediaUrl = (exerciseId: string,
+    asset: string,) => {
+
+
+
+
+  return `/api/exercise-media/${exerciseId}/${asset}`
+}
+
+/**
+ * @summary Read an allowlisted educational exercise media asset
+ */
+export const getExerciseMedia = async (exerciseId: string,
+    asset: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetExerciseMediaUrl(exerciseId,asset),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExerciseMediaQueryKey = (exerciseId: string,
+    asset: string,) => {
+    return [
+    `/api/exercise-media/${exerciseId}/${asset}`
+    ] as const;
+    }
+
+
+export const getGetExerciseMediaQueryOptions = <TData = Awaited<ReturnType<typeof getExerciseMedia>>, TError = ErrorType<void>>(exerciseId: string,
+    asset: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExerciseMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExerciseMediaQueryKey(exerciseId,asset);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExerciseMedia>>> = ({ signal }) => getExerciseMedia(exerciseId,asset, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: exerciseId !== null && exerciseId !== undefined && asset !== null && asset !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExerciseMedia>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetExerciseMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getExerciseMedia>>>
+export type GetExerciseMediaQueryError = ErrorType<void>
+
+
+/**
+ * @summary Read an allowlisted educational exercise media asset
+ */
+
+export function useGetExerciseMedia<TData = Awaited<ReturnType<typeof getExerciseMedia>>, TError = ErrorType<void>>(
+ exerciseId: string,
+    asset: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExerciseMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetExerciseMediaQueryOptions(exerciseId,asset,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetSubscriptionStatusUrl = () => {
 
 

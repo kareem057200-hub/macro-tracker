@@ -5,3 +5,4 @@
 .local
 artifacts/macro-tracker/static-build
 artifacts/macro-tracker/google-services.json
+/generated-artifacts/

@@ -8,6 +8,21 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Read an allowlisted educational exercise media asset
+ */
+export const GetExerciseMediaParams = zod.object({
+  "exerciseId": zod.coerce.string(),
+  "asset": zod.coerce.string()
+})
+
+export const GetExerciseMediaHeader = zod.object({
+  "Range": zod.string().optional()
+})
+
+export const GetExerciseMediaResponse = zod.unknown()
+
+
 export const GetSubscriptionStatusResponse = zod.object({
   "configured": zod.boolean(),
   "mode": zod.enum(['test', 'live']),
