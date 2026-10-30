@@ -18,6 +18,7 @@ import {
 } from '@/lib/subscriptions';
 
 import { billingTestNotice } from '@/lib/billing-config';
+import { beginSubscriptionCheckout } from '@/lib/subscription-checkout';
 type Notice = { tone: 'ok' | 'warn' | 'error'; text: string } | null;
 
 function formatDate(iso: string | null): string | null {
@@ -61,10 +62,8 @@ export default function SubscriptionScreen() {
     }
   };
 
-  const doPurchase = async () => {
-    const pkg = confirmPkg;
+  const doPurchase = async (pkg: PurchasesPackage) => {
     setConfirmPkg(null);
-    if (!pkg) return;
     setNotice(null);
     handleOutcome(await sub.purchase(pkg), 'الاشتراك');
   };
@@ -253,7 +252,7 @@ export default function SubscriptionScreen() {
                 title={chosen ? `اشترك (${chosen.product.priceString})` : 'اشترك'}
                 disabled={!chosen || sub.busy !== null || sub.sdkState !== 'ready'}
                 loading={sub.busy === 'purchase'}
-                onPress={() => chosen && setConfirmPkg(chosen)}
+                onPress={() => void beginSubscriptionCheckout(chosen, isTest, setConfirmPkg, doPurchase)}
                 testID="subscribe"
               />
             </>
@@ -319,7 +318,7 @@ export default function SubscriptionScreen() {
         <Text style={[styles.small, { color: colors.mutedForeground }]}>يتم تفعيل الميزات فقط بعد تأكيد الخادم لاشتراكك.</Text>
       </Card>
 
-      <Modal visible={confirmPkg !== null} transparent animationType="fade" onRequestClose={() => setConfirmPkg(null)}>
+      <Modal visible={isTest && confirmPkg !== null} transparent animationType="fade" onRequestClose={() => setConfirmPkg(null)}>
         <View style={styles.overlay}>
           <View style={[styles.modal, { backgroundColor: colors.card }]} testID="confirm-test-purchase">
             <Feather name="alert-triangle" size={22} color={colors.carbs} />
@@ -336,7 +335,7 @@ export default function SubscriptionScreen() {
                 <ActionButton title="إلغاء" secondary onPress={() => setConfirmPkg(null)} testID="cancel-purchase" />
               </View>
               <View style={{ flex: 1 }}>
-                <ActionButton title="متابعة" disabled={!isTest} onPress={() => void doPurchase()} testID="confirm-purchase" />
+                <ActionButton title="متابعة" disabled={!isTest} onPress={() => confirmPkg && void doPurchase(confirmPkg)} testID="confirm-purchase" />
               </View>
             </View>
           </View>

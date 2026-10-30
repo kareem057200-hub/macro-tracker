@@ -10,6 +10,7 @@ import Purchases, {
 } from 'react-native-purchases';
 
 import { billingConfig, purchaseReadinessError } from './billing-config';
+import { SubscriptionCheckTimeout, withSubscriptionDeadline } from './subscription-deadline';
 
 export const ENTITLEMENT_ID = 'macro_pro';
 export const OFFERING_ID = 'macro_pro';
@@ -182,16 +183,20 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     abortRef.current?.abort();
     abortRef.current = controller;
+    const superseded = () => stale() || abortRef.current !== controller;
     try {
-      const token = await getTokenRef.current();
-      if (stale()) return { kind: 'idle' };
-      if (!token) {
-        result = { kind: 'signedOut' };
-      } else {
-        const body = await getSubscriptionStatus({
+      const body = await withSubscriptionDeadline(async () => {
+        const token = await getTokenRef.current();
+        if (superseded() || controller.signal.aborted || !token) return null;
+        return getSubscriptionStatus({
           signal: controller.signal,
           headers: { Authorization: `Bearer ${token}` },
         });
+      }, () => controller.abort());
+      if (superseded()) return { kind: 'idle' };
+      if (!body) {
+        result = { kind: 'signedOut' };
+      } else {
         result = {
           kind: 'ok',
           status: {
@@ -203,14 +208,16 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         };
       }
     } catch (e) {
-      if (stale() || controller.signal.aborted) return { kind: 'idle' };
+      if (superseded()) return { kind: 'idle' };
       const status = e && typeof e === 'object' && 'status' in e ? (e as { status?: unknown }).status : undefined;
-      if (status === 401) result = { kind: 'signedOut' };
+      if (e instanceof SubscriptionCheckTimeout) result = { kind: 'error', message: e.message };
+      else if (controller.signal.aborted) return { kind: 'idle' };
+      else if (status === 401) result = { kind: 'signedOut' };
       else if (status === 503) result = { kind: 'unavailable' };
       else if (typeof status === 'number') result = { kind: 'error', message: `تعذر التحقق (${status})` };
       else result = isNetworkError(e) || e instanceof TypeError ? { kind: 'offline' } : { kind: 'error', message: errorMessage(e) };
     }
-    if (stale()) return { kind: 'idle' };
+    if (superseded()) return { kind: 'idle' };
     setServer(result);
     return result;
   }, []);
