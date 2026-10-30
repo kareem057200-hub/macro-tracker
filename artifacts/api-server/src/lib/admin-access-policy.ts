@@ -6,6 +6,19 @@ import { accessGrantsTable, db } from "@workspace/db";
 // silently to a longer store entitlement. Only an explicit reset removes a cap.
 export const ADMIN_ADJUST_SOURCE = "admin_adjust";
 
+export function accessSnapshotMatches(
+  current: { adjustmentRevision: number; expiresAt: string | null },
+  expected: { revision: number; expectedExpiresAt: Date | null },
+) {
+  if (current.adjustmentRevision !== expected.revision) return false;
+  if (current.expiresAt === null || expected.expectedExpiresAt === null) {
+    return current.expiresAt === null && expected.expectedExpiresAt === null;
+  }
+  // The generated request validator coerces date-time JSON strings into Date.
+  // Compare instants, never a serialized string to a Date object.
+  return Date.parse(current.expiresAt) === expected.expectedExpiresAt.getTime();
+}
+
 export async function getAdminAccessPolicy(userId: string) {
   const [event] = await db.select().from(accessGrantsTable).where(and(
     eq(accessGrantsTable.userId, userId),

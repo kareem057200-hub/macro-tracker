@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import { AdjustAdminUserAccessBody, AdjustAdminUserAccessParams, AdjustAdminUserAccessResponse } from "@workspace/api-zod";
 import { accessGrantsTable, db } from "@workspace/db";
-import { ADMIN_ADJUST_SOURCE, adjustedAccessExpiry } from "../lib/admin-access-policy";
+import { ADMIN_ADJUST_SOURCE, accessSnapshotMatches, adjustedAccessExpiry } from "../lib/admin-access-policy";
 import { adminSubscriptionSummary } from "../lib/subscriptions";
 import { requireAdmin } from "./admin";
 
@@ -29,8 +29,7 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
       // Serialize administrative changes per account, including concurrent tabs.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admin-access:${userId}`}))`);
       const current = await adminSubscriptionSummary(userId);
-      if (current.adjustmentRevision !== input.revision ||
-          current.expiresAt !== input.expectedExpiresAt) throw new AdjustmentConflict();
+      if (!accessSnapshotMatches(current, input)) throw new AdjustmentConflict();
       if (input.action === "reset" && !current.adjusted) throw new AdjustmentConflict();
       let expiresAt: Date;
       if (input.action === "reset") {

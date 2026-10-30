@@ -1,11 +1,37 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adjustedAccessExpiry, effectiveAdminAccess } from "../src/lib/admin-access-policy";
+import { accessSnapshotMatches, adjustedAccessExpiry, effectiveAdminAccess } from "../src/lib/admin-access-policy";
 import { AdjustAdminUserAccessBody } from "@workspace/api-zod";
 
 const now = Date.UTC(2026, 9, 30);
 const day = 86_400_000;
 const iso = (days: number) => new Date(now + days * day).toISOString();
+
+test("request-validator date coercion does not create a false adjustment conflict", () => {
+  for (const action of ["adjust", "reset"] as const) {
+    const input = AdjustAdminUserAccessBody.parse({
+      action, deltaDays: action === "reset" ? 0 : -7,
+      reason: "تصحيح مدة الوصول", revision: 3, expectedExpiresAt: iso(30),
+    });
+    assert.ok(input.expectedExpiresAt instanceof Date);
+    assert.equal(accessSnapshotMatches({ adjustmentRevision: 3, expiresAt: iso(30) }, input), true);
+    assert.equal(accessSnapshotMatches({ adjustmentRevision: 4, expiresAt: iso(30) }, input), false);
+    assert.equal(accessSnapshotMatches({ adjustmentRevision: 3, expiresAt: iso(31) }, input), false);
+    assert.equal(accessSnapshotMatches({ adjustmentRevision: 3, expiresAt: null }, input), false);
+  }
+});
+
+test("snapshot matching distinguishes null expiry and compares equivalent timezone representations", () => {
+  const input = AdjustAdminUserAccessBody.parse({
+    action: "adjust", deltaDays: 7, reason: "إضافة أيام", revision: 0, expectedExpiresAt: null,
+  });
+  assert.equal(accessSnapshotMatches({ adjustmentRevision: 0, expiresAt: null }, input), true);
+  assert.equal(accessSnapshotMatches({ adjustmentRevision: 0, expiresAt: iso(30) }, input), false);
+  assert.equal(accessSnapshotMatches(
+    { adjustmentRevision: 0, expiresAt: "2026-10-30T03:00:00+03:00" },
+    { revision: 0, expectedExpiresAt: new Date("2026-10-30T00:00:00.000Z") },
+  ), true);
+});
 
 test("adding days extends existing access; free and expired accounts start now", () => {
   assert.equal(adjustedAccessExpiry(iso(30), 7, now).toISOString(), iso(37));
