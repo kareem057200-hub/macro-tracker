@@ -2,11 +2,11 @@
 name: Subscription pricing
 description: User-approved pricing and payment direction for ماكروز.
 ---
-The user specified a monthly subscription of SAR 14.80 or annual subscription of SAR 99.80.
+The current Play Store prices are SAR 16.99 monthly and SAR 114.99 annually; these supersede the earlier approved figures of SAR 14.80 and SAR 99.80.
 
-**Why:** These are the owner's explicitly approved prices, not an inferred price recommendation.
+**Why:** On 2026-10-30, the owner explicitly chose to keep the prices shown in Google Play Console after being told they differed from the earlier approved figures.
 
-**How to apply:** Use them when configuring subscription products, verify supported store pricing, and read localized price display from the billing provider rather than hardcoding UI prices.
+**How to apply:** Use these as the current target when configuring subscription products, verify localized store pricing, and never hardcode prices into UI.
 
 The owner agreed to collecting subscription proceeds into their account and paying Replit AI usage separately.
 
