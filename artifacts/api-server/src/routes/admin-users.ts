@@ -1,0 +1,194 @@
+import { randomUUID } from "node:crypto";
+import { and, eq, gt, inArray } from "drizzle-orm";
+import { clerkClient } from "@clerk/express";
+import { Router } from "express";
+import {
+  GetAdminUsersQueryParams,
+  GetAdminUsersResponse,
+  GrantAdminUserAccessBody,
+  GrantAdminUserAccessResponse,
+} from "@workspace/api-zod";
+import { accessGrantsTable, db } from "@workspace/db";
+import { adminSubscriptionSummary } from "../lib/subscriptions";
+import { grantPromotionalEntitlement, RevenueCatHttpError } from "../lib/revenuecat-access";
+import { requireAdmin } from "./admin";
+
+const router = Router();
+
+router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
+  res.set("Cache-Control", "no-store");
+  const parsed = GetAdminUsersQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: "خيارات البحث أو الصفحة غير صالحة." });
+    return;
+  }
+  const query = parsed.data.query?.trim();
+  const offset = parsed.data.offset ?? 0;
+  const limit = parsed.data.limit ?? 25;
+
+  try {
+    const page = await clerkClient.users.getUserList({
+      limit,
+      offset,
+      ...(query ? { query } : {}),
+    });
+    const userIds = page.data.map((user) => user.id);
+    const activeGrants = userIds.length
+      ? await db.select().from(accessGrantsTable).where(and(
+          inArray(accessGrantsTable.userId, userIds),
+          eq(accessGrantsTable.status, "granted"),
+          gt(accessGrantsTable.expiresAt, new Date()),
+        ))
+      : [];
+    const grantsByUser = new Map<string, typeof activeGrants>();
+    for (const grant of activeGrants) {
+      grantsByUser.set(grant.userId, [...(grantsByUser.get(grant.userId) ?? []), grant]);
+    }
+
+    let nextIndex = 0;
+    const summaries = new Array(page.data.length);
+    const worker = async () => {
+      while (nextIndex < page.data.length) {
+        const index = nextIndex++;
+        const user = page.data[index];
+        try {
+          const subscription = await adminSubscriptionSummary(user.id);
+          const activePromotionalGrant = (grantsByUser.get(user.id) ?? [])
+            .filter((grant) => grant.expiresAt.getTime() > Date.now())
+            .sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())[0];
+          const active = subscription.active;
+          const promotionalActive = active && Boolean(activePromotionalGrant);
+          const expiresAt = subscription.expiresAt ? Date.parse(subscription.expiresAt) : 0;
+          const email = user.emailAddresses.find((entry) => entry.id === user.primaryEmailAddressId)
+            ?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? "";
+          const accessType = subscription.storeActive && promotionalActive
+            ? "combined"
+            : promotionalActive
+              ? "promotional"
+              : subscription.storeActive
+                ? "store"
+                : active
+                  ? "promotional"
+                  : "none";
+          summaries[index] = {
+            userId: user.id,
+            name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
+            email,
+            createdAt: new Date(user.createdAt).toISOString(),
+            subscription: {
+              active,
+              status: active ? "active" : "inactive",
+              expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
+              accessType,
+              periodDays: activePromotionalGrant?.durationDays ?? subscription.periodDays,
+              daysRemaining: expiresAt ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 86_400_000)) : null,
+            },
+          };
+        } catch {
+          const email = user.emailAddresses.find((entry) => entry.id === user.primaryEmailAddressId)
+            ?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? "";
+          summaries[index] = {
+            userId: user.id,
+            name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
+            email,
+            createdAt: new Date(user.createdAt).toISOString(),
+            subscription: {
+              active: false,
+              status: "unavailable",
+              expiresAt: null,
+              accessType: "unknown",
+              periodDays: null,
+              daysRemaining: null,
+            },
+          };
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(5, page.data.length) }, () => worker()));
+    res.json(GetAdminUsersResponse.parse({
+      total: page.totalCount,
+      offset,
+      limit,
+      users: summaries,
+    }));
+  } catch (error) {
+    req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Admin user directory request failed");
+    res.status(503).json({ error: "تعذر تحميل دليل المستخدمين الآن. حاول مرة أخرى." });
+  }
+});
+
+router.post("/admin/users/:userId/grant", requireAdmin, async (req, res): Promise<void> => {
+  res.set("Cache-Control", "no-store");
+  const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+  const parsed = GrantAdminUserAccessBody.safeParse(req.body);
+  if (!userId || !parsed.success) {
+    res.status(400).json({ error: "حدد مستخدمًا مسجلًا ومدة وسببًا صالحين للمنح." });
+    return;
+  }
+
+  try {
+    await clerkClient.users.getUser(userId);
+  } catch (error) {
+    const details = error as { status?: number; statusCode?: number };
+    if (details.status === 404 || details.statusCode === 404) {
+      res.status(404).json({ error: "لم يتم العثور على هذا المستخدم المسجل." });
+      return;
+    }
+    req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Clerk user verification failed for admin grant");
+    res.status(503).json({ error: "تعذر التحقق من المستخدم الآن. لم يُمنح الاشتراك." });
+    return;
+  }
+
+  const [pendingGrant] = await db.select({ id: accessGrantsTable.id }).from(accessGrantsTable).where(and(
+    eq(accessGrantsTable.userId, userId),
+    eq(accessGrantsTable.source, "admin"),
+    eq(accessGrantsTable.status, "pending"),
+    gt(accessGrantsTable.expiresAt, new Date()),
+  )).limit(1);
+  if (pendingGrant) {
+    res.status(409).json({ error: "توجد منحة سابقة لم تُحسم نتيجتها. حدّث حالة العضو قبل إنشاء منحة أخرى." });
+    return;
+  }
+
+  const grantRef = randomUUID();
+  const plannedStart = new Date();
+  const plannedExpiry = new Date(plannedStart.getTime() + parsed.data.durationDays * 86_400_000);
+  let [grant] = await db.insert(accessGrantsTable).values({
+    userId,
+    source: "admin",
+    sourceRef: grantRef,
+    durationDays: parsed.data.durationDays,
+    startsAt: plannedStart,
+    expiresAt: plannedExpiry,
+    status: "pending",
+    reason: parsed.data.reason.trim(),
+  }).returning();
+
+  try {
+    const result = await grantPromotionalEntitlement(userId, parsed.data.durationDays);
+    [grant] = await db.update(accessGrantsTable).set({
+      startsAt: result.startsAt,
+      expiresAt: result.expiresAt,
+      status: "granted",
+    }).where(eq(accessGrantsTable.id, grant.id)).returning();
+    req.log.info({ targetUserId: userId, durationDays: parsed.data.durationDays }, "Admin granted promotional access");
+    res.json(GrantAdminUserAccessResponse.parse({
+      userId,
+      durationDays: parsed.data.durationDays,
+      expiresAt: grant.expiresAt.toISOString(),
+    }));
+  } catch (error) {
+    const definiteFailure = error instanceof RevenueCatHttpError && error.status < 500;
+    if (definiteFailure) {
+      await db.update(accessGrantsTable).set({ status: "failed" }).where(eq(accessGrantsTable.id, grant.id));
+    }
+    req.log.error({ targetUserId: userId, errorType: error instanceof Error ? error.name : "unknown" }, "RevenueCat promotional grant failed");
+    res.status(503).json({
+      error: definiteFailure
+        ? "تعذر تأكيد المنحة من RevenueCat. لم تُسجّل كاشتراك مفعل."
+        : "نتيجة المنحة غير محسومة. حدّث حالة العضو قبل المحاولة مرة أخرى لتجنب تكرار الأيام.",
+    });
+  }
+});
+
+export default router;

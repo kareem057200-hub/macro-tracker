@@ -14,3 +14,17 @@ mtime_ms = 1793087025313
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:73addf87-41a8-4839-ba25-96bad89fe825/19e50999-6a96-42b5-9da4-4e1c441d8da2/d4a9f750-d8bb-4a43-8e07-41a066ca0796"
 storage_version_token = "1793087041088109"
 content_type = "text/html"
+
+[[outputs]]
+id = "43muzdmzGWO3a46dwCcix"
+uri = "file://attached_assets/expo-environment-guide.svg"
+type = "image"
+title = "مكان زر Environment variables"
+description = "اضغط الزر المحدد بالأحمر في القائمة اليسرى، ثم أرسل صورة الصفحة مع إخفاء القيم."
+logical_id = "7467fa84-88d2-417f-af66-f67c1ce96353"
+content_hash = "sha256:f20b060870e547c7797009ef94c3183b0f79903b18dc2122563e3b305a64d114"
+size = 278031
+mtime_ms = 1793188397129
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:db0e236d-d710-42ad-a769-07b72f9d25ee/7467fa84-88d2-417f-af66-f67c1ce96353/e5d6adf2-2330-4e8f-87f2-fa419145ad0e"
+storage_version_token = "1793188404736518"
+content_type = "image/svg+xml"

@@ -1,6 +1,6 @@
-import { ReplitConnectors } from '@replit/connectors-sdk';
 import { getAuth } from '@clerk/express';
 import type { Request, Response, NextFunction } from 'express';
+import { activeEntitlementExpiry, getRevenueCatAccessSnapshot } from './revenuecat-access';
 
 export function validSubscriptions(items: any[], entitlement: string, environment: string, now = Date.now()) {
   return items.filter(s => s.environment === environment && s.gives_access === true &&
@@ -17,26 +17,50 @@ export async function subscriptionStatus(userId: string) {
   };
   if (!project || !entitlement) return empty;
   const environment = mode === 'test' ? 'sandbox' : 'production';
-  const prefix = `/v2/projects/${encodeURIComponent(project)}/customers/${encodeURIComponent(userId)}/subscriptions`;
-  let path: string | null = `${prefix}?environment=${environment}&limit=100`;
-  const items: any[] = [];
-  const connector = new ReplitConnectors();
-  while (path) {
-    if (!path.startsWith(prefix)) throw new Error('Invalid subscription pagination');
-    const response = await connector.proxy('revenuecat', path, { method: 'GET' });
-    if (response.status === 404) return empty;
-    if (!response.ok) throw new Error(`Subscription service ${response.status}`);
-    const body = await response.json() as any;
-    if (!Array.isArray(body.items)) throw new Error('Invalid subscription response');
-    items.push(...body.items);
-    path = body.next_page ?? null;
-    if (items.length > 1000) throw new Error('Subscription pagination limit');
-  }
+  const snapshot = await getRevenueCatAccessSnapshot(userId, mode === 'live' ? 'production' : undefined);
   // Read provider truth each time: expiry, refunds, cancellation and renewals do
   // not rely on order-sensitive webhook updates or locally trusted purchases.
-  const valid = validSubscriptions(items, entitlement, environment);
-  if (!valid.length) return empty;
-  return { ...empty, active: true, expiresAt: new Date(Math.max(...valid.map(s => s.current_period_ends_at))).toISOString() };
+  // Promotional grants are production entitlements even during Google Play
+  // license testing. Test mode checks both environments; the paid-AI gate still
+  // blocks production AI while the server is configured for test billing.
+  const valid = validSubscriptions(snapshot.subscriptions, entitlement, environment);
+  const grantExpiry = activeEntitlementExpiry(snapshot.entitlements, entitlement);
+  const expiries = [
+    ...valid.map((subscription) => subscription.current_period_ends_at as number),
+    ...(grantExpiry ? [grantExpiry] : []),
+  ];
+  if (!expiries.length) return empty;
+  return { ...empty, active: true, expiresAt: new Date(Math.max(...expiries)).toISOString() };
+}
+
+export async function adminSubscriptionSummary(userId: string) {
+  const project = process.env.REVENUECAT_PROJECT_ID;
+  const entitlement = process.env.REVENUECAT_ENTITLEMENT_ID;
+  if (!project || !entitlement) throw new Error('RevenueCat is not configured');
+  const snapshot = await getRevenueCatAccessSnapshot(userId);
+  const now = Date.now();
+  const storeSubscriptions = [
+    ...validSubscriptions(snapshot.subscriptions, entitlement, 'sandbox', now),
+    ...validSubscriptions(snapshot.subscriptions, entitlement, 'production', now),
+  ];
+  const storeExpiry = storeSubscriptions.length
+    ? Math.max(...storeSubscriptions.map((subscription) => subscription.current_period_ends_at as number))
+    : null;
+  const grantExpiry = activeEntitlementExpiry(snapshot.entitlements, entitlement, now);
+  const expiry = Math.max(storeExpiry ?? 0, grantExpiry ?? 0);
+  const period = storeSubscriptions
+    .filter((subscription) => typeof subscription.current_period_starts_at === 'number')
+    .sort((a, b) => (b.current_period_ends_at as number) - (a.current_period_ends_at as number))[0];
+  const periodDays = period
+    ? Math.max(1, Math.ceil(((period.current_period_ends_at as number) - (period.current_period_starts_at as number)) / 86_400_000))
+    : null;
+  return {
+    active: expiry > now,
+    expiresAt: expiry > now ? new Date(expiry).toISOString() : null,
+    storeActive: storeExpiry !== null && storeExpiry > now,
+    periodDays,
+    daysRemaining: expiry > now ? Math.max(0, Math.ceil((expiry - now) / 86_400_000)) : null,
+  };
 }
 
 const inFlight = new Set<string>();

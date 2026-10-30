@@ -10,6 +10,8 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:favorites": "esbuild tests/favorites-sync.test.ts --bundle --platform=node --format=esm --outfile=/tmp/macro-favorites-test.mjs && node --test /tmp/macro-favorites-test.mjs",
+    "test:account-sync-cache": "esbuild tests/account-sync-cache.test.ts --bundle --platform=node --format=cjs --out-extension:.js=.cjs --outfile=/tmp/macro-account-sync-cache-test.cjs && node --test /tmp/macro-account-sync-cache-test.cjs",
+    "test:subscription-entitlements": "esbuild tests/subscription-entitlements.test.ts --bundle --platform=node --format=cjs --out-extension:.js=.cjs --outfile=/tmp/macro-subscription-entitlements-test.cjs && node --test /tmp/macro-subscription-entitlements-test.cjs",
     "test:food-nutrition": "node tests/build-food-nutrition-test.mjs && node --test /tmp/macro-food-nutrition-test.cjs"
   },
   "dependencies": {

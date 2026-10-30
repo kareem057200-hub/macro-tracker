@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { activeEntitlementExpiry, promotionalGrantPeriod } from "../src/lib/revenuecat-access";
+import { validSubscriptions } from "../src/lib/subscriptions";
+
+const now = Date.UTC(2026, 9, 30);
+
+test("active entitlement expiry ignores other entitlements and expired access", () => {
+  assert.equal(activeEntitlementExpiry([
+    { entitlement_id: "macro_pro", expires_at: now + 10_000 },
+    { entitlement_id: "macro_pro", expires_at: now - 1 },
+    { entitlement_id: "other", expires_at: now + 1_000_000 },
+  ], "macro_pro", now), now + 10_000);
+  assert.equal(activeEntitlementExpiry([{ entitlement_id: "macro_pro", expires_at: now - 1 }], "macro_pro", now), null);
+});
+
+test("valid subscriptions require the matching environment and verified entitlement", () => {
+  const base = {
+    environment: "sandbox",
+    gives_access: true,
+    pending_payment: false,
+    current_period_starts_at: now - 10,
+    current_period_ends_at: now + 10_000,
+    entitlements: { items: [{ id: "macro_pro" }] },
+  };
+  assert.equal(validSubscriptions([base], "macro_pro", "sandbox", now).length, 1);
+  assert.equal(validSubscriptions([{ ...base, environment: "production" }], "macro_pro", "sandbox", now).length, 0);
+  assert.equal(validSubscriptions([{ ...base, pending_payment: true }], "macro_pro", "sandbox", now).length, 0);
+  assert.equal(validSubscriptions([{ ...base, entitlements: { items: [{ id: "other" }] } }], "macro_pro", "sandbox", now).length, 0);
+});
+
+test("promotional grant starts after existing active access and uses the requested day count", () => {
+  const futureExpiry = now + 5 * 86_400_000;
+  const period = promotionalGrantPeriod(futureExpiry, 30, now);
+  assert.equal(period.startsAt, futureExpiry);
+  assert.equal(period.expiresAt, futureExpiry + 30 * 86_400_000);
+  assert.throws(() => promotionalGrantPeriod(null, 0, now), /Invalid promotional duration/);
+});

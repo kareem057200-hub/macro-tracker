@@ -20,11 +20,18 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccessCouponRedemption,
   AccountSyncInput,
   AccountSyncResponse,
+  AdminAccessCoupon,
   AdminLoginInput,
   AdminOverview,
   AdminSessionStatus,
+  AdminUserGrant,
+  AdminUserGrantInput,
+  AdminUsersPage,
+  AppContent,
+  AppContentInput,
   BarcodeImageInput,
   BarcodeImageResult,
   BodyProgressAnalysis,
@@ -33,6 +40,7 @@ import type {
   FavoritesSyncResponse,
   FoodNutritionAnalysis,
   FoodNutritionAnalysisInput,
+  GetAdminUsersParams,
   HealthStatus,
   NotificationBroadcastInput,
   NotificationCampaign,
@@ -41,7 +49,9 @@ import type {
   PushDeviceInput,
   PushDeviceRemovalInput,
   PushDeviceStatus,
+  RedeemAccessCouponInput,
   SubscriptionStatus,
+  UpdateAdminAccessCouponInput,
   WorkoutFrameInput,
   WorkoutTechniqueAnalysis,
   WorkoutVoiceInput,
@@ -1185,6 +1195,230 @@ export const useSaveAccountSync = <TError = ErrorType<void>,
       return useMutation(getSaveAccountSyncMutationOptions(options));
     }
 
+export const getGetAppContentUrl = () => {
+
+
+
+
+  return `/api/app-content`
+}
+
+export const getAppContent = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppContent> => {
+
+  return customFetch<AppContent>(getGetAppContentUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppContentQueryKey = () => {
+    return [
+    `/api/app-content`
+    ] as const;
+    }
+
+
+export const getGetAppContentQueryOptions = <TData = Awaited<ReturnType<typeof getAppContent>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppContentQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppContent>>> = ({ signal }) => getAppContent({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAppContentQueryResult = NonNullable<Awaited<ReturnType<typeof getAppContent>>>
+export type GetAppContentQueryError = ErrorType<unknown>
+
+
+
+export function useGetAppContent<TData = Awaited<ReturnType<typeof getAppContent>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAppContentQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminAppContentUrl = () => {
+
+
+
+
+  return `/api/admin/app-content`
+}
+
+export const getAdminAppContent = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppContent> => {
+
+  return customFetch<AppContent>(getGetAdminAppContentUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminAppContentQueryKey = () => {
+    return [
+    `/api/admin/app-content`
+    ] as const;
+    }
+
+
+export const getGetAdminAppContentQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAppContent>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminAppContentQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAppContent>>> = ({ signal }) => getAdminAppContent({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminAppContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminAppContentQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAppContent>>>
+export type GetAdminAppContentQueryError = ErrorType<unknown>
+
+
+
+export function useGetAdminAppContent<TData = Awaited<ReturnType<typeof getAdminAppContent>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAppContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminAppContentQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminAppContentUrl = () => {
+
+
+
+
+  return `/api/admin/app-content`
+}
+
+export const updateAdminAppContent = async (appContentInput: AppContentInput, options?: Parameters<typeof customFetch>[1]): Promise<AppContent> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppContent>(getUpdateAdminAppContentUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appContentInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminAppContentMutationKey = () => ['updateAdminAppContent'] as const;
+
+export const getUpdateAdminAppContentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAppContent>>, TError,UpdateAdminAppContentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminAppContent>>, TError,UpdateAdminAppContentMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminAppContentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminAppContent>>, UpdateAdminAppContentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminAppContent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminAppContentMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminAppContent>>>
+    export type UpdateAdminAppContentMutationBody = BodyType<AppContentInput>
+    export type UpdateAdminAppContentMutationError = ErrorType<void>
+    export type UpdateAdminAppContentMutationVariables = {data: BodyType<AppContentInput>}
+
+    export const useUpdateAdminAppContent = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAppContent>>, TError,UpdateAdminAppContentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminAppContent>>,
+        TError,
+        UpdateAdminAppContentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminAppContentMutationOptions(options));
+    }
+
 export const getGetAdminSessionUrl = () => {
 
 
@@ -1587,5 +1821,431 @@ export const useSendAdminBroadcast = <TError = ErrorType<OpenaiError>,
         TContext
       > => {
       return useMutation(getSendAdminBroadcastMutationOptions(options));
+    }
+
+export const getGetAdminUsersUrl = (params?: GetAdminUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/users?${stringifiedParams}` : `/api/admin/users`
+}
+
+/**
+ * @summary List registered users and verified subscription access
+ */
+export const getAdminUsers = async (params?: GetAdminUsersParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminUsersPage> => {
+
+  return customFetch<AdminUsersPage>(getGetAdminUsersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminUsersQueryKey = (params?: GetAdminUsersParams,) => {
+    return [
+    `/api/admin/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminUsersQueryOptions = <TData = Awaited<ReturnType<typeof getAdminUsers>>, TError = ErrorType<OpenaiError>>(params?: GetAdminUsersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminUsersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminUsers>>> = ({ signal }) => getAdminUsers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminUsers>>>
+export type GetAdminUsersQueryError = ErrorType<OpenaiError>
+
+
+/**
+ * @summary List registered users and verified subscription access
+ */
+
+export function useGetAdminUsers<TData = Awaited<ReturnType<typeof getAdminUsers>>, TError = ErrorType<OpenaiError>>(
+ params?: GetAdminUsersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminUsersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGrantAdminUserAccessUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/users/${userId}/grant`
+}
+
+/**
+ * @summary Grant a time-limited promotional entitlement
+ */
+export const grantAdminUserAccess = async (userId: string,
+    adminUserGrantInput: AdminUserGrantInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminUserGrant> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminUserGrant>(getGrantAdminUserAccessUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminUserGrantInput)
+  }
+);}
+
+
+
+
+
+export const getGrantAdminUserAccessMutationKey = () => ['grantAdminUserAccess'] as const;
+
+export const getGrantAdminUserAccessMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof grantAdminUserAccess>>, TError,GrantAdminUserAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof grantAdminUserAccess>>, TError,GrantAdminUserAccessMutationVariables, TContext> => {
+
+const mutationKey = getGrantAdminUserAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof grantAdminUserAccess>>, GrantAdminUserAccessMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  grantAdminUserAccess(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GrantAdminUserAccessMutationResult = NonNullable<Awaited<ReturnType<typeof grantAdminUserAccess>>>
+    export type GrantAdminUserAccessMutationBody = BodyType<AdminUserGrantInput>
+    export type GrantAdminUserAccessMutationError = ErrorType<OpenaiError>
+    export type GrantAdminUserAccessMutationVariables = {userId: string;data: BodyType<AdminUserGrantInput>}
+
+    /**
+ * @summary Grant a time-limited promotional entitlement
+ */
+export const useGrantAdminUserAccess = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof grantAdminUserAccess>>, TError,GrantAdminUserAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof grantAdminUserAccess>>,
+        TError,
+        GrantAdminUserAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGrantAdminUserAccessMutationOptions(options));
+    }
+
+export const getGetAdminAccessCouponUrl = () => {
+
+
+
+
+  return `/api/admin/access-coupon`
+}
+
+/**
+ * @summary Get the configurable free-access coupon
+ */
+export const getAdminAccessCoupon = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminAccessCoupon> => {
+
+  return customFetch<AdminAccessCoupon>(getGetAdminAccessCouponUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminAccessCouponQueryKey = () => {
+    return [
+    `/api/admin/access-coupon`
+    ] as const;
+    }
+
+
+export const getGetAdminAccessCouponQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAccessCoupon>>, TError = ErrorType<OpenaiError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAccessCoupon>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminAccessCouponQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAccessCoupon>>> = ({ signal }) => getAdminAccessCoupon({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminAccessCoupon>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminAccessCouponQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAccessCoupon>>>
+export type GetAdminAccessCouponQueryError = ErrorType<OpenaiError>
+
+
+/**
+ * @summary Get the configurable free-access coupon
+ */
+
+export function useGetAdminAccessCoupon<TData = Awaited<ReturnType<typeof getAdminAccessCoupon>>, TError = ErrorType<OpenaiError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAccessCoupon>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminAccessCouponQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminAccessCouponUrl = () => {
+
+
+
+
+  return `/api/admin/access-coupon`
+}
+
+/**
+ * @summary Update the current free-access coupon
+ */
+export const updateAdminAccessCoupon = async (updateAdminAccessCouponInput: UpdateAdminAccessCouponInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminAccessCoupon> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminAccessCoupon>(getUpdateAdminAccessCouponUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAdminAccessCouponInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminAccessCouponMutationKey = () => ['updateAdminAccessCoupon'] as const;
+
+export const getUpdateAdminAccessCouponMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAccessCoupon>>, TError,UpdateAdminAccessCouponMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminAccessCoupon>>, TError,UpdateAdminAccessCouponMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminAccessCouponMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminAccessCoupon>>, UpdateAdminAccessCouponMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminAccessCoupon(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminAccessCouponMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminAccessCoupon>>>
+    export type UpdateAdminAccessCouponMutationBody = BodyType<UpdateAdminAccessCouponInput>
+    export type UpdateAdminAccessCouponMutationError = ErrorType<OpenaiError>
+    export type UpdateAdminAccessCouponMutationVariables = {data: BodyType<UpdateAdminAccessCouponInput>}
+
+    /**
+ * @summary Update the current free-access coupon
+ */
+export const useUpdateAdminAccessCoupon = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminAccessCoupon>>, TError,UpdateAdminAccessCouponMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminAccessCoupon>>,
+        TError,
+        UpdateAdminAccessCouponMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminAccessCouponMutationOptions(options));
+    }
+
+export const getRedeemAccessCouponUrl = () => {
+
+
+
+
+  return `/api/access-coupon/redeem`
+}
+
+/**
+ * @summary Redeem a time-limited free-access coupon
+ */
+export const redeemAccessCoupon = async (redeemAccessCouponInput: RedeemAccessCouponInput, options?: Parameters<typeof customFetch>[1]): Promise<AccessCouponRedemption> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccessCouponRedemption>(getRedeemAccessCouponUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(redeemAccessCouponInput)
+  }
+);}
+
+
+
+
+
+export const getRedeemAccessCouponMutationKey = () => ['redeemAccessCoupon'] as const;
+
+export const getRedeemAccessCouponMutationOptions = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemAccessCoupon>>, TError,RedeemAccessCouponMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeemAccessCoupon>>, TError,RedeemAccessCouponMutationVariables, TContext> => {
+
+const mutationKey = getRedeemAccessCouponMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemAccessCoupon>>, RedeemAccessCouponMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  redeemAccessCoupon(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RedeemAccessCouponMutationResult = NonNullable<Awaited<ReturnType<typeof redeemAccessCoupon>>>
+    export type RedeemAccessCouponMutationBody = BodyType<RedeemAccessCouponInput>
+    export type RedeemAccessCouponMutationError = ErrorType<OpenaiError>
+    export type RedeemAccessCouponMutationVariables = {data: BodyType<RedeemAccessCouponInput>}
+
+    /**
+ * @summary Redeem a time-limited free-access coupon
+ */
+export const useRedeemAccessCoupon = <TError = ErrorType<OpenaiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemAccessCoupon>>, TError,RedeemAccessCouponMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof redeemAccessCoupon>>,
+        TError,
+        RedeemAccessCouponMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRedeemAccessCouponMutationOptions(options));
     }
 

@@ -8,5 +8,12 @@
 - [Diary conflict policy](diary-conflict-policy.md) — Versioned writes preserve deletions; legacy snapshots without a baseline need explicit recovery, not automatic union.
 - [Production context identity](production-context-identity.md) — Development prebundling can mask duplicate React context packages; validate provider fixes against the production build.
 - [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
+- [Google Play sandbox billing](google-play-sandbox-billing.md) — Internal license-test purchases use Play billing on-device while RevenueCat verifies the sandbox environment.
+- [Play purchase credential access](google-play-credential-access.md) — Play Console app permissions and GCP Pub/Sub roles are separate; a connected topic does not prove purchase validation access.
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
+- [Native Clerk proxy](native-clerk-proxy.md) — EAS native release builds need the Replit production Clerk proxy set in Expo config; web bundler forwarding does not reach them.
+- [Android release version codes](android-release-version-codes.md) — Use remote EAS auto-increment and queue Android store builds sequentially to avoid duplicate Google Play version codes.
 - [Form validation feedback](form-validation-feedback.md) — Numeric editors need visible inline errors; native alerts alone are not reliable in the web preview.
+- [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.
+- [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.
+- [Codegen runtime](build-tooling-runtime.md) — Use Node 22+ for API generation; Node 20 can leave partially generated outputs.

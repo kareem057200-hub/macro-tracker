@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/expo';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { getSubscriptionStatus } from '@workspace/api-client-react';
 import Purchases, {
   LOG_LEVEL,
@@ -9,11 +9,23 @@ import Purchases, {
   type PurchasesPackage,
 } from 'react-native-purchases';
 
+import { billingConfig, purchaseReadinessError } from './billing-config';
+
 export const ENTITLEMENT_ID = 'macro_pro';
 export const OFFERING_ID = 'macro_pro';
 
-const API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY ?? '';
 export const REVENUECAT_MODE: 'test' | 'live' = process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? 'live' : 'test';
+export const PLAY_SANDBOX_TESTING =
+  Platform.OS === 'android' && process.env.EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING === 'true';
+const billing = billingConfig({
+  mode: REVENUECAT_MODE,
+  platform: Platform.OS,
+  development: __DEV__,
+  testKey: process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY,
+  androidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+  iosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+});
+const API_KEY = billing.key;
 
 export type ServerStatus = {
   configured: boolean;
@@ -122,6 +134,15 @@ function isNetworkError(e: unknown): boolean {
   return err.code === PURCHASES_ERROR_CODE.NETWORK_ERROR || /network|fetch/i.test(err.message ?? '');
 }
 
+function offeringsErrorMessage(e: unknown): string {
+  if (isNetworkError(e)) return 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم حدّث الخطط.';
+  const message = errorMessage(e);
+  if (/configuration|product|store|offering/i.test(message)) {
+    return 'عروض المتجر غير جاهزة لهذه النسخة. تحقّق من ربط منتجات الاشتراك بالعرض الحالي في RevenueCat، ثم حدّث الخطط.';
+  }
+  return 'تعذّر تحميل خطط الاشتراك من المتجر. حاول مرة أخرى بعد قليل.';
+}
+
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const { isSignedIn, userId: clerkUserId, getToken } = useAuth();
   const userId = isSignedIn ? clerkUserId ?? null : null;
@@ -204,7 +225,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setOffering(offerings.all[OFFERING_ID] ?? null);
     } catch (e) {
       if (gen !== genRef.current || !mountedRef.current) return;
-      setOfferingsError(isNetworkError(e) ? 'لا يوجد اتصال بالإنترنت' : errorMessage(e));
+      setOfferingsError(offeringsErrorMessage(e));
     } finally {
       if (gen === genRef.current && mountedRef.current) setOfferingsLoading(false);
     }
@@ -233,6 +254,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
     if (!API_KEY) {
       setSdkState('notConfigured');
+      setSdkError(billing.error);
       if (userId) void fetchServer(gen);
       return;
     }
@@ -269,6 +291,24 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   const refreshServerStatus = useCallback(() => fetchServer(genRef.current), [fetchServer]);
 
+  // Refresh store prices and server access when returning from Play or resuming.
+  // Do not restart an in-flight purchase or restore operation.
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const listener = AppState.addEventListener('change', (next) => {
+      const resumed = next === 'active' && previous !== 'active';
+      previous = next;
+      if (!resumed || !userId || txLockRef.current) return;
+      const gen = genRef.current;
+      void fetchServer(gen);
+      if (sdkState === 'ready') {
+        void loadOfferings(gen);
+        void loadManagementUrl(gen);
+      }
+    });
+    return () => listener.remove();
+  }, [userId, sdkState, fetchServer, loadOfferings, loadManagementUrl]);
+
   // Poll server after a store transaction; server decides, never SDK customerInfo.
   const verifyWithServer = useCallback(async (gen: number): Promise<PurchaseOutcome> => {
     const delays = [0, 1500, 3000, 5000];
@@ -301,6 +341,15 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (sdkId !== owner || sdkUserId !== owner) {
           return { kind: 'error', message: 'هوية المتجر لا تطابق حسابك الحالي. أعد المحاولة بعد لحظات.' };
         }
+        if (kind === 'purchase') {
+          const currentServer = await fetchServer(gen);
+          if (isStale()) return { kind: 'stale' };
+          const readinessError = purchaseReadinessError(REVENUECAT_MODE, currentServer, {
+            platform: Platform.OS,
+            allowPlaySandboxTesting: PLAY_SANDBOX_TESTING,
+          });
+          if (readinessError) return { kind: 'error', message: readinessError };
+        }
         await op();
         if (isStale()) return { kind: 'stale' };
         void loadManagementUrl(gen);
@@ -314,7 +363,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (gen === genRef.current && mountedRef.current) setBusy(null);
       }
     },
-    [sdkState, verifyWithServer, loadManagementUrl],
+    [sdkState, verifyWithServer, loadManagementUrl, fetchServer],
   );
 
   const purchase = useCallback(

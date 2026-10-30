@@ -371,6 +371,47 @@ paths:
           description: Snapshot changed; fetch latest and reconcile before retrying
         "426":
           description: Update app to use versioned sync
+  /app-content:
+    get:
+      operationId: getAppContent
+      responses:
+        "200":
+          description: Published in-app content, refreshed without a store update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+  /admin/app-content:
+    get:
+      operationId: getAdminAppContent
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Current content including unpublished draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+    put:
+      operationId: updateAdminAppContent
+      security:
+        - AdminCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppContentInput"
+      responses:
+        "200":
+          description: Saved content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+        "409":
+          description: Content changed in another session; refresh before saving
   /admin/session:
     get:
       operationId: getAdminSession
@@ -481,12 +522,222 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List registered users and verified subscription access
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 25
+      responses:
+        "200":
+          description: Registered user page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersPage"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: User directory or subscription service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /admin/users/{userId}/grant:
+    post:
+      operationId: grantAdminUserAccess
+      tags: [admin]
+      summary: Grant a time-limited promotional entitlement
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1500
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserGrantInput"
+      responses:
+        "200":
+          description: Promotional access granted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserGrant"
+        "400":
+          description: Invalid duration or reason
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "404":
+          description: Registered user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: RevenueCat could not confirm the grant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /admin/access-coupon:
+    get:
+      operationId: getAdminAccessCoupon
+      tags: [admin]
+      summary: Get the configurable free-access coupon
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Current coupon configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessCoupon"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    put:
+      operationId: updateAdminAccessCoupon
+      tags: [admin]
+      summary: Update the current free-access coupon
+      security:
+        - AdminCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAdminAccessCouponInput"
+      responses:
+        "200":
+          description: Coupon configuration saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessCoupon"
+        "400":
+          description: Invalid coupon configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "409":
+          description: Coupon configuration changed in another session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /access-coupon/redeem:
+    post:
+      operationId: redeemAccessCoupon
+      tags: [subscriptions]
+      summary: Redeem a time-limited free-access coupon
+      security:
+        - ClerkBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemAccessCouponInput"
+      responses:
+        "200":
+          description: Free access confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessCouponRedemption"
+        "400":
+          description: Invalid or unavailable coupon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "409":
+          description: Coupon already redeemed or being processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: Free access could not be confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Too many redemption attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
 components:
   securitySchemes:
     AdminCookieAuth:
       type: apiKey
       in: cookie
       name: macro_admin
+    ClerkBearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     SubscriptionStatus:
       type: object
@@ -1005,6 +1256,29 @@ components:
     NotificationCampaign:
       allOf:
         - $ref: "#/components/schemas/NotificationCampaignSummary"
+    AppContentInput:
+      type: object
+      additionalProperties: false
+      required: [revision, enabled, title, message, playPromoCode]
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        enabled:
+          type: boolean
+        title:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 2000
+        playPromoCode:
+          type: string
+          maxLength: 100
+          description: Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.
+    AppContent:
+      allOf:
+        - $ref: "#/components/schemas/AppContentInput"
     AdminOverview:
       type: object
       properties:
@@ -1018,4 +1292,159 @@ components:
       required:
         - optedInDevices
         - recentCampaigns
+    AdminUserSubscription:
+      type: object
+      additionalProperties: false
+      required: [active, status, expiresAt, accessType, periodDays, daysRemaining]
+      properties:
+        active:
+          type: boolean
+        status:
+          type: string
+          enum: [active, inactive, unavailable]
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        accessType:
+          type: string
+          enum: [none, store, promotional, combined, unknown]
+        periodDays:
+          type: ["integer", "null"]
+          minimum: 1
+        daysRemaining:
+          type: ["integer", "null"]
+          minimum: 0
+    AdminUser:
+      type: object
+      additionalProperties: false
+      required: [userId, name, email, createdAt, subscription]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        subscription:
+          $ref: "#/components/schemas/AdminUserSubscription"
+    AdminUsersPage:
+      type: object
+      additionalProperties: false
+      required: [total, offset, limit, users]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+    AdminUserGrantInput:
+      type: object
+      additionalProperties: false
+      required: [durationDays, reason]
+      properties:
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    AdminUserGrant:
+      type: object
+      additionalProperties: false
+      required: [userId, durationDays, expiresAt]
+      properties:
+        userId:
+          type: string
+        durationDays:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+    AdminAccessCoupon:
+      type: object
+      additionalProperties: false
+      required: [enabled, code, durationDays, maxRedemptions, redemptionCount, expiresAt, revision]
+      properties:
+        enabled:
+          type: boolean
+        code:
+          type: string
+          maxLength: 32
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        maxRedemptions:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        redemptionCount:
+          type: integer
+          minimum: 0
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
+    UpdateAdminAccessCouponInput:
+      type: object
+      additionalProperties: false
+      required: [enabled, code, durationDays, maxRedemptions, expiresAt, revision]
+      properties:
+        enabled:
+          type: boolean
+        code:
+          type: string
+          maxLength: 32
+          pattern: "^[A-Z0-9-]{4,32}$"
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        maxRedemptions:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
+    RedeemAccessCouponInput:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 32
+          pattern: "^[A-Za-z0-9-]+$"
+    AccessCouponRedemption:
+      type: object
+      additionalProperties: false
+      required: [durationDays, expiresAt]
+      properties:
+        durationDays:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
 
