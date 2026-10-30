@@ -602,3 +602,155 @@ export interface AdminOverview {
   recentCampaigns: NotificationCampaignSummary[];
 }
 
+export type AdminUserSubscriptionStatus = typeof AdminUserSubscriptionStatus[keyof typeof AdminUserSubscriptionStatus];
+
+
+export const AdminUserSubscriptionStatus = {
+  active: 'active',
+  inactive: 'inactive',
+  unavailable: 'unavailable',
+} as const;
+
+export type AdminUserSubscriptionAccessType = typeof AdminUserSubscriptionAccessType[keyof typeof AdminUserSubscriptionAccessType];
+
+
+export const AdminUserSubscriptionAccessType = {
+  none: 'none',
+  store: 'store',
+  promotional: 'promotional',
+  combined: 'combined',
+  unknown: 'unknown',
+} as const;
+
+export interface AdminUserSubscription {
+  active: boolean;
+  status: AdminUserSubscriptionStatus;
+  /** @nullable */
+  expiresAt: string | null;
+  accessType: AdminUserSubscriptionAccessType;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  periodDays: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  daysRemaining: number | null;
+}
+
+export interface AdminUser {
+  userId: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  subscription: AdminUserSubscription;
+}
+
+export interface AdminUsersPage {
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  offset: number;
+  /** @minimum 1 */
+  limit: number;
+  users: AdminUser[];
+}
+
+export interface AdminUserGrantInput {
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  durationDays: number;
+  /**
+     * @minLength 3
+     * @maxLength 200
+     */
+  reason: string;
+}
+
+export interface AdminUserGrant {
+  userId: string;
+  /** @minimum 1 */
+  durationDays: number;
+  expiresAt: string;
+}
+
+export interface AdminAccessCoupon {
+  enabled: boolean;
+  /** @maxLength 32 */
+  code: string;
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  durationDays: number;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  maxRedemptions: number;
+  /** @minimum 0 */
+  redemptionCount: number;
+  /** @nullable */
+  expiresAt: string | null;
+  /** @minimum 0 */
+  revision: number;
+}
+
+export interface UpdateAdminAccessCouponInput {
+  enabled: boolean;
+  /**
+     * @maxLength 32
+     * @pattern ^[A-Z0-9-]{4,32}$
+     */
+  code: string;
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  durationDays: number;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  maxRedemptions: number;
+  /** @nullable */
+  expiresAt: string | null;
+  /** @minimum 0 */
+  revision: number;
+}
+
+export interface RedeemAccessCouponInput {
+  /**
+     * @minLength 4
+     * @maxLength 32
+     * @pattern ^[A-Za-z0-9-]+$
+     */
+  code: string;
+}
+
+export interface AccessCouponRedemption {
+  /** @minimum 1 */
+  durationDays: number;
+  expiresAt: string;
+}
+
+export type GetAdminUsersParams = {
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+limit?: number;
+};
+

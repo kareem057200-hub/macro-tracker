@@ -10,6 +10,8 @@ import adminRouter from "./admin";
 import accountSyncRouter from "./account-sync";
 import subscriptionRouter from "./subscription";
 import appContentRouter from "./app-content";
+import adminUsersRouter from "./admin-users";
+import accessCouponRouter from "./access-coupon";
 
 const router: IRouter = Router();
 
@@ -22,6 +24,8 @@ router.use(foodNutritionRouter);
 router.use(workoutLiveCoachRouter);
 router.use(pushRouter);
 router.use(adminRouter);
+router.use(adminUsersRouter);
+router.use(accessCouponRouter);
 router.use(appContentRouter);
 router.use(accountSyncRouter);
 

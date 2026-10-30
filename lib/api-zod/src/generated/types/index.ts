@@ -6,13 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accessCouponRedemption';
 export * from './accountSyncInput';
 export * from './accountSyncInputProtocol';
 export * from './accountSyncResponse';
 export * from './accountSyncSnapshot';
+export * from './adminAccessCoupon';
 export * from './adminLoginInput';
 export * from './adminOverview';
 export * from './adminSessionStatus';
+export * from './adminUser';
+export * from './adminUserGrant';
+export * from './adminUserGrantInput';
+export * from './adminUsersPage';
+export * from './adminUserSubscription';
+export * from './adminUserSubscriptionAccessType';
+export * from './adminUserSubscriptionStatus';
 export * from './appContent';
 export * from './appContentInput';
 export * from './barcodeImageInput';
@@ -38,6 +47,7 @@ export * from './foodNutritionAnalysisInput';
 export * from './foodNutritionAnalysisInputImageMimeType';
 export * from './foodNutritionAnalysisSourceType';
 export * from './foodNutritionAnalysisStatus';
+export * from './getAdminUsersParams';
 export * from './healthStatus';
 export * from './notificationBroadcastInput';
 export * from './notificationCampaign';
@@ -50,8 +60,10 @@ export * from './pushDeviceInput';
 export * from './pushDeviceInputPlatform';
 export * from './pushDeviceRemovalInput';
 export * from './pushDeviceStatus';
+export * from './redeemAccessCouponInput';
 export * from './subscriptionStatus';
 export * from './subscriptionStatusMode';
+export * from './updateAdminAccessCouponInput';
 export * from './workoutFrameInput';
 export * from './workoutTechniqueAnalysis';
 export * from './workoutTechniqueAnalysisConfidence';

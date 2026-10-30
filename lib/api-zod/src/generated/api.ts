@@ -638,3 +638,182 @@ export const SendAdminBroadcastResponse = zod.object({
 })
 
 
+/**
+ * @summary List registered users and verified subscription access
+ */
+export const getAdminUsersQueryQueryMax = 200;
+
+export const getAdminUsersQueryOffsetDefault = 0;
+export const getAdminUsersQueryOffsetMin = 0;
+
+export const getAdminUsersQueryLimitDefault = 25;
+export const getAdminUsersQueryLimitMax = 50;
+
+
+
+export const GetAdminUsersQueryParams = zod.object({
+  "query": zod.coerce.string().max(getAdminUsersQueryQueryMax).optional(),
+  "offset": zod.coerce.number().int().min(getAdminUsersQueryOffsetMin).default(getAdminUsersQueryOffsetDefault),
+  "limit": zod.coerce.number().int().min(1).max(getAdminUsersQueryLimitMax).default(getAdminUsersQueryLimitDefault)
+})
+
+export const getAdminUsersResponseTotalMin = 0;
+
+export const getAdminUsersResponseOffsetMin = 0;
+
+
+
+export const getAdminUsersResponseUsersItemSubscriptionDaysRemainingMin = 0;
+
+
+
+export const GetAdminUsersResponse = zod.object({
+  "total": zod.number().int().min(getAdminUsersResponseTotalMin),
+  "offset": zod.number().int().min(getAdminUsersResponseOffsetMin),
+  "limit": zod.number().int().min(1),
+  "users": zod.array(zod.object({
+  "userId": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "subscription": zod.object({
+  "active": zod.boolean(),
+  "status": zod.enum(['active', 'inactive', 'unavailable']),
+  "expiresAt": zod.coerce.date().nullable(),
+  "accessType": zod.enum(['none', 'store', 'promotional', 'combined', 'unknown']),
+  "periodDays": zod.number().int().min(1).nullable(),
+  "daysRemaining": zod.number().int().min(getAdminUsersResponseUsersItemSubscriptionDaysRemainingMin).nullable()
+})
+}))
+})
+
+
+/**
+ * @summary Grant a time-limited promotional entitlement
+ */
+export const grantAdminUserAccessPathUserIdMax = 1500;
+
+
+
+export const GrantAdminUserAccessParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(grantAdminUserAccessPathUserIdMax)
+})
+
+export const grantAdminUserAccessBodyDurationDaysMax = 365;
+
+export const grantAdminUserAccessBodyReasonMin = 3;
+export const grantAdminUserAccessBodyReasonMax = 200;
+
+
+
+export const GrantAdminUserAccessBody = zod.object({
+  "durationDays": zod.number().int().min(1).max(grantAdminUserAccessBodyDurationDaysMax),
+  "reason": zod.string().min(grantAdminUserAccessBodyReasonMin).max(grantAdminUserAccessBodyReasonMax)
+})
+
+
+
+
+export const GrantAdminUserAccessResponse = zod.object({
+  "userId": zod.string(),
+  "durationDays": zod.number().int().min(1),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get the configurable free-access coupon
+ */
+export const getAdminAccessCouponResponseCodeMax = 32;
+
+export const getAdminAccessCouponResponseDurationDaysMax = 365;
+
+export const getAdminAccessCouponResponseMaxRedemptionsMax = 100000;
+
+export const getAdminAccessCouponResponseRedemptionCountMin = 0;
+
+export const getAdminAccessCouponResponseRevisionMin = 0;
+
+
+
+export const GetAdminAccessCouponResponse = zod.object({
+  "enabled": zod.boolean(),
+  "code": zod.string().max(getAdminAccessCouponResponseCodeMax),
+  "durationDays": zod.number().int().min(1).max(getAdminAccessCouponResponseDurationDaysMax),
+  "maxRedemptions": zod.number().int().min(1).max(getAdminAccessCouponResponseMaxRedemptionsMax),
+  "redemptionCount": zod.number().int().min(getAdminAccessCouponResponseRedemptionCountMin),
+  "expiresAt": zod.coerce.date().nullable(),
+  "revision": zod.number().int().min(getAdminAccessCouponResponseRevisionMin)
+})
+
+
+/**
+ * @summary Update the current free-access coupon
+ */
+export const updateAdminAccessCouponBodyCodeMax = 32;
+
+
+export const updateAdminAccessCouponBodyCodeRegExp = new RegExp('^[A-Z0-9-]{4,32}$');
+export const updateAdminAccessCouponBodyDurationDaysMax = 365;
+
+export const updateAdminAccessCouponBodyMaxRedemptionsMax = 100000;
+
+export const updateAdminAccessCouponBodyRevisionMin = 0;
+
+
+
+export const UpdateAdminAccessCouponBody = zod.object({
+  "enabled": zod.boolean(),
+  "code": zod.string().max(updateAdminAccessCouponBodyCodeMax).regex(updateAdminAccessCouponBodyCodeRegExp),
+  "durationDays": zod.number().int().min(1).max(updateAdminAccessCouponBodyDurationDaysMax),
+  "maxRedemptions": zod.number().int().min(1).max(updateAdminAccessCouponBodyMaxRedemptionsMax),
+  "expiresAt": zod.coerce.date().nullable(),
+  "revision": zod.number().int().min(updateAdminAccessCouponBodyRevisionMin)
+})
+
+export const updateAdminAccessCouponResponseCodeMax = 32;
+
+export const updateAdminAccessCouponResponseDurationDaysMax = 365;
+
+export const updateAdminAccessCouponResponseMaxRedemptionsMax = 100000;
+
+export const updateAdminAccessCouponResponseRedemptionCountMin = 0;
+
+export const updateAdminAccessCouponResponseRevisionMin = 0;
+
+
+
+export const UpdateAdminAccessCouponResponse = zod.object({
+  "enabled": zod.boolean(),
+  "code": zod.string().max(updateAdminAccessCouponResponseCodeMax),
+  "durationDays": zod.number().int().min(1).max(updateAdminAccessCouponResponseDurationDaysMax),
+  "maxRedemptions": zod.number().int().min(1).max(updateAdminAccessCouponResponseMaxRedemptionsMax),
+  "redemptionCount": zod.number().int().min(updateAdminAccessCouponResponseRedemptionCountMin),
+  "expiresAt": zod.coerce.date().nullable(),
+  "revision": zod.number().int().min(updateAdminAccessCouponResponseRevisionMin)
+})
+
+
+/**
+ * @summary Redeem a time-limited free-access coupon
+ */
+export const redeemAccessCouponBodyCodeMin = 4;
+export const redeemAccessCouponBodyCodeMax = 32;
+
+
+export const redeemAccessCouponBodyCodeRegExp = new RegExp('^[A-Za-z0-9-]+$');
+
+
+export const RedeemAccessCouponBody = zod.object({
+  "code": zod.string().min(redeemAccessCouponBodyCodeMin).max(redeemAccessCouponBodyCodeMax).regex(redeemAccessCouponBodyCodeRegExp)
+})
+
+
+
+
+export const RedeemAccessCouponResponse = zod.object({
+  "durationDays": zod.number().int().min(1),
+  "expiresAt": zod.coerce.date()
+})
+
+

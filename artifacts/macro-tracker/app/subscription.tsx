@@ -1,7 +1,10 @@
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '@clerk/expo';
+import { redeemAccessCoupon } from '@workspace/api-client-react';
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView as NativeKeyboardAvoidingView } from 'react-native-keyboard-controller';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { ActionButton, Card, Heading, Page } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
@@ -26,10 +29,14 @@ function formatDate(iso: string | null): string | null {
 export default function SubscriptionScreen() {
   const colors = useColors();
   const sub = useSubscription();
+  const { getToken } = useAuth();
   const [selected, setSelected] = useState<PurchasesPackage | null>(null);
   const [confirmPkg, setConfirmPkg] = useState<PurchasesPackage | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [pending, setPending] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponNotice, setCouponNotice] = useState<Notice>(null);
 
   const packages = sub.offering?.availablePackages ?? [];
   const chosen = selected && packages.some((p) => p.identifier === selected.identifier) ? selected : packages[0] ?? null;
@@ -73,6 +80,43 @@ export default function SubscriptionScreen() {
       setNotice({ tone: 'ok', text: 'تم تأكيد اشتراكك من الخادم.' });
     } else if (s.kind !== 'idle') {
       setNotice({ tone: 'warn', text: 'ما زال التأكيد معلقًا. حاول مرة أخرى بعد قليل.' });
+    }
+  };
+
+  const redeemCoupon = async () => {
+    const code = couponCode.trim().toUpperCase();
+    if (!code || couponBusy) return;
+    setCouponBusy(true);
+    setCouponNotice(null);
+    try {
+      const token = await getToken();
+      if (!token) {
+        setCouponNotice({ tone: 'error', text: 'انتهت جلستك. سجّل الدخول مجددًا قبل استخدام القسيمة.' });
+        return;
+      }
+      const result = await redeemAccessCoupon({ code }, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setCouponCode('');
+      setCouponNotice({
+        tone: 'ok',
+        text: `تم تفعيل ${result.durationDays} يومًا من ماكروز برو${formatDate(result.expiresAt) ? ` حتى ${formatDate(result.expiresAt)}` : ''}.`,
+      });
+      await sub.refreshServerStatus();
+    } catch (error) {
+      const detail = error && typeof error === 'object' && 'data' in error
+        ? (error as { data?: { error?: string } }).data?.error
+        : undefined;
+      const statusCode = error && typeof error === 'object' && 'status' in error
+        ? Number((error as { status?: unknown }).status)
+        : 0;
+      if (statusCode === 409 || statusCode === 503) await sub.refreshServerStatus().catch(() => null);
+      setCouponNotice({
+        tone: 'error',
+        text: detail || 'تعذر تأكيد القسيمة الآن. تحقق من الرمز واتصال الإنترنت ثم حاول مجددًا.',
+      });
+    } finally {
+      setCouponBusy(false);
     }
   };
 
@@ -219,6 +263,42 @@ export default function SubscriptionScreen() {
       ) : null}
 
       <Card style={styles.gap}>
+        <Text style={[styles.title, { color: colors.foreground }]}>لديك رمز وصول مجاني؟</Text>
+        <Text style={[styles.body, { color: colors.mutedForeground }]}>
+          أدخل الرمز الذي حصلت عليه لتفعيل أيام ماكروز برو. هذا الرمز يمنح وصولًا مجانيًا ولا يغيّر سعر الشراء في Google Play.
+        </Text>
+        <NativeKeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0}>
+          <TextInput
+            accessibilityLabel="رمز الوصول المجاني"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={32}
+            onChangeText={(value) => setCouponCode(value.toUpperCase().replace(/\s/g, ''))}
+            onSubmitEditing={() => void redeemCoupon()}
+            placeholder="مثال: MACRO-30"
+            placeholderTextColor={colors.mutedForeground}
+            returnKeyType="done"
+            style={[styles.couponInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+            testID="access-coupon-input"
+            value={couponCode}
+          />
+          <ActionButton
+            title="تفعيل الرمز"
+            disabled={!couponCode.trim() || couponBusy}
+            loading={couponBusy}
+            onPress={() => void redeemCoupon()}
+            testID="redeem-access-coupon"
+          />
+        </NativeKeyboardAvoidingView>
+        {couponNotice ? (
+          <View style={[styles.banner, { borderColor: noticeColor(couponNotice.tone), borderWidth: 1 }]} testID="access-coupon-notice" accessibilityRole="alert">
+            <Feather name={couponNotice.tone === 'ok' ? 'check-circle' : 'alert-circle'} size={16} color={noticeColor(couponNotice.tone)} />
+            <Text style={[styles.bannerText, { color: colors.foreground }]}>{couponNotice.text}</Text>
+          </View>
+        ) : null}
+      </Card>
+
+      <Card style={styles.gap}>
         <ActionButton
           title="استعادة المشتريات"
           secondary
@@ -283,6 +363,7 @@ const styles = StyleSheet.create({
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   planName: { fontFamily: 'Inter_600SemiBold', fontSize: 15, textAlign: 'right' },
   price: { fontFamily: 'Inter_700Bold', fontSize: 16 },
+  couponInput: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, marginBottom: 10, fontFamily: 'Inter_600SemiBold', fontSize: 16, textAlign: 'center' },
   overlay: { flex: 1, backgroundColor: 'rgba(20,22,18,0.45)', justifyContent: 'center', padding: 24 },
   modal: { borderRadius: 20, padding: 20, gap: 12, alignItems: 'stretch' },
   modalActions: { flexDirection: 'row-reverse', gap: 10 },

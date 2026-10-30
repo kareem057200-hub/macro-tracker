@@ -1,16 +1,18 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
-  Bell, Check, ChevronLeft, CircleAlert, Clock3, Droplets, LockKeyhole,
-  LogOut, MessageCircle, RefreshCw, Send, ShieldCheck, UsersRound, X,
+  Bell, Check, ChevronLeft, CircleAlert, Clock3, Droplets, KeyRound, LockKeyhole,
+  LogOut, MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, UsersRound, X,
 } from 'lucide-react';
 import {
-  getGetAdminAppContentQueryKey, getGetAdminOverviewQueryKey, getGetAdminSessionQueryKey,
+  getGetAdminAccessCouponQueryKey, getGetAdminAppContentQueryKey, getGetAdminOverviewQueryKey,
+  getGetAdminSessionQueryKey, getGetAdminUsersQueryKey,
   useCreateAdminSession, useDeleteAdminSession, useGetAdminOverview,
   useGetAdminSession, useSendAdminBroadcast,
 } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { ContentEditor } from '@/components/content-editor';
+import { UsersAccessPage } from '@/components/users-access';
 import { adminErrorMessage } from '@/lib/api-error';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -39,6 +41,7 @@ function AppContent() {
   const [message, setMessage] = useState('');
   const [sentNotice, setSentNotice] = useState('');
   const [actionError, setActionError] = useState('');
+  const [activeView, setActiveView] = useState<'notifications' | 'access'>('notifications');
 
   const submitLogin = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -85,6 +88,8 @@ function AppContent() {
       queryClient.setQueryData(getGetAdminSessionQueryKey(), { authenticated: false });
       queryClient.removeQueries({ queryKey: getGetAdminOverviewQueryKey() });
       queryClient.removeQueries({ queryKey: getGetAdminAppContentQueryKey() });
+       queryClient.removeQueries({ queryKey: getGetAdminUsersQueryKey() });
+       queryClient.removeQueries({ queryKey: getGetAdminAccessCouponQueryKey() });
     },
   });
 
@@ -134,8 +139,9 @@ function AppContent() {
     <main className="dashboard" dir="rtl">
       <aside className="sidebar">
         <div className="brand-lockup"><span className="brand-symbol"><Droplets size={21} /></span><span>ماكروز</span></div>
-        <div className="sidebar-label">مساحة العمل</div>
-        <div className="nav-item active"><span className="nav-icon"><Bell size={18} /></span><span>الإشعارات</span><span className="nav-dot" /></div>
+         <div className="sidebar-label">مساحة العمل</div>
+         <button className={`nav-item ${activeView === 'notifications' ? 'active' : ''}`} onClick={() => setActiveView('notifications')}><span className="nav-icon"><Bell size={18} /></span><span>الإشعارات والمحتوى</span>{activeView === 'notifications' && <span className="nav-dot" />}</button>
+         <button className={`nav-item ${activeView === 'access' ? 'active' : ''}`} onClick={() => setActiveView('access')}><span className="nav-icon"><UserRound size={18} /></span><span>المستخدمون والوصول</span>{activeView === 'access' && <span className="nav-dot" />}</button>
         <div className="sidebar-bottom">
           <div className="secure-box"><span className="secure-mark"><ShieldCheck size={17} /></span><div><strong>جلسة آمنة</strong><small>صلاحيات الإدارة مفعّلة</small></div></div>
           <button className="logout-button" onClick={signOut} disabled={logout.isPending} data-testid="button-sign-out"><LogOut size={17} /><span>{logout.isPending ? 'جارٍ الخروج...' : 'تسجيل الخروج'}</span></button>
@@ -143,15 +149,20 @@ function AppContent() {
       </aside>
       <section className="workspace">
         <header className="topbar">
-          <div><div className="crumb">ماكروز <span>/</span> <strong>الإشعارات</strong></div></div>
+           <div><div className="crumb">ماكروز <span>/</span> <strong>{activeView === 'notifications' ? 'الإشعارات والمحتوى' : 'المستخدمون والوصول'}</strong></div></div>
           <div className="topbar-meta"><span className={`live-status ${connectionState.className}`} role="status"><i /> {connectionState.label}</span><span className="topbar-divider" /><span className="admin-label">مسؤول المجتمع</span><span className="admin-avatar">م</span><button className="mobile-logout" aria-label="تسجيل الخروج" onClick={signOut}><LogOut size={18} /></button></div>
         </header>
         <div className="page-content">
-          <div className="page-heading">
-            <div><span className="eyebrow">مركز التواصل</span><h1>صباح الخير، <em>فريق ماكروز</em></h1><p>رسائلك تصل إلى مجتمع يختار أن يسمع منك.</p></div>
-            <button className="refresh-button" onClick={() => overview.refetch()} disabled={overview.isFetching} aria-label="تحديث البيانات"><RefreshCw size={16} className={overview.isFetching ? 'spin' : ''} /> تحديث البيانات</button>
-          </div>
+          <nav className="mobile-view-switch" aria-label="أقسام لوحة الإدارة">
+            <button className={activeView === 'notifications' ? 'selected' : ''} onClick={() => setActiveView('notifications')}><Bell size={15} /> الإشعارات</button>
+            <button className={activeView === 'access' ? 'selected' : ''} onClick={() => setActiveView('access')}><UserRound size={15} /> المستخدمون والوصول</button>
+          </nav>
+           <div className="page-heading">
+             <div><span className="eyebrow">{activeView === 'notifications' ? 'مركز التواصل' : 'إدارة الاشتراكات'}</span><h1>{activeView === 'notifications' ? <>صباح الخير، <em>فريق ماكروز</em></> : <>وصول كل عضو، <em>بوضوح</em></>}</h1><p>{activeView === 'notifications' ? 'رسائلك تصل إلى مجتمع يختار أن يسمع منك.' : 'تحقق من حالة الوصول، وساعد الأعضاء بمنح ترويجي موثّق.'}</p></div>
+             {activeView === 'notifications' && <button className="refresh-button" onClick={() => overview.refetch()} disabled={overview.isFetching} aria-label="تحديث البيانات"><RefreshCw size={16} className={overview.isFetching ? 'spin' : ''} /> تحديث البيانات</button>}
+           </div>
 
+          {activeView === 'access' ? <UsersAccessPage /> : <>
           <section className="summary-row" aria-label="ملخص الأجهزة">
             <div className="summary-card main-stat">
               <div className="stat-icon"><UsersRound size={20} /></div>
@@ -206,6 +217,7 @@ function AppContent() {
               <div className="delivery-note"><span className="note-mark"><CircleAlert size={15} /></span><p><strong>معلومة مهمة</strong> قبول الإرسال من Expo لا يعني بالضرورة أن الإشعار ظهر على كل هاتف؛ يعتمد ظهوره على إعدادات الجهاز واتصاله.</p></div>
             </section>
           </div>
+          </>}
           <footer className="page-footer"><span>ماكروز <i>·</i> لوحة إدارة المجتمع</span><span>كل رسالة تبدأ بالاهتمام</span></footer>
         </div>
       </section>
