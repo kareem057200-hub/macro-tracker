@@ -36,6 +36,27 @@ test("valid subscriptions require the matching environment and verified entitlem
   assert.equal(validSubscriptions([{ ...base, entitlements: { items: [{ id: "other" }] } }], "macro_pro", "sandbox", now).length, 0);
 });
 
+test("live AI access accepts verified production access, not sandbox or expired purchases", () => {
+  const paid = {
+    environment: "production",
+    gives_access: true,
+    pending_payment: false,
+    current_period_ends_at: now + 10_000,
+    entitlements: { items: [{ id: "macro_pro" }] },
+  };
+  assert.equal(validSubscriptions([paid], "macro_pro", "production", now).length, 1);
+  for (const invalid of [
+    { ...paid, environment: "sandbox" },
+    { ...paid, current_period_ends_at: now },
+    { ...paid, current_period_ends_at: now - 1 },
+    { ...paid, gives_access: false },
+    { ...paid, pending_payment: true },
+    { ...paid, entitlements: { items: [] } },
+  ]) {
+    assert.equal(validSubscriptions([invalid], "macro_pro", "production", now).length, 0);
+  }
+});
+
 test("promotional grant starts after existing active access and uses the requested day count", () => {
   const futureExpiry = now + 5 * 86_400_000;
   const period = promotionalGrantPeriod(futureExpiry, 30, now);

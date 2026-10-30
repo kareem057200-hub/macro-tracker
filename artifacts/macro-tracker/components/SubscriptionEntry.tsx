@@ -10,7 +10,7 @@ export { deriveSubscriptionState };
 
 const COPY: Record<SubscriptionDisplayState, { title: string; body: string; badge: string; icon: React.ComponentProps<typeof Feather>['name'] }> = {
   active: { title: 'أنت مشترك في ماكروز برو', body: 'اشتراكك مؤكد من الخادم. اضغط لعرض التفاصيل.', badge: 'مشترك', icon: 'award' },
-  inactive: { title: 'جرّب ماكروز برو', body: 'لا يوجد اشتراك فعّال على حسابك. اطّلع على الخطط والمزايا.', badge: 'غير مشترك', icon: 'star' },
+  inactive: { title: 'اشترك في ماكروز برو', body: 'لا يوجد اشتراك فعّال على حسابك. اطّلع على الخطط والمزايا.', badge: 'غير مشترك', icon: 'star' },
   checking: { title: 'جارٍ التحقق من الاشتراك', body: 'نتحقق من حالة اشتراكك الآن.', badge: 'جارٍ التحقق', icon: 'clock' },
   signedOut: { title: 'ماكروز برو', body: 'سجّل الدخول لعرض حالة اشتراكك أو الاشتراك.', badge: 'سجّل الدخول', icon: 'log-in' },
   offline: { title: 'تعذر التحقق من الاشتراك', body: 'لا يوجد اتصال الآن. حالتك لم تتغير؛ اضغط للمحاولة من شاشة الاشتراك.', badge: 'غير متصل', icon: 'wifi-off' },
