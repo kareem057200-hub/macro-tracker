@@ -143,6 +143,8 @@ async function startMetro(expoPublicDomain, expoPublicReplId) {
     : '';
   const env = {
     ...process.env,
+    // Leave room for bundler buffers and the build runner on 4 GB builders.
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --max-old-space-size=2048`.trim(),
     EXPO_PUBLIC_DOMAIN: expoPublicDomain,
     EXPO_PUBLIC_REPL_ID: expoPublicReplId,
     EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.CLERK_PUBLISHABLE_KEY || '',
@@ -155,7 +157,7 @@ async function startMetro(expoPublicDomain, expoPublicReplId) {
 
   metroProcess = spawn(
     'pnpm',
-    ['exec', 'expo', 'start', '--no-dev', '--minify', '--localhost'],
+    ['exec', 'expo', 'start', '--no-dev', '--minify', '--localhost', '--max-workers', '1'],
     {
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: false,
