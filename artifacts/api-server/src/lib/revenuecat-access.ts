@@ -1,4 +1,5 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
+import { customerWriter } from "./revenuecat-customer-write";
 
 type RevenueCatList<T> = { items?: T[]; next_page?: string | null };
 type RevenueCatSubscription = {
@@ -14,7 +15,7 @@ type RevenueCatEntitlement = { entitlement_id?: string; expires_at?: number };
 export class RevenueCatHttpError extends Error {
   readonly status: number;
 
-  constructor(status: number) {
+  constructor(status: number, readonly operation: string = "unknown") {
     super(`RevenueCat request failed (${status})`);
     this.name = "RevenueCatHttpError";
     this.status = status;
@@ -48,7 +49,7 @@ async function listItems<T>(
     if (!path.startsWith(prefix)) throw new Error("Invalid RevenueCat pagination");
     const response = await connector.proxy("revenuecat", path, { method: "GET" });
     if (response.status === 404) return [];
-    if (!response.ok) throw new RevenueCatHttpError(response.status);
+    if (!response.ok) throw new RevenueCatHttpError(response.status, resource);
     const body = (await response.json()) as RevenueCatList<T>;
     if (!Array.isArray(body.items)) throw new Error("Invalid RevenueCat list response");
     items.push(...body.items);
@@ -103,14 +104,11 @@ async function ensureRevenueCatCustomer(userId: string): Promise<void> {
   const path = `${root}/${encodeURIComponent(userId)}`;
   const existing = await connector.proxy("revenuecat", path, { method: "GET" });
   if (existing.ok) return;
-  if (existing.status !== 404) throw new RevenueCatHttpError(existing.status);
+  if (existing.status !== 404) throw new RevenueCatHttpError(existing.status, "get_customer");
 
-  const created = await connector.proxy("revenuecat", root, {
-    method: "POST",
-    body: { id: userId },
-  });
+  const created = await customerWriter(connector)(root, { id: userId });
   if (!created.ok && created.status !== 409) {
-    throw new RevenueCatHttpError(created.status);
+    throw new RevenueCatHttpError(created.status, "create_customer");
   }
 }
 
@@ -126,10 +124,9 @@ export async function grantPromotionalEntitlement(
   const period = promotionalGrantPeriod(currentExpiry, durationDays);
   const connector = new ReplitConnectors();
   const path = `/v2/projects/${encodeURIComponent(config.projectId)}/customers/${encodeURIComponent(userId)}/actions/grant_entitlement`;
-  const response = await connector.proxy("revenuecat", path, {
-    method: "POST",
-    body: { entitlement_id: config.entitlementId, expires_at: period.expiresAt },
+  const response = await customerWriter(connector)(path, {
+    entitlement_id: config.entitlementId, expires_at: period.expiresAt,
   });
-  if (!response.ok) throw new RevenueCatHttpError(response.status);
+  if (!response.ok) throw new RevenueCatHttpError(response.status, "grant_entitlement");
   return { startsAt: new Date(period.startsAt), expiresAt: new Date(period.expiresAt) };
 }

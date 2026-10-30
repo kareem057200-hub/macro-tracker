@@ -182,7 +182,11 @@ router.post("/admin/users/:userId/grant", requireAdmin, async (req, res): Promis
     if (definiteFailure) {
       await db.update(accessGrantsTable).set({ status: "failed" }).where(eq(accessGrantsTable.id, grant.id));
     }
-    req.log.error({ targetUserId: userId, errorType: error instanceof Error ? error.name : "unknown" }, "RevenueCat promotional grant failed");
+    req.log.error({
+      errorType: error instanceof Error ? error.name : "unknown",
+      providerStatus: error instanceof RevenueCatHttpError ? error.status : undefined,
+      operation: error instanceof RevenueCatHttpError ? error.operation : undefined,
+    }, "RevenueCat promotional grant failed");
     res.status(503).json({
       error: definiteFailure
         ? "تعذر تأكيد المنحة من RevenueCat. لم تُسجّل كاشتراك مفعل."

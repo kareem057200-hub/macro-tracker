@@ -12,11 +12,11 @@ import React, {
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
 import { useSession } from '@clerk/expo';
 import { AppState, View, Text, Pressable } from 'react-native';
-import { DiaryStore, importGuestDiary } from '@/lib/diary-store';
+import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
-import { isPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import { isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
 export type MealName = string;
 export type MealFoodInput = { food: FoodProduct; grams: number };
@@ -123,6 +123,7 @@ type MacroContextValue = {
   setSelectedDiaryDate: (date: string) => void;
   ready: boolean;
   syncStatus: AccountSyncStatus;
+  syncFailureStage: SyncFailureStage | null;
   retrySync: () => void;
   addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string) => void;
   addFoods: (items: MealFoodInput[], meal: MealName, date?: string) => void;
@@ -196,7 +197,7 @@ function normalizeSnapshot(input: unknown): MacroSnapshot {
     mealCountGoal: typeof data.mealCountGoal === 'number' && data.mealCountGoal >= 1 && data.mealCountGoal <= 8
       ? Math.round(data.mealCountGoal)
       : DEFAULT_MEAL_COUNT_GOAL,
-    personalProfile: isPersonalProfile(data.personalProfile) ? data.personalProfile : null,
+    personalProfile: isStoredPersonalProfile(data.personalProfile) ? data.personalProfile : null,
     goals: data.goals ? { ...DEFAULT_GOALS, ...data.goals } : DEFAULT_GOALS,
     workoutPlans: Array.isArray(data.workoutPlans) ? data.workoutPlans : [],
     workoutSessions: Array.isArray(data.workoutSessions) ? data.workoutSessions : [],
@@ -213,7 +214,7 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid diary');
   const data = raw as Record<string, any>;
   if (!Array.isArray(data.entries) || !data.goals || typeof data.goals !== 'object') throw new Error('Incomplete diary');
-  if (data.personalProfile != null && !isPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
+  if (data.personalProfile != null && !isStoredPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
   if (data._deleted !== undefined && (!data._deleted || typeof data._deleted !== 'object' ||
     !Object.values(data._deleted).every(v => Array.isArray(v) && v.every(id => typeof id === 'string')))) throw new Error('Invalid deletion history');
   const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
@@ -368,6 +369,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [ready, setReady] = useState(false);
   const [loadSlow, setLoadSlow] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [syncFailureStage, setSyncFailureStage] = useState<SyncFailureStage | null>(null);
   useEffect(() => {
     if (ready) { startupMark('diary'); setLoadSlow(false); return; }
     const timer = setTimeout(() => setLoadSlow(true), 10000);
@@ -397,7 +399,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       appliedRef.current = json;
       applySnapshot(store.current as MacroSnapshot);
     }
-    setReady(store.ready); setSyncStatus(store.syncStatus);
+    setReady(store.ready); setSyncStatus(store.syncStatus); setSyncFailureStage(store.syncFailureStage);
     rerender(n => n + 1);
   };
   useEffect(() => {
@@ -685,6 +687,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setSelectedDiaryDate,
       ready,
       syncStatus,
+      syncFailureStage,
       retrySync,
       addFood,
       addFoods,
@@ -726,6 +729,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setSelectedDiaryDate,
       ready,
       syncStatus,
+      syncFailureStage,
       retrySync,
       addFood,
       addFoods,

@@ -24,25 +24,31 @@ const ACTIVITY_MULTIPLIERS: Record<PersonalProfile['activityLevel'], number> = {
   high: 1.725,
 };
 
-export function isPersonalProfile(value: unknown): value is PersonalProfile {
+// Historical data must remain readable even when it is outside the supported
+// recommendation range. Do not erase a saved profile or block the whole diary.
+export function isStoredPersonalProfile(value: unknown): value is PersonalProfile {
   if (!value || typeof value !== 'object') return false;
   const profile = value as Partial<PersonalProfile>;
   return (
     Number.isFinite(profile.age) &&
-    Number(profile.age) >= 13 &&
-    Number(profile.age) <= 100 &&
+    Number(profile.age) >= 0 &&
     Number.isFinite(profile.heightCm) &&
-    Number(profile.heightCm) >= 100 &&
-    Number(profile.heightCm) <= 240 &&
+    Number(profile.heightCm) >= 0 &&
     Number.isFinite(profile.currentWeightKg) &&
-    Number(profile.currentWeightKg) >= 25 &&
-    Number(profile.currentWeightKg) <= 350 &&
+    Number(profile.currentWeightKg) >= 0 &&
     (profile.targetWeightKg === undefined || Number.isFinite(profile.targetWeightKg)) &&
     (profile.sexForFormula === 'male' || profile.sexForFormula === 'female' || profile.sexForFormula === 'manual') &&
     (profile.activityLevel === 'sedentary' || profile.activityLevel === 'light' ||
       profile.activityLevel === 'moderate' || profile.activityLevel === 'high') &&
     (profile.goal === 'lose' || profile.goal === 'maintain' || profile.goal === 'gain')
   );
+}
+
+export function isPersonalProfile(value: unknown): value is PersonalProfile {
+  return isStoredPersonalProfile(value) &&
+    value.age >= 13 && value.age <= 100 &&
+    value.heightCm >= 100 && value.heightCm <= 240 &&
+    value.currentWeightKg >= 25 && value.currentWeightKg <= 350;
 }
 
 export function calculateBmi(weightKg: number, heightCm: number): number {
@@ -60,7 +66,7 @@ export function bmiCategory(bmi: number, age: number): string {
 }
 
 export function calculateNutritionEstimate(profile: PersonalProfile): NutritionEstimate | null {
-  if (profile.age < 18 || profile.sexForFormula === 'manual') return null;
+  if (!isPersonalProfile(profile) || profile.age < 18 || profile.sexForFormula === 'manual') return null;
 
   const bmi = calculateBmi(profile.currentWeightKg, profile.heightCm);
   const sexAdjustment = profile.sexForFormula === 'male' ? 5 : -161;

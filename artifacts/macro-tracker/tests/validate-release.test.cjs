@@ -47,3 +47,18 @@ test('validation errors never include supplied credential values', () => {
     error => !error.message.includes(value),
   );
 });
+
+test('public release explicitly disables test purchase and startup diagnostic paths', () => {
+  const eas = require('../eas.json');
+  const profile = eas.build['play-production'];
+  assert.equal(profile.extends, 'play-internal');
+  const production = { ...good, ...profile.env, EAS_BUILD_PROFILE: 'play-production' };
+  assert.doesNotThrow(() => validateRelease(production));
+  for (const flag of ['EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING', 'EXPO_PUBLIC_STARTUP_DIAGNOSTICS']) {
+    for (const value of ['true', undefined]) {
+      assert.throws(() => validateRelease({ ...production, [flag]: value }));
+    }
+  }
+  assert.throws(() => validateRelease({ ...production, EXPO_PUBLIC_REVENUECAT_MODE: 'test' }));
+  assert.throws(() => validateRelease({ ...production, EXPO_PUBLIC_DOMAIN: 'example.replit.dev' }));
+});

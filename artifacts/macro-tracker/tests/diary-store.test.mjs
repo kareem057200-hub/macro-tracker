@@ -1,11 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DiaryStore, mergeDiary, importGuestDiary } from '../lib/diary-store.ts';
+import { isStoredPersonalProfile, isPersonalProfile, calculateNutritionEstimate } from '../lib/nutrition-calculations.ts';
 const empty = () => ({ entries: [], waterLogs: {}, goals: {calories: 2000} });
 const storage = () => {
   const values = new Map();
   return {values, getItem: async k => values.get(k) ?? null, setItem: async (k,v) => {values.set(k,v);}};
 };
+test('out-of-range historical health profile syncs unchanged but cannot generate recommendations', async () => {
+  const profile = { age: 30, heightCm: 170, currentWeightKg: 10,
+    sexForFormula: 'male', activityLevel: 'light', goal: 'maintain' };
+  assert.equal(isStoredPersonalProfile(profile), true);
+  assert.equal(isPersonalProfile(profile), false);
+  assert.equal(calculateNutritionEstimate(profile), null);
+  const remote = { ...empty(), personalProfile: profile };
+  const writes = [];
+  const validate = value => {
+    if (value.personalProfile != null && !isStoredPersonalProfile(value.personalProfile)) throw new Error('Invalid profile');
+    return value;
+  };
+  const store = new DiaryStore('owner', storage(), empty(), validate, {
+    get: async () => ({ snapshot: remote, updatedAt: 'v1' }),
+    put: async snapshot => {
+      writes.push(snapshot);
+      return { snapshot, updatedAt: 'v2' };
+    },
+  }, () => {});
+  await store.load();
+  await store.sync();
+  assert.equal(store.syncStatus, 'synced');
+  assert.deepEqual(store.current.personalProfile, profile);
+  assert.equal(writes.length, 0);
+  store.update({ ...store.current, goals: { calories: 2100 } });
+  await store.sync();
+  assert.equal(store.syncStatus, 'synced');
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].personalProfile, profile);
+  for (const bad of [-1, NaN, Infinity, '10']) {
+    assert.equal(isStoredPersonalProfile({ ...profile, currentWeightKg: bad }), false);
+  }
+  assert.equal(isPersonalProfile({ ...profile, currentWeightKg: 70 }), true);
+});
+test('empty or malformed server envelopes cannot erase local data or trigger writes', async () => {
+  for (const remote of [null, undefined, {}, { snapshot: null }, { snapshot: [], updatedAt: null }]) {
+    let writes = 0;
+    const snapshot = { ...empty(), entries: [{ id: 'local-record' }] };
+    const store = new DiaryStore('owner', storage(), snapshot, x => x, {
+      get: async () => remote,
+      put: async () => { writes++; throw new Error('Unexpected write'); },
+    }, () => {});
+    await store.load();
+    await store.sync();
+    assert.equal(writes, 0);
+    assert.deepEqual(store.current.entries, snapshot.entries);
+    assert.equal(store.syncFailureStage, 'account-response');
+  }
+});
 test('profile targets and weight persist without changing historical nutrition or the guest owner', async () => {
   const io = storage();
   const historical = { id: 'past-meal', date: '2026-10-20', calories: 410, protein: 25, carbs: 55, fat: 10 };
@@ -154,4 +204,50 @@ test('409 refetch merges independent concurrent edits', async () => {
     put:async(snapshot)=>{if(!calls++){throw Object.assign(Error(),{status:409});}return {snapshot,updatedAt:'v3'};},
   },()=>{});
   await store.load();await store.sync();assert.equal(store.current.entries.length,2);assert.equal(store.syncStatus,'synced');
+});
+
+test('sync requested while a read is pending queues a follow-up pass', async () => {
+  const disk = storage();
+  let reads = 0;
+  let resolveFirstRead;
+  let firstReadStarted;
+  const firstReadEntered = new Promise(resolve => { firstReadStarted = resolve; });
+  let writes = 0;
+  const store = new DiaryStore('owner', disk, empty(), x => x, {
+    get: async () => {
+      reads++;
+      if (reads === 1) {
+        firstReadStarted();
+        return new Promise(resolve => { resolveFirstRead = resolve; });
+      }
+      return { snapshot: { ...empty(), entries: [{ id: 'fresh' }] }, updatedAt: 'v2' };
+    },
+    put: async snapshot => {
+      writes++;
+      return { snapshot, updatedAt: 'v2' };
+    },
+  }, () => {});
+  await store.load();
+  const firstSync = store.sync();
+  await firstReadEntered;
+  store.update({ ...store.current, entries: [{ id: 'fresh' }] });
+  void store.sync();
+  resolveFirstRead({ snapshot: empty(), updatedAt: 'v1' });
+  await firstSync;
+  assert.equal(reads, 2);
+  assert.equal(writes, 1);
+  assert.equal(store.syncStatus, 'synced');
+});
+
+test('invalid remote account snapshot reports its safe failure stage', async () => {
+  const store = new DiaryStore('owner', storage(), empty(), () => {
+    throw new Error('invalid remote snapshot');
+  }, {
+    get: async () => ({ snapshot: { invalid: true }, updatedAt: 'v1' }),
+    put: async snapshot => ({ snapshot, updatedAt: 'v2' }),
+  }, () => {});
+  await store.load();
+  await store.sync();
+  assert.equal(store.syncStatus, 'error');
+  assert.equal(store.syncFailureStage, 'account-data');
 });

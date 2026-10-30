@@ -1,3 +1,12 @@
+export function billingTestNotice(clientMode: 'test' | 'live', playSandboxTesting: boolean): string {
+  if (clientMode === 'live') {
+    return playSandboxTesting
+      ? 'اختبار داخلي عبر Google Play: استخدم حسابًا مُضافًا إلى اختبار الترخيص؛ عندها لا يُفترض خصم مبلغ حقيقي.'
+      : 'خادم الاشتراك في وضع الاختبار، بينما التطبيق مُعد للدفع الحقيقي. أوقفنا الشراء حتى تتطابق الإعدادات.';
+  }
+  return 'وضع تجريبي: المشتريات تتم عبر متجر الاختبار ولا يتم خصم أي مبلغ حقيقي.';
+}
+
 export function purchaseReadinessError(
   mode: 'test' | 'live',
   server: { kind: string; status?: { configured: boolean; mode: 'test' | 'live' } },

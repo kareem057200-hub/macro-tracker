@@ -6,7 +6,7 @@ function prepareFirebase(root, env) {
   if (env.EAS_BUILD_PLATFORM !== 'android') return false;
   const source = env.GOOGLE_SERVICES_JSON;
   if (!source) {
-    if (['play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) {
+    if (['play-production', 'play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) {
       throw new Error('Set GOOGLE_SERVICES_JSON as an EAS file variable before building a release test profile.');
     }
     return false;
@@ -33,7 +33,7 @@ function prepareFirebase(root, env) {
   // Native production builds do not run the Replit web bundler's build.js
   // env forwarding. Replit-managed Clerk production requires requests to go
   // through this app's /api/__clerk proxy rather than directly to Clerk FAPI.
-  if (['play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) {
+  if (['play-production', 'play-internal', 'device-test'].includes(env.EAS_BUILD_PROFILE)) {
     const domain = env.EXPO_PUBLIC_DOMAIN;
     if (!domain || !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(domain) ||
         !domain.includes('.') || domain.endsWith('.replit.dev')) {

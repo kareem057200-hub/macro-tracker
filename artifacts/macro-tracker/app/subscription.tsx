@@ -17,6 +17,7 @@ import {
   type PurchaseOutcome,
 } from '@/lib/subscriptions';
 
+import { billingTestNotice } from '@/lib/billing-config';
 type Notice = { tone: 'ok' | 'warn' | 'error'; text: string } | null;
 
 function formatDate(iso: string | null): string | null {
@@ -152,9 +153,7 @@ export default function SubscriptionScreen() {
         <View style={[styles.banner, { backgroundColor: colors.accent }]} testID="test-mode-banner">
           <Feather name="info" size={16} color={colors.accentForeground} />
           <Text style={[styles.bannerText, { color: colors.accentForeground }]}>
-            {isPlaySandboxTest
-              ? 'اختبار داخلي عبر Google Play: استخدم حسابًا مُضافًا إلى اختبار الترخيص؛ عندها لا يُفترض خصم مبلغ حقيقي.'
-              : 'وضع تجريبي: المشتريات تتم عبر متجر الاختبار ولا يتم خصم أي مبلغ حقيقي.'}
+            {billingTestNotice(REVENUECAT_MODE, isPlaySandboxTest)}
             {isExpoGoPreview ? ' في Expo Go تكون العمليات محاكاة ولا تفعّل الميزات المدفوعة.' : ''}
           </Text>
         </View>

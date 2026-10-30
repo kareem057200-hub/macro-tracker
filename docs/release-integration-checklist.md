@@ -21,6 +21,23 @@ New native dependencies, permissions and incompatible runtime changes require a 
 
 ## Blocking checks before the combined build handoff
 
+Use `play-production` for the public-release candidate. It inherits the store AAB,
+production environment/channel, and remote auto-increment from `play-internal`,
+but explicitly disables Play sandbox testing UI behavior and startup diagnostics.
+Its pre-install validation enforces those flags plus the same Firebase, production
+Clerk proxy and live billing requirements. This profile does not change backend
+billing settings or grant access to any account. Do not label a build final solely
+because this configuration validation passes.
+
+Release blocker observed on 2026-10-30: the workspace's effective production
+environment settings inherit `EXPO_PUBLIC_REVENUECAT_MODE=test` from shared.
+This is a configuration inspection, not proof of the running deployment's
+environment. The production paid-AI middleware explicitly rejects test mode.
+Before the coordinated main-app release, scope development/test billing
+separately and configure production billing as live using the environment
+settings flow. Verify authenticated subscription status on the deployed service.
+An Android build's live-mode setting alone cannot change this server setting.
+
 Firebase Android client configuration is supplied through the EAS **file** variable `GOOGLE_SERVICES_JSON` in the build's environment. The pre-install hook validates its package and rejects service-account keys, copies it into the ephemeral build checkout, and updates that checkout's static app.json before native prebuild. Store builds fail explicitly if it is missing. The generated file is ignored by Git and Replit deployment. Native fingerprint-based OTA publication must use the same materialized Firebase configuration as the original binary; an unmatched fingerprint will not update that binary. The file is not the FCM v1 server credential, which is configured separately in Expo.
 
 - Production backend reachable, correct authentication configuration and mobile API domain.
@@ -61,3 +78,51 @@ A device recording from an installed internal build showed the startup identity 
 ## Android release version codes
 
 Google Play requires a version code not previously uploaded. Keep EAS on the remote app-version source with auto-increment enabled for the Play profile, and seed `android.versionCode` at least to the latest code already uploaded. Build release candidates sequentially; overlapping EAS builds can resolve the same remote counter before either finishes.
+
+## RevenueCat promotional write authorization
+
+A consented ten-minute grant probe on the dedicated test account returned HTTP
+403 `authorization_error` on 2026-10-30; no entitlement was created. Read calls
+worked. The managed OAuth connection's requested scopes include customer read
+but not `customer_information:customers:read_write`, required by the V2 grant
+endpoint. Reconnecting with those same scopes does not add that permission.
+
+After the owner supplied the scoped V2 credential, one consented ten-minute
+provider grant returned 201. Read-back through the existing managed connection
+confirmed active access, an exact expiry match, and visibility with the
+`environment=production` filter. This verifies provider authorization, not the
+published admin/coupon HTTP routes or the native paid-AI journey. No purchase
+was performed. The diagnostic grant expires automatically; verify no remaining
+active diagnostic access after expiry without deleting subscription history.
+
+The scheduled read-back after the ten-minute expiry succeeded: both the
+unfiltered active-entitlements query and the production-filtered query returned
+zero items. Diagnostic access has ended; subscription history was retained.
+
+## Handoff boundary
+
+The owner approved preparing the code fixes for merge separately from live
+verification. No server deployment was performed from the task workspace.
+The published conditional-header GET, authenticated synthetic diary write/read
+and cleanup remain unverified and must be completed after the normal main-app
+release. Likewise, successful provider grant/expiry probes are not proof that
+the published dashboard, coupon route or paid-AI flow works end to end.
+
+The Android candidate uses `play-production` and automatic remote versioning.
+Server-side changes and the server-only customer-write credential are not
+delivered by an Android AAB; validate production configuration separately.
+
+Customer creation and grants can use a separately scoped RevenueCat V2 secret
+stored only on the API server as `REVENUECAT_CUSTOMER_WRITE_KEY`. Grant it
+Customer Information / Customers Read & Write for the same RevenueCat project.
+Never place it in mobile/EAS public variables or the browser. Reads continue
+through the managed connector. Invalid secret responses are not retried with
+another credential, to avoid duplicate grants after ambiguous failures.
+
+Provision the secret using the secure settings flow for the environment being
+tested; a development secret is not proof of production configuration. Run
+`checkRevenueCatReadiness.ts` read-only first. Run the API server's standalone
+`src/scripts/probe-temporary-entitlement.ts` via the scripts workspace's `tsx`
+only with explicit consent for the supplied dedicated test-account ID and its
+`--consented-ten-minutes` flag. It refuses existing access, attempts one grant,
+and verifies the fixed expiry; it never purchases or charges.

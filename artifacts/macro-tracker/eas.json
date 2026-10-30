@@ -3,6 +3,14 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "play-production": {
+      "extends": "play-internal",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_MODE": "live",
+        "EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING": "false",
+        "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
+      }
+    },
     "play-internal": {
       "distribution": "store",
       "channel": "production",

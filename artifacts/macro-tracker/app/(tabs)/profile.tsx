@@ -30,7 +30,7 @@ import {
   SectionTitle,
 } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
-import { bmiCategory, calculateBmi } from '@/lib/nutrition-calculations';
+import { bmiCategory, calculateBmi, isPersonalProfile } from '@/lib/nutrition-calculations';
 import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { MeasurementGuide } from '@/components/MeasurementGuide';
 import { useColors } from '@/hooks/useColors';
@@ -131,6 +131,7 @@ export default function ProgressScreen() {
     setWaterGoal,
     personalProfile,
     syncStatus,
+    syncFailureStage,
     retrySync,
   } = useMacro();
   const { isSignedIn } = useAuth();
@@ -171,7 +172,8 @@ export default function ProgressScreen() {
   const latestWeight = sortedWeights.at(-1);
   const previousWeight = sortedWeights.at(-2);
   const profileWeight = latestWeight?.kilograms ?? personalProfile?.currentWeightKg;
-  const profileBmi = personalProfile && profileWeight
+  const profileBmi = personalProfile && profileWeight &&
+    isPersonalProfile({ ...personalProfile, currentWeightKg: profileWeight })
     ? calculateBmi(profileWeight, personalProfile.heightCm)
     : null;
   const weightDelta = latestWeight && previousWeight
@@ -358,12 +360,27 @@ export default function ProgressScreen() {
   const accountEmail = user?.primaryEmailAddress?.emailAddress
     ?? user?.emailAddresses[0]?.emailAddress
     ?? '';
+  const syncFailureLabel = syncFailureStage === 'local-save'
+    ? 'حفظ البيانات على الجهاز'
+    : syncFailureStage === 'account-read'
+      ? 'قراءة بيانات الحساب'
+      : syncFailureStage === 'account-data'
+        ? 'فحص بيانات الحساب'
+        : syncFailureStage === 'local-backup'
+          ? 'حفظ نسخة الحماية على الجهاز'
+          : syncFailureStage === 'account-write'
+            ? 'إرسال التعديلات إلى الحساب'
+            : syncFailureStage === 'account-response'
+              ? 'تأكيد استجابة الحساب'
+              : syncFailureStage === 'account-conflict'
+                ? 'حل تعارض التعديلات'
+                : 'الاتصال بالحساب';
   const syncLabel = syncStatus === 'syncing'
     ? 'جارٍ مزامنة بياناتك'
     : syncStatus === 'synced'
       ? 'بياناتك محفوظة في حسابك'
       : syncStatus === 'error'
-        ? 'تعذرت المزامنة؛ آخر تعديلاتك لم تصل إلى حسابك بعد'
+        ? `تعذرت المزامنة أثناء ${syncFailureLabel}؛ لم نحذف بيانات الجهاز`
         : 'البيانات على هذا الجهاز فقط وغير مزامنة';
 
   const confirmSignOut = () => {
@@ -514,7 +531,19 @@ export default function ProgressScreen() {
         <Feather name="chevron-left" size={18} color={colors.secondaryForeground} />
       </Pressable>
 
-      {personalProfile && profileBmi !== null ? (
+      {personalProfile && !isPersonalProfile(personalProfile) ? (
+        <Card style={styles.profileCard}>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>راجع بيانات ملفك الصحي</Text>
+          <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+            احتفظنا ببياناتك القديمة، لكن إحدى القيم خارج نطاق الحسابات الصحية المدعوم. صحّحها قبل حساب أهداف غذائية جديدة؛ هذا لا يمنع مزامنة سجلك.
+          </Text>
+          <ActionButton
+            title="تصحيح بيانات الملف الصحي"
+            onPress={() => router.push({ pathname: '/profile-setup', params: { returnTo: 'profile' } })}
+            testID="correct-health-profile"
+          />
+        </Card>
+      ) : personalProfile && profileBmi !== null ? (
         <Card style={styles.profileCard}>
           <View style={styles.cardHeader}>
             <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>

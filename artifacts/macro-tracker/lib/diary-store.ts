@@ -65,6 +65,14 @@ type Storage = { getItem(key: string): Promise<string | null>; setItem(key: stri
 type Remote = { snapshot: Snapshot | null; updatedAt: string | null };
 type Transport = { get(): Promise<Remote>; put(snapshot: Snapshot, version: string | null): Promise<Remote> };
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
+export type SyncFailureStage =
+  | 'local-save'
+  | 'account-read'
+  | 'account-data'
+  | 'local-backup'
+  | 'account-write'
+  | 'account-response'
+  | 'account-conflict';
 
 export class DiaryStore {
   current: Snapshot;
@@ -73,12 +81,14 @@ export class DiaryStore {
   ready = false;
   status: SaveStatus = 'loading';
   syncStatus: 'local' | 'syncing' | 'synced' | 'error' = 'local';
+  syncFailureStage: SyncFailureStage | null = null;
   notice = '';
   private stopped = false;
   private loadGeneration = 0;
   private loadedSnapshot: Snapshot | null = null;
   private queue: Promise<void> = Promise.resolve();
   private syncing = false;
+  private syncAgainRequested = false;
   private changed = 0;
   constructor(
     readonly key: string,
@@ -137,17 +147,50 @@ export class DiaryStore {
     return success;
   }
   async sync() {
-    if (!this.transport || this.stopped || !this.ready || this.syncing) return;
-    this.syncing = true; this.syncStatus = 'syncing'; this.notify();
+    if (!this.transport || this.stopped || !this.ready) return;
+    if (this.syncing) {
+      this.syncAgainRequested = true;
+      return;
+    }
+    this.syncing = true;
+    try {
+      // Coalesce concurrent automatic/manual sync triggers into one follow-up
+      // pass. A tap during an in-flight request must not be silently discarded.
+      for (let cycle = 0; cycle < 2; cycle++) {
+        this.syncAgainRequested = false;
+        this.syncFailureStage = null;
+        this.syncStatus = 'syncing'; this.notify();
+        await this.syncOnce();
+        if (!this.syncAgainRequested || this.stopped) break;
+      }
+    } finally {
+      this.syncing = false;
+      if (!this.stopped) this.notify();
+    }
+  }
+  private async syncOnce() {
+    const transport = this.transport;
+    if (!transport) return;
+    let stage: SyncFailureStage = 'local-save';
     try {
       if (!await this.persist()) throw new Error('Local save failed');
       for (let attempt = 0; attempt < 4; attempt++) {
-        const remote = await this.transport.get();
+        stage = 'account-read';
+        const remote = await transport.get();
         if (this.stopped) return;
+        stage = 'account-response';
+        if (!remote || typeof remote !== 'object' || Array.isArray(remote) ||
+            !('snapshot' in remote) || !('updatedAt' in remote) ||
+            (remote.snapshot !== null && (typeof remote.snapshot !== 'object' || Array.isArray(remote.snapshot))) ||
+            (remote.updatedAt !== null && typeof remote.updatedAt !== 'string')) {
+          throw new Error('Invalid account response envelope');
+        }
+        stage = 'account-data';
         const server = remote.snapshot ? this.validate(remote.snapshot) : null;
         if (server && !this.base) {
           // Pre-protocol clients cannot distinguish an offline addition from a
           // remotely deleted record. Preserve the old file, never auto-union it.
+          stage = 'local-backup';
           await this.storage.setItem(`${this.key}:before-versioned-sync`, JSON.stringify(this.current));
           if (this.stopped) return;
           this.notice = 'تم تحميل نسخة الحساب الأحدث. احتُفظ بنسخة الجهاز السابقة منفصلة لحماية المحذوفات؛ لم تُدمج تلقائيًا.';
@@ -165,32 +208,40 @@ export class DiaryStore {
         this.base = server;
         this.version = remote.updatedAt;
         this.changed++; this.notify();
+        stage = 'local-save';
         if (!await this.persist()) throw new Error('Local save failed');
         const sent = this.current;
         if (server && same(sent, server)) {
           this.syncStatus = 'synced';
+          this.syncFailureStage = null;
           return;
         }
         try {
-          const result = await this.transport.put(sent, this.version);
+          stage = 'account-write';
+          const result = await transport.put(sent, this.version);
           if (this.stopped) return;
+          stage = 'account-response';
           const accepted = this.validate(result.snapshot);
           this.current = mergeDiary(sent, this.current, accepted);
           this.base = accepted; this.version = result.updatedAt;
           this.changed++; this.notify();
+          stage = 'local-save';
           if (!await this.persist()) throw new Error('Local save failed');
           this.syncStatus = same(this.current, accepted) ? 'synced' : 'syncing';
+          this.syncFailureStage = null;
           return;
         } catch (error) {
           if ((error as { status?: number }).status !== 409) throw error;
+          stage = 'account-conflict';
         }
       }
+      stage = 'account-conflict';
       throw new Error('Concurrent changes; retry later');
     } catch {
-      if (!this.stopped) this.syncStatus = 'error';
-    } finally {
-      this.syncing = false;
-      if (!this.stopped) this.notify();
+      if (!this.stopped) {
+        this.syncStatus = 'error';
+        this.syncFailureStage = stage;
+      }
     }
   }
 }

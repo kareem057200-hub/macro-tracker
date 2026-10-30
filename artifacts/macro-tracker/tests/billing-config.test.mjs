@@ -5,7 +5,13 @@ import ts from 'typescript';
 const { outputText } = ts.transpileModule(readFileSync(new URL('../lib/billing-config.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext },
 });
-const { billingConfig, purchaseReadinessError } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { billingConfig, purchaseReadinessError, billingTestNotice } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+test('live client with test server never promises a no-charge Test Store purchase', () => {
+  assert.match(billingTestNotice('live', false), /أوقفنا الشراء/);
+  assert.doesNotMatch(billingTestNotice('live', false), /لا يتم خصم/);
+  assert.match(billingTestNotice('live', true), /اختبار الترخيص/);
+  assert.match(billingTestNotice('test', false), /متجر الاختبار/);
+});
 const base = { mode: 'test', platform: 'android', development: false, testKey: 'test_example' };
 test('checkout requires a fresh configured backend with matching billing mode', () => {
   for (const kind of ['idle', 'loading', 'signedOut', 'offline', 'error', 'unavailable']) {

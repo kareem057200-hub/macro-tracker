@@ -8,3 +8,9 @@ Do not ask the owner to reconnect GitHub solely because the general integration 
 **Why:** In this workspace, that helper returned no connection while the configured Git remote and GitHub CLI both had working access through Replit's secure Git provider proxy. The owner correctly stated the account was already connected.
 
 **How to apply:** Check the existing remote with a read-only `git ls-remote` and use the GitHub CLI for source-control operations. Never retrieve tokens or bypass the secure proxy. Diagnose repository permissions only if those operations actually fail.
+
+For an explicitly requested Expo test build, an isolated remote candidate branch can make the current source available to EAS without merging main or deploying anything.
+
+**Why:** EAS resolves refs in its connected GitHub repository, not the task's local Git history. Rebuilding an older reachable commit does not include local fixes.
+
+**How to apply:** Push only a separate candidate branch when a test build is authorized, pin the build to its exact commit, and disable automatic store submission. Verify the returned source commit. This is not production release approval or proof that account synchronization works.
