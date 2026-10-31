@@ -30,7 +30,9 @@ const server = {};
 const client = {};
 async function uploadItem(item) {
   if (!/^[a-z0-9-]+$/.test(item.id)) throw new Error('Invalid exercise ID');
-  server[item.id] = [];
+  // Installed older releases still request their content-hashed URLs.
+  // Retain the curated allowlist; never delete valid old media on a new release.
+  server[item.id] = [...(previous[item.id] ?? [])];
   client[item.id] = { ...(item.kind ? { kind: item.kind } : {}) };
   for (const kind of ['audio', 'video', 'webVideo', 'poster']) {
     if (!item[kind]) continue;
@@ -47,7 +49,7 @@ async function uploadItem(item) {
         cacheControl: 'public, max-age=31536000, immutable',
       },
     });
-    server[item.id].push(asset);
+    if (!server[item.id].includes(asset)) server[item.id].push(asset);
     client[item.id][kind] = `/api/exercise-media/${item.id}/${asset}`;
   }
   console.log(`Uploaded ${item.id}: ${Object.keys(client[item.id]).join(', ')}`);
