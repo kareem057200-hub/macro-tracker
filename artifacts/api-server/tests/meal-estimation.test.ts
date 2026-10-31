@@ -63,6 +63,10 @@ test('mixed meal per100 values scale exactly once to component totals', () => {
   assert.equal(mixed.portionGrams, 250);
   assert.equal(mixed.calories, 151);
   assert.equal(mixed.calories * mixed.portionGrams / 100, 377.5);
+  assert.equal(mixed.fiber, 0.16);
+  assert.equal(mixed.sugar, 0.02);
+  assert.equal(mixed.sodium, 44.8);
+  assert.equal(mixed.potassium, 167.6);
   const oil = resolve('صحن رز مع ملعقة زيت زيتون');
   assert.equal(oil.portionGrams, 264);
   assert(Math.abs(oil.calories * 2.64 - (325 + 123.76)) < 0.001);

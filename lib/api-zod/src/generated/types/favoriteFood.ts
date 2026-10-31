@@ -36,6 +36,14 @@ export interface FavoriteFood {
   carbs?: number;
   /** @minimum 0 */
   fat?: number;
+  /** @minimum 0 */
+  fiber?: number;
+  /** @minimum 0 */
+  sugar?: number;
+  /** @minimum 0 */
+  sodium?: number;
+  /** @minimum 0 */
+  potassium?: number;
   catalog?: FavoriteFoodCatalog;
   marketCountry?: FavoriteFoodMarketCountry;
   marketCountries?: string[];

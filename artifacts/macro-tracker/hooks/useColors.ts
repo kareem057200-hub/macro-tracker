@@ -1,19 +1,13 @@
 import { useColorScheme } from 'react-native';
 import colors from '@/constants/colors';
+import { useThemePreference } from '@/context/ThemeContext';
 
-const palettes = {
-  light: { ...colors.light, radius: colors.radius },
-  dark: { ...colors.dark, radius: colors.radius },
-};
 /**
- * Returns the design tokens for the current color scheme.
- *
- * The returned object contains all color tokens for the active palette
- * plus scheme-independent values like `radius`.
- *
- * Switches between the light and dark palettes based on device appearance.
+ * The selected device-local brand palette follows the device's light/dark scheme.
  */
 export function useColors() {
   const scheme = useColorScheme();
-  return scheme === 'dark' ? palettes.dark : palettes.light;
+  const { theme } = useThemePreference();
+  const selected = colors.themes[theme];
+  return { ...(scheme === 'dark' ? selected.dark : selected.light), radius: colors.radius };
 }

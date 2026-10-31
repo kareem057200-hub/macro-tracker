@@ -472,6 +472,18 @@ export const analyzeFoodNutritionResponseCarbsMax = 100;
 export const analyzeFoodNutritionResponseFatMin = 0;
 export const analyzeFoodNutritionResponseFatMax = 100;
 
+export const analyzeFoodNutritionResponseFiberMin = 0;
+export const analyzeFoodNutritionResponseFiberMax = 100;
+
+export const analyzeFoodNutritionResponseSugarMin = 0;
+export const analyzeFoodNutritionResponseSugarMax = 100;
+
+export const analyzeFoodNutritionResponseSodiumMin = 0;
+export const analyzeFoodNutritionResponseSodiumMax = 100000;
+
+export const analyzeFoodNutritionResponsePotassiumMin = 0;
+export const analyzeFoodNutritionResponsePotassiumMax = 100000;
+
 export const analyzeFoodNutritionResponsePortionGramsExclusiveMin = 0;
 export const analyzeFoodNutritionResponsePortionGramsMax = 10000;
 
@@ -493,6 +505,10 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "protein": zod.number().min(analyzeFoodNutritionResponseProteinMin).max(analyzeFoodNutritionResponseProteinMax).nullable(),
   "carbs": zod.number().min(analyzeFoodNutritionResponseCarbsMin).max(analyzeFoodNutritionResponseCarbsMax).nullable(),
   "fat": zod.number().min(analyzeFoodNutritionResponseFatMin).max(analyzeFoodNutritionResponseFatMax).nullable(),
+  "fiber": zod.number().min(analyzeFoodNutritionResponseFiberMin).max(analyzeFoodNutritionResponseFiberMax).nullish().describe('Dietary fiber per 100 g or 100 ml, in grams; null when unavailable.'),
+  "sugar": zod.number().min(analyzeFoodNutritionResponseSugarMin).max(analyzeFoodNutritionResponseSugarMax).nullish().describe('Total sugars per 100 g or 100 ml, in grams; null when unavailable.'),
+  "sodium": zod.number().min(analyzeFoodNutritionResponseSodiumMin).max(analyzeFoodNutritionResponseSodiumMax).nullish().describe('Sodium per 100 g or 100 ml, in milligrams; null when unavailable.'),
+  "potassium": zod.number().min(analyzeFoodNutritionResponsePotassiumMin).max(analyzeFoodNutritionResponsePotassiumMax).nullish().describe('Potassium per 100 g or 100 ml, in milligrams; null when unavailable.'),
   "basis": zod.enum(['100g', '100ml']),
   "confidence": zod.enum(['medium', 'low']),
   "sourceType": zod.enum(['label', 'estimate', 'unknown', 'catalog']),
@@ -657,6 +673,14 @@ export const syncAccountFavoritesBodyEntriesItemFoodOneCarbsMin = 0;
 
 export const syncAccountFavoritesBodyEntriesItemFoodOneFatMin = 0;
 
+export const syncAccountFavoritesBodyEntriesItemFoodOneFiberMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneSugarMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneSodiumMin = 0;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOnePotassiumMin = 0;
+
 export const syncAccountFavoritesBodyEntriesItemFoodOneNutritionConfidenceReasonMax = 2000;
 
 export const syncAccountFavoritesBodyEntriesMax = 300;
@@ -679,6 +703,10 @@ export const SyncAccountFavoritesBody = zod.object({
   "protein": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneProteinMin).optional(),
   "carbs": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneCarbsMin).optional(),
   "fat": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneFatMin).optional(),
+  "fiber": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneFiberMin).optional(),
+  "sugar": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneSugarMin).optional(),
+  "sodium": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneSodiumMin).optional(),
+  "potassium": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOnePotassiumMin).optional(),
   "catalog": zod.enum(['saudi', 'global']).optional(),
   "marketCountry": zod.enum(['Saudi Arabia']).optional(),
   "marketCountries": zod.array(zod.string()).optional(),
@@ -717,6 +745,14 @@ export const syncAccountFavoritesResponseEntriesItemFoodOneCarbsMin = 0;
 
 export const syncAccountFavoritesResponseEntriesItemFoodOneFatMin = 0;
 
+export const syncAccountFavoritesResponseEntriesItemFoodOneFiberMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneSugarMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneSodiumMin = 0;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOnePotassiumMin = 0;
+
 export const syncAccountFavoritesResponseEntriesItemFoodOneNutritionConfidenceReasonMax = 2000;
 
 
@@ -737,6 +773,10 @@ export const SyncAccountFavoritesResponse = zod.object({
   "protein": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneProteinMin).optional(),
   "carbs": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneCarbsMin).optional(),
   "fat": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneFatMin).optional(),
+  "fiber": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneFiberMin).optional(),
+  "sugar": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneSugarMin).optional(),
+  "sodium": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneSodiumMin).optional(),
+  "potassium": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOnePotassiumMin).optional(),
   "catalog": zod.enum(['saudi', 'global']).optional(),
   "marketCountry": zod.enum(['Saudi Arabia']).optional(),
   "marketCountries": zod.array(zod.string()).optional(),

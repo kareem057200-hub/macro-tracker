@@ -7,7 +7,10 @@ await build({
   platform: 'node',
   format: 'cjs',
   outfile: '/tmp/macro-food-nutrition-test.cjs',
-  alias: { '@workspace/integrations-openai-ai-server': './tests/fixtures/food-nutrition-ai.ts' },
+  alias: {
+    '@workspace/integrations-openai-ai-server': './tests/fixtures/food-nutrition-ai.ts',
+    'react-native': './tests/fixtures/react-native-noop.ts',
+  },
   plugins: [{
     name: 'test-only-entitlement',
     setup(build) {

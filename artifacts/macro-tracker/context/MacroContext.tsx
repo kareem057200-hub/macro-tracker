@@ -41,7 +41,40 @@ export type DiaryEntry = {
   protein: number;
   carbs: number;
   fat: number;
+  fiber?: number | null;
+  sugar?: number | null;
+  sodium?: number | null;
+  potassium?: number | null;
 };
+export type MicronutrientKey = 'fiber' | 'sugar' | 'sodium' | 'potassium';
+export type MicronutrientTotal = {
+  value: number | null;
+  knownEntries: number;
+  totalEntries: number;
+  complete: boolean;
+};
+export type MicronutrientSummary = Record<MicronutrientKey, MicronutrientTotal>;
+
+export function sumMicronutrients(entries: Pick<DiaryEntry, MicronutrientKey>[]): MicronutrientSummary {
+  const sum = (key: MicronutrientKey): MicronutrientTotal => {
+    let value = 0;
+    let knownEntries = 0;
+    for (const entry of entries) {
+      const nutrient = entry[key];
+      if (typeof nutrient === 'number' && Number.isFinite(nutrient) && nutrient >= 0) {
+        value += nutrient;
+        knownEntries += 1;
+      }
+    }
+    return {
+      value: entries.length === 0 || knownEntries > 0 ? Math.round(value * 10) / 10 : null,
+      knownEntries,
+      totalEntries: entries.length,
+      complete: knownEntries === entries.length,
+    };
+  };
+  return { fiber: sum('fiber'), sugar: sum('sugar'), sodium: sum('sodium'), potassium: sum('potassium') };
+}
 export type WeightEntry = { id: string; date: string; kilograms: number };
 export type BodyMeasurements = {
   waist?: number;
@@ -237,10 +270,12 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
     return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === v.date;
   };
   const food = (v: any) => v && typeof v.id === 'string' && typeof v.name === 'string' &&
-    ['calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k]));
+    ['calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])) &&
+    ['fiber', 'sugar', 'sodium', 'potassium'].every(k => v[k] === undefined || v[k] === null || finite(v[k]));
   const checks: Record<string, (v: any) => boolean> = {
     entries: v => dated(v) && typeof v.meal === 'string' && food(v.food) &&
-      ['grams', 'calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])),
+      ['grams', 'calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])) &&
+      ['fiber', 'sugar', 'sodium', 'potassium'].every(k => v[k] === undefined || v[k] === null || finite(v[k])),
     customFoods: food,
     weightLogs: v => dated(v) && finite(v.kilograms),
     bodyLogs: v => dated(v) && v.measurements && Object.values(v.measurements).every(finite),
@@ -538,6 +573,10 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         protein: Math.round(food.protein * scale * 10) / 10,
         carbs: Math.round(food.carbs * scale * 10) / 10,
         fat: Math.round(food.fat * scale * 10) / 10,
+        fiber: food.fiber === undefined ? null : Math.round(food.fiber * scale * 10) / 10,
+        sugar: food.sugar === undefined ? null : Math.round(food.sugar * scale * 10) / 10,
+        sodium: food.sodium === undefined ? null : Math.round(food.sodium * scale * 10) / 10,
+        potassium: food.potassium === undefined ? null : Math.round(food.potassium * scale * 10) / 10,
       };
     });
     setEntries((current) => [...newEntries, ...current]);

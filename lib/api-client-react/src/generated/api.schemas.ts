@@ -533,6 +533,34 @@ export interface FoodNutritionAnalysis {
      * @nullable
      */
   fat: number | null;
+  /**
+     * Dietary fiber per 100 g or 100 ml, in grams; null when unavailable.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fiber?: number | null;
+  /**
+     * Total sugars per 100 g or 100 ml, in grams; null when unavailable.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  sugar?: number | null;
+  /**
+     * Sodium per 100 g or 100 ml, in milligrams; null when unavailable.
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  sodium?: number | null;
+  /**
+     * Potassium per 100 g or 100 ml, in milligrams; null when unavailable.
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  potassium?: number | null;
   basis: FoodNutritionAnalysisBasis;
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
@@ -767,6 +795,14 @@ export interface FavoriteFood {
   carbs?: number;
   /** @minimum 0 */
   fat?: number;
+  /** @minimum 0 */
+  fiber?: number;
+  /** @minimum 0 */
+  sugar?: number;
+  /** @minimum 0 */
+  sodium?: number;
+  /** @minimum 0 */
+  potassium?: number;
   catalog?: FavoriteFoodCatalog;
   marketCountry?: FavoriteFoodMarketCountry;
   marketCountries?: string[];

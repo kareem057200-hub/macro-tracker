@@ -27,6 +27,7 @@ import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
 import { LanguageProvider, getCurrentLanguage, translate, useI18n , logicalStyle} from '@/lib/i18n';
 import { AppUpdateProvider } from '@/lib/app-updates';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -118,6 +119,7 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
     <LanguageProvider>
+    <ThemeProvider>
     <AppUpdateProvider>
     <ClerkProvider
       publishableKey={clerkPublishableKey}
@@ -133,6 +135,7 @@ export default function RootLayout() {
       </StartupGate>
     </ClerkProvider>
     </AppUpdateProvider>
+    </ThemeProvider>
     </LanguageProvider>
     </ErrorBoundary>
   );

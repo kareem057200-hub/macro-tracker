@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Card, Page, SectionTitle } from '@/components/MacroUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
-import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
+import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
@@ -214,6 +214,57 @@ function QuickTile({
   );
 }
 
+function NutrientTotals({ entries, ready }: { entries: DiaryEntry[]; ready: boolean }) {
+  useUiLanguage();
+  const colors = useColors();
+  const totals = sumMicronutrients(entries);
+  const rows = [
+    { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber },
+    { key: 'sugar', label: tx('السكريات الكلية'), unit: tx('غ'), total: totals.sugar },
+    { key: 'sodium', label: tx('الصوديوم'), unit: tx('ملغ'), total: totals.sodium },
+    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium },
+  ];
+  return (
+    <Card style={logicalStyle({ gap: 13, paddingVertical: 16 })}>
+      <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 })}>
+        <View style={logicalStyle({ width: 36, height: 36, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' })}>
+          <Feather name="activity" size={16} color={colors.accentForeground} />
+        </View>
+        <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 16, fontWeight: '800', textAlign: 'right' })}>{tx('مغذيات إضافية')}</Text>
+          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'right' })}>{tx('إجمالي اليوم المحدد')}</Text>
+        </View>
+      </View>
+      <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 })}>
+        {rows.map(({ key, label, unit, total: nutrient }) => {
+          const value = !ready || entries.length === 0 || nutrient.value === null
+            ? '—'
+            : `${nutrient.value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
+          const coverage = !ready
+            ? tx('جارٍ تحميل السجل')
+            : entries.length === 0
+              ? tx('لا توجد أصناف مسجلة')
+              : nutrient.knownEntries === 0
+                ? tx('غير متاح')
+                : nutrient.complete
+                  ? tx('مكتمل')
+                  : tx('بيانات جزئية · {0} من {1}', nutrient.knownEntries, nutrient.totalEntries);
+          return (
+            <View key={key} style={logicalStyle({ flexBasis: '47%', flexGrow: 1, minWidth: 125, minHeight: 76, borderRadius: 15, padding: 11, backgroundColor: colors.secondary, justifyContent: 'center', gap: 4, alignItems: 'flex-end' })}>
+              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, fontWeight: '700', textAlign: 'right' })}>{label}</Text>
+              <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 18, fontWeight: '800', textAlign: 'right' })}>{value}</Text>
+              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, textAlign: 'right' })}>{coverage}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'right' })}>
+        {tx('السكريات الكلية تشمل جميع السكريات، وليست السكريات المضافة فقط.')}
+      </Text>
+    </Card>
+  );
+}
+
 export default function TodayScreen() {
   useUiLanguage();
   const colors = useColors();
@@ -352,6 +403,8 @@ export default function TodayScreen() {
           })}
         </View>
       </Card>
+
+      <NutrientTotals entries={selectedEntries} ready={ready} />
 
       <View style={logicalStyle(styles.quickGrid)}>
         <QuickTile strong icon="plus" label={tx('أضف أكل')} sub={tx('من مكتبة الأغذية')} onPress={() => router.push('/(tabs)/search')} testID="add-meal" />

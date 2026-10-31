@@ -10,6 +10,14 @@ export type FoodProduct = {
   protein: number;
   carbs: number;
   fat: number;
+  /** Per-100 g/ml values from the selected source; omitted when unavailable. */
+  fiber?: number;
+  /** Total sugars, not added sugars, per 100 g/ml. */
+  sugar?: number;
+  /** Milligrams per 100 g/ml. */
+  sodium?: number;
+  /** Milligrams per 100 g/ml. */
+  potassium?: number;
   barcode?: string;
   image?: string;
   serving?: string;
@@ -93,6 +101,20 @@ function nutrientValue(value: number | string | undefined): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function milligramsPer100g(nutrients: Nutriments, nutrient: 'sodium' | 'potassium'): number | null {
+  const value = nutrientValue(nutrients[`${nutrient}_100g`]);
+  const unit = nutrients[`${nutrient}_unit`];
+  if (value === null || typeof unit !== 'string') return null;
+  switch (unit.trim().toLowerCase()) {
+    case 'mg': return value;
+    case 'g': return value * 1000;
+    case 'µg':
+    case 'μg':
+    case 'mcg': return value / 1000;
+    default: return null;
+  }
+}
+
 function normalizeTags(value?: string[] | string | null): string[] {
   const tags = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
   return [...new Set(tags
@@ -126,6 +148,12 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
   const protein = nutrientValue(nutrients['proteins_100g']);
   const carbs = nutrientValue(nutrients['carbohydrates_100g']);
   const fat = nutrientValue(nutrients['fat_100g']);
+  const fiber = nutrientValue(nutrients['fiber_100g']);
+  const sugar = nutrientValue(nutrients['sugars_100g']);
+  // Normalize only when Open Food Facts provides the nutrient's unit. Unknown
+  // units remain unavailable instead of being guessed or mislabeled.
+  const sodium = milligramsPer100g(nutrients, 'sodium');
+  const potassium = milligramsPer100g(nutrients, 'potassium');
   const calories = kcal ?? (energyKj === null ? null : Math.round(energyKj / 4.184));
 
   // Missing nutrients are unknown, not zero. Do not turn incomplete product
@@ -180,6 +208,10 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
     protein,
     carbs,
     fat,
+    ...(fiber === null ? {} : { fiber }),
+    ...(sugar === null ? {} : { sugar }),
+    ...(sodium === null ? {} : { sodium }),
+    ...(potassium === null ? {} : { potassium }),
     barcode: product.code,
     image: product.image_front_url,
     serving: product.serving_size || product.quantity,

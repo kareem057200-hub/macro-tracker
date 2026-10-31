@@ -3,6 +3,7 @@
 - [Locale-safe nutrition responses](locale-safe-nutrition.md) — Localize authored nutrition text only; preserve food names, source IDs and numeric values, and partition text caches by locale.
 - [Native media permissions](native-media-permissions.md) — Media plugins share Android microphone permission; disabling it in the image picker can block voice recording.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
+- [Android Health Connect boundary](health-connect-android.md) — Expo Pedometer cannot read historical Android steps; never present live sensor counts as Health Connect sync.
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.
 - [Account sync privacy](account-sync-privacy.md) — Keep progress photos and AI photo history device-local unless the user explicitly opts into cloud backup.
 - [Mobile auth verification](mobile-auth-verification.md) — Browser checks cannot prove Expo Go OAuth handoff; keep auth diagnostics free of callback URLs and tokens.

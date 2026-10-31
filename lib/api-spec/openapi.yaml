@@ -1311,6 +1311,26 @@ components:
           type: ["number", "null"]
           minimum: 0
           maximum: 100
+        fiber:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+          description: Dietary fiber per 100 g or 100 ml, in grams; null when unavailable.
+        sugar:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+          description: Total sugars per 100 g or 100 ml, in grams; null when unavailable.
+        sodium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+          description: Sodium per 100 g or 100 ml, in milligrams; null when unavailable.
+        potassium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+          description: Potassium per 100 g or 100 ml, in milligrams; null when unavailable.
         basis:
           type: string
           enum: ["100g", "100ml"]
@@ -1504,6 +1524,10 @@ components:
         protein: { type: number, minimum: 0 }
         carbs: { type: number, minimum: 0 }
         fat: { type: number, minimum: 0 }
+        fiber: { type: number, minimum: 0 }
+        sugar: { type: number, minimum: 0 }
+        sodium: { type: number, minimum: 0 }
+        potassium: { type: number, minimum: 0 }
         catalog: { type: string, enum: [saudi, global] }
         marketCountry: { type: string, enum: ["Saudi Arabia"] }
         marketCountries: { type: array, items: { type: string } }

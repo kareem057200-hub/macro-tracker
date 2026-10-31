@@ -1,5 +1,6 @@
 import type { AppLanguage } from './request-language';
 import { referenceFoods } from './reference-foods';
+import { referenceMicronutrientsById } from './reference-food-micros';
 export { referenceFoods } from './reference-foods';
 
 export function referenceFoodDisplayName(food: (typeof referenceFoods)[number], language: AppLanguage): string {
@@ -48,9 +49,12 @@ export function referenceNutrition(description: string, language: AppLanguage = 
   text = text.replace(/^ال/, '');
   const food = aliases.get(text);
   if (!food) return null;
+  const micros = referenceMicronutrientsById[food.id];
   return {
     status: 'ready' as const, productName: referenceFoodDisplayName(food, language), brand: '', basis: '100g' as const,
     calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat,
+    fiber: micros?.fiber ?? null, sugar: micros?.sugar ?? null,
+    sodium: micros?.sodium ?? null, potassium: micros?.potassium ?? null,
     confidence: 'medium' as const, sourceType: 'catalog' as const,
     sourceId: `USDA-FDC-${food.id}`, sourceUrl: `https://fdc.nal.usda.gov/food-details/${food.id}/nutrients`,
     notes: language === 'en'

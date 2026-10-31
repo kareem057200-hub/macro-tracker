@@ -11,7 +11,10 @@ export type RecipeDefinition = {
 };
 export type RecipeFood = FoodProduct & { recipe: RecipeDefinition };
 type Macros = { calories: number; protein: number; carbs: number; fat: number };
+type Micronutrients = { fiber: number | null; sugar: number | null; sodium: number | null; potassium: number | null };
 const keys = ['calories', 'protein', 'carbs', 'fat'] as const;
+const micronutrientKeys = ['fiber', 'sugar', 'sodium', 'potassium'] as const;
+type MicronutrientKey = typeof micronutrientKeys[number];
 const positive = (value: number, max: number) => Number.isFinite(value) && value > 0 && value <= max;
 
 export function isRecipeFood(food: FoodProduct): food is RecipeFood {
@@ -27,6 +30,8 @@ export function calculateRecipe(ingredients: RecipeIngredient[], servings: numbe
   if (!positive(servings, 1000)) throw new Error(displayTranslation('أدخل عدد حصص أكبر من صفر وحتى 1000.'));
   if (!positive(yieldGrams, 100000)) throw new Error(displayTranslation('أدخل وزن الوصفة بعد التحضير بالغرام، أكبر من صفر وحتى 100000.'));
   const totals: Macros = { calories: 0, protein: 0, carbs: 0, fat: 0 };
+  const microTotals: Record<MicronutrientKey, number> = { fiber: 0, sugar: 0, sodium: 0, potassium: 0 };
+  const microKnown = { fiber: true, sugar: true, sodium: true, potassium: true };
   const ids = new Set<string>();
   for (const item of ingredients) {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id) ||
@@ -42,6 +47,14 @@ export function calculateRecipe(ingredients: RecipeIngredient[], servings: numbe
         throw new Error(displayTranslation('أكمل القيم الغذائية لكل 100 غ أو 100 مل من مصدر المكوّن.'));
       totals[key] += value * item.amount / 100;
     }
+    for (const key of micronutrientKeys) {
+      const value = item.food[key];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+        microKnown[key] = false;
+      } else if (microKnown[key]) {
+        microTotals[key] += value * item.amount / 100;
+      }
+    }
   }
   const scale = (factor: number): Macros => ({
     calories: totals.calories * factor, protein: totals.protein * factor,
@@ -50,7 +63,13 @@ export function calculateRecipe(ingredients: RecipeIngredient[], servings: numbe
   const per100 = scale(100 / yieldGrams);
   if (keys.some(key => per100[key] > (key === 'calories' ? 1200 : 100)))
     throw new Error(displayTranslation('وزن الوصفة النهائي صغير جدًا مقارنة بمكوناتها؛ راجع الوزن والقيم.'));
-  return { totals, perServing: scale(1 / servings), per100 };
+  const scaleMicros = (factor: number): Micronutrients => Object.fromEntries(
+    micronutrientKeys.map(key => [
+      key,
+      microKnown[key] ? Math.round(microTotals[key] * factor * 10000) / 10000 : null,
+    ]),
+  ) as Micronutrients;
+  return { totals, perServing: scale(1 / servings), per100, microTotals: scaleMicros(1), microPerServing: scaleMicros(1 / servings), microPer100: scaleMicros(100 / yieldGrams) };
 }
 
 export function makeRecipeFood(id: string, name: string, definition: RecipeDefinition): RecipeFood {
@@ -66,6 +85,9 @@ export function makeRecipeFood(id: string, name: string, definition: RecipeDefin
   const approximate = ingredients.some(item => item.food.nutritionIsApproximate || item.food.nutritionConfidence === 'low');
   return {
     id, name: name.trim(), brand: 'وصفاتي', source: 'manual', ...result.per100,
+    ...Object.fromEntries(micronutrientKeys
+      .filter(key => result.microPer100[key] !== null)
+      .map(key => [key, result.microPer100[key]])),
     nutritionBasis: '100g', nutritionComplete: true, nutritionIsApproximate: approximate,
     nutritionConfidence: approximate ? 'low' : 'medium',
     nutritionConfidenceReason: 'محسوبة من قيم المكونات وكمياتها ووزن الوصفة النهائي الذي أدخلته.',

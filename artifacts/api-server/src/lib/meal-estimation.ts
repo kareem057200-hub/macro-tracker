@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { referenceFoodDisplayName } from './reference-nutrition';
+import { referenceMicronutrientsById } from './reference-food-micros';
 import type { AppLanguage } from './request-language';
 import { normalizeFoodText, referenceFoods } from './reference-nutrition';
 
@@ -130,6 +131,14 @@ export function calculateMeal(parts: MealPart[], visual = false, language: AppLa
   if (grams > 10000) throw new Error('Meal too large');
   const weighted = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     Math.round(resolved.reduce((sum, part) => sum + part.food[key] * part.grams, 0) / grams * 10000) / 10000;
+  const weightedMicro = (key: 'fiber' | 'sugar' | 'sodium' | 'potassium') => {
+    const partsWithValues = resolved.map(part => ({
+      grams: part.grams,
+      value: referenceMicronutrientsById[part.food.id]?.[key] ?? null,
+    }));
+    if (partsWithValues.some(part => part.value === null)) return null;
+    return Math.round(partsWithValues.reduce((sum, part) => sum + (part.value ?? 0) * part.grams, 0) / grams * 10000) / 10000;
+  };
   const label = resolved.map(({ food, grams }) => `${referenceFoodDisplayName(food, language)}: ${Math.round(grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`).join(' + ');
   const firstName = referenceFoodDisplayName(resolved[0].food, language);
   const ids = new Set(resolved.map(({ food }) => food.id));
@@ -142,6 +151,8 @@ export function calculateMeal(parts: MealPart[], visual = false, language: AppLa
     status: 'ready' as const, productName: resolved.length === 1 ? firstName : language === 'en' ? 'Meal with multiple ingredients' : 'وجبة متعددة المكونات',
     brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
     carbs: weighted('carbs'), fat: weighted('fat'),
+    fiber: weightedMicro('fiber'), sugar: weightedMicro('sugar'),
+    sodium: weightedMicro('sodium'), potassium: weightedMicro('potassium'),
     confidence: 'low' as const, sourceType: 'estimate' as const,
     sourceId: resolved.map(({ food }) => `USDA-FDC-${food.id}`).join(','),
     sourceUrl: `https://fdc.nal.usda.gov/food-details/${resolved[0].food.id}/nutrients`,

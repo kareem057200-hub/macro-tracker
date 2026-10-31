@@ -130,6 +130,10 @@ test('plum and expanded common-food references resolve to fixed USDA values', ()
   assert.equal(plum.sourceId, 'USDA-FDC-169949');
   assert.equal(plum.productName, 'برقوق طازج');
   assert.equal(plum.calories, 46);
+  assert.equal(plum.fiber, 1.4);
+  assert.equal(plum.sugar, 9.92);
+  assert.equal(plum.sodium, 0);
+  assert.equal(plum.potassium, 157);
   assert.equal(referenceNutrition('raw plums')?.sourceId, 'USDA-FDC-169949');
   assert.equal(referenceNutrition('كمثرى')?.sourceId, 'USDA-FDC-169118');
   assert.equal(referenceNutrition('حمص حب مسلوق')?.sourceId, 'USDA-FDC-173757');

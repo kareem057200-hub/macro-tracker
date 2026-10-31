@@ -37,6 +37,7 @@ import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 import { enableDevicePush, PUSH_TOKEN_KEY } from '@/lib/device-permissions';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
+import { useThemePreference, type ThemeChoice } from '@/context/ThemeContext';
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), options);
@@ -117,6 +118,7 @@ function WeightTrend({ entries, width, color, muted }: {
 export default function ProgressScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { theme, setTheme } = useThemePreference();
   const i18n = useI18n();
   const { width: windowWidth } = useWindowDimensions();
   const unregisterPushDevice = useUnregisterPushDevice();
@@ -392,6 +394,49 @@ export default function ProgressScreen() {
         <Feather name={i18n.forwardIcon} size={18} color={colors.mutedForeground} />
       </Pressable>
       <UpdateBanner />
+
+      <Card style={logicalStyle({ gap: 13 })}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
+            <Feather name="droplet" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('مظهر التطبيق')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('اختَر ألوان ماكروز على هذا الجهاز فقط')}</Text>
+          </View>
+        </View>
+        {([
+          { id: 'botanical', title: tx('النباتي والمرجاني'), note: tx('المظهر الافتراضي') },
+          { id: 'navy', title: tx('الكحلي والسماوي'), note: tx('مظهر ماكروز السابق') },
+        ] as { id: ThemeChoice; title: string; note: string }[]).map((option) => {
+          const selected = theme === option.id;
+          return (
+            <Pressable
+              key={option.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${option.title}، ${option.note}`}
+              onPress={() => setTheme(option.id)}
+              testID={`theme-choice-${option.id}`}
+              style={logicalStyle(({ pressed }) => [
+                styles.themeChoice,
+                { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border, opacity: pressed ? 0.78 : 1 },
+              ])}
+            >
+              <View style={logicalStyle({ flex: 1, gap: 3, alignItems: 'flex-end' })}>
+                <Text style={logicalStyle({ color: colors.foreground, fontSize: 14, fontWeight: '800', textAlign: 'right' })}>{option.title}</Text>
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'right' })}>{option.note}</Text>
+              </View>
+              <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
+                {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+        <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'right' })}>
+          {tx('يتبع الوضع الفاتح أو الداكن إعدادات جهازك.')}
+        </Text>
+      </Card>
 
       <RemoteContentCard />
 
@@ -904,4 +949,7 @@ const styles = StyleSheet.create({
   goalFields: { gap: 11 },
   notice: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
   privacyNote: { fontSize: 10, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl', paddingHorizontal: 12 },
+  themeChoice: { minHeight: 68, borderWidth: 1, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  themeRadio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  themeRadioSelected: { width: 12, height: 12, borderRadius: 6 },
 });
