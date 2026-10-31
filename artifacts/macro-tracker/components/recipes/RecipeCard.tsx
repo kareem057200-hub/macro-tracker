@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage, mealLabel } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -22,6 +24,7 @@ export function RecipeCard({
   onCancelDelete: () => void;
   onDelete: () => void;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const { recipe: def } = recipe;
   const portionGrams = def.yieldGrams / def.servings;
@@ -40,70 +43,69 @@ export function RecipeCard({
         <View style={{ flex: 1, alignItems: 'flex-end', gap: 3 }}>
           <Text style={[styles.recipeName, { color: colors.foreground }]}>{recipe.name}</Text>
           <Text style={[styles.meta, { color: colors.mutedForeground }]}>
-            {def.ingredients.length} مكونات · {def.servings} حصص · {r1(portionGrams)} غ للحصة
-          </Text>
+            {def.ingredients.length} {tx(' مكونات · ')}{def.servings} {tx(' حصص · ')}{r1(portionGrams)} {tx(' غ للحصة')}</Text>
         </View>
         <View style={[styles.kcalPill, { backgroundColor: colors.accent }]}>
           <Text style={[styles.kcalNum, { color: colors.accentForeground }]}>{Math.round(perServing.calories)}</Text>
-          <Text style={[styles.kcalLbl, { color: colors.accentForeground }]}>سعرة/حصة</Text>
+          <Text style={[styles.kcalLbl, { color: colors.accentForeground }]}>{tx('سعرة/حصة')}</Text>
         </View>
       </View>
       <View style={styles.macroLine}>
-        <Text style={[styles.macroTxt, { color: colors.protein }]}>بروتين {r1(perServing.protein)} غ</Text>
-        <Text style={[styles.macroTxt, { color: colors.carbs }]}>كارب {r1(perServing.carbs)} غ</Text>
-        <Text style={[styles.macroTxt, { color: colors.fat }]}>دهون {r1(perServing.fat)} غ</Text>
+        <Text style={[styles.macroTxt, { color: colors.protein }]}>{tx('بروتين ')}{r1(perServing.protein)} {tx(' غ')}</Text>
+        <Text style={[styles.macroTxt, { color: colors.carbs }]}>{tx('كارب ')}{r1(perServing.carbs)} {tx(' غ')}</Text>
+        <Text style={[styles.macroTxt, { color: colors.fat }]}>{tx('دهون ')}{r1(perServing.fat)} {tx(' غ')}</Text>
       </View>
       {def.notes ? <Text numberOfLines={2} style={[styles.body, { color: colors.mutedForeground }]}>{def.notes}</Text> : null}
 
       {confirming ? (
         <View style={[styles.inlineBox, { backgroundColor: colors.muted }]}>
-          <Text style={[styles.body, { color: colors.foreground }]}>حذف «{recipe.name}»؟ ما سجلته سابقًا في يومياتك يبقى كما هو.</Text>
+          <Text style={[styles.body, { color: colors.foreground }]}>{tx('حذف «')}{recipe.name}{tx('»؟ ما سجلته سابقًا في يومياتك يبقى كما هو.')}</Text>
           <View style={styles.row}>
             <Pressable accessibilityRole="button" testID={`confirm-delete-recipe-${recipe.id}`} onPress={onDelete} style={[styles.dangerBtn, { backgroundColor: colors.destructive }]}>
-              <Text style={[styles.newBtnText, { color: colors.destructiveForeground }]}>حذف نهائي</Text>
+              <Text style={[styles.newBtnText, { color: colors.destructiveForeground }]}>{tx('حذف نهائي')}</Text>
             </Pressable>
             <View style={{ flex: 1 }}>
-              <ActionButton title="إلغاء" secondary onPress={onCancelDelete} testID={`cancel-delete-recipe-${recipe.id}`} />
+              <ActionButton title={tx('إلغاء')} secondary onPress={onCancelDelete} testID={`cancel-delete-recipe-${recipe.id}`} />
             </View>
           </View>
         </View>
       ) : panel ? (
         <View style={[styles.inlineBox, { backgroundColor: colors.muted }]}>
-          <Text style={[styles.label, { color: colors.foreground }]}>الوجبة · {panel.date}</Text>
+          <Text style={[styles.label, { color: colors.foreground }]}>{tx('الوجبة · ')}{panel.date}</Text>
           <View style={styles.chips}>
             {MEALS.map((m) => (
-              <Chip key={m} label={m} active={panel.meal === m} onPress={() => onPanelChange({ ...panel, meal: m })} testID={`recipe-meal-${m}`} />
+              <Chip key={m} label={mealLabel(m)} active={panel.meal === m} onPress={() => onPanelChange({ ...panel, meal: m })} testID={`recipe-meal-${m}`} />
             ))}
           </View>
           <View style={styles.chips}>
-            <Chip label="بالحصص" active={panel.mode === 'servings'} onPress={() => onPanelChange({ ...panel, mode: 'servings', amountText: '1' })} testID="recipe-mode-servings" />
-            <Chip label="بالجرام" active={panel.mode === 'grams'} onPress={() => onPanelChange({ ...panel, mode: 'grams', amountText: String(r1(portionGrams)) })} testID="recipe-mode-grams" />
+            <Chip label={tx('بالحصص')} active={panel.mode === 'servings'} onPress={() => onPanelChange({ ...panel, mode: 'servings', amountText: '1' })} testID="recipe-mode-servings" />
+            <Chip label={tx('بالجرام')} active={panel.mode === 'grams'} onPress={() => onPanelChange({ ...panel, mode: 'grams', amountText: String(r1(portionGrams)) })} testID="recipe-mode-grams" />
           </View>
           <Field
-            label={panel.mode === 'servings' ? 'عدد الحصص' : 'الوزن (غ)'}
+            label={panel.mode === 'servings' ? tx('عدد الحصص') : tx('الوزن (غ)')}
             value={panel.amountText}
             onChangeText={(t) => onPanelChange({ ...panel, amountText: t })}
             keyboardType="decimal-pad"
             testID="recipe-add-amount"
             error={addError}
-            hint={grams > 0 ? `${r1(grams)} غ · ${Math.round((recipe.calories * grams) / 100)} سعرة` : undefined}
+            hint={grams > 0 ? tx('{0} غ · {1} سعرة', r1(grams), Math.round((recipe.calories * grams) / 100)) : undefined}
           />
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <ActionButton title="سجّل في اليوميات" onPress={onCommitAdd} testID={`confirm-add-recipe-${recipe.id}`} />
+              <ActionButton title={tx('سجّل في اليوميات')} onPress={onCommitAdd} testID={`confirm-add-recipe-${recipe.id}`} />
             </View>
             <View style={{ flex: 1 }}>
-              <ActionButton title="إلغاء" secondary onPress={() => onPanelChange(null)} testID="cancel-add-recipe" />
+              <ActionButton title={tx('إلغاء')} secondary onPress={() => onPanelChange(null)} testID="cancel-add-recipe" />
             </View>
           </View>
         </View>
       ) : (
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <ActionButton title="سجّل" icon={<Feather name="plus" size={16} color={colors.primaryForeground} />} onPress={onOpenAdd} testID={`add-recipe-${recipe.id}`} />
+            <ActionButton title={tx('سجّل')} icon={<Feather name="plus" size={16} color={colors.primaryForeground} />} onPress={onOpenAdd} testID={`add-recipe-${recipe.id}`} />
           </View>
-          <IconBtn icon="edit-2" label="تعديل" onPress={onEdit} testID={`edit-recipe-${recipe.id}`} />
-          <IconBtn icon="trash-2" label="حذف" onPress={onAskDelete} testID={`delete-recipe-${recipe.id}`} danger />
+          <IconBtn icon="edit-2" label={tx('تعديل')} onPress={onEdit} testID={`edit-recipe-${recipe.id}`} />
+          <IconBtn icon="trash-2" label={tx('حذف')} onPress={onAskDelete} testID={`delete-recipe-${recipe.id}`} danger />
         </View>
       )}
     </Card>

@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
 import type { ExerciseAssistantReply } from '@workspace/api-client-react';
@@ -10,12 +12,13 @@ import { useSubscription } from '@/lib/subscriptions';
 /* ---------- Entry tile for /workouts ---------- */
 
 export function ExerciseAssistantEntry({ onPress }: { onPress: () => void }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="افتح مساعد التمارين بالذكاء الاصطناعي"
-      accessibilityHint="اسأل عن جهاز أو طريقة أداء بالصورة أو بالكتابة"
+      accessibilityLabel={tx('افتح مساعد التمارين بالذكاء الاصطناعي')}
+      accessibilityHint={tx('اسأل عن جهاز أو طريقة أداء بالصورة أو بالكتابة')}
       onPress={onPress}
       testID="open-exercise-assistant"
       style={({ pressed }) => [
@@ -27,10 +30,9 @@ export function ExerciseAssistantEntry({ onPress }: { onPress: () => void }) {
         <Feather name="camera" size={20} color={colors.primaryForeground} />
       </View>
       <View style={styles.entryText}>
-        <Text style={[styles.entryTitle, { color: colors.background }]}>محتار في جهاز؟ اسأل المساعد</Text>
+        <Text style={[styles.entryTitle, { color: colors.background }]}>{tx('محتار في جهاز؟ اسأل المساعد')}</Text>
         <Text style={[styles.entrySub, { color: colors.background, opacity: 0.72 }]}>
-          صوّر الجهاز أو اكتب اسم التمرين · ضبط وخطوات وأخطاء شائعة
-        </Text>
+          {tx('صوّر الجهاز أو اكتب اسم التمرين · ضبط وخطوات وأخطاء شائعة')}</Text>
       </View>
       <Feather name="chevron-left" size={18} color={colors.background} />
     </Pressable>
@@ -40,6 +42,7 @@ export function ExerciseAssistantEntry({ onPress }: { onPress: () => void }) {
 /* ---------- Reply rendering ---------- */
 
 function ReplyList({ title, icon, items, tone }: { title: string; icon: React.ComponentProps<typeof Feather>['name']; items: string[]; tone?: 'numbered' | 'warn' }) {
+  useUiLanguage();
   const colors = useColors();
   if (!items.length) return null;
   return (
@@ -65,13 +68,14 @@ function ReplyList({ title, icon, items, tone }: { title: string; icon: React.Co
 }
 
 export function ReplyCard({ reply }: { reply: ExerciseAssistantReply }) {
+  useUiLanguage();
   const colors = useColors();
   const stop = reply.status === 'stop';
-  const confLabel = reply.confidence === 'medium' ? 'ثقة متوسطة' : 'ثقة منخفضة';
+  const confLabel = reply.confidence === 'medium' ? tx('ثقة متوسطة') : tx('ثقة منخفضة');
   return (
     <View
       style={[styles.reply, { backgroundColor: colors.card, borderColor: stop ? colors.destructive : colors.border }]}
-      accessibilityLabel={`رد المساعد، ${confLabel}`}
+      accessibilityLabel={tx('رد المساعد، {0}', confLabel)}
     >
       <View style={styles.replyMeta}>
         <View style={[styles.badge, { backgroundColor: reply.confidence === 'medium' ? colors.accent : colors.muted }]}>
@@ -80,11 +84,11 @@ export function ReplyCard({ reply }: { reply: ExerciseAssistantReply }) {
         </View>
         <View style={[styles.badge, { backgroundColor: colors.muted }]}>
           <Feather name={reply.source === 'image' ? 'image' : 'type'} size={12} color={colors.mutedForeground} />
-          <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>{reply.source === 'image' ? 'من صورة ثابتة' : 'من الوصف'}</Text>
+          <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>{reply.source === 'image' ? tx('من صورة ثابتة') : tx('من الوصف')}</Text>
         </View>
         {stop ? (
           <View style={[styles.badge, { backgroundColor: colors.destructive }]}>
-            <Text style={[styles.badgeText, { color: colors.destructiveForeground }]}>توقّف</Text>
+            <Text style={[styles.badgeText, { color: colors.destructiveForeground }]}>{tx('توقّف')}</Text>
           </View>
         ) : null}
       </View>
@@ -96,32 +100,31 @@ export function ReplyCard({ reply }: { reply: ExerciseAssistantReply }) {
           <Feather name="help-circle" size={16} color={colors.carbs} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[styles.clarifyLabel, { color: colors.foreground }]}>
-              {reply.status === 'needs_details' ? 'أحتاج تفصيلًا قبل أن أكمل' : 'سؤال للتوضيح'}
+              {reply.status === 'needs_details' ? tx('أحتاج تفصيلًا قبل أن أكمل') : tx('سؤال للتوضيح')}
             </Text>
             <Text style={[styles.body, { color: colors.foreground }]}>{reply.clarificationQuestion}</Text>
           </View>
         </View>
       ) : null}
 
-      <ReplyList title="العضلات المستهدفة" icon="crosshair" items={reply.targetMuscles} />
-      <ReplyList title="التجهيز" icon="tool" items={reply.setup} />
+      <ReplyList title={tx('العضلات المستهدفة')} icon="crosshair" items={reply.targetMuscles} />
+      <ReplyList title={tx('التجهيز')} icon="tool" items={reply.setup} />
       {reply.seatGuidance ? (
         <View style={[styles.replySection, { borderTopColor: colors.border }]}>
           <View style={styles.replyHead}>
             <Feather name="sliders" size={14} color={colors.primary} />
-            <Text style={[styles.replyHeadText, { color: colors.foreground }]}>ضبط المقعد والمحاذاة</Text>
+            <Text style={[styles.replyHeadText, { color: colors.foreground }]}>{tx('ضبط المقعد والمحاذاة')}</Text>
           </View>
           <Text style={[styles.body, { color: colors.foreground }]}>{reply.seatGuidance}</Text>
-          <Text style={[styles.small, { color: colors.mutedForeground }]}>أرقام المقاعد تختلف بين الأجهزة؛ اضبط على جسمك لا على رقم ثابت.</Text>
+          <Text style={[styles.small, { color: colors.mutedForeground }]}>{tx('أرقام المقاعد تختلف بين الأجهزة؛ اضبط على جسمك لا على رقم ثابت.')}</Text>
         </View>
       ) : null}
-      <ReplyList title="خطوات الأداء" icon="list" items={reply.steps} tone="numbered" />
-      <ReplyList title="ملاحظات من الصورة" icon="eye" items={reply.observations} />
-      <ReplyList title="أخطاء شائعة" icon="alert-triangle" items={reply.mistakes} tone="warn" />
+      <ReplyList title={tx('خطوات الأداء')} icon="list" items={reply.steps} tone="numbered" />
+      <ReplyList title={tx('ملاحظات من الصورة')} icon="eye" items={reply.observations} />
+      <ReplyList title={tx('أخطاء شائعة')} icon="alert-triangle" items={reply.mistakes} tone="warn" />
       {reply.source === 'image' ? (
         <Text style={[styles.small, { color: colors.mutedForeground }]}>
-          هذه قراءة لصورة ثابتة واحدة، لا تقييم لحركة كاملة.
-        </Text>
+          {tx('هذه قراءة لصورة ثابتة واحدة، لا تقييم لحركة كاملة.')}</Text>
       ) : null}
       <View style={[styles.safety, { borderColor: stop ? colors.destructive : colors.carbs }]}>
         <Feather name="shield" size={14} color={stop ? colors.destructive : colors.carbs} />
@@ -134,6 +137,7 @@ export function ReplyCard({ reply }: { reply: ExerciseAssistantReply }) {
 /* ---------- Access gate ---------- */
 
 export function AccessGate({ onClose }: { onClose: () => void }) {
+  useUiLanguage();
   const colors = useColors();
   const { isSignedIn } = useAuth();
   const { server, refreshServerStatus } = useSubscription();
@@ -144,22 +148,22 @@ export function AccessGate({ onClose }: { onClose: () => void }) {
   const loading = server.kind === 'loading' || server.kind === 'idle';
 
   if (!isSignedIn || server.kind === 'signedOut') {
-    title = 'سجّل الدخول أولًا';
-    body = 'المساعد مرتبط بحسابك واشتراكك. سجّل الدخول ثم افتحه من جديد.';
-    action = { label: 'تسجيل الدخول', testID: 'assistant-signin', onPress: () => { onClose(); router.push('/sign-in'); } };
+    title = tx('سجّل الدخول أولًا');
+    body = tx('المساعد مرتبط بحسابك واشتراكك. سجّل الدخول ثم افتحه من جديد.');
+    action = { label: tx('تسجيل الدخول'), testID: 'assistant-signin', onPress: () => { onClose(); router.push('/sign-in'); } };
   } else if (loading) {
     icon = 'loader';
-    title = 'نتحقق من اشتراكك';
-    body = 'لحظات ويصبح المساعد جاهزًا إن كان اشتراكك فعّالًا.';
+    title = tx('نتحقق من اشتراكك');
+    body = tx('لحظات ويصبح المساعد جاهزًا إن كان اشتراكك فعّالًا.');
   } else if (server.kind === 'ok' && server.status.configured && !server.status.active) {
-    title = 'ميزة للمشتركين';
-    body = 'اشتراكك غير فعّال حاليًا. فعّل الاشتراك لتسأل عن الأجهزة وطريقة الأداء بالصورة والكتابة.';
-    action = { label: 'عرض الاشتراك', testID: 'assistant-subscribe', onPress: () => { onClose(); router.push('/subscription'); } };
+    title = tx('ميزة للمشتركين');
+    body = tx('اشتراكك غير فعّال حاليًا. فعّل الاشتراك لتسأل عن الأجهزة وطريقة الأداء بالصورة والكتابة.');
+    action = { label: tx('عرض الاشتراك'), testID: 'assistant-subscribe', onPress: () => { onClose(); router.push('/subscription'); } };
   } else {
     icon = 'wifi-off';
-    title = server.kind === 'ok' ? 'الاشتراكات غير مهيأة' : server.kind === 'offline' ? 'لا يوجد اتصال' : 'تعذّر التحقق من الاشتراك';
-    body = server.kind === 'error' ? server.message : 'لا يمكن استخدام المساعد قبل أن يؤكد الخادم اشتراكك.';
-    action = { label: 'إعادة التحقق', testID: 'assistant-refresh-access', onPress: () => { void refreshServerStatus(); } };
+    title = server.kind === 'ok' ? tx('الاشتراكات غير مهيأة') : server.kind === 'offline' ? tx('لا يوجد اتصال') : tx('تعذّر التحقق من الاشتراك');
+    body = server.kind === 'error' ? server.message : tx('لا يمكن استخدام المساعد قبل أن يؤكد الخادم اشتراكك.');
+    action = { label: tx('إعادة التحقق'), testID: 'assistant-refresh-access', onPress: () => { void refreshServerStatus(); } };
   }
 
   return (

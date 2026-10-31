@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, {
   createContext,
@@ -336,6 +338,7 @@ function createLocalId(): string {
 }
 
 export function MacroProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { session } = useSession();
@@ -419,13 +422,13 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   }, []);
 
   const saveRecipe = useCallback((food: RecipeFood) => {
-    if (!store.ready) throw new Error('انتظر حتى يفتح سجلك قبل حفظ الوصفة.');
+    if (!store.ready) throw new Error(tx('انتظر حتى يفتح سجلك قبل حفظ الوصفة.'));
     const validated = makeRecipeFood(food.id, food.name, food.recipe);
     setCustomFoods(current => [validated, ...current.filter(item => item.id !== validated.id)]);
   }, [store]);
 
   const deleteRecipe = useCallback((id: string) => {
-    if (!store.ready) throw new Error('انتظر حتى يفتح سجلك قبل حذف الوصفة.');
+    if (!store.ready) throw new Error(tx('انتظر حتى يفتح سجلك قبل حذف الوصفة.'));
     setCustomFoods(current => current.filter(item => item.id !== id || !isRecipeFood(item)));
   }, [store]);
 
@@ -447,7 +450,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     let active = true;
     void AsyncStorage.getItem(STORAGE_KEY).then(raw => {
       if (active && raw) {
-        store.notice = 'توجد نسخة قديمة غير منسوبة لمالك على الجهاز. احتُفظ بها دون نقلها تلقائيًا إلى هذا الحساب أو الزائر.';
+        store.notice = tx('توجد نسخة قديمة غير منسوبة لمالك على الجهاز. احتُفظ بها دون نقلها تلقائيًا إلى هذا الحساب أو الزائر.');
         rerender(n => n + 1);
       }
     }).catch(() => {});
@@ -815,7 +818,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       await AsyncStorage.setItem(`${store.key}:guest-choice`, importData ? 'imported' : 'declined');
       setGuestAvailable(false);
       void store.sync();
-    } catch { store.notice = 'تعذر حفظ اختيار الاستيراد. لم نحذف بيانات الزائر. أعد المحاولة.'; }
+    } catch { store.notice = tx('تعذر حفظ اختيار الاستيراد. لم نحذف بيانات الزائر. أعد المحاولة.'); }
     finally { setImportBusy(false); }
   };
   return <MacroContext.Provider value={value}>
@@ -826,15 +829,15 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
           left: 16, right: 16, zIndex: 100, elevation: 8, padding: 12,
           borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary }}>
         <Text style={{ textAlign: 'right', color: colors.secondaryForeground }}>{store.status === 'error'
-          ? 'تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.'
-          : !ready ? 'جارٍ فتح سجلك…' : store.status === 'saving' ? 'جارٍ حفظ التغييرات على الجهاز…' : store.notice}</Text>
-        {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>إعادة المحاولة</Text></Pressable>}
-        {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>فهمت</Text></Pressable>}
+          ? tx('تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.')
+          : !ready ? tx('جارٍ فتح سجلك…') : store.status === 'saving' ? tx('جارٍ حفظ التغييرات على الجهاز…') : store.notice}</Text>
+        {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>{tx('إعادة المحاولة')}</Text></Pressable>}
+        {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>{tx('فهمت')}</Text></Pressable>}
       </View>}
       {ready && guestAvailable && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
-        <Text>توجد يوميات زائر على هذا الجهاز. هل تخصك وتريد نسخ السجلات غير الموجودة إلى حسابك؟ سنُبقي بيانات الحساب عند تطابق التاريخ أو السجل، ولن نغيّر أهدافك أو ملفك.</Text>
-        <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>نعم، استورد يومياتي</Text></Pressable>
-        <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>لا، أبقها منفصلة</Text></Pressable>
+        <Text>{tx('توجد يوميات زائر على هذا الجهاز. هل تخصك وتريد نسخ السجلات غير الموجودة إلى حسابك؟ سنُبقي بيانات الحساب عند تطابق التاريخ أو السجل، ولن نغيّر أهدافك أو ملفك.')}</Text>
+        <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>{tx('نعم، استورد يومياتي')}</Text></Pressable>
+        <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>{tx('لا، أبقها منفصلة')}</Text></Pressable>
       </View>}
       {ready ? children : null}
     </View>
@@ -842,6 +845,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
 }
 
 export function useMacro() {
+  useUiLanguage();
   const value = useContext(MacroContext);
   if (!value) throw new Error('useMacro must be used inside MacroProvider');
   return value;

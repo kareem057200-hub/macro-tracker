@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router } from 'expo-router';
@@ -32,10 +34,11 @@ function BarcodeTools({
   onPickImage: () => void;
   disabled: boolean;
 }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <View style={[styles.barcodeTools, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text style={[styles.barcodeToolsTitle, { color: colors.foreground }]}>أدخل الرقم أو اختر صورة</Text>
+      <Text style={[styles.barcodeToolsTitle, { color: colors.foreground }]}>{tx('أدخل الرقم أو اختر صورة')}</Text>
       <View style={styles.barcodeEntryRow}>
         <Pressable
           accessibilityRole="button"
@@ -45,7 +48,7 @@ function BarcodeTools({
           testID="lookup-manual-barcode"
         >
           <Feather name="search" size={17} color={colors.primaryForeground} />
-          <Text style={[styles.barcodeSearchText, { color: colors.primaryForeground }]}>بحث</Text>
+          <Text style={[styles.barcodeSearchText, { color: colors.primaryForeground }]}>{tx('بحث')}</Text>
         </Pressable>
         <TextInput
           value={value}
@@ -54,7 +57,7 @@ function BarcodeTools({
           editable={!disabled}
           keyboardType="number-pad"
           returnKeyType="search"
-          placeholder="رقم الباركود"
+          placeholder={tx('رقم الباركود')}
           placeholderTextColor={colors.mutedForeground}
           style={[styles.barcodeInput, { color: colors.foreground, borderColor: colors.border }]}
           testID="manual-barcode-input"
@@ -68,16 +71,16 @@ function BarcodeTools({
         testID="pick-barcode-image"
       >
         <Feather name="image" size={16} color={colors.accentForeground} />
-        <Text style={[styles.imagePickText, { color: colors.accentForeground }]}>اختر صورة فيها باركود</Text>
+        <Text style={[styles.imagePickText, { color: colors.accentForeground }]}>{tx('اختر صورة فيها باركود')}</Text>
       </Pressable>
       <Text style={[styles.imagePrivacyNote, { color: colors.mutedForeground }]}>
-        تُرسل الصورة مؤقتًا لخادم التطبيق لاستخراج الرقم، ولا تُحفظ.
-      </Text>
+        {tx('تُرسل الصورة مؤقتًا لخادم التطبيق لاستخراج الرقم، ولا تُحفظ.')}</Text>
     </View>
   );
 }
 
 export default function ScanScreen() {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
@@ -86,6 +89,8 @@ export default function ScanScreen() {
   const [busy, setBusy] = useState(false);
   const [scanned, setScanned] = useState(false);
   const [message, setMessage] = useState('');
+  // Failure detection by state, not by matching (translated) message text.
+  const scanFailed = !busy && !!message && ![tx('نبحث عن المنتج...'), tx('اختر صورة واضحة للباركود...'), tx('نقرأ الباركود من الصورة...')].includes(message);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [zoom, setZoom] = useState(0);
   const [zoomTrackWidth, setZoomTrackWidth] = useState(0);
@@ -109,10 +114,10 @@ export default function ScanScreen() {
   };
 
   const lensLabel = (lens: string, index: number) => {
-    if (lens.includes('UltraWide')) return 'واسعة جدًا';
-    if (lens.includes('WideAngle')) return 'واسعة';
-    if (lens.includes('Telephoto')) return 'مقرّبة';
-    return `عدسة ${index + 1}`;
+    if (lens.includes('UltraWide')) return tx('واسعة جدًا');
+    if (lens.includes('WideAngle')) return tx('واسعة');
+    if (lens.includes('Telephoto')) return tx('مقرّبة');
+    return tx('عدسة {0}', index + 1);
   };
 
   const updateAvailableLenses = (lenses: string[]) => {
@@ -135,12 +140,12 @@ export default function ScanScreen() {
     if (busy || scanned) return;
     const barcode = normalizeBarcode(value);
     if (!/^(?:\d{8}|\d{12,14})$/.test(barcode)) {
-      setMessage('أدخل رقمًا صحيحًا من 8 أو 12 أو 13 أو 14 رقمًا.');
+      setMessage(tx('أدخل رقمًا صحيحًا من 8 أو 12 أو 13 أو 14 رقمًا.'));
       return;
     }
     setScanned(true);
     setBusy(true);
-    setMessage('نبحث عن المنتج...');
+    setMessage(tx('نبحث عن المنتج...'));
     try {
       const product = await getFoodByBarcode(barcode);
       if (product) {
@@ -161,7 +166,7 @@ export default function ScanScreen() {
       }
       router.replace({ pathname: '/manual-food', params: { barcode } });
     } catch {
-      setMessage('تعذر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.');
+      setMessage(tx('تعذر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.'));
       setBusy(false);
       setScanned(false);
     }
@@ -174,7 +179,7 @@ export default function ScanScreen() {
   const pickBarcodeImage = async () => {
     if (busy) return;
     setBusy(true);
-    setMessage('اختر صورة واضحة للباركود...');
+    setMessage(tx('اختر صورة واضحة للباركود...'));
     try {
       const selection = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -189,11 +194,11 @@ export default function ScanScreen() {
       }
 
       const imageBase64 = selection.assets[0].base64;
-      if (!imageBase64) throw new Error('تعذر قراءة الصورة المختارة.');
+      if (!imageBase64) throw new Error(tx('تعذر قراءة الصورة المختارة.'));
       const domain = process.env.EXPO_PUBLIC_DOMAIN;
-      if (!domain) throw new Error('تعذر الاتصال بخادم قراءة الباركود.');
+      if (!domain) throw new Error(tx('تعذر الاتصال بخادم قراءة الباركود.'));
 
-      setMessage('نقرأ الباركود من الصورة...');
+      setMessage(tx('نقرأ الباركود من الصورة...'));
       const response = await expoFetch(`https://${domain}/api/barcode/decode`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -201,7 +206,7 @@ export default function ScanScreen() {
       });
       const data = await response.json() as { barcode?: string; error?: string };
       if (!response.ok || !data.barcode) {
-        setMessage(data.error ?? 'لم نعثر على باركود واضح في الصورة.');
+        setMessage(data.error ?? tx('لم نعثر على باركود واضح في الصورة.'));
         setBusy(false);
         return;
       }
@@ -211,7 +216,7 @@ export default function ScanScreen() {
       setScanned(false);
       await lookupBarcode(data.barcode);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر قراءة الصورة. أدخل رقم الباركود يدويًا.');
+      setMessage(error instanceof Error ? error.message : tx('تعذر قراءة الصورة. أدخل رقم الباركود يدويًا.'));
       setBusy(false);
     }
   };
@@ -234,22 +239,22 @@ export default function ScanScreen() {
     const blocked = permission.status === 'denied' && !permission.canAskAgain;
     return (
       <View style={[styles.permissionScreen, { backgroundColor: colors.background, paddingTop: insets.top + 24 }]}>
-        <Pressable style={styles.close} onPress={() => router.back()} accessibilityLabel="إغلاق">
+        <Pressable style={styles.close} onPress={() => router.back()} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={23} color={colors.foreground} />
         </Pressable>
         <View style={[styles.permissionIcon, { backgroundColor: colors.accent }]}><Feather name="camera" size={30} color={colors.accentForeground} /></View>
-        <Text style={[styles.permissionTitle, { color: colors.foreground }]}>نحتاج إذن الكاميرا</Text>
-        <Text style={[styles.permissionText, { color: colors.mutedForeground }]}>استخدم الكاميرا لمسح باركود المنتج والبحث عن قيمه الغذائية.</Text>
+        <Text style={[styles.permissionTitle, { color: colors.foreground }]}>{tx('نحتاج إذن الكاميرا')}</Text>
+        <Text style={[styles.permissionText, { color: colors.mutedForeground }]}>{tx('استخدم الكاميرا لمسح باركود المنتج والبحث عن قيمه الغذائية.')}</Text>
         <Pressable
           onPress={() => (blocked && Platform.OS !== 'web' ? Linking.openSettings() : requestPermission())}
           style={[styles.permissionButton, { backgroundColor: colors.primary }]}
           testID="request-camera"
         >
-          <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{blocked ? 'افتح الإعدادات' : 'السماح بالكاميرا'}</Text>
+          <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{blocked ? tx('افتح الإعدادات') : tx('السماح بالكاميرا')}</Text>
         </Pressable>
         {barcodeTools}
         <Pressable onPress={() => router.push('/manual-food')} style={styles.manualLink}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>أدخل بيانات المنتج يدويًا</Text>
+          <Text style={{ color: colors.primary, fontWeight: '700' }}>{tx('أدخل بيانات المنتج يدويًا')}</Text>
         </Pressable>
       </View>
     );
@@ -270,12 +275,12 @@ export default function ScanScreen() {
         onBarcodeScanned={busy || scanned ? undefined : scan}
       />
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 18 }]}>
-        <Pressable style={styles.close} onPress={() => router.back()} accessibilityLabel="إغلاق الماسح">
+        <Pressable style={styles.close} onPress={() => router.back()} accessibilityLabel={tx('إغلاق الماسح')}>
           <Feather name="x" size={22} color="#ffffff" />
         </Pressable>
         <View style={styles.scanTip}>
-          <Text style={styles.scanTitle}>وجّه الكاميرا نحو الباركود</Text>
-          <Text style={styles.scanSub}>ثبّت المنتج داخل الإطار</Text>
+          <Text style={styles.scanTitle}>{tx('وجّه الكاميرا نحو الباركود')}</Text>
+          <Text style={styles.scanSub}>{tx('ثبّت المنتج داخل الإطار')}</Text>
         </View>
         <View style={styles.scanWindow} pointerEvents="none">
           <View style={[styles.corner, styles.cornerTL]} />
@@ -291,7 +296,7 @@ export default function ScanScreen() {
                   <Pressable
                     key={lens}
                     accessibilityRole="button"
-                    accessibilityLabel={`اختيار العدسة ${lensLabel(lens, index)}`}
+                    accessibilityLabel={tx('اختيار العدسة {0}', lensLabel(lens, index))}
                     onPress={() => setSelectedLens(lens)}
                     style={[styles.lensButton, selectedLens === lens && styles.lensButtonSelected]}
                   >
@@ -304,17 +309,17 @@ export default function ScanScreen() {
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={facing === 'back' ? 'التبديل إلى الكاميرا الأمامية' : 'التبديل إلى الكاميرا الخلفية'}
+              accessibilityLabel={facing === 'back' ? tx('التبديل إلى الكاميرا الأمامية') : tx('التبديل إلى الكاميرا الخلفية')}
               onPress={changeFacing}
               style={styles.flipButton}
               testID="switch-camera"
             >
               <Feather name="refresh-cw" size={16} color="#ffffff" />
-              <Text style={styles.controlLabel}>{facing === 'back' ? 'أمامية' : 'خلفية'}</Text>
+              <Text style={styles.controlLabel}>{facing === 'back' ? tx('أمامية') : tx('خلفية')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={torchOn ? 'إيقاف الفلاش' : 'تشغيل الفلاش'}
+              accessibilityLabel={torchOn ? tx('إيقاف الفلاش') : tx('تشغيل الفلاش')}
               accessibilityState={{ checked: torchOn, disabled: facing !== 'back' }}
               onPress={() => setTorchOn((current) => !current)}
               disabled={facing !== 'back'}
@@ -327,12 +332,12 @@ export default function ScanScreen() {
           <View style={styles.zoomPanel}>
             <View style={styles.zoomHeading}>
               <Text style={styles.zoomValue}>{Math.round(zoom * 100)}%</Text>
-              <Text style={styles.zoomTitle}>الزوم</Text>
+              <Text style={styles.zoomTitle}>{tx('الزوم')}</Text>
             </View>
             <View style={styles.zoomControl}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="تقليل الزوم"
+                accessibilityLabel={tx('تقليل الزوم')}
                 onPress={() => setZoom((value) => Math.max(0, Math.round((value - 0.1) * 10) / 10))}
                 style={styles.zoomButton}
                 testID="zoom-out"
@@ -346,7 +351,7 @@ export default function ScanScreen() {
                 onResponderGrant={updateZoomFromTouch}
                 onResponderMove={updateZoomFromTouch}
                 accessibilityRole="adjustable"
-                accessibilityLabel="مستوى الزوم"
+                accessibilityLabel={tx('مستوى الزوم')}
                 accessibilityValue={{ min: 0, max: 100, now: Math.round(zoom * 100) }}
                 accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
                 onAccessibilityAction={(event) => {
@@ -361,7 +366,7 @@ export default function ScanScreen() {
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="زيادة الزوم"
+                accessibilityLabel={tx('زيادة الزوم')}
                 onPress={() => setZoom((value) => Math.min(1, Math.round((value + 0.1) * 10) / 10))}
                 style={styles.zoomButton}
                 testID="zoom-in"
@@ -369,23 +374,23 @@ export default function ScanScreen() {
                 <Feather name="plus" size={16} color="#ffffff" />
               </Pressable>
             </View>
-            <Text style={styles.zoomHint}>اسحب المؤشر أو استخدم الزرين</Text>
+            <Text style={styles.zoomHint}>{tx('اسحب المؤشر أو استخدم الزرين')}</Text>
           </View>
         </View>
         <View style={styles.statusWrap}>
           {busy ? (
             <View style={styles.statusPill}><ActivityIndicator color="#ffffff" /><Text style={styles.statusText}>{message}</Text></View>
           ) : (
-            <Text style={styles.statusText}>سيتم البحث في مكتبة المنتجات تلقائيًا</Text>
+            <Text style={styles.statusText}>{tx('سيتم البحث في مكتبة المنتجات تلقائيًا')}</Text>
           )}
-          {message.includes('تعذر') || message.includes('لم نعثر') ? (
+          {scanFailed ? (
             <Pressable style={[styles.retry, { backgroundColor: colors.primary }]} onPress={() => { setScanned(false); setBusy(false); setMessage(''); }}>
-              <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>حاول مرة أخرى</Text>
+              <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{tx('حاول مرة أخرى')}</Text>
             </Pressable>
           ) : null}
           {barcodeTools}
           <Pressable onPress={() => router.push('/manual-food')} style={styles.manualLink}>
-            <Text style={styles.manualLight}>إدخال بيانات المنتج يدويًا</Text>
+            <Text style={styles.manualLight}>{tx('إدخال بيانات المنتج يدويًا')}</Text>
           </Pressable>
         </View>
       </View>

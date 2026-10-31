@@ -1,3 +1,6 @@
+'use no memo';
+import { tx, useUiLanguage, uiLocale } from '@/lib/i18n';
+import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -28,6 +31,7 @@ function numericText(set: WorkoutSet, field: SetField) {
 }
 
 export default function WorkoutSessionScreen() {
+  useUiLanguage();
   const colors = useColors();
   const {
     ready,
@@ -44,6 +48,7 @@ export default function WorkoutSessionScreen() {
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
+  useUnsavedWork('workout-session', !!activeWorkout);
 
   useEffect(() => {
     if (restEndsAt === null) return undefined;
@@ -94,7 +99,7 @@ export default function WorkoutSessionScreen() {
       const { error } = validateSessionField(field, draft.trim());
       if (error) {
         // Keep the typed text visible with an actionable error instead of silently reverting.
-        setFieldErrors((current) => ({ ...current, [key]: draft.trim() ? error : 'الحقل فارغ · اكتب رقمًا' }));
+        setFieldErrors((current) => ({ ...current, [key]: draft.trim() ? error : tx('الحقل فارغ · اكتب رقمًا') }));
         return;
       }
     }
@@ -122,12 +127,12 @@ export default function WorkoutSessionScreen() {
       return;
     }
     if (setHasError(set.id)) {
-      Alert.alert('صحّح أرقام المجموعة', 'أحد الحقول فيه رقم غير صالح (موضح بالأحمر). صحّحه قبل الإكمال.');
+      Alert.alert(tx('صحّح أرقام المجموعة'), tx('أحد الحقول فيه رقم غير صالح (موضح بالأحمر). صحّحه قبل الإكمال.'));
       return;
     }
     if (!Number.isInteger(set.reps) || set.reps < 1 || set.weightKg < 0 || set.restSeconds < 0) {
-      if (set.reps < 1) setFieldErrors(current => ({ ...current, [`${set.id}:reps`]: 'أدخل تكرارًا واحدًا على الأقل قبل إكمال المجموعة' }));
-      Alert.alert('راجع بيانات المجموعة', 'أدخل تكرارًا واحدًا على الأقل، ووزنًا وراحة لا يقلان عن صفر.');
+      if (set.reps < 1) setFieldErrors(current => ({ ...current, [`${set.id}:reps`]: tx('أدخل تكرارًا واحدًا على الأقل قبل إكمال المجموعة') }));
+      Alert.alert(tx('راجع بيانات المجموعة'), tx('أدخل تكرارًا واحدًا على الأقل، ووزنًا وراحة لا يقلان عن صفر.'));
       return;
     }
     updateWorkoutSet(exerciseId, set.id, { completed: true });
@@ -140,24 +145,24 @@ export default function WorkoutSessionScreen() {
 
   const askFinish = () => {
     if (invalidCount > 0) {
-      Alert.alert('أرقام غير محفوظة', `في ${invalidCount} مجموعة رقم غير صالح ولم يُحفظ بعد. صحّحه (موضح بالأحمر) ثم أنهِ التمرين.`);
+      Alert.alert(tx('أرقام غير محفوظة'), tx('في {0} مجموعة رقم غير صالح ولم يُحفظ بعد. صحّحه (موضح بالأحمر) ثم أنهِ التمرين.', invalidCount));
       return;
     }
     if (completedSets === 0) {
-      Alert.alert('سجّل مجموعة أولًا', 'علّم مجموعة واحدة على الأقل كمكتملة قبل حفظ التمرين.');
+      Alert.alert(tx('سجّل مجموعة أولًا'), tx('علّم مجموعة واحدة على الأقل كمكتملة قبل حفظ التمرين.'));
       return;
     }
     confirm({
-      title: 'إنهاء التمرين؟',
-      message: `أكملت ${completedSets} من ${totalSets} مجموعة. سيُحفظ التمرين وسجلات المجموعات كما هي.`,
-      label: 'إنهاء وحفظ',
+      title: tx('إنهاء التمرين؟'),
+      message: tx('أكملت {0} من {1} مجموعة. سيُحفظ التمرين وسجلات المجموعات كما هي.', completedSets, totalSets),
+      label: tx('إنهاء وحفظ'),
       onConfirm: () => { finishWorkout(); router.replace('/workouts'); },
     });
   };
 
   const askDiscard = () => confirm({
-    title: 'إلغاء التمرين؟', message: 'سيتم حذف الجلسة الحالية دون إضافتها إلى سجل التمارين.',
-    label: 'إلغاء التمرين', destructive: true,
+    title: tx('إلغاء التمرين؟'), message: tx('سيتم حذف الجلسة الحالية دون إضافتها إلى سجل التمارين.'),
+    label: tx('إلغاء التمرين'), destructive: true,
     onConfirm: () => { discardWorkout(); router.replace('/workouts'); },
   });
 
@@ -167,20 +172,20 @@ export default function WorkoutSessionScreen() {
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="رجوع"
+            accessibilityLabel={tx('رجوع')}
             onPress={() => router.replace('/workouts')}
             style={styles.iconButton}
           >
             <Feather name="arrow-right" size={20} color={colors.foreground} />
           </Pressable>
           <Heading
-            title={ready ? 'لا يوجد تمرين جارٍ' : 'يتم تجهيز بياناتك'}
-            subtitle={ready ? 'ابدأ أحد جداولك من صفحة التمارين.' : 'لحظة واحدة…'}
+            title={ready ? tx('لا يوجد تمرين جارٍ') : tx('يتم تجهيز بياناتك')}
+            subtitle={ready ? tx('ابدأ أحد جداولك من صفحة التمارين.') : tx('لحظة واحدة…')}
           />
         </View>
         {ready ? (
           <ActionButton
-            title="افتح جداولي"
+            title={tx('افتح جداولي')}
             onPress={() => router.replace('/workouts')}
             icon={<Feather name="activity" size={18} color={colors.primaryForeground} />}
           />
@@ -201,25 +206,25 @@ export default function WorkoutSessionScreen() {
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="رجوع إلى التمارين"
+          accessibilityLabel={tx('رجوع إلى التمارين')}
           onPress={() => router.back()}
           style={styles.iconButton}
         >
           <Feather name="arrow-right" size={20} color={colors.foreground} />
         </Pressable>
         <View style={styles.topBarTitle}>
-          <Text style={[styles.kicker, { color: colors.mutedForeground }]}>جلسة تمرين</Text>
-          <Heading title={activeWorkout.planName} subtitle="سجّل كل مجموعة قبل الانتقال للي بعدها." />
+          <Text style={[styles.kicker, { color: colors.mutedForeground }]}>{tx('جلسة تمرين')}</Text>
+          <Heading title={activeWorkout.planName} subtitle={tx('سجّل كل مجموعة قبل الانتقال للي بعدها.')} />
         </View>
       </View>
 
       <Card style={styles.progressCard}>
         <View style={styles.progressTop}>
-          <SmallTag label={`${completedSets} / ${totalSets} مجموعات`} active />
+          <SmallTag label={tx('{0} / {1} مجموعات', completedSets, totalSets)} active />
           <View style={styles.alignEnd}>
-            <Text style={[styles.progressTitle, { color: colors.foreground }]}>تقدمك اليوم</Text>
+            <Text style={[styles.progressTitle, { color: colors.foreground }]}>{tx('تقدمك اليوم')}</Text>
             <Text style={[styles.progressCaption, { color: colors.mutedForeground }]}>
-              بدأ {new Date(activeWorkout.startedAt).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })}
+              {tx('بدأ ')}{new Date(activeWorkout.startedAt).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' })}
             </Text>
           </View>
         </View>
@@ -246,15 +251,15 @@ export default function WorkoutSessionScreen() {
         <Card style={[styles.restCard, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="تخطي وقت الراحة"
+            accessibilityLabel={tx('تخطي وقت الراحة')}
             onPress={() => setRestEndsAt(null)}
             style={styles.skipRest}
           >
-            <Text style={[styles.skipRestText, { color: colors.accentForeground }]}>تخطي</Text>
+            <Text style={[styles.skipRestText, { color: colors.accentForeground }]}>{tx('تخطي')}</Text>
           </Pressable>
           <View style={styles.restTimerInfo}>
             <Text style={[styles.restTimerValue, { color: colors.accentForeground }]}>{clockLabel(remainingRest)}</Text>
-            <Text style={[styles.restTimerLabel, { color: colors.accentForeground }]}>وقت الراحة</Text>
+            <Text style={[styles.restTimerLabel, { color: colors.accentForeground }]}>{tx('وقت الراحة')}</Text>
           </View>
           <Feather name="clock" size={21} color={colors.accentForeground} />
         </Card>
@@ -265,13 +270,13 @@ export default function WorkoutSessionScreen() {
           <View style={styles.exerciseHeader}>
             <SmallTag label={`${exercise.sets.filter((set) => set.completed).length} / ${exercise.sets.length}`} />
             <View style={styles.alignEnd}>
-              <Text style={[styles.exerciseIndex, { color: colors.mutedForeground }]}>تمرين {exerciseIndex + 1}</Text>
+              <Text style={[styles.exerciseIndex, { color: colors.mutedForeground }]}>{tx('تمرين ')}{exerciseIndex + 1}</Text>
               <Text style={[styles.exerciseTitle, { color: colors.foreground }]}>{exercise.name}</Text>
             </View>
             {getLibraryExercise(exercise.libraryId) ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`طريقة أداء ${exercise.name}`}
+                accessibilityLabel={tx('طريقة أداء {0}', exercise.name)}
                 onPress={() => setGuide({ id: exercise.libraryId!, seatNote: exercise.seatNote })}
                 style={[styles.guideButton, { backgroundColor: colors.secondary }]}
                 testID={`guide-${exerciseIndex + 1}`}
@@ -283,7 +288,7 @@ export default function WorkoutSessionScreen() {
           {exercise.seatNote ? (
             <View style={[styles.seatNote, { backgroundColor: colors.accent }]}>
               <Feather name="bookmark" size={14} color={colors.accentForeground} />
-              <Text style={[styles.seatNoteText, { color: colors.accentForeground }]}>ضبطك: {exercise.seatNote}</Text>
+              <Text style={[styles.seatNoteText, { color: colors.accentForeground }]}>{tx('ضبطك: ')}{exercise.seatNote}</Text>
             </View>
           ) : null}
 
@@ -295,7 +300,7 @@ export default function WorkoutSessionScreen() {
               <View style={styles.setHeader}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={set.completed ? `إلغاء إكمال المجموعة ${setIndex + 1}` : `إكمال المجموعة ${setIndex + 1}`}
+                  accessibilityLabel={set.completed ? tx('إلغاء إكمال المجموعة {0}', setIndex + 1) : tx('إكمال المجموعة {0}', setIndex + 1)}
                   onPress={() => markSetComplete(exercise.id, set)}
                   style={[
                     styles.completeButton,
@@ -309,21 +314,21 @@ export default function WorkoutSessionScreen() {
                     color={set.completed ? colors.accentForeground : colors.mutedForeground}
                   />
                   <Text style={[styles.completeText, { color: set.completed ? colors.accentForeground : colors.secondaryForeground }]}>
-                    {set.completed ? 'تمت' : 'إكمال'}
+                    {set.completed ? tx('تمت') : tx('إكمال')}
                   </Text>
                 </Pressable>
                 <View style={styles.alignEnd}>
-                  <Text style={[styles.setTitle, { color: set.completed ? colors.accentForeground : colors.foreground }]}>المجموعة {setIndex + 1}</Text>
+                  <Text style={[styles.setTitle, { color: set.completed ? colors.accentForeground : colors.foreground }]}>{tx('المجموعة ')}{setIndex + 1}</Text>
                   <Text style={[styles.setHint, { color: set.completed ? colors.accentForeground : colors.mutedForeground }]}>
-                    {set.completed ? 'مسجّلة · عدّل الأرقام إن اختلف أداؤك' : 'عدّل الوزن والتكرار الفعلي ثم اضغط إكمال'}
+                    {set.completed ? tx('مسجّلة · عدّل الأرقام إن اختلف أداؤك') : tx('عدّل الوزن والتكرار الفعلي ثم اضغط إكمال')}
                   </Text>
                 </View>
               </View>
               <View style={styles.setFields}>
                 {([
-                  { field: 'reps' as const, label: isHoldExercise(exercise.libraryId) ? 'ثواني' : 'التكرار', keyboardType: 'number-pad' as const },
-                  { field: 'weightKg' as const, label: 'الوزن كغ', keyboardType: 'decimal-pad' as const },
-                  { field: 'restMinutes' as const, label: 'راحة د', keyboardType: 'decimal-pad' as const },
+                  { field: 'reps' as const, label: isHoldExercise(exercise.libraryId) ? tx('ثواني') : tx('التكرار'), keyboardType: 'number-pad' as const },
+                  { field: 'weightKg' as const, label: tx('الوزن كغ'), keyboardType: 'decimal-pad' as const },
+                  { field: 'restMinutes' as const, label: tx('راحة د'), keyboardType: 'decimal-pad' as const },
                 ]).map(({ field, label, keyboardType }) => {
                   const key = `${set.id}:${field}`;
                   const error = fieldErrors[key];
@@ -336,7 +341,7 @@ export default function WorkoutSessionScreen() {
                         onBlur={() => clearDraft(set.id, field)}
                         keyboardType={keyboardType}
                         style={[styles.setInput, error ? { borderColor: colors.destructive } : null]}
-                        accessibilityLabel={`المجموعة ${setIndex + 1} ${label}`}
+                        accessibilityLabel={tx('المجموعة {0} {1}', setIndex + 1, label)}
                         testID={`set-${setIndex + 1}-${field}`}
                       />
                       {error ? (
@@ -349,18 +354,18 @@ export default function WorkoutSessionScreen() {
               {exercise.sets.length > 1 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`حذف المجموعة ${setIndex + 1}`}
+                  accessibilityLabel={tx('حذف المجموعة {0}', setIndex + 1)}
                   onPress={() => removeWorkoutSet(exercise.id, set.id)}
                   style={styles.removeSet}
                 >
                   <Feather name="trash-2" size={14} color={colors.mutedForeground} />
-                  <Text style={[styles.removeSetText, { color: colors.mutedForeground }]}>حذف المجموعة</Text>
+                  <Text style={[styles.removeSetText, { color: colors.mutedForeground }]}>{tx('حذف المجموعة')}</Text>
                 </Pressable>
               ) : null}
             </View>
           ))}
           <ActionButton
-            title="أضف مجموعة"
+            title={tx('أضف مجموعة')}
             secondary
             onPress={() => addWorkoutSet(exercise.id)}
             icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />}
@@ -371,11 +376,10 @@ export default function WorkoutSessionScreen() {
 
       {invalidCount > 0 ? (
         <Text style={[styles.fieldError, { color: colors.destructive, textAlign: 'center' }]}>
-          صحّح {invalidCount} مجموعة فيها أرقام غير صالحة قبل الإنهاء.
-        </Text>
+          {tx('صحّح ')}{invalidCount} {tx(' مجموعة فيها أرقام غير صالحة قبل الإنهاء.')}</Text>
       ) : null}
       <ActionButton
-        title="إنهاء وحفظ التمرين"
+        title={tx('إنهاء وحفظ التمرين')}
         onPress={askFinish}
         disabled={completedSets === 0}
         icon={<Feather name="check" size={18} color={colors.primaryForeground} />}
@@ -387,7 +391,7 @@ export default function WorkoutSessionScreen() {
         style={styles.discardButton}
         testID="discard-workout"
       >
-        <Text style={[styles.discardText, { color: colors.destructive }]}>إلغاء التمرين الجاري</Text>
+        <Text style={[styles.discardText, { color: colors.destructive }]}>{tx('إلغاء التمرين الجاري')}</Text>
       </Pressable>
       <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
       {confirmationDialog}

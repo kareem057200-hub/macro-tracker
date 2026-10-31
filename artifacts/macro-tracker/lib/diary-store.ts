@@ -1,3 +1,8 @@
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 // Three-way reconciliation: unchanged stale data never overwrites the server.
 // Arrays are records, not sets to union. Absence after observation is a deletion.
 export type Snapshot = Record<string, any>;
@@ -193,7 +198,7 @@ export class DiaryStore {
           stage = 'local-backup';
           await this.storage.setItem(`${this.key}:before-versioned-sync`, JSON.stringify(this.current));
           if (this.stopped) return;
-          this.notice = 'تم تحميل نسخة الحساب الأحدث. احتُفظ بنسخة الجهاز السابقة منفصلة لحماية المحذوفات؛ لم تُدمج تلقائيًا.';
+          this.notice = tx('تم تحميل نسخة الحساب الأحدث. احتُفظ بنسخة الجهاز السابقة منفصلة لحماية المحذوفات؛ لم تُدمج تلقائيًا.');
           // Do not resurrect old offline records. Preserve only fresh edits made
           // after this mount's local load, including while the first GET waited.
           this.current = this.loadedSnapshot
@@ -201,7 +206,7 @@ export class DiaryStore {
             : server;
         } else if (server && this.base) {
           if (!same(this.base, server) && !same(this.base, this.current)) {
-            this.notice = 'دُمجت تغييرات الأجهزة. عند تعديل السجل نفسه في جهازين تُعتمد نسخة الحساب، والحذف له الأولوية.';
+            this.notice = tx('دُمجت تغييرات الأجهزة. عند تعديل السجل نفسه في جهازين تُعتمد نسخة الحساب، والحذف له الأولوية.');
           }
           this.current = mergeDiary(this.base, this.current, server);
         }

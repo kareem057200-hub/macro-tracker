@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetch as expoFetch } from 'expo/fetch';
@@ -43,7 +45,7 @@ async function streamReply(
   token: string | null,
 ): Promise<void> {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
-  if (!domain) throw new Error('تعذر الاتصال بالخادم. أعد فتح التطبيق وحاول مرة أخرى.');
+  if (!domain) throw new Error(tx('تعذر الاتصال بالخادم. أعد فتح التطبيق وحاول مرة أخرى.'));
 
   const response = await expoFetch(`https://${domain}/api/openai/coach`, {
     method: 'POST',
@@ -57,7 +59,7 @@ async function streamReply(
   });
 
   if (!response.ok) {
-    let message = 'المستشار غير متاح الآن. حاول مرة أخرى.';
+    let message = tx('المستشار غير متاح الآن. حاول مرة أخرى.');
     try {
       const data = (await response.json()) as { error?: string };
       if (data.error) message = data.error;
@@ -68,7 +70,7 @@ async function streamReply(
   }
 
   const reader = response.body?.getReader();
-  if (!reader) throw new Error('لم يصل رد من المستشار. حاول مرة أخرى.');
+  if (!reader) throw new Error(tx('لم يصل رد من المستشار. حاول مرة أخرى.'));
 
   const decoder = new TextDecoder();
   let buffer = '';
@@ -97,18 +99,20 @@ async function streamReply(
 }
 
 function TypingIndicator() {
+  useUiLanguage();
   const colors = useColors();
   return (
     <View style={styles.typingRow}>
       <View style={[styles.typingBubble, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <ActivityIndicator size="small" color={colors.primary} />
-        <Text style={[styles.typingText, { color: colors.mutedForeground }]}>يكتب الآن...</Text>
+        <Text style={[styles.typingText, { color: colors.mutedForeground }]}>{tx('يكتب الآن...')}</Text>
       </View>
     </View>
   );
 }
 
 export default function CoachScreen() {
+  useUiLanguage();
   const { getToken } = useAuth();
   const owner = usePrivateOwner();
   const CONSENT_KEY = owner.key('macro-coach-consent-v1');
@@ -136,7 +140,7 @@ export default function CoachScreen() {
         }
       })
       .catch(() => {
-        if (active) setError('تعذر تحميل المحادثة المحفوظة على الجهاز.');
+        if (active) setError(tx('تعذر تحميل المحادثة المحفوظة على الجهاز.'));
       })
       .finally(() => {
         if (active) setReady(true);
@@ -153,7 +157,7 @@ export default function CoachScreen() {
       setConsent(true);
       setError('');
     } catch {
-      setError('تعذر حفظ موافقتك على الجهاز. حاول مرة أخرى.');
+      setError(tx('تعذر حفظ موافقتك على الجهاز. حاول مرة أخرى.'));
     }
   };
 
@@ -162,7 +166,7 @@ export default function CoachScreen() {
     try {
       await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next.slice(-40)));
     } catch {
-      setError('تعذر حفظ المحادثة على الجهاز.');
+      setError(tx('تعذر حفظ المحادثة على الجهاز.'));
     }
   };
 
@@ -207,10 +211,10 @@ export default function CoachScreen() {
           ));
         }
       }, owner.signal, await getToken());
-      if (!responseText) throw new Error('وصل رد فارغ. حاول مرة أخرى.');
+      if (!responseText) throw new Error(tx('وصل رد فارغ. حاول مرة أخرى.'));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'تعذر الحصول على رد الآن.';
+      const message = err instanceof Error ? err.message : tx('تعذر الحصول على رد الآن.');
       setError(message);
     } finally {
       if (!owner.active()) return;
@@ -225,10 +229,10 @@ export default function CoachScreen() {
   };
 
   const clearConversation = () => {
-    Alert.alert('مسح المحادثة؟', 'سيُحذف سجل المحادثة المحفوظ على هذا الجهاز.', [
-      { text: 'إلغاء', style: 'cancel' },
+    Alert.alert(tx('مسح المحادثة؟'), tx('سيُحذف سجل المحادثة المحفوظ على هذا الجهاز.'), [
+      { text: tx('إلغاء'), style: 'cancel' },
       {
-        text: 'مسح',
+        text: tx('مسح'),
         style: 'destructive',
         onPress: () => {
           setMessages([]);
@@ -241,12 +245,12 @@ export default function CoachScreen() {
 
   const revokeConsent = () => {
     Alert.alert(
-      'إيقاف المستشار؟',
-      'سيتم إيقاف الإرسال إلى المستشار ومسح المحادثة المحفوظة على هذا الجهاز.',
+      tx('إيقاف المستشار؟'),
+      tx('سيتم إيقاف الإرسال إلى المستشار ومسح المحادثة المحفوظة على هذا الجهاز.'),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tx('إلغاء'), style: 'cancel' },
         {
-          text: 'إيقاف ومسح',
+          text: tx('إيقاف ومسح'),
           style: 'destructive',
           onPress: () => {
             setConsent(false);
@@ -299,37 +303,33 @@ export default function CoachScreen() {
           <View style={[styles.coachIcon, { backgroundColor: colors.accent }]}>
             <Feather name="message-circle" size={22} color={colors.accentForeground} />
           </View>
-          <Text style={[styles.coachTitle, { color: colors.foreground }]}>مستشارك الذكي</Text>
+          <Text style={[styles.coachTitle, { color: colors.foreground }]}>{tx('مستشارك الذكي')}</Text>
           <Text style={[styles.coachSubtitle, { color: colors.mutedForeground }]}>
-            مساحة للأسئلة العامة عن الأكل والعادات الصحية
-          </Text>
+            {tx('مساحة للأسئلة العامة عن الأكل والعادات الصحية')}</Text>
         </View>
         <View style={[styles.consentCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.consentHeading}>
             <Feather name="shield" size={18} color={colors.primary} />
-            <Text style={[styles.consentTitle, { color: colors.foreground }]}>قبل أن تبدأ</Text>
+            <Text style={[styles.consentTitle, { color: colors.foreground }]}>{tx('قبل أن تبدأ')}</Text>
           </View>
           <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
-            عند موافقتك، يُرسل نص سؤالك وسياق المحادثة إلى OpenAI عبر Replit للحصول على الرد. لا تُرسل بيانات الوزن أو الوجبات أو المقاسات تلقائيًا. استخدام المستشار يستهلك رصيد Replit.
-          </Text>
+            {tx('عند موافقتك، يُرسل نص سؤالك وسياق المحادثة إلى OpenAI عبر Replit للحصول على الرد. لا تُرسل بيانات الوزن أو الوجبات أو المقاسات تلقائيًا. استخدام المستشار يستهلك رصيد Replit.')}</Text>
           <View style={[styles.consentDivider, { backgroundColor: colors.border }]} />
           <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
-            هذا المستشار للمعلومات العامة وليس للتشخيص أو الطوارئ. استشر مختصًا صحيًا بشأن حالتك الشخصية، ولا تشارك معلومات لا ترغب بإرسالها.
-          </Text>
+            {tx('هذا المستشار للمعلومات العامة وليس للتشخيص أو الطوارئ. استشر مختصًا صحيًا بشأن حالتك الشخصية، ولا تشارك معلومات لا ترغب بإرسالها.')}</Text>
           <Pressable
             onPress={acceptConsent}
             testID="accept-ai-consent"
             style={({ pressed }) => [styles.consentButton, { backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 }]}
           >
             <Feather name="arrow-left" size={17} color={colors.primaryForeground} />
-            <Text style={[styles.consentButtonText, { color: colors.primaryForeground }]}>أوافق وأبدأ</Text>
+            <Text style={[styles.consentButtonText, { color: colors.primaryForeground }]}>{tx('أوافق وأبدأ')}</Text>
           </Pressable>
         </View>
         <View style={styles.localPrivacy}>
           <Feather name="lock" size={14} color={colors.accentForeground} />
           <Text style={[styles.localPrivacyText, { color: colors.mutedForeground }]}>
-            المحادثة تُحفظ على هذا الجهاز فقط. يمكنك مسحها أو إيقاف المستشار لاحقًا.
-          </Text>
+            {tx('المحادثة تُحفظ على هذا الجهاز فقط. يمكنك مسحها أو إيقاف المستشار لاحقًا.')}</Text>
         </View>
       </View>
     );
@@ -343,18 +343,18 @@ export default function CoachScreen() {
     >
       <View style={styles.chatHeader}>
         <View style={styles.headerActions}>
-          <Pressable onPress={revokeConsent} disabled={streaming} style={[styles.headerButton, streaming && styles.disabledButton]} accessibilityLabel="إيقاف المستشار" testID="revoke-ai-consent">
+          <Pressable onPress={revokeConsent} disabled={streaming} style={[styles.headerButton, streaming && styles.disabledButton]} accessibilityLabel={tx('إيقاف المستشار')} testID="revoke-ai-consent">
             <Feather name="shield-off" size={17} color={colors.mutedForeground} />
           </Pressable>
-          <Pressable onPress={clearConversation} disabled={streaming} style={[styles.headerButton, streaming && styles.disabledButton]} accessibilityLabel="مسح المحادثة" testID="clear-coach-chat">
+          <Pressable onPress={clearConversation} disabled={streaming} style={[styles.headerButton, streaming && styles.disabledButton]} accessibilityLabel={tx('مسح المحادثة')} testID="clear-coach-chat">
             <Feather name="trash-2" size={17} color={colors.mutedForeground} />
           </Pressable>
         </View>
         <View style={styles.headerTitleGroup}>
           <View style={[styles.onlineDot, { backgroundColor: colors.protein }]} />
           <View style={styles.headerTextGroup}>
-            <Text style={[styles.chatTitle, { color: colors.foreground }]}>مستشارك الذكي</Text>
-            <Text style={[styles.chatSubtitle, { color: colors.mutedForeground }]}>إرشادات عامة وآمنة</Text>
+            <Text style={[styles.chatTitle, { color: colors.foreground }]}>{tx('مستشارك الذكي')}</Text>
+            <Text style={[styles.chatSubtitle, { color: colors.mutedForeground }]}>{tx('إرشادات عامة وآمنة')}</Text>
           </View>
         </View>
       </View>
@@ -362,7 +362,7 @@ export default function CoachScreen() {
       {error ? (
         <View style={[styles.errorBanner, { backgroundColor: colors.secondary }]}>
           <Text style={[styles.errorText, { color: colors.secondaryForeground }]}>{error}</Text>
-          <Pressable onPress={() => setError('')} accessibilityLabel="إخفاء الخطأ">
+          <Pressable onPress={() => setError('')} accessibilityLabel={tx('إخفاء الخطأ')}>
             <Feather name="x" size={16} color={colors.secondaryForeground} />
           </Pressable>
         </View>
@@ -379,11 +379,10 @@ export default function CoachScreen() {
             <View style={[styles.coachIcon, { backgroundColor: colors.accent }]}>
               <Feather name="help-circle" size={22} color={colors.accentForeground} />
             </View>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>ما الذي يشغلك؟</Text>
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{tx('ما الذي يشغلك؟')}</Text>
             <Text style={[styles.emptyCopy, { color: colors.mutedForeground }]}>
-              اسأل عن الوجبات، قراءة الملصقات الغذائية، أو عادات تساعدك على الاستمرار.
-            </Text>
-            <Text style={[styles.suggestion, { color: colors.primary }]}>مثال: كيف أزيد البروتين في وجبتي؟</Text>
+              {tx('اسأل عن الوجبات، قراءة الملصقات الغذائية، أو عادات تساعدك على الاستمرار.')}</Text>
+            <Text style={[styles.suggestion, { color: colors.primary }]}>{tx('مثال: كيف أزيد البروتين في وجبتي؟')}</Text>
           </View>
         }
         contentContainerStyle={[
@@ -400,7 +399,7 @@ export default function CoachScreen() {
           <Pressable
             onPress={send}
             disabled={!input.trim() || streaming}
-            accessibilityLabel="إرسال السؤال"
+            accessibilityLabel={tx('إرسال السؤال')}
             testID="send-coach-message"
             style={({ pressed }) => [
               styles.sendButton,
@@ -417,7 +416,7 @@ export default function CoachScreen() {
             ref={inputRef}
             value={input}
             onChangeText={setInput}
-            placeholder="اكتب سؤالك هنا..."
+            placeholder={tx('اكتب سؤالك هنا...')}
             placeholderTextColor={colors.mutedForeground}
             multiline
             maxLength={2500}
@@ -430,8 +429,7 @@ export default function CoachScreen() {
           />
         </View>
         <Text style={[styles.composerDisclaimer, { color: colors.mutedForeground }]}>
-          مشاركة الرسائل مفعّلة بموافقتك. لا تكتب معلومات تعريفية أو طبية حساسة.
-        </Text>
+          {tx('مشاركة الرسائل مفعّلة بموافقتك. لا تكتب معلومات تعريفية أو طبية حساسة.')}</Text>
       </View>
     </KeyboardAvoidingView>
   );

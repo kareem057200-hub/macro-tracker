@@ -31,7 +31,7 @@ export function exerciseAssistantInputError(input: ReturnType<typeof AskExercise
   return null;
 }
 
-export function exerciseAssistantReply(raw: unknown, hasImage: boolean) {
+export function exerciseAssistantReply(raw: unknown, hasImage: boolean, language: 'ar' | 'en' = 'ar') {
   const parsed = AskExerciseAssistantResponse.parse({
     ...(raw && typeof raw === 'object' ? raw : {}),
     source: hasImage ? 'image' : 'text',
@@ -44,11 +44,16 @@ export function exerciseAssistantReply(raw: unknown, hasImage: boolean) {
     parsed.targetMuscles = []; parsed.setup = []; parsed.steps = []; parsed.mistakes = []; parsed.seatGuidance = '';
     if (parsed.status === 'needs_details') {
       parsed.exerciseName = '';
-      parsed.clarificationQuestion ||= 'هل تقدر توضح اسم الجهاز أو تصور المقابض والمقعد والجهاز كاملًا دون أشخاص آخرين؟';
+      parsed.clarificationQuestion ||= language === 'en'
+        ? 'Could you give the machine name or show the full machine, handles and seat without other people?'
+        : 'هل تقدر توضح اسم الجهاز أو تصور المقابض والمقعد والجهاز كاملًا دون أشخاص آخرين؟';
     }
   }
   if (!hasImage) parsed.observations = [];
-  const fixed = hasImage
+  const fixed = language === 'en' ? (hasImage
+    ? 'This is an estimate from a single still photo, not an assessment of the full movement or a guarantee of safety. Stop if you feel pain and ask a trainer to adjust the machine.'
+    : 'General guidance, not an individual assessment. Do not train through pain; ask a qualified trainer when unsure about the equipment or technique.')
+    : hasImage
     ? 'تقدير من صورة ثابتة فقط؛ لا يقيّم الحركة كاملة ولا يضمن سلامتها. أوقف التمرين عند الألم واستعن بمدرب لضبط الجهاز.'
     : 'إرشادات عامة وليست تقييمًا شخصيًا. لا تتمرن عبر الألم، واستعن بمدرب عند عدم التأكد من الجهاز أو الطريقة.';
   parsed.safetyNote = `${fixed} ${parsed.safetyNote}`.slice(0, 800);

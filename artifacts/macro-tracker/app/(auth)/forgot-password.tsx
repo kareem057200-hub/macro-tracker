@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { useAuth, useSignIn } from '@clerk/expo';
 import { Link, useRouter } from 'expo-router';
@@ -18,6 +20,7 @@ type Step = 'email' | 'code' | 'password';
 const RESEND_SECONDS = 30;
 
 export default function ForgotPasswordScreen() {
+  useUiLanguage();
   const router = useRouter();
   const { signIn } = useSignIn();
   const { isSignedIn } = useAuth();
@@ -59,7 +62,7 @@ export default function ForgotPasswordScreen() {
   const sendCode = () => run(async () => {
     const identifier = emailAddress.trim();
     if (!/^\S+@\S+\.\S+$/.test(identifier)) {
-      setMessage('اكتب بريدًا إلكترونيًا صحيحًا.');
+      setMessage(tx('اكتب بريدًا إلكترونيًا صحيحًا.'));
       return;
     }
     const created = await signIn.create({ identifier });
@@ -76,7 +79,7 @@ export default function ForgotPasswordScreen() {
     setCodeExpired(false);
     setCooldown(RESEND_SECONDS);
     setStep('code');
-    setNotice('أرسلنا رمز إعادة التعيين إلى بريدك. تحقق من البريد غير المرغوب أيضًا.');
+    setNotice(tx('أرسلنا رمز إعادة التعيين إلى بريدك. تحقق من البريد غير المرغوب أيضًا.'));
   });
 
   const resendCode = () => run(async () => {
@@ -88,7 +91,7 @@ export default function ForgotPasswordScreen() {
     setCode('');
     setCodeExpired(false);
     setCooldown(RESEND_SECONDS);
-    setNotice('أرسلنا رمزًا جديدًا. استخدم أحدث رمز فقط.');
+    setNotice(tx('أرسلنا رمزًا جديدًا. استخدم أحدث رمز فقط.'));
   });
 
   const verifyCode = () => run(async () => {
@@ -106,16 +109,16 @@ export default function ForgotPasswordScreen() {
       setStep('password');
       return;
     }
-    setMessage('تعذر التحقق من الرمز. اطلب رمزًا جديدًا وحاول مجددًا.');
+    setMessage(tx('تعذر التحقق من الرمز. اطلب رمزًا جديدًا وحاول مجددًا.'));
   });
 
   const submitPassword = () => run(async () => {
     if (password.length < 8) {
-      setMessage('كلمة المرور قصيرة. استخدم 8 أحرف على الأقل.');
+      setMessage(tx('كلمة المرور قصيرة. استخدم 8 أحرف على الأقل.'));
       return;
     }
     if (password !== confirmPassword) {
-      setMessage('كلمتا المرور غير متطابقتين.');
+      setMessage(tx('كلمتا المرور غير متطابقتين.'));
       return;
     }
     const { error } = await signIn.resetPasswordEmailCode.submitPassword({
@@ -130,7 +133,7 @@ export default function ForgotPasswordScreen() {
       await signIn.finalize({
         navigate: async ({ session }) => {
           if (session?.currentTask) {
-            setMessage('تم تغيير كلمة المرور. أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
+            setMessage(tx('تم تغيير كلمة المرور. أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.'));
             return;
           }
           router.replace('/(tabs)');
@@ -139,11 +142,11 @@ export default function ForgotPasswordScreen() {
       return;
     }
     if (signIn.status === 'needs_second_factor') {
-      setNotice('تم تغيير كلمة المرور. يتطلب حسابك تحققًا إضافيًا؛ سجّل الدخول بكلمتك الجديدة.');
+      setNotice(tx('تم تغيير كلمة المرور. يتطلب حسابك تحققًا إضافيًا؛ سجّل الدخول بكلمتك الجديدة.'));
       router.replace('/sign-in');
       return;
     }
-    setNotice('تم تغيير كلمة المرور. سجّل الدخول بكلمتك الجديدة.');
+    setNotice(tx('تم تغيير كلمة المرور. سجّل الدخول بكلمتك الجديدة.'));
     router.replace('/sign-in');
   });
 
@@ -160,16 +163,16 @@ export default function ForgotPasswordScreen() {
   };
 
   const titles: Record<Step, [string, string]> = {
-    email: ['استعادة كلمة المرور', 'أدخل بريد حسابك وسنرسل لك رمزًا لتعيين كلمة مرور جديدة.'],
-    code: ['أدخل الرمز', `أرسلنا رمزًا إلى ${emailAddress.trim()}.`],
-    password: ['كلمة مرور جديدة', 'اختر كلمة مرور جديدة من 8 أحرف على الأقل. سيُسجَّل خروج أجهزتك الأخرى.'],
+    email: [tx('استعادة كلمة المرور'), tx('أدخل بريد حسابك وسنرسل لك رمزًا لتعيين كلمة مرور جديدة.')],
+    code: [tx('أدخل الرمز'), tx('أرسلنا رمزًا إلى {0}.', emailAddress.trim())],
+    password: [tx('كلمة مرور جديدة'), tx('اختر كلمة مرور جديدة من 8 أحرف على الأقل. سيُسجَّل خروج أجهزتك الأخرى.')],
   };
 
   const primaryDisabled = busy
     || (step === 'email' && !emailAddress.trim())
     || (step === 'code' && (!code.trim() || codeExpired))
     || (step === 'password' && (!password || !confirmPassword));
-  const primaryLabel = step === 'email' ? 'أرسل الرمز' : step === 'code' ? 'تحقق من الرمز' : 'احفظ كلمة المرور';
+  const primaryLabel = step === 'email' ? tx('أرسل الرمز') : step === 'code' ? tx('تحقق من الرمز') : tx('احفظ كلمة المرور');
   const primaryAction = step === 'email' ? sendCode : step === 'code' ? verifyCode : submitPassword;
 
   return (
@@ -177,9 +180,9 @@ export default function ForgotPasswordScreen() {
       <AccountAuthShell title={titles[step][0]} subtitle={titles[step][1]}>
         {step === 'email' ? (
           <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>البريد الإلكتروني</Text>
+            <Text style={authStyles.label}>{tx('البريد الإلكتروني')}</Text>
             <TextInput
-              accessibilityLabel="البريد الإلكتروني"
+              accessibilityLabel={tx('البريد الإلكتروني')}
               style={[authStyles.input, styles.ltr]}
               value={emailAddress}
               onChangeText={setEmailAddress}
@@ -196,9 +199,9 @@ export default function ForgotPasswordScreen() {
 
         {step === 'code' ? (
           <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>رمز إعادة التعيين</Text>
+            <Text style={authStyles.label}>{tx('رمز إعادة التعيين')}</Text>
             <TextInput
-              accessibilityLabel="رمز إعادة التعيين"
+              accessibilityLabel={tx('رمز إعادة التعيين')}
               style={[authStyles.input, styles.codeInput]}
               value={code}
               onChangeText={(value) => setCode(value.replace(/\s/g, ''))}
@@ -216,9 +219,9 @@ export default function ForgotPasswordScreen() {
         {step === 'password' ? (
           <>
             <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>كلمة المرور الجديدة</Text>
+              <Text style={authStyles.label}>{tx('كلمة المرور الجديدة')}</Text>
               <TextInput
-                accessibilityLabel="كلمة المرور الجديدة"
+                accessibilityLabel={tx('كلمة المرور الجديدة')}
                 style={authStyles.input}
                 value={password}
                 onChangeText={setPassword}
@@ -231,9 +234,9 @@ export default function ForgotPasswordScreen() {
               />
             </View>
             <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>تأكيد كلمة المرور</Text>
+              <Text style={authStyles.label}>{tx('تأكيد كلمة المرور')}</Text>
               <TextInput
-                accessibilityLabel="تأكيد كلمة المرور"
+                accessibilityLabel={tx('تأكيد كلمة المرور')}
                 style={authStyles.input}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
@@ -271,20 +274,20 @@ export default function ForgotPasswordScreen() {
               testID="reset-resend"
             >
               <Text style={authStyles.linkAction}>
-                {cooldown > 0 ? `إعادة الإرسال بعد ${cooldown} ث` : 'إعادة إرسال الرمز'}
+                {cooldown > 0 ? tx('إعادة الإرسال بعد {0} ث', cooldown) : tx('إعادة إرسال الرمز')}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={startOver} disabled={busy} style={styles.inline}>
-              <Text style={authStyles.linkText}>تغيير البريد</Text>
+              <Text style={authStyles.linkText}>{tx('تغيير البريد')}</Text>
             </Pressable>
           </View>
         ) : null}
 
         <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkText}>تذكرت كلمة المرور؟</Text>
+          <Text style={authStyles.linkText}>{tx('تذكرت كلمة المرور؟')}</Text>
           <Link href="/sign-in" asChild>
             <Pressable>
-              <Text style={authStyles.linkAction}>سجّل الدخول</Text>
+              <Text style={authStyles.linkAction}>{tx('سجّل الدخول')}</Text>
             </Pressable>
           </Link>
         </View>

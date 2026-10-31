@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
@@ -8,6 +10,7 @@ type Request = {
 
 /** Native alerts are inert in Expo web; confirmations must work in both clients. */
 export function useWorkoutConfirmation(scope: string) {
+  useUiLanguage();
   const colors = useColors();
   const [request, setRequest] = useState<(Request & { scope: string }) | null>(null);
   const requestRef = useRef<(Request & { scope: string }) | null>(null);
@@ -36,7 +39,7 @@ export function useWorkoutConfirmation(scope: string) {
             <Text style={{ color: colors.primaryForeground, fontWeight: '700', textAlign: 'center' }}>{request?.label}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={close} testID="workout-cancel-action" style={{ padding: 12 }}>
-            <Text style={{ color: colors.foreground, textAlign: 'center' }}>متابعة دون تغيير</Text>
+            <Text style={{ color: colors.foreground, textAlign: 'center' }}>{tx('متابعة دون تغيير')}</Text>
           </Pressable>
         </View>
       </View>

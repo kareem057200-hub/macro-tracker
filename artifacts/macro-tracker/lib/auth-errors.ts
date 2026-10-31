@@ -1,3 +1,8 @@
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 type ErrorLike = {
   code?: string;
   message?: string;
@@ -20,37 +25,37 @@ export function passwordResetErrorMessage(error: unknown): string {
   const text = `${e.message ?? ''} ${e.longMessage ?? ''}`.toLowerCase();
   switch (code) {
     case 'form_identifier_not_found':
-      return 'لا يوجد حساب بهذا البريد. تحقق من الكتابة أو أنشئ حسابًا.';
+      return tx('لا يوجد حساب بهذا البريد. تحقق من الكتابة أو أنشئ حسابًا.');
     case 'form_param_format_invalid':
     case 'form_param_nil':
-      return 'اكتب بريدًا إلكترونيًا صحيحًا.';
+      return tx('اكتب بريدًا إلكترونيًا صحيحًا.');
     case 'form_code_incorrect':
-      return 'الرمز غير صحيح. تحقق منه وحاول مجددًا.';
+      return tx('الرمز غير صحيح. تحقق منه وحاول مجددًا.');
     case 'verification_expired':
-      return 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.';
+      return tx('انتهت صلاحية الرمز. اطلب رمزًا جديدًا.');
     case 'verification_failed':
     case 'too_many_attempts':
-      return 'تجاوزت عدد المحاولات لهذا الرمز. اطلب رمزًا جديدًا.';
+      return tx('تجاوزت عدد المحاولات لهذا الرمز. اطلب رمزًا جديدًا.');
     case 'too_many_requests':
-      return 'محاولات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.';
+      return tx('محاولات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.');
     case 'form_password_pwned':
-      return 'كلمة المرور هذه ظهرت في تسريبات سابقة. اختر كلمة مختلفة.';
+      return tx('كلمة المرور هذه ظهرت في تسريبات سابقة. اختر كلمة مختلفة.');
     case 'form_password_length_too_short':
-      return 'كلمة المرور قصيرة. استخدم 8 أحرف على الأقل.';
+      return tx('كلمة المرور قصيرة. استخدم 8 أحرف على الأقل.');
     case 'form_password_not_strong_enough':
     case 'form_password_size_in_bytes_exceeded':
-      return 'كلمة المرور غير مقبولة. اختر كلمة أقوى.';
+      return tx('كلمة المرور غير مقبولة. اختر كلمة أقوى.');
     case 'strategy_for_user_invalid':
     case 'form_identifier_exists':
-      return 'هذا الحساب لا يستخدم كلمة مرور. سجّل الدخول عبر Google.';
+      return tx('هذا الحساب لا يستخدم كلمة مرور. سجّل الدخول عبر Google.');
     case 'network_error':
-      return 'تعذر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.';
+      return tx('تعذر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.');
     default:
       break;
   }
   if (text.includes('network') || text.includes('failed to fetch') || e.name === 'TypeError') {
-    return 'تعذر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.';
+    return tx('تعذر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.');
   }
-  if (text.includes('expired')) return 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.';
-  return 'تعذر إكمال الطلب الآن. حاول مرة أخرى.';
+  if (text.includes('expired')) return tx('انتهت صلاحية الرمز. اطلب رمزًا جديدًا.');
+  return tx('تعذر إكمال الطلب الآن. حاول مرة أخرى.');
 }

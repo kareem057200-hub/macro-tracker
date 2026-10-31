@@ -1,5 +1,10 @@
 import type { FavoriteEntry, FavoritesSyncResponse } from '@workspace/api-client-react';
 import type { FoodSearchProduct } from './foods';
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 
 export const favoriteKey = (food: { id: string; barcode?: string }) => food.barcode || food.id;
 type Pending = FavoriteEntry & { operation: number };
@@ -78,7 +83,7 @@ export class FavoritesStore {
       if (!this.ready || this.stopped) return;
       const key = favoriteKey(food);
       const exists = this.favorites.some((value) => favoriteKey(value) === key);
-      if (!exists && this.favorites.length >= 300) throw new Error('المفضلة ممتلئة. احذف منتجًا قبل إضافة منتج جديد.');
+      if (!exists && this.favorites.length >= 300) throw new Error(tx('المفضلة ممتلئة. احذف منتجًا قبل إضافة منتج جديد.'));
       const entry: FavoriteEntry = {
         key, revision: this.document.entries.find((value) => value.key === key)?.revision ?? 0,
         food: exists ? null : food,

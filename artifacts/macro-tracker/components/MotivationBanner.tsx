@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, txArray, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useRef, useState } from 'react';
@@ -6,7 +8,7 @@ import { Card } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 
 const MESSAGE_INDEX_KEY = 'macro-motivation-index-v1';
-const messages = [
+const messages = txArray([
   'كل خطوة صغيرة تسجلها اليوم تقرّبك من عادة أثبت.',
   'الاستمرار أهم من اليوم المثالي؛ ارجع لخطتك بهدوء.',
   'تقدمك لا يُقاس برقم واحد. اهتم بعاداتك وستأتي النتائج.',
@@ -19,9 +21,10 @@ const messages = [
   'التسجيل يساعدك على الفهم، وليس على الحكم على نفسك.',
   'أنت تبني أسلوب حياة يناسبك، وليس سباقًا مع أحد.',
   'ابدأ من حيث أنت، وبالوتيرة التي تستطيع الاستمرار عليها.',
-];
+]);
 
 export function MotivationBanner() {
+  useUiLanguage();
   const colors = useColors();
   const [message, setMessage] = useState(messages[0]);
   const busy = useRef(false);
@@ -63,7 +66,7 @@ export function MotivationBanner() {
         <Feather name="sun" size={17} color={colors.accentForeground} />
       </View>
       <View style={styles.copy}>
-        <Text style={[styles.eyebrow, { color: colors.accentForeground }]}>رسالة اليوم</Text>
+        <Text style={[styles.eyebrow, { color: colors.accentForeground }]}>{tx('رسالة اليوم')}</Text>
         <Text style={[styles.message, { color: colors.foreground }]}>{message}</Text>
       </View>
     </Card>

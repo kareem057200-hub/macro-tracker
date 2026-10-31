@@ -8,6 +8,7 @@ import { referenceNutrition } from '../lib/reference-nutrition';
 import { requirePaidAi } from '../lib/subscriptions';
 import { cachedMeal, calculateMeal, explicitMealMass, parseMealText, rememberMeal } from '../lib/meal-estimation';
 import { estimateMeal } from '../lib/meal-ai';
+import { languageInstruction } from '../lib/request-language';
 
 const router: IRouter = Router();
 
@@ -121,7 +122,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       max_completion_tokens: 1200,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: FOOD_NUTRITION_INSTRUCTIONS },
+        { role: "system", content: FOOD_NUTRITION_INSTRUCTIONS + languageInstruction(req) },
         {
           role: "user",
           content: [

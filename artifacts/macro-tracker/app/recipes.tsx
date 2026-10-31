@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -25,6 +27,7 @@ const formFromRecipe = (recipe: RecipeFood): Form => ({
 });
 
 export default function RecipesScreen() {
+  useUiLanguage();
   const colors = useColors();
   const { customFoods, productLibrary, entries, saveRecipe, deleteRecipe, addFood, selectedDiaryDate, setSelectedDiaryDate } = useMacro();
 
@@ -98,22 +101,22 @@ export default function RecipesScreen() {
     const value = parseDecimalInRange(addPanel.amountText, 0.01, addPanel.mode === 'servings' ? MAX_PORTIONS : MAX_AMOUNT);
     if (value === null || value <= 0) {
       addingRef.current = false;
-      setAddError(addPanel.mode === 'servings' ? 'أدخل عدد حصص صحيحًا أكبر من صفر.' : 'أدخل وزنًا صحيحًا بالجرام أكبر من صفر.');
+      setAddError(addPanel.mode === 'servings' ? tx('أدخل عدد حصص صحيحًا أكبر من صفر.') : tx('أدخل وزنًا صحيحًا بالجرام أكبر من صفر.'));
       return;
     }
     const { meal, date } = addPanel;
     try {
       const grams = addPanel.mode === 'servings' ? recipePortionGrams(recipe.recipe, value) : value;
-      if (!Number.isFinite(grams) || grams <= 0 || grams > MAX_AMOUNT) throw new Error('الكمية الناتجة خارج الحد المسموح (حتى 100000 غ).');
+      if (!Number.isFinite(grams) || grams <= 0 || grams > MAX_AMOUNT) throw new Error(tx('الكمية الناتجة خارج الحد المسموح (حتى 100000 غ).'));
       addFood(recipe, meal, grams, date);
     } catch (err) {
       addingRef.current = false;
-      setAddError(err instanceof Error && err.message ? err.message : 'تعذر التسجيل. حاول مرة أخرى.');
+      setAddError(err instanceof Error && err.message ? err.message : tx('تعذر التسجيل. حاول مرة أخرى.'));
       return;
     }
     setSelectedDiaryDate(date);
     setAddPanel(null);
-    setToast(`سُجّلت ${recipe.name} في ${meal}`);
+    setToast(tx('سُجّلت {0} في {1}', recipe.name, meal));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
@@ -121,7 +124,7 @@ export default function RecipesScreen() {
     deleteRecipe(id);
     setConfirmDelete(null);
     if (form.editingId === id) discard();
-    setToast('حُذفت الوصفة. سجلّك السابق لم يتغير.');
+    setToast(tx('حُذفت الوصفة. سجلّك السابق لم يتغير.'));
   };
 
   // Throws on failure so the editor can show the message; guard is released only then.
@@ -134,7 +137,7 @@ export default function RecipesScreen() {
       savedRef.current = false;
       throw err;
     }
-    setToast(form.editingId ? 'حُدّثت الوصفة' : 'حُفظت الوصفة');
+    setToast(form.editingId ? tx('حُدّثت الوصفة') : tx('حُفظت الوصفة'));
     setForm(emptyForm());
     setDirty(false);
     setSubmitted(false);
@@ -148,7 +151,7 @@ export default function RecipesScreen() {
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={mode === 'edit' ? 'العودة إلى قائمة الوصفات' : 'رجوع'}
+            accessibilityLabel={mode === 'edit' ? tx('العودة إلى قائمة الوصفات') : tx('رجوع')}
             testID="recipes-back"
             hitSlop={6}
             onPress={() => (mode === 'edit' ? setMode('list') : router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
@@ -158,10 +161,10 @@ export default function RecipesScreen() {
           </Pressable>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             <Text style={[styles.title, { color: colors.foreground }]}>
-              {mode === 'list' ? 'وصفاتي' : form.editingId ? 'تعديل الوصفة' : 'وصفة جديدة'}
+              {mode === 'list' ? tx('وصفاتي') : form.editingId ? tx('تعديل الوصفة') : tx('وصفة جديدة')}
             </Text>
             <Text style={[styles.sub, { color: colors.mutedForeground }]}>
-              {mode === 'list' ? 'أكلك البيتي محسوب مرة واحدة، وتسجّله بلمسة' : 'المكونات بقيمها الأصلية، والوزن النهائي بعد الطبخ'}
+              {mode === 'list' ? tx('أكلك البيتي محسوب مرة واحدة، وتسجّله بلمسة') : tx('المكونات بقيمها الأصلية، والوزن النهائي بعد الطبخ')}
             </Text>
           </View>
         </View>
@@ -172,15 +175,15 @@ export default function RecipesScreen() {
               <Card style={[styles.draftNote, { backgroundColor: colors.secondary, borderColor: colors.secondary }]}>
                 <Text style={[styles.body, { color: colors.secondaryForeground }]}>
                   {pending
-                    ? `لديك تعديلات غير محفوظة على «${form.name.trim() || 'وصفة جديدة'}». تجاهلها وفتح ${pending.kind === 'new' ? 'وصفة جديدة' : `«${pending.recipe.name}»`}؟`
-                    : `لديك ${form.editingId ? 'تعديلات غير محفوظة على' : 'وصفة غير محفوظة:'} «${form.name.trim() || 'بدون اسم'}».`}
+                    ? tx('لديك تعديلات غير محفوظة على «{0}». تجاهلها وفتح {1}؟', form.name.trim() || tx('وصفة جديدة'), pending.kind === 'new' ? tx('وصفة جديدة') : `«${pending.recipe.name}»`)
+                    : tx('لديك {0} «{1}».', form.editingId ? tx('تعديلات غير محفوظة على') : tx('وصفة غير محفوظة:'), form.name.trim() || tx('بدون اسم'))}
                 </Text>
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
-                    <ActionButton title="متابعة التحرير" onPress={() => openForm(null)} testID="resume-recipe-draft" />
+                    <ActionButton title={tx('متابعة التحرير')} onPress={() => openForm(null)} testID="resume-recipe-draft" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <ActionButton title={pending ? 'تجاهل وافتح' : 'تجاهل'} secondary onPress={pending ? confirmSwitch : discard} testID="discard-recipe-draft" />
+                    <ActionButton title={pending ? tx('تجاهل وافتح') : tx('تجاهل')} secondary onPress={pending ? confirmSwitch : discard} testID="discard-recipe-draft" />
                   </View>
                 </View>
               </Card>
@@ -192,7 +195,7 @@ export default function RecipesScreen() {
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="ابحث في وصفاتك"
+                  placeholder={tx('ابحث في وصفاتك')}
                   placeholderTextColor={colors.mutedForeground}
                   testID="recipes-search"
                   style={[styles.searchInput, { color: colors.foreground }]}
@@ -200,13 +203,13 @@ export default function RecipesScreen() {
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="وصفة جديدة"
+                accessibilityLabel={tx('وصفة جديدة')}
                 testID="new-recipe"
                 onPress={startNew}
                 style={({ pressed }) => [styles.newBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
               >
                 <Feather name="plus" size={18} color={colors.primaryForeground} />
-                <Text style={[styles.newBtnText, { color: colors.primaryForeground }]}>جديدة</Text>
+                <Text style={[styles.newBtnText, { color: colors.primaryForeground }]}>{tx('جديدة')}</Text>
               </Pressable>
             </View>
 
@@ -217,14 +220,13 @@ export default function RecipesScreen() {
                 <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
                   <Feather name="book-open" size={22} color={colors.accentForeground} />
                 </View>
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>لا وصفات بعد</Text>
+                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{tx('لا وصفات بعد')}</Text>
                 <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-                  أضف مكونات طبختك، وعدد الحصص، ووزن القدر بعد الطبخ. نحسب لك الحصة ولكل 100 غ.
-                </Text>
-                <ActionButton title="أنشئ أول وصفة" onPress={startNew} testID="empty-new-recipe" />
+                  {tx('أضف مكونات طبختك، وعدد الحصص، ووزن القدر بعد الطبخ. نحسب لك الحصة ولكل 100 غ.')}</Text>
+                <ActionButton title={tx('أنشئ أول وصفة')} onPress={startNew} testID="empty-new-recipe" />
               </Card>
             ) : filtered.length === 0 ? (
-              <Text style={[styles.body, { color: colors.mutedForeground, textAlign: 'center' }]}>لا وصفة تطابق «{query.trim()}».</Text>
+              <Text style={[styles.body, { color: colors.mutedForeground, textAlign: 'center' }]}>{tx('لا وصفة تطابق «')}{query.trim()}».</Text>
             ) : (
               filtered.map((recipe) => (
                 <RecipeCard

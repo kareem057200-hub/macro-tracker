@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, AppState, Platform } from 'react-native';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -18,11 +20,13 @@ type FavoritesValue = {
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
 export function FavoritesProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
+  useUiLanguage();
   // Remount on ownership changes; an old request can never touch the new store.
   return <AccountFavorites key={userId ?? 'guest'} userId={userId}>{children}</AccountFavorites>;
 }
 
 function AccountFavorites({ children, userId }: { children: ReactNode; userId: string | null }) {
+  const uiLang = useUiLanguage();
   const { session } = useSession();
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -38,8 +42,8 @@ function AccountFavorites({ children, userId }: { children: ReactNode; userId: s
   const retry = () => {
     if (store.ready) void store.sync();
     else void store.load().then(() => store.sync()).catch(() => {
-      Alert.alert('تعذّر تحميل المفضلة', 'لم نغيّر محفوظاتك. أعد المحاولة.', [
-        { text: 'لاحقًا', style: 'cancel' }, { text: 'إعادة المحاولة', onPress: retry },
+      Alert.alert(tx('تعذّر تحميل المفضلة'), tx('لم نغيّر محفوظاتك. أعد المحاولة.'), [
+        { text: tx('لاحقًا'), style: 'cancel' }, { text: tx('إعادة المحاولة'), onPress: retry },
       ]);
     });
   };
@@ -67,14 +71,15 @@ function AccountFavorites({ children, userId }: { children: ReactNode; userId: s
     toggleFavorite: (food) => {
       if (!store.ready) { retry(); return; }
       void store.toggle(food).then(() => store.sync()).catch((error) =>
-        Alert.alert('لم تُحفظ المفضلة', error instanceof Error && error.message.includes('المفضلة')
-          ? error.message : 'تعذّر الحفظ على الجهاز. حاول مرة أخرى.'));
+        Alert.alert(tx('لم تُحفظ المفضلة'), error instanceof Error && error.message === tx('المفضلة ممتلئة. احذف منتجًا قبل إضافة منتج جديد.')
+          ? error.message : tx('تعذّر الحفظ على الجهاز. حاول مرة أخرى.')));
     },
-  }), [favorites, store.ready, store.status]);
+  }), [favorites, store.ready, store.status, uiLang]);
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 
 export function useFavorites() {
+  useUiLanguage();
   const value = useContext(FavoritesContext);
   if (!value) throw new Error('useFavorites must be used inside FavoritesProvider');
   return value;

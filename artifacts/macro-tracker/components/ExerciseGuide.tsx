@@ -1,3 +1,4 @@
+'use no memo';
 import { Feather } from '@/components/SafeFeather';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEvent } from 'expo';
@@ -15,15 +16,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  EQUIPMENT,
-  EXERCISE_SAFETY,
-  MUSCLE_GROUPS,
-  SEAT_GUIDANCE,
-  getLibraryExercise,
-  type LibraryExercise,
-} from '@/lib/exercise-library';
-import { EXERCISE_MEDIA, exerciseMediaUrl } from '@/lib/exercise-media';
+import { getLibraryExercise, type LibraryExercise } from '@/lib/exercise-library';
+import { localizeExercise, resolveExerciseMedia } from '@/lib/exercise-i18n';
+import { getCurrentLanguage, translate, useI18n, type AppLanguage, tx, useUiLanguage } from '@/lib/i18n';
+import type { DictKey } from '@/lib/i18n-dictionary';
 import { useColors } from '@/hooks/useColors';
 
 export function isHoldExercise(libraryId?: string | null) {
@@ -31,15 +27,17 @@ export function isHoldExercise(libraryId?: string | null) {
     (getLibraryExercise(libraryId)?.durationSeconds ?? 0) > 0;
 }
 
-export function equipmentLabel(exercise: LibraryExercise) {
-  return EQUIPMENT.find((item) => item.id === exercise.equipment)?.label ?? '';
+export function equipmentLabel(exercise: LibraryExercise, lang: AppLanguage = getCurrentLanguage()) {
+  return exercise.equipment ? translate(`equip.${exercise.equipment}` as DictKey, undefined, lang) : '';
 }
-export function muscleLabel(exercise: LibraryExercise) {
-  return MUSCLE_GROUPS.find((item) => item.id === exercise.muscle)?.label ?? '';
+export function muscleLabel(exercise: LibraryExercise, lang: AppLanguage = getCurrentLanguage()) {
+  return exercise.muscle ? translate(`muscle.${exercise.muscle}` as DictKey, undefined, lang) : '';
 }
 
 function GuideVideo({ uri, poster, onAudioFallback }: { uri: string; poster?: string; onAudioFallback?: () => void }) {
+  useUiLanguage();
   const colors = useColors();
+  const { t } = useI18n();
   const player = useVideoPlayer(uri, (p) => { p.loop = false; });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   useEffect(() => () => { try { player.pause(); } catch { /* released */ } }, [player]);
@@ -56,21 +54,21 @@ function GuideVideo({ uri, poster, onAudioFallback }: { uri: string; poster?: st
       {status === 'loading' ? (
         <View style={styles.videoOverlay} pointerEvents="none">
           <ActivityIndicator color={colors.background} />
-          <Text style={[styles.overlayText, { color: colors.background }]}>يتم تحميل الشرح…</Text>
+          <Text style={[styles.overlayText, { color: colors.background }]}>{t('ex.videoLoading')}</Text>
         </View>
       ) : null}
       {status === 'error' ? (
         <View style={styles.videoOverlay}>
-          <Text style={[styles.overlayText, { color: colors.background }]}>تعذر تشغيل الفيديو.</Text>
+          <Text style={[styles.overlayText, { color: colors.background }]}>{t('ex.videoError')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => { player.replace(uri); }}
             style={[styles.retry, { backgroundColor: colors.primary }]}
           >
-            <Text style={{ color: colors.primaryForeground, fontWeight: '800' }}>إعادة المحاولة</Text>
+            <Text style={{ color: colors.primaryForeground, fontWeight: '800' }}>{t('common.retry')}</Text>
           </Pressable>
           {onAudioFallback ? <Pressable accessibilityRole="button" onPress={onAudioFallback} style={styles.retry}>
-            <Text style={{ color: colors.background, fontWeight: '800' }}>استمع للشرح بدل الفيديو</Text>
+            <Text style={{ color: colors.background, fontWeight: '800' }}>{t('ex.audioInstead')}</Text>
           </Pressable> : null}
         </View>
       ) : null}
@@ -79,7 +77,9 @@ function GuideVideo({ uri, poster, onAudioFallback }: { uri: string; poster?: st
 }
 
 function GuideAudio({ uri }: { uri: string }) {
+  useUiLanguage();
   const colors = useColors();
+  const { t, row, textAlign } = useI18n();
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   const [timedOut, setTimedOut] = useState(false);
@@ -98,21 +98,21 @@ function GuideAudio({ uri }: { uri: string }) {
   const progress = status.duration > 0 ? Math.min(1, status.currentTime / status.duration) : 0;
   if (status.error || timedOut) return (
     <View style={[styles.noMedia, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-      <Text style={[styles.noMediaText, { color: colors.mutedForeground }]}>تعذر تحميل الصوت. الشرح المكتوب متاح أدناه.</Text>
+      <Text style={[styles.noMediaText, { color: colors.mutedForeground }]}>{t('ex.audioError')}</Text>
       <Pressable accessibilityRole="button" onPress={() => {
         setTimedOut(false);
         setAttempt(value => value + 1);
         try { player.replace(uri); } catch { setTimedOut(true); }
       }} style={styles.retry}>
-        <Text style={{ color: colors.primary, fontWeight: '700' }}>إعادة المحاولة</Text>
+        <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('common.retry')}</Text>
       </Pressable>
     </View>
   );
   return (
-    <View style={[styles.audioRow, { backgroundColor: colors.accent }]}>
+    <View style={[styles.audioRow, { flexDirection: row, backgroundColor: colors.accent }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={status.playing ? 'إيقاف الشرح الصوتي مؤقتًا' : 'تشغيل الشرح الصوتي'}
+        accessibilityLabel={status.playing ? t('ex.audioPause') : t('ex.audioPlay')}
         onPress={toggle}
         disabled={!status.isLoaded}
         style={[styles.audioButton, { backgroundColor: colors.primary, opacity: status.isLoaded ? 1 : 0.5 }]}
@@ -122,8 +122,8 @@ function GuideAudio({ uri }: { uri: string }) {
           : <ActivityIndicator color={colors.primaryForeground} size="small" />}
       </Pressable>
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={[styles.audioTitle, { color: colors.accentForeground }]}>شرح صوتي بالعربي</Text>
-        <View style={[styles.track, { backgroundColor: colors.card }]}>
+        <Text style={[styles.audioTitle, { textAlign, color: colors.accentForeground }]}>{t('ex.audioTitle')}</Text>
+        <View style={[styles.track, { flexDirection: row, backgroundColor: colors.card }]}>
           <View style={[styles.trackFill, { width: `${progress * 100}%`, backgroundColor: colors.primary }]} />
         </View>
       </View>
@@ -132,12 +132,14 @@ function GuideAudio({ uri }: { uri: string }) {
 }
 
 function Section({ icon, title, children }: { icon: React.ComponentProps<typeof Feather>['name']; title: string; children: React.ReactNode }) {
+  useUiLanguage();
   const colors = useColors();
+  const { row, textAlign } = useI18n();
   return (
     <View style={[styles.section, { borderTopColor: colors.border }]}>
-      <View style={styles.sectionHead}>
+      <View style={[styles.sectionHead, { flexDirection: row }]}>
         <Feather name={icon} size={15} color={colors.primary} />
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+        <Text style={[styles.sectionTitle, { textAlign, color: colors.foreground }]}>{title}</Text>
       </View>
       {children}
     </View>
@@ -145,105 +147,116 @@ function Section({ icon, title, children }: { icon: React.ComponentProps<typeof 
 }
 
 /** Scrollable guide body; reused inline in the library and inside ExerciseGuideModal. */
-export function ExerciseGuideContent({ exercise, seatNote }: { exercise: LibraryExercise; seatNote?: string }) {
+export function ExerciseGuideContent({ exercise: source, seatNote }: { exercise: LibraryExercise; seatNote?: string }) {
+  useUiLanguage();
   const colors = useColors();
-  const media = EXERCISE_MEDIA[exercise.id];
+  const { t, language, row, textAlign, writingDirection, start } = useI18n();
+  const exercise = localizeExercise(source, language);
+  const media = resolveExerciseMedia(source.id, language);
   const [audioOnly, setAudioOnly] = useState(false);
-  useEffect(() => setAudioOnly(false), [exercise.id]);
-  const videoUri = audioOnly ? undefined : exerciseMediaUrl(
-    Platform.OS === 'web' ? media?.webVideo ?? media?.video : media?.video,
-  );
-  const audioUri = videoUri ? undefined : exerciseMediaUrl(media?.audio);
-  const hold = isHoldExercise(exercise.id);
-  const text = [styles.body, { color: colors.mutedForeground }];
+  useEffect(() => setAudioOnly(false), [source.id, language]);
+  const videoUri = audioOnly ? undefined : Platform.OS === 'web' ? media.webVideo ?? media.video : media.video;
+  const audioUri = videoUri ? undefined : media.audio;
+  const hold = isHoldExercise(source.id);
+  // Body text direction follows the text's actual language (Arabic fallback stays RTL in English mode).
+  const textRtl = exercise.textLanguage === 'ar';
+  const bodyDir = { textAlign: textRtl ? 'right' : 'left', writingDirection: textRtl ? 'rtl' : 'ltr' } as const;
+  const uiDir = { textAlign, writingDirection } as const;
+  const text = [styles.body, bodyDir, { color: colors.mutedForeground }];
+  const rowStyle = [styles.step, { flexDirection: textRtl ? 'row-reverse' as const : 'row' as const }];
+  const sep = language === 'ar' ? tx('، ') : ', ';
 
   return (
     <View style={styles.content}>
-      <View style={styles.hero}>
-        <Text style={[styles.english, { color: colors.mutedForeground }]}>{exercise.englishName}</Text>
-        <Text style={[styles.title, { color: colors.foreground }]}>{exercise.name}</Text>
-        <View style={styles.chips}>
-          <Chip label={muscleLabel(exercise)} strong />
+      <View style={[styles.hero, { alignItems: start }]}>
+        {language === 'ar' ? <Text style={[styles.english, { color: colors.mutedForeground }]}>{source.englishName}</Text> : null}
+        <Text style={[styles.title, uiDir, { color: colors.foreground }]}>{exercise.name}</Text>
+        <View style={[styles.chips, { flexDirection: row }]}>
+          <Chip label={muscleLabel(source, language)} strong />
           <Chip label={exercise.target} strong />
-          <Chip label={equipmentLabel(exercise)} />
-          {exercise.level === 'advanced' ? <Chip label="متقدم • يحتاج مدربًا" /> : null}
+          <Chip label={equipmentLabel(source, language)} />
+          {source.level === 'advanced' ? <Chip label={t('ex.advanced')} /> : null}
         </View>
       </View>
 
+      {language === 'en' && exercise.textLanguage === 'ar' ? (
+        <View style={[styles.noMedia, { flexDirection: row, borderColor: colors.border, backgroundColor: colors.muted }]}>
+          <Feather name="info" size={16} color={colors.mutedForeground} />
+          <Text style={[styles.noMediaText, uiDir, { color: colors.mutedForeground }]}>{t('ex.noEnglishText')}</Text>
+        </View>
+      ) : null}
+
       {videoUri ? (
-        <GuideVideo uri={videoUri} poster={exerciseMediaUrl(media?.poster)} onAudioFallback={media?.audio ? () => setAudioOnly(true) : undefined} />
+        <GuideVideo key={`v-${videoUri}`} uri={videoUri} poster={media.poster} onAudioFallback={media.audio ? () => setAudioOnly(true) : undefined} />
       ) : audioUri ? (
-        <GuideAudio uri={audioUri} />
+        <GuideAudio key={`a-${audioUri}`} uri={audioUri} />
       ) : (
-        <View style={[styles.noMedia, { borderColor: colors.border, backgroundColor: colors.muted }]}>
-          <Feather name="file-text" size={16} color={colors.mutedForeground} />
-          <Text style={[styles.noMediaText, { color: colors.mutedForeground }]}>
-            لا يتوفر شرح مرئي أو صوتي لهذا التمرين حاليًا. الشرح المكتوب أدناه كامل.
+        <View style={[styles.noMedia, { flexDirection: row, borderColor: colors.border, backgroundColor: colors.muted }]}>
+          <Feather name={media.missingForLanguage ? 'volume-x' : 'file-text'} size={16} color={colors.mutedForeground} />
+          <Text style={[styles.noMediaText, uiDir, { color: colors.mutedForeground }]}>
+            {media.missingForLanguage ? t('ex.noEnglishMedia') : t('ex.noMedia')}
           </Text>
         </View>
       )}
       {videoUri || audioUri ? (
-        <Text style={[styles.disclosure, { color: colors.mutedForeground }]}>
-          {videoUri
-            ? media?.kind === 'steps'
-              ? 'شرح خطوات رسومي متتابع بصوت عربي مولّد بالذكاء الاصطناعي. رسم الاستهداف تقريبي، وليس محاكاة لحركة الجسم أو تصويرًا لمدرب.'
-              : 'رسم توضيحي متحرك مبسّط مع تعليق صوتي مولّد بالذكاء الاصطناعي. تتكرر الحركة أثناء الشرح؛ ليس تصويرًا لمدرب ولا يبيّن كل تفاصيل الجهاز.'
-            : 'تعليق صوتي مولّد بالذكاء الاصطناعي لأغراض تعليمية.'} اعتمد خطوات الأداء المكتوبة، واستعن بمدرب لضبط جهاز ناديك.
+        <Text style={[styles.disclosure, uiDir, { color: colors.mutedForeground }]}>
+          {videoUri ? (media.kind === 'steps' ? t('ex.discSteps') : t('ex.discMotion')) : t('ex.discAudio')} {t('ex.discTail')}
         </Text>
       ) : null}
 
       {seatNote ? (
-        <View style={[styles.note, { backgroundColor: colors.accent }]}>
+        <View style={[styles.note, { flexDirection: row, backgroundColor: colors.accent }]}>
           <Feather name="bookmark" size={16} color={colors.accentForeground} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.noteLabel, { color: colors.accentForeground }]}>ضبطك الشخصي</Text>
-            <Text style={[styles.noteText, { color: colors.accentForeground }]}>{seatNote}</Text>
+            <Text style={[styles.noteLabel, uiDir, { color: colors.accentForeground }]}>{t('ex.yourSetting')}</Text>
+            {/* user-authored: never translated */}
+            <Text style={[styles.noteText, { textAlign: 'auto' as const, color: colors.accentForeground }]}>{seatNote}</Text>
           </View>
         </View>
       ) : null}
 
-      <Section icon="crosshair" title="الاستهداف">
-        <Text style={text}>الأساسي: {exercise.target}</Text>
-        {exercise.secondary.length ? <Text style={text}>مساعدة: {exercise.secondary.join('، ')}</Text> : null}
+      <Section icon="crosshair" title={t('ex.target')}>
+        <Text style={text}>{t('ex.primary', { v: exercise.target })}</Text>
+        {exercise.secondary.length ? <Text style={text}>{t('ex.secondary', { v: exercise.secondary.join(sep) })}</Text> : null}
       </Section>
-      <Section icon="tool" title="التجهيز">
+      <Section icon="tool" title={t('ex.setup')}>
         <Text style={text}>{exercise.setup}</Text>
       </Section>
-      <Section icon="sliders" title="ضبط المقعد والمحاذاة">
+      <Section icon="sliders" title={t('ex.seat')}>
         <Text style={text}>{exercise.seat}</Text>
-        <Text style={[styles.small, { color: colors.mutedForeground }]}>{SEAT_GUIDANCE}</Text>
+        <Text style={[styles.small, uiDir, { color: colors.mutedForeground }]}>{t('ex.seatGuidance')}</Text>
       </Section>
-      <Section icon="list" title="طريقة الأداء">
+      <Section icon="list" title={t('ex.steps')}>
         {exercise.steps.map((step, i) => (
-          <View key={step} style={styles.step}>
+          <View key={`${i}-${step}`} style={rowStyle}>
             <View style={[styles.stepNum, { backgroundColor: colors.secondary }]}>
               <Text style={[styles.stepNumText, { color: colors.secondaryForeground }]}>{i + 1}</Text>
             </View>
             <Text style={[text, { flex: 1 }]}>{step}</Text>
           </View>
         ))}
-        {hold ? <Text style={[styles.small, { color: colors.primary }]}>في هذا التمرين تُسجَّل «التكرارات» كثوانٍ من الثبات.</Text> : null}
+        {hold ? <Text style={[styles.small, uiDir, { color: colors.primary }]}>{t('ex.hold')}</Text> : null}
       </Section>
-      <Section icon="alert-triangle" title="أخطاء شائعة">
-        {exercise.mistakes.map((m) => (
-          <View key={m} style={styles.step}>
+      <Section icon="alert-triangle" title={t('ex.mistakes')}>
+        {exercise.mistakes.map((m, i) => (
+          <View key={`${i}-${m}`} style={rowStyle}>
             <Feather name="x" size={14} color={colors.destructive} style={{ marginTop: 4 }} />
             <Text style={[text, { flex: 1 }]}>{m}</Text>
           </View>
         ))}
       </Section>
-      <View style={[styles.safety, { borderColor: colors.carbs }]}>
+      <View style={[styles.safety, { flexDirection: row, borderColor: colors.carbs }]}>
         <Feather name="shield" size={15} color={colors.carbs} />
-        <Text style={[styles.small, { color: colors.foreground, flex: 1 }]}>{EXERCISE_SAFETY}</Text>
+        <Text style={[styles.small, uiDir, { color: colors.foreground, flex: 1 }]}>{t('ex.safety')}</Text>
       </View>
       <Pressable
         accessibilityRole="link"
-        onPress={() => { void Linking.openURL(exercise.sourceUrl); }}
-        style={styles.source}
+        onPress={() => { void Linking.openURL(source.sourceUrl); }}
+        style={[styles.source, { flexDirection: row }]}
       >
         <Feather name="external-link" size={13} color={colors.mutedForeground} />
-        <Text style={[styles.small, { color: colors.mutedForeground, textDecorationLine: 'underline' }]}>
-          مرجع عام: مكتبة تمارين ACE (ليست مصدرًا خاصًا بهذا الشرح)
+        <Text style={[styles.small, uiDir, { color: colors.mutedForeground, textDecorationLine: 'underline' }]}>
+          {t('ex.source')}
         </Text>
       </Pressable>
     </View>
@@ -251,6 +264,7 @@ export function ExerciseGuideContent({ exercise, seatNote }: { exercise: Library
 }
 
 function Chip({ label, strong }: { label: string; strong?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
   if (!label) return null;
   return (
@@ -261,19 +275,21 @@ function Chip({ label, strong }: { label: string; strong?: boolean }) {
 }
 
 export function GuideHeader({ title, onClose, backIcon = false }: { title: string; onClose: () => void; backIcon?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
+  const i = useI18n();
   return (
-    <View style={[styles.header, { borderBottomColor: colors.border }]}>
+    <View style={[styles.header, { flexDirection: i.row, borderBottomColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={backIcon ? 'رجوع' : 'إغلاق'}
+        accessibilityLabel={backIcon ? i.t('common.back') : i.t('common.close')}
         onPress={onClose}
         hitSlop={8}
         style={[styles.closeBtn, { backgroundColor: colors.muted }]}
       >
-        <Feather name={backIcon ? 'arrow-right' : 'x'} size={19} color={colors.foreground} />
+        <Feather name={backIcon ? i.backIcon : 'x'} size={19} color={colors.foreground} />
       </Pressable>
-      <Text style={[styles.headerTitle, { color: colors.foreground }]} numberOfLines={1}>{title}</Text>
+      <Text style={[styles.headerTitle, { textAlign: i.textAlign, color: colors.foreground }]} numberOfLines={1}>{title}</Text>
     </View>
   );
 }
@@ -287,7 +303,9 @@ export default function ExerciseGuideModal({
   seatNote?: string;
   onClose: () => void;
 }) {
+  useUiLanguage();
   const colors = useColors();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const exercise = getLibraryExercise(libraryId);
   const [mounted, setMounted] = useState(false);
@@ -295,7 +313,7 @@ export default function ExerciseGuideModal({
   return (
     <Modal visible={!!exercise} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <View style={[styles.modal, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }]}>
-        <GuideHeader title="دليل التمرين" onClose={onClose} />
+        <GuideHeader title={t('ex.guideTitle')} onClose={onClose} />
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
           {exercise && mounted ? <ExerciseGuideContent exercise={exercise} seatNote={seatNote} /> : null}
         </ScrollView>

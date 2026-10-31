@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import {
   requestRecordingPermissionsAsync,
   RecordingPresets,
@@ -42,6 +44,7 @@ export type VoiceResult = { audioBase64: string } | { error: string } | null;
  * deletes the local file, and stops on unmount. Callers handle consent and upload.
  */
 export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) {
+  useUiLanguage();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recordingRef = useRef(false);
   const startingRef = useRef(false);
@@ -76,11 +79,11 @@ export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) 
       void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
       if (!keep || !uri) return null;
       const audioBase64 = await readBase64(uri);
-      if (audioBase64.length < 32) return { error: 'التسجيل قصير جدًا. تحدث لثوانٍ ثم أوقف التسجيل.' };
-      if (audioBase64.length > 8_000_000) return { error: 'التسجيل طويل جدًا. سجّل وصفًا أقصر.' };
+      if (audioBase64.length < 32) return { error: tx('التسجيل قصير جدًا. تحدث لثوانٍ ثم أوقف التسجيل.') };
+      if (audioBase64.length > 8_000_000) return { error: tx('التسجيل طويل جدًا. سجّل وصفًا أقصر.') };
       return { audioBase64 };
     } catch {
-      return { error: 'تعذر قراءة التسجيل. حاول مرة أخرى.' };
+      return { error: tx('تعذر قراءة التسجيل. حاول مرة أخرى.') };
     } finally {
       removeLocalFile(uri);
       stoppingRef.current = false;
@@ -98,8 +101,8 @@ export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) 
       try { permission = await requestRecordingPermissionsAsync(); }
       finally { requestingPermission.current = false; }
       if (!alive()) return null;
-      if (!permission.granted) return 'إذن الميكروفون مرفوض. فعّله من إعدادات الجهاز أو المتصفح ثم حاول.';
-      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return 'ارجع للتطبيق واضغط تسجيل مرة أخرى.';
+      if (!permission.granted) return tx('إذن الميكروفون مرفوض. فعّله من إعدادات الجهاز أو المتصفح ثم حاول.');
+      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return tx('ارجع للتطبيق واضغط تسجيل مرة أخرى.');
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       if (!alive()) { void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined); return null; }
       await recorder.prepareToRecordAsync();
@@ -115,7 +118,7 @@ export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) 
     } catch {
       recordingRef.current = false;
       setRecording(false);
-      return 'تعذر بدء التسجيل. تحقق من إذن الميكروفون ثم حاول.';
+      return tx('تعذر بدء التسجيل. تحقق من إذن الميكروفون ثم حاول.');
     } finally {
       startingRef.current = false;
     }

@@ -1,7 +1,9 @@
+'use no memo';
 import { Feather } from '@/components/SafeFeather';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n, tx, useUiLanguage } from '@/lib/i18n';
 import { ExerciseGuideContent, GuideHeader, equipmentLabel } from '@/components/ExerciseGuide';
 import {
   EQUIPMENT,
@@ -17,6 +19,7 @@ import { EXERCISE_MEDIA } from '@/lib/exercise-media';
 import { useColors } from '@/hooks/useColors';
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <Pressable
@@ -37,14 +40,16 @@ export default function ExerciseLibraryModal({
   visible,
   onClose,
   onAdd,
-  addLabel = 'أضف للجدول',
+  addLabel = tx('أضف للجدول'),
 }: {
   visible: boolean;
   onClose: () => void;
   onAdd: (exercises: LibraryExercise[]) => void;
   addLabel?: string;
 }) {
+  useUiLanguage();
   const colors = useColors();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
@@ -86,53 +91,53 @@ export default function ExerciseLibraryModal({
       <View style={[styles.root, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }]}>
         {info ? (
           <>
-            <GuideHeader title="دليل التمرين" onClose={() => setInfoId(null)} backIcon />
+            <GuideHeader title={t('ex.guideTitle')} onClose={() => setInfoId(null)} backIcon />
             <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 30 }}>
               <ExerciseGuideContent exercise={info} />
             </ScrollView>
           </>
         ) : (
           <>
-            <GuideHeader title="مكتبة التمارين" onClose={onClose} />
+            <GuideHeader title={t('ex.libraryTitle')} onClose={onClose} />
             <View style={styles.controls}>
               <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Feather name="search" size={17} color={colors.mutedForeground} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="ابحث: صدر علوي، باي، ليج برس…"
+                  placeholder={tx('ابحث: صدر علوي، باي، ليج برس…')}
                   placeholderTextColor={colors.mutedForeground}
                   style={[styles.searchInput, { color: colors.foreground }]}
-                  accessibilityLabel="بحث في التمارين"
+                  accessibilityLabel={tx('بحث في التمارين')}
                   testID="library-search"
                 />
                 {query ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="مسح البحث" onPress={() => setQuery('')} hitSlop={10}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={tx('مسح البحث')} onPress={() => setQuery('')} hitSlop={10}>
                     <Feather name="x-circle" size={16} color={colors.mutedForeground} />
                   </Pressable>
                 ) : null}
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.chipScroll}>
-                <FilterChip label="كل العضلات" active={!muscle} onPress={() => changeMuscle(null)} />
+                <FilterChip label={tx('كل العضلات')} active={!muscle} onPress={() => changeMuscle(null)} />
                 {MUSCLE_GROUPS.map((m) => (
                   <FilterChip key={m.id} label={m.label} active={muscle === m.id} onPress={() => changeMuscle(muscle === m.id ? null : m.id)} />
                 ))}
               </ScrollView>
               {targets.length > 1 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.chipScroll}>
-                  <FilterChip label="كل الاستهدافات" active={!target} onPress={() => setTarget(null)} />
+                  <FilterChip label={tx('كل الاستهدافات')} active={!target} onPress={() => setTarget(null)} />
                   {targets.map(t => <FilterChip key={t} label={t} active={target === t} onPress={() => setTarget(target === t ? null : t)} />)}
                 </ScrollView>
               ) : null}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.chipScroll}>
-                <FilterChip label="كل الأدوات" active={!equipment} onPress={() => setEquipment(null)} />
+                <FilterChip label={tx('كل الأدوات')} active={!equipment} onPress={() => setEquipment(null)} />
                 {EQUIPMENT.map((e) => (
                   <FilterChip key={e.id} label={e.label} active={equipment === e.id} onPress={() => setEquipment(equipment === e.id ? null : e.id)} />
                 ))}
               </ScrollView>
               <View style={styles.chipRow}>
-                <FilterChip label={`كل التمارين (${EXERCISE_LIBRARY.length})`} active={!videosOnly} onPress={() => setVideosOnly(false)} />
-                <FilterChip label={`بفيديو (${Object.values(EXERCISE_MEDIA).filter(item => item.video).length})`} active={videosOnly} onPress={() => setVideosOnly(true)} />
+                <FilterChip label={tx('كل التمارين ({0})', EXERCISE_LIBRARY.length)} active={!videosOnly} onPress={() => setVideosOnly(false)} />
+                <FilterChip label={tx('بفيديو ({0})', Object.values(EXERCISE_MEDIA).filter(item => item.video).length)} active={videosOnly} onPress={() => setVideosOnly(true)} />
               </View>
             </View>
             <FlatList
@@ -144,7 +149,7 @@ export default function ExerciseLibraryModal({
               ListEmptyComponent={(
                 <View style={styles.empty}>
                   <Feather name="search" size={22} color={colors.mutedForeground} />
-                  <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>لا توجد تمارين بهذه الفلاتر. جرّب كلمة أخرى أو أزل فلترًا.</Text>
+                  <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{tx('لا توجد تمارين بهذه الفلاتر. جرّب كلمة أخرى أو أزل فلترًا.')}</Text>
                 </View>
               )}
               renderItem={({ item }) => {
@@ -166,13 +171,13 @@ export default function ExerciseLibraryModal({
                       <View style={{ flex: 1, gap: 3 }}>
                         <Text style={[styles.rowTitle, { color: colors.foreground }]}>{item.name}</Text>
                         <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
-                          {item.target} · {equipmentLabel(item)}{media?.video ? ' · فيديو' : media?.audio ? ' · صوت' : ''}
+                          {item.target} · {equipmentLabel(item)}{media?.video ? tx(' · فيديو') : media?.audio ? tx(' · صوت') : ''}
                         </Text>
                       </View>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`طريقة أداء ${item.name}`}
+                      accessibilityLabel={tx('طريقة أداء {0}', item.name)}
                       onPress={() => setInfoId(item.id)}
                       style={[styles.infoBtn, { backgroundColor: colors.secondary }]}
                       testID={`library-info-${item.id}`}
@@ -186,7 +191,7 @@ export default function ExerciseLibraryModal({
             <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: (Platform.OS === 'web' ? 34 : insets.bottom) + 12 }]}>
               {selected.length ? (
                 <Pressable accessibilityRole="button" onPress={() => setSelected([])} style={styles.clear}>
-                  <Text style={{ color: colors.mutedForeground, fontWeight: '700', fontSize: 13 }}>إلغاء التحديد</Text>
+                  <Text style={{ color: colors.mutedForeground, fontWeight: '700', fontSize: 13 }}>{tx('إلغاء التحديد')}</Text>
                 </Pressable>
               ) : null}
               <Pressable
@@ -198,7 +203,7 @@ export default function ExerciseLibraryModal({
               >
                 <Feather name="plus" size={18} color={colors.primaryForeground} />
                 <Text style={[styles.addText, { color: colors.primaryForeground }]}>
-                  {selected.length ? `${addLabel} (${selected.length})` : 'اختر تمرينًا أو أكثر'}
+                  {selected.length ? `${addLabel} (${selected.length})` : tx('اختر تمرينًا أو أكثر')}
                 </Text>
               </Pressable>
             </View>

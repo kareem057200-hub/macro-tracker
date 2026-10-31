@@ -22,7 +22,8 @@ const args = process.argv.slice(2);
 const idsIndex = args.indexOf('--ids');
 const ids = idsIndex < 0 ? null : new Set(JSON.parse(await readFile(args[idsIndex + 1], 'utf8')));
 const jobs = Math.max(1, Math.min(3, Number(process.env.MEDIA_WORKERS) || 2));
-const fps = 12, frameCount = 36;
+const fps = 12;
+const language = args.includes('--english') ? 'en' : 'ar';
 const hash = input => createHash('sha256').update(input).digest('hex');
 const exists = async p => stat(p).then(s => s.size > 1024).catch(() => false);
 const probe = async p => JSON.parse((await run('ffprobe',
@@ -55,11 +56,11 @@ function frame(ex, p) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
   <rect width="1920" height="1080" fill="#F6F1E8"/>
   <rect x="60" y="45" width="1800" height="145" rx="24" fill="#243D45"/>
-  <text x="1780" y="110" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="40" fill="white">طريقة الأداء • رسم حركي مبسط</text>
-  <text x="1780" y="159" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="24" fill="#D9E9E3">استمع لشرح التمرين • ليس تصويرًا لمدرب أو نموذجًا تشريحيًا</text>
+  <text x="1780" y="110" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="40" fill="white">${language === 'en' ? 'Exercise technique - simplified motion diagram' : 'طريقة الأداء • رسم حركي مبسط'}</text>
+  <text x="1780" y="159" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="24" fill="#D9E9E3">${language === 'en' ? 'Listen to the guide - not trainer footage or an anatomical model' : 'استمع لشرح التمرين • ليس تصويرًا لمدرب أو نموذجًا تشريحيًا'}</text>
   <g transform="translate(160,0)">${renderMotionDiagram(ex, p)}</g>
-  <text x="1800" y="1015" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="27" fill="#243D45">اتبع تعليمات التمرين المكتوبة • اضبط الجهاز مع مدرب النادي</text>
-  <text x="1800" y="1060" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="23" fill="#617770">ماكروز • تعليم عام • توقف عند الألم أو الدوار</text>
+  <text x="1800" y="1015" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="27" fill="#243D45">${language === 'en' ? 'Follow the written instructions - ask a trainer to adjust your machine' : 'اتبع تعليمات التمرين المكتوبة • اضبط الجهاز مع مدرب النادي'}</text>
+  <text x="1800" y="1060" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="23" fill="#617770">${language === 'en' ? 'Macros - general education - stop with pain or dizziness' : 'ماكروز • تعليم عام • توقف عند الألم أو الدوار'}</text>
   </svg>`;
 }
 const cycleJobs = new Map();
@@ -75,8 +76,16 @@ async function buildCycle(ex, key) {
   let errors = '';
   ff.stderr.on('data', d => { errors = (errors + d).slice(-2000); });
   const done = once(ff, 'close');
+  const playback = motionSpec(ex)?.playback ?? 'rep';
+  const frameCount = ['enter-hold', 'sequence'].includes(playback) ? 72 : 36;
+  const ease = p => (1 - Math.cos(Math.PI * p)) / 2;
   for (let i = 0; i < frameCount; i++) {
-    const p = (1 - Math.cos(2 * Math.PI * i / frameCount)) / 2;
+    const t = i / frameCount;
+    // Never reverse a throw, jump or clean; never pedal a cardio device backwards.
+    const p = playback === 'loop' ? t
+      : playback === 'sequence' ? i / (frameCount - 1)
+      : playback === 'enter-hold' ? (t < .2 ? ease(t / .2) : t <= .8 ? 1 : ease((1 - t) / .2))
+      : (1 - Math.cos(2 * Math.PI * t)) / 2;
     const png = new Resvg(frame(ex, p), { font: { loadSystemFonts: true } }).render().asPng();
     if (!ff.stdin.write(png)) await once(ff.stdin, 'drain');
   }
@@ -93,7 +102,7 @@ async function buildCycle(ex, key) {
   return base;
 }
 function cycle(ex) {
-  const key = hash([0, .37, .81].map(p => frame(ex, p)).join('\n')).slice(0, 24);
+  const key = hash(`${motionSpec(ex)?.playback ?? 'rep'}\n` + [0, .37, .81].map(p => frame(ex, p)).join('\n')).slice(0, 24);
   if (!cycleJobs.has(key)) cycleJobs.set(key, buildCycle(ex, key));
   return cycleJobs.get(key);
 }

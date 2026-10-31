@@ -1,3 +1,6 @@
+'use no memo';
+import { tx, useUiLanguage, mealLabel } from '@/lib/i18n';
+import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import {
@@ -37,16 +40,16 @@ function computeLabelPreview(raw: Record<keyof LabelValues, string>, reference: 
   for (const k of keys) {
     const v = parseDecimalInput(raw[k]);
     if (v === null || !Number.isFinite(v) || v < 0 || v > (k === 'calories' ? RAW_MAX.calories : RAW_MAX.macro)) {
-      return { ok: false, error: 'أدخل أرقامًا صحيحة غير سالبة في حقول القيم.' };
+      return { ok: false, error: tx('أدخل أرقامًا صحيحة غير سالبة في حقول القيم.') };
     }
     parsed[k] = v;
   }
   const ref = parseDecimalInput(reference);
-  if (ref === null || !(ref > 0)) return { ok: false, error: 'الكمية التي تخصها القيم يجب أن تكون أكبر من صفر.' };
+  if (ref === null || !(ref > 0)) return { ok: false, error: tx('الكمية التي تخصها القيم يجب أن تكون أكبر من صفر.') };
   try {
     return { ok: true, values: normalizeNutritionLabel(parsed, ref) };
   } catch (error) {
-    return { ok: false, error: error instanceof Error && error.message ? error.message : 'القيم لا تتناسب مع الكمية المحددة.' };
+    return { ok: false, error: error instanceof Error && error.message ? error.message : tx('القيم لا تتناسب مع الكمية المحددة.') };
   }
 }
 
@@ -61,10 +64,11 @@ function readAiError(error: unknown): string {
     const data = (error as { data?: { error?: string } }).data;
     if (data?.error) return data.error;
   }
-  return 'تعذر تحليل الصورة الآن. تحقق من الاتصال وحاول مرة أخرى.';
+  return tx('تعذر تحليل الصورة الآن. تحقق من الاتصال وحاول مرة أخرى.');
 }
 
 export default function ManualFoodScreen() {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string }>();
@@ -91,6 +95,7 @@ export default function ManualFoodScreen() {
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
   const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  useUnsavedWork('manual-food', !!name.trim() || !!calories || !!details.trim() || !!photoUri || !!analysis);
   const gateRef = useRef(createRequestGate());
   const savingRef = useRef(false);
 
@@ -142,10 +147,10 @@ export default function ManualFoodScreen() {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
           Alert.alert(
-            'نحتاج إذنك',
+            tx('نحتاج إذنك'),
             source === 'camera'
-              ? 'اسمح باستخدام الكاميرا لتصوير ملصق التغذية.'
-              : 'اسمح باختيار صورة الملصق من مكتبة الصور.',
+              ? tx('اسمح باستخدام الكاميرا لتصوير ملصق التغذية.')
+              : tx('اسمح باختيار صورة الملصق من مكتبة الصور.'),
           );
           return;
         }
@@ -171,7 +176,7 @@ export default function ManualFoodScreen() {
         );
       }
       if (!optimized.base64 || optimized.base64.length > 4_000_000) {
-        Alert.alert('الصورة كبيرة', 'اختر صورة أصغر أو صوّر الملصق عن قرب.');
+        Alert.alert(tx('الصورة كبيرة'), tx('اختر صورة أصغر أو صوّر الملصق عن قرب.'));
         return;
       }
 
@@ -183,17 +188,17 @@ export default function ManualFoodScreen() {
       setCatalogMessage('');
       setSelectedCatalogFood(null);
     } catch {
-      Alert.alert('تعذر فتح الصورة', 'تحقق من أذونات الكاميرا والصور ثم حاول مرة أخرى.');
+      Alert.alert(tx('تعذر فتح الصورة'), tx('تحقق من أذونات الكاميرا والصور ثم حاول مرة أخرى.'));
     }
   };
 
   const analyzeNutrition = async () => {
     if (!aiConsent) {
-      Alert.alert('الموافقة مطلوبة', 'وافق على إرسال الصورة والوصف إلى OpenAI عبر Replit قبل التحليل.');
+      Alert.alert(tx('الموافقة مطلوبة'), tx('وافق على إرسال الصورة والوصف إلى OpenAI عبر Replit قبل التحليل.'));
       return;
     }
     if (!photoBase64 && !details.trim()) {
-      Alert.alert('أضف معلومات للتحليل', 'صوّر ملصق التغذية أو اكتب تفاصيل المنتج ومكوناته والكمية.');
+      Alert.alert(tx('أضف معلومات للتحليل'), tx('صوّر ملصق التغذية أو اكتب تفاصيل المنتج ومكوناته والكمية.'));
       return;
     }
     const token = gateRef.current.next();
@@ -253,35 +258,35 @@ export default function ManualFoodScreen() {
         setCatalogMatches(completeProducts);
         cacheProductResults(completeProducts);
         setCatalogMessage(completeProducts.length > 0
-          ? 'هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة قبل اختيارها.'
-          : 'لم نجد تطابقًا مكتمل الماكروز. راجع القيم التي قرأناها من الملصق أو أضف التفاصيل يدويًا.');
+          ? tx('هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة قبل اختيارها.')
+          : tx('لم نجد تطابقًا مكتمل الماكروز. راجع القيم التي قرأناها من الملصق أو أضف التفاصيل يدويًا.'));
         setCatalogSearching(false);
       }
     } catch (error) {
       if (!gateRef.current.isCurrent(token)) return;
       setAnalyzing(false);
       setCatalogSearching(false);
-      Alert.alert('تعذر التحليل', readAiError(error));
+      Alert.alert(tx('تعذر التحليل'), readAiError(error));
     }
   };
 
   const save = () => {
     if (savingRef.current) return;
     if (analyzing || analyzeMutation.isPending) {
-      return Alert.alert('التحليل جارٍ', 'انتظر حتى ينتهي التحليل وراجع القيم قبل الحفظ.');
+      return Alert.alert(tx('التحليل جارٍ'), tx('انتظر حتى ينتهي التحليل وراجع القيم قبل الحفظ.'));
     }
     if ([calories, protein, carbs, fat].some((value) => !value.trim())) {
-      return Alert.alert('الماكروز ناقصة', 'أدخل السعرات والبروتين والكربوهيدرات والدهون، ثم راجعها قبل الحفظ.');
+      return Alert.alert(tx('الماكروز ناقصة'), tx('أدخل السعرات والبروتين والكربوهيدرات والدهون، ثم راجعها قبل الحفظ.'));
     }
     const values = [calories, protein, carbs, fat, amount].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     let per100 = { calories: values[0], protein: values[1], carbs: values[2], fat: values[3] };
-    if (!name.trim()) return Alert.alert('اسم المنتج مطلوب', 'اكتب اسم المنتج أولًا.');
-    if (!meal.trim()) return Alert.alert('اسم الوجبة مطلوب', 'اكتب اسمًا للوجبة أو اختر أحد الخيارات.');
+    if (!name.trim()) return Alert.alert(tx('اسم المنتج مطلوب'), tx('اكتب اسم المنتج أولًا.'));
+    if (!meal.trim()) return Alert.alert(tx('اسم الوجبة مطلوب'), tx('اكتب اسمًا للوجبة أو اختر أحد الخيارات.'));
     if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0) {
-      return Alert.alert('تحقق من القيم', 'أدخل أرقامًا صحيحة، والكمية يجب أن تكون أكبر من صفر.');
+      return Alert.alert(tx('تحقق من القيم'), tx('أدخل أرقامًا صحيحة، والكمية يجب أن تكون أكبر من صفر.'));
     }
     if (!selectedCatalogFood) {
-      if (!labelPreview.ok) return Alert.alert('تحقق من قيم الملصق', labelPreview.error || 'راجع القيم والكمية المحددة.');
+      if (!labelPreview.ok) return Alert.alert(tx('تحقق من قيم الملصق'), labelPreview.error || tx('راجع القيم والكمية المحددة.'));
       per100 = labelPreview.values;
     }
     const meta = nutritionMetaForSave(analysis, editedAfterAnalysis);
@@ -322,10 +327,10 @@ export default function ManualFoodScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={[styles.modalHeader, { paddingTop: topInset + 8 }]}>
-        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel="إغلاق">
+        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={21} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>منتج جديد</Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>{tx('منتج جديد')}</Text>
       </View>
       <KeyboardAwareScrollViewCompat
         style={styles.screen}
@@ -334,16 +339,16 @@ export default function ManualFoodScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Heading
-          title={params.name ? 'أكمل بيانات المنتج' : 'أضف بيانات المنتج'}
+          title={params.name ? tx('أكمل بيانات المنتج') : tx('أضف بيانات المنتج')}
           subtitle={params.name
-            ? 'بيانات الماكروز ناقصة؛ انقلها من الملصق لأي كمية مكتوبة عليه.'
-            : 'انقل القيم كما في الملصق لأي كمية (30 غ، حصة 200 مل...) أو استخدم المساعدة الذكية.'}
+            ? tx('بيانات الماكروز ناقصة؛ انقلها من الملصق لأي كمية مكتوبة عليه.')
+            : tx('انقل القيم كما في الملصق لأي كمية (30 غ، حصة 200 مل...) أو استخدم المساعدة الذكية.')}
         />
         {params.barcode ? (
           <Card style={styles.barcodeCard}>
             <Feather name="maximize" size={17} color={colors.accentForeground} />
             <Text style={[styles.barcodeText, { color: colors.foreground }]}>{params.barcode}</Text>
-            <SmallTag label="باركود" active />
+            <SmallTag label={tx('باركود')} active />
           </Card>
         ) : null}
         <Card style={styles.aiCard}>
@@ -352,10 +357,9 @@ export default function ManualFoodScreen() {
               <Feather name="zap" size={17} color={colors.primary} />
             </View>
             <View style={styles.aiHeadingText}>
-              <Text style={[styles.aiTitle, { color: colors.foreground }]}>استخراج الماكروز بالذكاء الاصطناعي</Text>
+              <Text style={[styles.aiTitle, { color: colors.foreground }]}>{tx('استخراج الماكروز بالذكاء الاصطناعي')}</Text>
               <Text style={[styles.aiHint, { color: colors.mutedForeground }]}>
-                صوّر المنتج من جهة جدول التغذية؛ نقرأ الملصق ونبحث عن مطابقات في المكتبة. راجع الاسم والقيم قبل الإضافة.
-              </Text>
+                {tx('صوّر المنتج من جهة جدول التغذية؛ نقرأ الملصق ونبحث عن مطابقات في المكتبة. راجع الاسم والقيم قبل الإضافة.')}</Text>
             </View>
           </View>
           {photoUri ? (
@@ -363,7 +367,7 @@ export default function ManualFoodScreen() {
               <Image source={{ uri: photoUri }} style={styles.photoPreview} contentFit="cover" />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="إزالة الصورة"
+                accessibilityLabel={tx('إزالة الصورة')}
                 onPress={() => {
                   cancelPendingAnalysis();
                   setPhotoUri('');
@@ -384,7 +388,7 @@ export default function ManualFoodScreen() {
               testID="food-photo-camera"
             >
               <Feather name="camera" size={16} color={colors.primary} />
-              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>صوّر ملصق المنتج</Text>
+              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{tx('صوّر ملصق المنتج')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -393,14 +397,14 @@ export default function ManualFoodScreen() {
               testID="food-photo-library"
             >
               <Feather name="image" size={16} color={colors.primary} />
-              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>أرفق صورة المنتج</Text>
+              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{tx('أرفق صورة المنتج')}</Text>
             </Pressable>
           </View>
           <Field
-            label="تفاصيل إضافية (اختياري مع الصورة)"
+            label={tx('تفاصيل إضافية (اختياري مع الصورة)')}
             value={details}
             onChangeText={value => { cancelPendingAnalysis(); setDetails(value); setAnalysis(null); }}
-            placeholder="مثال: الحصة 170 غ، أو مكونات الوجبة وكمياتها"
+            placeholder={tx('مثال: الحصة 170 غ، أو مكونات الوجبة وكمياتها')}
             multiline
             maxLength={1200}
             testID="food-ai-details"
@@ -419,11 +423,10 @@ export default function ManualFoodScreen() {
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
-              أوافق على إرسال الصورة والوصف إلى OpenAI عبر Replit للتحليل. يستهلك ذلك رصيد Replit، ولا يحفظ التطبيق الصورة.
-            </Text>
+              {tx('أوافق على إرسال الصورة والوصف إلى OpenAI عبر Replit للتحليل. يستهلك ذلك رصيد Replit، ولا يحفظ التطبيق الصورة.')}</Text>
           </Pressable>
           <ActionButton
-            title="حلّل الصورة واستخرج الماكروز"
+            title={tx('حلّل الصورة واستخرج الماكروز')}
             onPress={() => void analyzeNutrition()}
             loading={isAnalyzing}
             disabled={isAnalyzing || !aiConsent || (!photoBase64 && !details.trim())}
@@ -436,34 +439,32 @@ export default function ManualFoodScreen() {
                 <SmallTag
                   label={
                     analysis.status === 'unreadable'
-                      ? 'الصورة غير واضحة'
+                      ? tx('الصورة غير واضحة')
                         : analysis.sourceType === 'catalog'
-                          ? 'مرجع غذائي ثابت · USDA'
+                          ? tx('مرجع غذائي ثابت · USDA')
                         : analysis.sourceType === 'estimate'
-                        ? 'تقدير تقريبي · ثقة منخفضة'
+                        ? tx('تقدير تقريبي · ثقة منخفضة')
                         : analysis.status === 'needs_details'
-                          ? 'بيانات ناقصة · راجع الملصق'
-                          : 'قراءة بمساعدة AI · راجع الملصق'
+                          ? tx('بيانات ناقصة · راجع الملصق')
+                          : tx('قراءة بمساعدة AI · راجع الملصق')
                   }
                   active={analysis.status === 'ready' && analysis.confidence === 'medium'}
                 />
-                <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>لكل 100 {foodAmountUnit({ nutritionBasis: analysis.basis })}</Text>
+                <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>{tx('لكل 100 ')}{foodAmountUnit({ nutritionBasis: analysis.basis })}</Text>
               </View>
               <Text style={[styles.analysisNote, { color: colors.foreground }]}>{analysis.notes}</Text>
               {analysis.missingDetails.length > 0 ? (
                 <Text style={[styles.analysisNote, { color: colors.destructive }]}>
-                  المطلوب: {analysis.missingDetails.join('، ')}
+                  {tx('المطلوب: ')}{analysis.missingDetails.join(tx('، '))}
                 </Text>
               ) : null}
               {analysis.status !== 'unreadable' && editedAfterAnalysis && !selectedCatalogFood ? (
                 <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
-                  عدّلت القيم يدويًا؛ لن تُنسب ثقة التحليل لهذه القيم.
-                </Text>
+                  {tx('عدّلت القيم يدويًا؛ لن تُنسب ثقة التحليل لهذه القيم.')}</Text>
               ) : null}
               {hasAiValues ? (
                 <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
-                  تمت تعبئة الحقول أدناه للمراجعة فقط؛ لم تُحفظ بعد.
-                </Text>
+                  {tx('تمت تعبئة الحقول أدناه للمراجعة فقط؛ لم تُحفظ بعد.')}</Text>
               ) : null}
             </View>
           ) : null}
@@ -471,8 +472,7 @@ export default function ManualFoodScreen() {
             <View style={styles.catalogStatus}>
               <ActivityIndicator size="small" color={colors.primary} />
               <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
-                نبحث عن المنتج في المكتبتين السعودية والعالمية…
-              </Text>
+                {tx('نبحث عن المنتج في المكتبتين السعودية والعالمية…')}</Text>
             </View>
           ) : null}
           {catalogMessage ? (
@@ -480,14 +480,14 @@ export default function ManualFoodScreen() {
           ) : null}
           {catalogMatches.length > 0 ? (
             <View style={styles.catalogMatches}>
-              <Text style={[styles.catalogHeading, { color: colors.foreground }]}>مطابقات محتملة من Open Food Facts</Text>
+              <Text style={[styles.catalogHeading, { color: colors.foreground }]}>{tx('مطابقات محتملة من Open Food Facts')}</Text>
               {catalogMatches.map((food, index) => {
                 const isSelected = selectedCatalogFood?.id === food.id;
                 const confidenceLabel = food.nutritionConfidence === 'high'
-                  ? 'موثوق'
+                  ? tx('موثوق')
                   : food.nutritionConfidence === 'low'
-                    ? 'ثقة منخفضة'
-                    : 'راجع الملصق';
+                    ? tx('ثقة منخفضة')
+                    : tx('راجع الملصق');
                 const confidenceColor = food.nutritionConfidence === 'high'
                   ? colors.protein
                   : food.nutritionConfidence === 'low'
@@ -497,7 +497,7 @@ export default function ManualFoodScreen() {
                   <Pressable
                     key={food.barcode || food.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`اختيار ${food.name}، ${confidenceLabel}`}
+                    accessibilityLabel={tx('اختيار {0}، {1}', food.name, confidenceLabel)}
                     onPress={() => chooseCatalogFood(food)}
                     style={({ pressed }) => [
                       styles.catalogMatch,
@@ -518,13 +518,12 @@ export default function ManualFoodScreen() {
                       <View style={styles.catalogMatchName}>
                         <Text style={[styles.catalogProductName, { color: colors.foreground }]}>{food.name}</Text>
                         <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>
-                          {food.brand || 'علامة غير محددة'} · لكل 100 {foodAmountUnit(food)}
+                          {food.brand || tx('علامة غير محددة')} {tx(' · لكل 100 ')}{foodAmountUnit(food)}
                         </Text>
                       </View>
                     </View>
                     <Text style={[styles.catalogMacros, { color: colors.mutedForeground }]}>
-                      {food.calories} سعرة · بروتين {food.protein}غ · كربوهيدرات {food.carbs}غ · دهون {food.fat}غ
-                    </Text>
+                      {food.calories} {tx(' سعرة · بروتين ')}{food.protein}{tx('غ · كربوهيدرات ')}{food.carbs}{tx('غ · دهون ')}{food.fat}{tx('غ')}</Text>
                     <View style={[styles.catalogConfidence, { backgroundColor: colors.muted }]}>
                       <Feather
                         name={food.nutritionConfidence === 'high' ? 'check-circle' : 'alert-triangle'}
@@ -540,85 +539,82 @@ export default function ManualFoodScreen() {
           ) : null}
           {selectedCatalogFood ? (
             <Text style={[styles.analysisNote, { color: colors.primary }]}>
-              تم اختيار بيانات المكتبة. أكمل الكمية والوجبة ثم احفظ لإضافتها.
-            </Text>
+              {tx('تم اختيار بيانات المكتبة. أكمل الكمية والوجبة ثم احفظ لإضافتها.')}</Text>
           ) : null}
         </Card>
         <Card style={styles.form}>
-          <Field label="اسم المنتج" value={name} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setName(value); }} placeholder="مثال: زبادي يوناني" maxLength={120} testID="manual-name" />
-          <Field label="العلامة التجارية (اختياري)" value={brand} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setBrand(value); }} placeholder="اسم الشركة" maxLength={120} testID="manual-brand" />
+          <Field label={tx('اسم المنتج')} value={name} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setName(value); }} placeholder={tx('مثال: زبادي يوناني')} maxLength={120} testID="manual-name" />
+          <Field label={tx('العلامة التجارية (اختياري)')} value={brand} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setBrand(value); }} placeholder={tx('اسم الشركة')} maxLength={120} testID="manual-brand" />
           <View style={styles.basisRow}>
-            <Text style={[styles.basisLabel, { color: colors.foreground }]}>وحدة القياس</Text>
+            <Text style={[styles.basisLabel, { color: colors.foreground }]}>{tx('وحدة القياس')}</Text>
             <View style={styles.basisOptions} accessibilityRole="radiogroup">
               {(['100g', '100ml'] as const).map((option) => (
                 <Pressable
                   key={option}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: basis === option, disabled: isAnalyzing }}
-                  accessibilityLabel={option === '100g' ? '100 غرام' : '100 ملليلتر'}
+                  accessibilityLabel={option === '100g' ? tx('100 غرام') : tx('100 ملليلتر')}
                   disabled={isAnalyzing}
                   onPress={() => chooseBasis(option)}
                   testID={`manual-basis-${option}`}
                 >
-                  <SmallTag label={option === '100g' ? 'غرام' : 'مل'} active={basis === option} />
+                  <SmallTag label={option === '100g' ? tx('غرام') : tx('مل')} active={basis === option} />
                 </Pressable>
               ))}
             </View>
           </View>
           <Field
-            label={`هذه القيم تخص كمية (${unit})`}
+            label={tx('هذه القيم تخص كمية ({0})', unit)}
             value={referenceAmount}
             onChangeText={(value) => { markNumbersEdited(); setReferenceAmount(value); }}
             editable={!isAnalyzing}
             keyboardType="decimal-pad"
             placeholder="100"
-            hint="مثال: إذا كتب الملصق 100 سعرة لكل 30 غ، اكتب 30 هنا. ليست الكمية التي أكلتها."
+            hint={tx('مثال: إذا كتب الملصق 100 سعرة لكل 30 غ، اكتب 30 هنا. ليست الكمية التي أكلتها.')}
             testID="manual-reference-amount"
           />
-          <Text style={[styles.basisLabel, { color: colors.foreground }]}>القيم للكمية المحددة</Text>
+          <Text style={[styles.basisLabel, { color: colors.foreground }]}>{tx('القيم للكمية المحددة')}</Text>
           <View style={styles.nutrients}>
-            <Field label="السعرات" value={calories} onChangeText={(value) => { markNumbersEdited(); setCalories(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
-            <Field label="البروتين (غ)" value={protein} onChangeText={(value) => { markNumbersEdited(); setProtein(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
-            <Field label="الكربوهيدرات (غ)" value={carbs} onChangeText={(value) => { markNumbersEdited(); setCarbs(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
-            <Field label="الدهون (غ)" value={fat} onChangeText={(value) => { markNumbersEdited(); setFat(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
+            <Field label={tx('السعرات')} value={calories} onChangeText={(value) => { markNumbersEdited(); setCalories(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
+            <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => { markNumbersEdited(); setProtein(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
+            <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => { markNumbersEdited(); setCarbs(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
+            <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => { markNumbersEdited(); setFat(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
           </View>
           <View style={[styles.analysisResult, { backgroundColor: colors.muted }]} testID="manual-normalized-preview">
             {labelPreview.ok ? (
               <>
                 <Text style={[styles.analysisNote, { color: colors.foreground }]}>
-                  ما سنحفظه لكل 100 {unit}: {fmt(labelPreview.values.calories)} سعرة · بروتين {fmt(labelPreview.values.protein)}غ · كربوهيدرات {fmt(labelPreview.values.carbs)}غ · دهون {fmt(labelPreview.values.fat)}غ
-                </Text>
+                  {tx('ما سنحفظه لكل 100 ')}{unit}: {fmt(labelPreview.values.calories)} {tx(' سعرة · بروتين ')}{fmt(labelPreview.values.protein)}{tx('غ · كربوهيدرات ')}{fmt(labelPreview.values.carbs)}{tx('غ · دهون ')}{fmt(labelPreview.values.fat)}{tx('غ')}</Text>
                 {consumedPreview ? (
                   <Text style={[styles.analysisNote, { color: colors.primary }]}>
-                    ستُسجَّل لكميتك ({amount.trim()} {unit}): {fmt(consumedPreview.calories)} سعرة · بروتين {fmt(consumedPreview.protein)}غ · كربوهيدرات {fmt(consumedPreview.carbs)}غ · دهون {fmt(consumedPreview.fat)}غ
-                  </Text>
+                    {tx('ستُسجَّل لكميتك (')}{amount.trim()} {unit}): {fmt(consumedPreview.calories)} {tx(' سعرة · بروتين ')}{fmt(consumedPreview.protein)}{tx('غ · كربوهيدرات ')}{fmt(consumedPreview.carbs)}{tx('غ · دهون ')}{fmt(consumedPreview.fat)}{tx('غ')}</Text>
                 ) : null}
               </>
             ) : (
               <Text style={[styles.analysisNote, { color: labelPreview.error ? colors.destructive : colors.mutedForeground }]}>
-                {labelPreview.error || 'أدخل القيم والكمية التي تخصها لنعرض القيم المحسوبة لكل 100.'}
+                {labelPreview.error || tx('أدخل القيم والكمية التي تخصها لنعرض القيم المحسوبة لكل 100.')}
               </Text>
             )}
           </View>
-          <Field label={`الكمية التي أكلتها (${unit})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
+          <Field label={tx('الكمية التي أكلتها ({0})', unit)} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
           <Field
-            label="اسم الوجبة"
+            label={tx('اسم الوجبة')}
             value={meal}
             onChangeText={setMeal}
-            placeholder="مثال: وجبة قبل التمرين"
+            placeholder={tx('مثال: وجبة قبل التمرين')}
             maxLength={32}
             testID="manual-meal-name"
           />
           <View style={styles.mealPicker}>
             {MEALS.map((option) => (
               <Pressable key={option} onPress={() => setMeal(option)} testID={`manual-meal-${option}`}>
-                <SmallTag label={option} active={meal === option} />
+                <SmallTag label={mealLabel(option)} active={meal === option} />
               </Pressable>
             ))}
           </View>
-          <ActionButton title={isAnalyzing ? 'انتظر انتهاء التحليل' : 'احفظ وأضف إلى يومي'} onPress={save} disabled={isAnalyzing} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
+          <ActionButton title={isAnalyzing ? tx('انتظر انتهاء التحليل') : tx('احفظ وأضف إلى يومي')} onPress={save} disabled={isAnalyzing} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
         </Card>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من الكمية التي تخصها القيم ووحدتها (غ أو مل) قبل الحفظ.</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tx('راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من الكمية التي تخصها القيم ووحدتها (غ أو مل) قبل الحفظ.')}</Text>
       </KeyboardAwareScrollViewCompat>
     </View>
   );

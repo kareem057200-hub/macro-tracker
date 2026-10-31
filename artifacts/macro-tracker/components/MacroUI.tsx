@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
+import { useI18n } from '@/lib/i18n';
 
 export function Page({
   children,
@@ -76,11 +77,13 @@ export function Heading({
   subtitle?: string;
 }) {
   const colors = useColors();
+  const d = useI18n();
+  const dir = { textAlign: d.textAlign, writingDirection: d.writingDirection } as const;
   return (
-    <View style={styles.heading}>
-      <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+    <View style={[styles.heading, { alignItems: d.start }]}>
+      <Text style={[styles.title, dir, { color: colors.foreground }]}>{title}</Text>
       {subtitle ? (
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{subtitle}</Text>
+        <Text style={[styles.subtitle, dir, { color: colors.mutedForeground }]}>{subtitle}</Text>
       ) : null}
     </View>
   );
@@ -119,6 +122,7 @@ export function ActionButton({
   testID?: string;
 }) {
   const colors = useColors();
+  const { row } = useI18n();
   const bg = secondary ? colors.secondary : colors.primary;
   const fg = secondary ? colors.secondaryForeground : colors.primaryForeground;
   return (
@@ -129,6 +133,7 @@ export function ActionButton({
       testID={testID}
       style={({ pressed }) => [
         styles.actionButton,
+        { flexDirection: row },
         { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 },
       ]}
     >
@@ -145,22 +150,25 @@ export function Field({
   ...props
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const colors = useColors();
+  const d = useI18n();
+  const dir = { textAlign: d.textAlign, writingDirection: d.writingDirection } as const;
   return (
     <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
+      <Text style={[styles.fieldLabel, dir, { color: colors.foreground }]}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.mutedForeground}
         {...props}
         style={[
           styles.input,
+          dir,
           { backgroundColor: colors.card, borderColor: error ? colors.destructive : colors.input, color: colors.foreground },
           props.style,
         ]}
       />
       {error ? (
-        <Text style={[styles.fieldNote, { color: colors.destructive }]}>{error}</Text>
+        <Text style={[styles.fieldNote, dir, { color: colors.destructive }]}>{error}</Text>
       ) : hint ? (
-        <Text style={[styles.fieldNote, { color: colors.mutedForeground }]}>{hint}</Text>
+        <Text style={[styles.fieldNote, dir, { color: colors.mutedForeground }]}>{hint}</Text>
       ) : null}
     </View>
   );
@@ -171,7 +179,7 @@ export function MacroBar({
   value,
   goal,
   tint,
-  unit = 'غ',
+  unit,
 }: {
   label: string;
   value: number;
@@ -180,16 +188,18 @@ export function MacroBar({
   unit?: string;
 }) {
   const colors = useColors();
+  const d = useI18n();
+  const shownUnit = unit ?? d.t('common.gram');
   const progress = goal > 0 ? Math.min(value / goal, 1) : 0;
   return (
     <View style={styles.macroBarWrap}>
-      <View style={styles.macroLabelLine}>
+      <View style={[styles.macroLabelLine, { flexDirection: d.row }]}>
         <Text style={[styles.macroLabel, { color: colors.foreground }]}>{label}</Text>
         <Text style={[styles.macroValue, { color: colors.mutedForeground }]}>
-          {Math.round(value)} / {goal} {unit}
+          {Math.round(value)} / {goal} {shownUnit}
         </Text>
       </View>
-      <View style={[styles.track, { backgroundColor: colors.muted }]}>
+      <View style={[styles.track, { flexDirection: d.row, backgroundColor: colors.muted }]}>
         <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: tint }]} />
       </View>
     </View>
@@ -217,7 +227,8 @@ export function SmallTag({ label, active = false }: { label: string; active?: bo
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   const colors = useColors();
-  return <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{children}</Text>;
+  const d = useI18n();
+  return <Text style={[styles.sectionTitle, { textAlign: d.textAlign, writingDirection: d.writingDirection, color: colors.foreground }]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({

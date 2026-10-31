@@ -1,3 +1,4 @@
+'use no memo';
 import { Feather } from '@/components/SafeFeather';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import { router } from 'expo-router';
@@ -10,8 +11,10 @@ import { MotivationBanner } from '@/components/MotivationBanner';
 import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
+import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale } from '@/lib/i18n';
+import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 
-const WEEKDAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
 function sumEntries(entries: DiaryEntry[]) {
   return entries.reduce(
@@ -60,11 +63,12 @@ function WeekdayCalendar({
   entries: DiaryEntry[];
   onSelectDate: (date: string) => void;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const today = todayKey();
   const days = weekDates(selectedDate);
   const loggedDates = new Set(entries.map((entry) => entry.date));
-  const monthLabel = dateFromKey(selectedDate).toLocaleDateString('ar-SA', {
+  const monthLabel = dateFromKey(selectedDate).toLocaleDateString(uiLocale(), {
     month: 'long',
     year: 'numeric',
   });
@@ -74,7 +78,7 @@ function WeekdayCalendar({
       <View style={styles.calendarHeader}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="الأسبوع السابق"
+          accessibilityLabel={tx('الأسبوع السابق')}
           onPress={() => onSelectDate(shiftDate(selectedDate, -7))}
           style={({ pressed }) => [styles.calendarArrow, { backgroundColor: colors.muted, opacity: pressed ? 0.65 : 1 }]}
           testID="previous-week"
@@ -83,23 +87,23 @@ function WeekdayCalendar({
         </Pressable>
         <View style={styles.calendarHeading}>
           <Text style={[styles.calendarMonth, { color: colors.foreground }]}>{monthLabel}</Text>
-          <Text style={[styles.calendarHint, { color: colors.mutedForeground }]}>اختر يومًا لعرض وتعديل سجله</Text>
+          <Text style={[styles.calendarHint, { color: colors.mutedForeground }]}>{tx('اختر يومًا لعرض وتعديل سجله')}</Text>
         </View>
         <View style={styles.calendarHeaderActions}>
           {selectedDate !== today ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="العودة إلى اليوم"
+              accessibilityLabel={tx('العودة إلى اليوم')}
               onPress={() => onSelectDate(today)}
               style={styles.todayShortcut}
               testID="jump-to-today"
             >
-              <Text style={[styles.todayShortcutText, { color: colors.primary }]}>اليوم</Text>
+              <Text style={[styles.todayShortcutText, { color: colors.primary }]}>{tx('اليوم')}</Text>
             </Pressable>
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="الأسبوع التالي"
+            accessibilityLabel={tx('الأسبوع التالي')}
             onPress={() => onSelectDate(shiftDate(selectedDate, 7))}
             style={({ pressed }) => [styles.calendarArrow, { backgroundColor: colors.muted, opacity: pressed ? 0.65 : 1 }]}
             testID="next-week"
@@ -115,7 +119,7 @@ function WeekdayCalendar({
           const isSelected = dateKey === selectedDate;
           const isToday = dateKey === today;
           const hasEntries = loggedDates.has(dateKey);
-          const label = date.toLocaleDateString('ar-SA', {
+          const label = date.toLocaleDateString(uiLocale(), {
             weekday: 'long',
             day: 'numeric',
             month: 'long',
@@ -124,7 +128,7 @@ function WeekdayCalendar({
             <Pressable
               key={dateKey}
               accessibilityRole="button"
-              accessibilityLabel={`${label}${isSelected ? '، محدد' : ''}`}
+              accessibilityLabel={`${label}${isSelected ? tx('، محدد') : ''}`}
               accessibilityState={{ selected: isSelected }}
               onPress={() => onSelectDate(dateKey)}
               style={({ pressed }) => [styles.dayButton, pressed && styles.dayPressed]}
@@ -183,6 +187,7 @@ function QuickTile({
   testID: string;
   strong?: boolean;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const fg = strong ? colors.primaryForeground : colors.foreground;
   return (
@@ -210,7 +215,9 @@ function QuickTile({
 }
 
 export default function TodayScreen() {
+  useUiLanguage();
   const colors = useColors();
+  const { t } = useI18n();
   const {
     entries,
     goals,
@@ -235,7 +242,7 @@ export default function TodayScreen() {
   const meals = [...defaultMeals, ...customMeals];
   const isToday = selectedDiaryDate === todayKey();
   const isFuture = selectedDiaryDate > todayKey();
-  const dateLabel = dateFromKey(selectedDiaryDate).toLocaleDateString('ar-SA', {
+  const dateLabel = dateFromKey(selectedDiaryDate).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -243,19 +250,19 @@ export default function TodayScreen() {
   const water = waterLogs[selectedDiaryDate] ?? 0;
   const progress = Math.min(total.calories / Math.max(goals.calories, 1), 1);
   const macroRows = [
-    { key: 'protein', label: 'بروتين', value: total.protein, goal: goals.protein, tint: colors.protein },
-    { key: 'carbs', label: 'كارب', value: total.carbs, goal: goals.carbs, tint: colors.carbs },
-    { key: 'fat', label: 'دهون', value: total.fat, goal: goals.fat, tint: colors.fat },
+    { key: 'protein', label: tx('بروتين'), value: total.protein, goal: goals.protein, tint: colors.protein },
+    { key: 'carbs', label: tx('كارب'), value: total.carbs, goal: goals.carbs, tint: colors.carbs },
+    { key: 'fat', label: tx('دهون'), value: total.fat, goal: goals.fat, tint: colors.fat },
   ];
 
   const askRemove = (entry: DiaryEntry) => {
     if (Platform.OS === 'web') {
-      if (window.confirm(`حذف ${entry.food.name} من سجل هذا اليوم؟`)) removeEntry(entry.id);
+      if (window.confirm(tx('حذف {0} من سجل هذا اليوم؟', entry.food.name))) removeEntry(entry.id);
       return;
     }
-    Alert.alert('حذف الصنف؟', `سيتم حذف ${entry.food.name} من سجل هذا اليوم.`, [
-      { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: () => removeEntry(entry.id) },
+    Alert.alert(tx('حذف الصنف؟'), tx('سيتم حذف {0} من سجل هذا اليوم.', entry.food.name), [
+      { text: tx('إلغاء'), style: 'cancel' },
+      { text: tx('حذف'), style: 'destructive', onPress: () => removeEntry(entry.id) },
     ]);
   };
 
@@ -271,29 +278,41 @@ export default function TodayScreen() {
         <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
           <Feather name="activity" size={19} color={colors.accentForeground} />
         </View>
-        <Text style={[styles.brand, { color: colors.foreground }]}>ماكروز</Text>
+        <Text style={[styles.brand, { color: colors.foreground }]}>{t('home.brand')}</Text>
         <SubscriptionEntry variant="circle" />
+        <LanguageToggle />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="افتح التمارين والجداول"
+          accessibilityLabel={t('home.guideA11y')}
+          testID="open-guide"
+          onPress={() => router.push('/guide')}
+          style={({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.muted, opacity: pressed ? 0.75 : 1 }]}
+        >
+          <Feather name="help-circle" size={14} color={colors.foreground} />
+          <Text style={[styles.workoutTopShortcutText, { color: colors.foreground }]}>{t('home.guide')}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.workoutsA11y')}
           testID="open-workouts"
           onPress={() => router.push('/workouts')}
           style={({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}
         >
           <Feather name="activity" size={14} color={colors.accentForeground} />
-          <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>تمارين</Text>
+          <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>{t('home.workouts')}</Text>
         </Pressable>
       </View>
+      <UpdateBanner />
       <DevicePermissionCard />
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
 
       <Card style={styles.heroCard}>
         <View style={styles.heroTop}>
-          <Text style={[styles.heroDate, { color: colors.mutedForeground }]}>{isToday ? `اليوم · ${dateLabel}` : dateLabel}</Text>
+          <Text style={[styles.heroDate, { color: colors.mutedForeground }]}>{isToday ? `${t('home.today')} · ${dateLabel}` : dateLabel}</Text>
           {!isToday ? (
             <View style={[styles.pastPill, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.pastPillText, { color: colors.secondaryForeground }]}>{isFuture ? 'يوم قادم' : 'يوم سابق'}</Text>
+              <Text style={[styles.pastPillText, { color: colors.secondaryForeground }]}>{isFuture ? t('home.upcomingDay') : t('home.pastDay')}</Text>
             </View>
           ) : null}
         </View>
@@ -303,12 +322,12 @@ export default function TodayScreen() {
               {ready ? (over > 0 ? `+${over}` : remaining) : '—'}
             </Text>
             <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>
-              {over > 0 ? 'سعرة فوق هدفك' : 'سعرة متبقية'}
+              {over > 0 ? t('home.overGoal') : t('home.remaining')}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-start' }}>
             <Text style={[styles.heroSmall, { color: colors.foreground }]}>{total.calories} / {goals.calories}</Text>
-            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>مستهلك / الهدف</Text>
+            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>{t('home.eatenOfGoal')}</Text>
           </View>
         </View>
         <View style={[styles.calorieTrack, { backgroundColor: colors.muted }]}>
@@ -323,10 +342,10 @@ export default function TodayScreen() {
                   <View style={[styles.macroMiniFill, { width: `${Math.min(row.value / Math.max(row.goal, 1), 1) * 100}%`, backgroundColor: row.tint }]} />
                 </View>
                 <Text style={[styles.macroLeftValue, { color: colors.foreground }]}>
-                  {left >= 0 ? `${left} غ` : `+${-left} غ`}
+                  {left >= 0 ? tx('{0} غ', left) : tx('+{0} غ', -left)}
                 </Text>
                 <Text style={[styles.macroLeftLabel, { color: colors.mutedForeground }]}>
-                  {row.label} {left >= 0 ? 'متبقي' : 'زيادة'}
+                  {row.label} {left >= 0 ? tx('متبقي') : tx('زيادة')}
                 </Text>
               </View>
             );
@@ -335,15 +354,15 @@ export default function TodayScreen() {
       </Card>
 
       <View style={styles.quickGrid}>
-        <QuickTile strong icon="plus" label="أضف أكل" sub="من مكتبة الأغذية" onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
-        <QuickTile icon="zap" label="اكتب وش أكلت" sub="وصف سريع" onPress={() => router.push('/quick-food')} testID="quick-add-food" />
-        <QuickTile icon="camera" label="امسح باركود" sub="منتج معبأ" onPress={() => router.push('/scan')} testID="scan-barcode" />
-        <QuickTile icon="image" label="صوّر الملصق" sub="استخراج الماكروز" onPress={() => router.push('/manual-food')} testID="analyze-product-photo" />
+        <QuickTile strong icon="plus" label={tx('أضف أكل')} sub={tx('من مكتبة الأغذية')} onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
+        <QuickTile icon="zap" label={tx('اكتب وش أكلت')} sub={tx('وصف سريع')} onPress={() => router.push('/quick-food')} testID="quick-add-food" />
+        <QuickTile icon="camera" label={tx('امسح باركود')} sub={tx('منتج معبأ')} onPress={() => router.push('/scan')} testID="scan-barcode" />
+        <QuickTile icon="image" label={tx('صوّر الملصق')} sub={tx('استخراج الماكروز')} onPress={() => router.push('/manual-food')} testID="analyze-product-photo" />
       </View>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="افتح وصفاتي"
+        accessibilityLabel={tx('افتح وصفاتي')}
         testID="open-recipes"
         onPress={() => router.push('/recipes')}
       >
@@ -352,8 +371,8 @@ export default function TodayScreen() {
             <Feather name="book" size={18} color={colors.secondaryForeground} />
           </View>
           <View style={styles.suggestionContent}>
-            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>وصفاتي</Text>
-            <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>احفظ طبخك البيتي وسجّله بالحصة أو بالجرام</Text>
+            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>{tx('وصفاتي')}</Text>
+            <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>{tx('احفظ طبخك البيتي وسجّله بالحصة أو بالجرام')}</Text>
           </View>
           <Feather name="arrow-left" size={17} color={colors.primary} />
         </Card>
@@ -365,12 +384,12 @@ export default function TodayScreen() {
             <Feather name="droplet" size={17} color={colors.secondaryForeground} />
           </View>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[styles.waterTitle, { color: colors.foreground }]}>الماء {isToday ? 'اليوم' : `· ${dateLabel}`}</Text>
-            <Text style={[styles.waterSub, { color: colors.mutedForeground }]}>{water} / {waterGoal} مل</Text>
+            <Text style={[styles.waterTitle, { color: colors.foreground }]}>{tx('الماء ')}{isToday ? tx('اليوم') : `· ${dateLabel}`}</Text>
+            <Text style={[styles.waterSub, { color: colors.mutedForeground }]}>{water} / {waterGoal} {tx(' مل')}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="إنقاص 250 مل"
+            accessibilityLabel={tx('إنقاص 250 مل')}
             disabled={isFuture || water <= 0}
             onPress={() => logWater(-250)}
             testID="water-minus"
@@ -380,7 +399,7 @@ export default function TodayScreen() {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="أضف كوب ماء 250 مل"
+            accessibilityLabel={tx('أضف كوب ماء 250 مل')}
             disabled={isFuture}
             onPress={() => logWater(250)}
             testID="water-add"
@@ -397,7 +416,7 @@ export default function TodayScreen() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="افتح مقارنة الوجبات والاقتراحات"
+        accessibilityLabel={tx('افتح مقارنة الوجبات والاقتراحات')}
         testID="open-meal-suggestions"
         onPress={() => router.push('/meal-suggestions')}
       >
@@ -406,11 +425,11 @@ export default function TodayScreen() {
             <Feather name="coffee" size={18} color={colors.accentForeground} />
           </View>
           <View style={styles.suggestionContent}>
-            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>وش تأكل بعد؟</Text>
+            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>{tx('وش تأكل بعد؟')}</Text>
             <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>
               {remainingMeals > 0
-                ? `${remainingMeals} وجبات متبقية · ${remaining} سعرة`
-                : `وصلت لعدد الوجبات المحدد · ${remaining} سعرة متبقية`}
+                ? tx('{0} وجبات متبقية · {1} سعرة', remainingMeals, remaining)
+                : tx('وصلت لعدد الوجبات المحدد · {0} سعرة متبقية', remaining)}
             </Text>
           </View>
           <Feather name="arrow-left" size={17} color={colors.primary} />
@@ -418,8 +437,8 @@ export default function TodayScreen() {
       </Pressable>
 
       <View style={styles.mealsHeader}>
-        <SectionTitle>وجباتك</SectionTitle>
-        <Text style={[styles.mutedText, { color: colors.mutedForeground }]}>{selectedEntries.length} عناصر</Text>
+        <SectionTitle>{t('home.mealsTitle')}</SectionTitle>
+        <Text style={[styles.mutedText, { color: colors.mutedForeground }]}>{selectedEntries.length} {tx(' عناصر')}</Text>
       </View>
       {meals.map((meal) => {
         const mealEntries = selectedEntries.filter((entry) => entry.meal === meal);
@@ -427,12 +446,12 @@ export default function TodayScreen() {
         return (
           <Card key={meal} style={styles.mealCard}>
             <View style={styles.mealHeading}>
-              <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal}</Text>
-              <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>{mealCalories} سعرة</Text>
+              <Text style={[styles.mealTitle, { color: colors.foreground }]}>{mealLabel(meal)}</Text>
+              <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>{mealCalories} {tx(' سعرة')}</Text>
               {mealEntries.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`كرر ${meal}`}
+                  accessibilityLabel={tx('كرر {0}', mealLabel(meal))}
                   hitSlop={6}
                   onPress={() => router.push({ pathname: '/repeat-meal', params: { date: selectedDiaryDate, meal } })}
                   testID={`home-repeat-${meal}`}
@@ -443,7 +462,7 @@ export default function TodayScreen() {
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`أضف إلى ${meal}`}
+                  accessibilityLabel={tx('أضف إلى {0}', mealLabel(meal))}
                   hitSlop={6}
                   onPress={() => router.push('/(tabs)/search')}
                   style={[styles.mealRepeat, { backgroundColor: colors.muted }]}
@@ -457,9 +476,9 @@ export default function TodayScreen() {
                 <View style={[styles.foodDot, { backgroundColor: colors.accent }]}><Feather name="check" size={14} color={colors.accentForeground} /></View>
                 <View style={styles.foodInfo}>
                   <Text numberOfLines={1} style={[styles.foodTitle, { color: colors.foreground }]}>{entry.food.name}</Text>
-                  <Text style={[styles.foodMeta, { color: colors.mutedForeground }]}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} سعرة</Text>
+                  <Text style={[styles.foodMeta, { color: colors.mutedForeground }]}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
                 </View>
-                <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={`حذف ${entry.food.name}`} testID={`remove-${entry.id}`}>
+                <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={tx('حذف {0}', entry.food.name)} testID={`remove-${entry.id}`}>
                   <Feather name="x" size={17} color={colors.mutedForeground} />
                 </Pressable>
               </View>

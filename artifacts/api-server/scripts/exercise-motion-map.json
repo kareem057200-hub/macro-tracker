@@ -1,7 +1,7 @@
 {
  "total": 1000,
- "supported": 631,
- "unsupportedCount": 369,
+ "supported": 688,
+ "unsupportedCount": 312,
  "familyCounts": {
   "benchPress": 49,
   "fly": 14,
@@ -46,20 +46,26 @@
   "crunch": 13,
   "hangingRaise": 4,
   "pullover": 6,
+  "stretch": 7,
   "machineCrunch": 2,
   "rollout": 4,
   "bike": 4,
   "armCircles": 1,
+  "sled": 5,
+  "medBall": 6,
   "pullApart": 1,
   "sideBend": 5,
   "lateralLunge": 2,
   "battleRopes": 1,
   "dip": 7,
+  "jump": 10,
   "wristCurl": 13,
   "wallCalfStretch": 4,
+  "foamRoll": 5,
   "catCow": 1,
   "childPose": 1,
   "neckFlexion": 1,
+  "olympic": 24,
   "uprightRow": 11,
   "elliptical": 1,
   "carry": 3,
@@ -98,14 +104,9 @@
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-90-90-hamstring",
-   "englishName": "90/90 Hamstring",
-   "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
    "id": "catalog-adductor",
    "englishName": "Adductor",
-   "reason": "stretch/mobility drill without a validated pose model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-adductor-groin",
@@ -140,7 +141,7 @@
   {
    "id": "catalog-alternating-hang-clean",
    "englishName": "Alternating Hang Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-alternating-renegade-row",
@@ -160,7 +161,7 @@
   {
    "id": "catalog-anterior-tibialis-smr",
    "englishName": "Anterior Tibialis-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-anti-gravity-press",
@@ -175,22 +176,12 @@
   {
    "id": "catalog-atlas-stone-trainer",
    "englishName": "Atlas Stone Trainer",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-atlas-stones",
    "englishName": "Atlas Stones",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
-   "id": "catalog-backward-drag",
-   "englishName": "Backward Drag",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
-   "id": "catalog-backward-medicine-ball-throw",
-   "englishName": "Backward Medicine Ball Throw",
-   "reason": "throw / medicine-ball drill not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-balance-board",
@@ -230,17 +221,12 @@
   {
    "id": "catalog-bear-crawl-sled-drags",
    "englishName": "Bear Crawl Sled Drags",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "sled variant with a specialised arm action or crawling gait not modelled; only push, harness drag, backward drag and sled row are drawn"
   },
   {
    "id": "catalog-behind-head-chest-stretch",
    "englishName": "Behind Head Chest Stretch",
    "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-bench-jump",
-   "englishName": "Bench Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
    "id": "catalog-bench-sprint",
@@ -275,17 +261,12 @@
   {
    "id": "catalog-bottoms-up-clean-from-the-hang-position",
    "englishName": "Bottoms-Up Clean From The Hang Position",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-bottoms-up",
    "englishName": "Bottoms Up",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-box-jump-multiple-response",
-   "englishName": "Box Jump (Multiple Response)",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
    "id": "catalog-box-skip",
@@ -295,7 +276,7 @@
   {
    "id": "catalog-brachialis-smr",
    "englishName": "Brachialis-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-bradford-rocky-presses",
@@ -328,14 +309,9 @@
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-calves-smr",
-   "englishName": "Calves-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
-  },
-  {
    "id": "catalog-car-deadlift",
    "englishName": "Car Deadlift",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-car-drivers",
@@ -346,11 +322,6 @@
    "id": "catalog-carioca-quick-step",
    "englishName": "Carioca Quick Step",
    "reason": "plyometric/agility drill: ground contacts & flight not validated"
-  },
-  {
-   "id": "catalog-catch-and-overhead-throw",
-   "englishName": "Catch and Overhead Throw",
-   "reason": "throw / medicine-ball drill not modelled"
   },
   {
    "id": "catalog-chain-handle-extension",
@@ -405,37 +376,7 @@
   {
    "id": "catalog-circus-bell",
    "englishName": "Circus Bell",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
-   "id": "catalog-clean",
-   "englishName": "Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-clean-pull",
-   "englishName": "Clean Pull",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-clean-shrug",
-   "englishName": "Clean Shrug",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-clean-and-jerk",
-   "englishName": "Clean and Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-clean-and-press",
-   "englishName": "Clean and Press",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-clean-from-blocks",
-   "englishName": "Clean from Blocks",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-clock-push-up",
@@ -450,7 +391,7 @@
   {
    "id": "catalog-conans-wheel",
    "englishName": "Conan's Wheel",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-cross-body-crunch",
@@ -495,17 +436,17 @@
   {
    "id": "catalog-double-kettlebell-alternating-hang-clean",
    "englishName": "Double Kettlebell Alternating Hang Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-double-kettlebell-jerk",
    "englishName": "Double Kettlebell Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-double-kettlebell-snatch",
    "englishName": "Double Kettlebell Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-double-kettlebell-windmill",
@@ -530,7 +471,7 @@
   {
    "id": "catalog-dumbbell-clean",
    "englishName": "Dumbbell Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-dumbbell-incline-shoulder-raise",
@@ -605,22 +546,17 @@
   {
    "id": "catalog-foot-smr",
    "englishName": "Foot-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-forward-drag-with-press",
    "englishName": "Forward Drag with Press",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "sled variant with a specialised arm action or crawling gait not modelled; only push, harness drag, backward drag and sled row are drawn"
   },
   {
    "id": "catalog-frankenstein-squat",
    "englishName": "Frankenstein Squat",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-freehand-jump-squat",
-   "englishName": "Freehand Jump Squat",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
    "id": "catalog-frog-hops",
@@ -631,11 +567,6 @@
    "id": "catalog-frog-sit-ups",
    "englishName": "Frog Sit-Ups",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-front-box-jump",
-   "englishName": "Front Box Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
    "id": "catalog-front-cone-hops-or-hurdle-hops",
@@ -678,39 +609,14 @@
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-hamstring-smr",
-   "englishName": "Hamstring-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
-  },
-  {
    "id": "catalog-handstand-push-ups",
    "englishName": "Handstand Push-Ups",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-hang-clean",
-   "englishName": "Hang Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-hang-clean-below-the-knees",
-   "englishName": "Hang Clean - Below the Knees",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-hang-snatch",
-   "englishName": "Hang Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-hang-snatch-below-knees",
-   "englishName": "Hang Snatch - Below Knees",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
    "id": "catalog-heaving-snatch-balance",
    "englishName": "Heaving Snatch Balance",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-heavy-bag-thrust",
@@ -740,7 +646,7 @@
   {
    "id": "catalog-iliotibial-tract-smr",
    "englishName": "Iliotibial Tract-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-inchworm",
@@ -800,22 +706,17 @@
   {
    "id": "catalog-jerk-balance",
    "englishName": "Jerk Balance",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-jerk-dip-squat",
-   "englishName": "Jerk Dip Squat",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-keg-load",
    "englishName": "Keg Load",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-kettlebell-dead-clean",
    "englishName": "Kettlebell Dead Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-kettlebell-figure-8",
@@ -835,7 +736,7 @@
   {
    "id": "catalog-kettlebell-hang-clean",
    "englishName": "Kettlebell Hang Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-kettlebell-pass-between-the-legs",
@@ -888,11 +789,6 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-knee-tuck-jump",
-   "englishName": "Knee Tuck Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
-  },
-  {
    "id": "catalog-kneeling-arm-drill",
    "englishName": "Kneeling Arm Drill",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -901,11 +797,6 @@
    "id": "catalog-kneeling-cable-crunch-with-alternating-oblique-twists",
    "englishName": "Kneeling Cable Crunch With Alternating Oblique Twists",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-kneeling-forearm-stretch",
-   "englishName": "Kneeling Forearm Stretch",
-   "reason": "stretch/mobility drill without a validated pose model"
   },
   {
    "id": "catalog-kneeling-jump-squat",
@@ -945,12 +836,7 @@
   {
    "id": "catalog-latissimus-dorsi-smr",
    "englishName": "Latissimus Dorsi-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
-  },
-  {
-   "id": "catalog-leg-up-hamstring-stretch",
-   "englishName": "Leg-Up Hamstring Stretch",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-linear-3-part-start-technique",
@@ -963,14 +849,9 @@
    "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
-   "id": "catalog-linear-depth-jump",
-   "englishName": "Linear Depth Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
-  },
-  {
    "id": "catalog-log-lift",
    "englishName": "Log Lift",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-london-bridges",
@@ -986,11 +867,6 @@
    "id": "catalog-low-cable-triceps-extension",
    "englishName": "Low Cable Triceps Extension",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-lower-back-smr",
-   "englishName": "Lower Back-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
   },
   {
    "id": "catalog-lower-back-curl",
@@ -1058,11 +934,6 @@
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-medicine-ball-chest-pass",
-   "englishName": "Medicine Ball Chest Pass",
-   "reason": "throw / medicine-ball drill not modelled"
-  },
-  {
    "id": "catalog-medicine-ball-full-twist",
    "englishName": "Medicine Ball Full Twist",
    "reason": "throw / medicine-ball drill not modelled"
@@ -1088,11 +959,6 @@
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-muscle-snatch",
-   "englishName": "Muscle Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
    "id": "catalog-muscle-up",
    "englishName": "Muscle Up",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -1115,32 +981,32 @@
   {
    "id": "catalog-one-arm-kettlebell-clean",
    "englishName": "One-Arm Kettlebell Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-kettlebell-clean-and-jerk",
    "englishName": "One-Arm Kettlebell Clean and Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-kettlebell-jerk",
    "englishName": "One-Arm Kettlebell Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-kettlebell-snatch",
    "englishName": "One-Arm Kettlebell Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-kettlebell-split-jerk",
    "englishName": "One-Arm Kettlebell Split Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-kettlebell-split-snatch",
    "englishName": "One-Arm Kettlebell Split Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-medicine-ball-slam",
@@ -1150,7 +1016,7 @@
   {
    "id": "catalog-one-arm-open-palm-kettlebell-clean",
    "englishName": "One-Arm Open Palm Kettlebell Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-one-arm-against-wall",
@@ -1180,7 +1046,7 @@
   {
    "id": "catalog-open-palm-kettlebell-clean",
    "englishName": "Open Palm Kettlebell Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-otis-up",
@@ -1191,11 +1057,6 @@
    "id": "catalog-overhead-lat",
    "englishName": "Overhead Lat",
    "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-overhead-slam",
-   "englishName": "Overhead Slam",
-   "reason": "throw / medicine-ball drill not modelled"
   },
   {
    "id": "catalog-overhead-stretch",
@@ -1210,7 +1071,7 @@
   {
    "id": "catalog-peroneals-smr",
    "englishName": "Peroneals-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-peroneals-stretch",
@@ -1230,7 +1091,7 @@
   {
    "id": "catalog-piriformis-smr",
    "englishName": "Piriformis-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
+   "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
   },
   {
    "id": "catalog-plate-pinch",
@@ -1258,34 +1119,9 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-power-clean",
-   "englishName": "Power Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-power-clean-from-blocks",
-   "englishName": "Power Clean from Blocks",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-power-jerk",
-   "englishName": "Power Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
    "id": "catalog-power-partials",
    "englishName": "Power Partials",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-power-snatch",
-   "englishName": "Power Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-power-snatch-from-blocks",
-   "englishName": "Power Snatch from Blocks",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-power-stairs",
@@ -1303,11 +1139,6 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-prowler-sprint",
-   "englishName": "Prowler Sprint",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
    "id": "catalog-push-up-to-side-plank",
    "englishName": "Push Up to Side Plank",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -1316,11 +1147,6 @@
    "id": "catalog-pyramid",
    "englishName": "Pyramid",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-quadriceps-smr",
-   "englishName": "Quadriceps-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
   },
   {
    "id": "catalog-quick-leap",
@@ -1348,19 +1174,14 @@
    "reason": "name matched \"fly\" but the specific variant is not modelled"
   },
   {
-   "id": "catalog-rhomboids-smr",
-   "englishName": "Rhomboids-SMR",
-   "reason": "foam-roller self-myofascial release: roller placement varies by body part; no validated articulated model"
-  },
-  {
    "id": "catalog-rickshaw-carry",
    "englishName": "Rickshaw Carry",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-rickshaw-deadlift",
    "englishName": "Rickshaw Deadlift",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-rocket-jump",
@@ -1383,29 +1204,14 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-runners-stretch",
-   "englishName": "Runner's Stretch",
-   "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
    "id": "catalog-sandbag-load",
    "englishName": "Sandbag Load",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
-   "id": "catalog-scissors-jump",
-   "englishName": "Scissors Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-seated-biceps",
    "englishName": "Seated Biceps",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-seated-calf-stretch",
-   "englishName": "Seated Calf Stretch",
-   "reason": "stretch/mobility drill without a validated pose model"
   },
   {
    "id": "catalog-seated-front-deltoid",
@@ -1558,34 +1364,19 @@
    "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
-   "id": "catalog-sled-drag-harness",
-   "englishName": "Sled Drag - Harness",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
    "id": "catalog-sled-overhead-backward-walk",
    "englishName": "Sled Overhead Backward Walk",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "sled variant with a specialised arm action or crawling gait not modelled; only push, harness drag, backward drag and sled row are drawn"
   },
   {
    "id": "catalog-sled-overhead-triceps-extension",
    "englishName": "Sled Overhead Triceps Extension",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
-   "id": "catalog-sled-push",
-   "englishName": "Sled Push",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "sled variant with a specialised arm action or crawling gait not modelled; only push, harness drag, backward drag and sled row are drawn"
   },
   {
    "id": "catalog-sled-reverse-flye",
    "englishName": "Sled Reverse Flye",
-   "reason": "strongman/sled implement not modelled"
-  },
-  {
-   "id": "catalog-sled-row",
-   "englishName": "Sled Row",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "sled variant with a specialised arm action or crawling gait not modelled; only push, harness drag, backward drag and sled row are drawn"
   },
   {
    "id": "catalog-sledgehammer-swings",
@@ -1600,32 +1391,17 @@
   {
    "id": "catalog-smith-machine-hang-power-clean",
    "englishName": "Smith Machine Hang Power Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-snatch",
-   "englishName": "Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-snatch-balance",
    "englishName": "Snatch Balance",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-snatch-pull",
-   "englishName": "Snatch Pull",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-snatch-shrug",
    "englishName": "Snatch Shrug",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-snatch-from-blocks",
-   "englishName": "Snatch from Blocks",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "Olympic accessory with footwork / partial range not modelled as a validated stage sequence"
   },
   {
    "id": "catalog-speed-band-overhead-triceps",
@@ -1648,31 +1424,6 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-split-clean",
-   "englishName": "Split Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-split-jerk",
-   "englishName": "Split Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-split-jump",
-   "englishName": "Split Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
-  },
-  {
-   "id": "catalog-split-snatch",
-   "englishName": "Split Snatch",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
-   "id": "catalog-squat-jerk",
-   "englishName": "Squat Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
-  },
-  {
    "id": "catalog-squat-with-plate-movers",
    "englishName": "Squat with Plate Movers",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -1688,11 +1439,6 @@
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
-   "id": "catalog-standing-hamstring-and-calf-stretch",
-   "englishName": "Standing Hamstring and Calf Stretch",
-   "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
    "id": "catalog-standing-hip-circles",
    "englishName": "Standing Hip Circles",
    "reason": "stretch/mobility drill without a validated pose model"
@@ -1701,11 +1447,6 @@
    "id": "catalog-standing-hip-flexors",
    "englishName": "Standing Hip Flexors",
    "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-standing-long-jump",
-   "englishName": "Standing Long Jump",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
    "id": "catalog-standing-low-pulley-deltoid-raise",
@@ -1733,11 +1474,6 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-standing-two-arm-overhead-throw",
-   "englishName": "Standing Two-Arm Overhead Throw",
-   "reason": "throw / medicine-ball drill not modelled"
-  },
-  {
    "id": "catalog-step-mill",
    "englishName": "Step Mill",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -1756,11 +1492,6 @@
    "id": "catalog-stride-jump-crossover",
    "englishName": "Stride Jump Crossover",
    "reason": "plyometric/agility drill: ground contacts & flight not validated"
-  },
-  {
-   "id": "catalog-supine-chest-throw",
-   "englishName": "Supine Chest Throw",
-   "reason": "throw / medicine-ball drill not modelled"
   },
   {
    "id": "catalog-supine-one-arm-overhead-throw",
@@ -1810,7 +1541,7 @@
   {
    "id": "catalog-tire-flip",
    "englishName": "Tire Flip",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-toe-touchers",
@@ -1830,12 +1561,12 @@
   {
    "id": "catalog-two-arm-kettlebell-clean",
    "englishName": "Two-Arm Kettlebell Clean",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-two-arm-kettlebell-jerk",
    "englishName": "Two-Arm Kettlebell Jerk",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   },
   {
    "id": "catalog-upper-back-leg-grab",
@@ -1846,16 +1577,6 @@
    "id": "catalog-upper-back-stretch",
    "englishName": "Upper Back Stretch",
    "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-upward-stretch",
-   "englishName": "Upward Stretch",
-   "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-weighted-jump-squat",
-   "englishName": "Weighted Jump Squat",
-   "reason": "plyometric/agility drill: ground contacts & flight not validated"
   },
   {
    "id": "catalog-weighted-sissy-squat",
@@ -1905,7 +1626,7 @@
   {
    "id": "catalog-yoke-walk",
    "englishName": "Yoke Walk",
-   "reason": "strongman/sled implement not modelled"
+   "reason": "strongman implement: implement shape, grip and loading path (e.g. stone lap, log clean, tyre hinge) cannot be modelled faithfully by this articulated side-view schematic; left unsupported rather than approximated"
   },
   {
    "id": "catalog-sissy-squat-machine",
@@ -1935,7 +1656,7 @@
   {
    "id": "catalog-kettlebell-clean-and-press",
    "englishName": "Kettlebell Clean and Press",
-   "reason": "olympic/ballistic lift: multi-phase catch cannot be shown faithfully by this schematic"
+   "reason": "kettlebell ballistic lift: back-swing between the legs and wrist rotation around the bell differ from the barbell model; not approximated"
   }
  ],
  "map": {
@@ -2437,7 +2158,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "bodyweight"
+    "equip": "bodyweight",
+    "platform": "step"
    },
    "rationale": "englishName \"Standing Calf Raise\" matched rule \"calf raise\" (metadata equipment: bodyweight); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -2454,7 +2176,8 @@
    "variant": {
     "kind": "seated",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Seated Calf Raise\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -2517,7 +2240,8 @@
    "variant": {
     "kind": "seated",
     "single": false,
-    "equip": "dumbbell"
+    "equip": "dumbbell",
+    "platform": "step"
    },
    "rationale": "englishName \"Seated Dumbbell Calf Raise\" matched rule \"calf raise\" (metadata equipment: dumbbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -3508,7 +3232,7 @@
   "side-plank": {
    "englishName": "Side Plank",
    "family": "sidePlank",
-   "view": "side",
+   "view": "front",
    "motion": "static-hold",
    "rule": "side plank",
    "variant": {
@@ -3613,7 +3337,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Machine Standing Calf Raise\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -3630,7 +3355,8 @@
    "variant": {
     "kind": "legPress",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Leg Press Calf Raise\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -3647,7 +3373,8 @@
    "variant": {
     "kind": "standing",
     "single": true,
-    "equip": "bodyweight"
+    "equip": "bodyweight",
+    "platform": "step"
    },
    "rationale": "englishName \"Single Leg Calf Raise\" matched rule \"calf raise\" (metadata equipment: bodyweight); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -3702,6 +3429,21 @@
     "equip": "none"
    },
    "rationale": "englishName \"3/4 Sit-Up\" matched rule \"sit-up\" (metadata equipment: bodyweight); family \"crunch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-90-90-hamstring": {
+   "englishName": "90/90 Hamstring",
+   "family": "stretch",
+   "view": "side",
+   "motion": "dynamic",
+   "rule": "exact:90/90 hamstring",
+   "variant": {
+    "kind": "hamstring9090"
+   },
+   "rationale": "englishName \"90/90 Hamstring\" matched rule \"exact:90/90 hamstring\" (metadata equipment: bodyweight); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -3941,6 +3683,39 @@
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed",
     "arc-shown-in-frontal-view"
+   ]
+  },
+  "catalog-backward-drag": {
+   "englishName": "Backward Drag",
+   "family": "sled",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:backward drag",
+   "variant": {
+    "kind": "backward",
+    "equip": "sled"
+   },
+   "rationale": "englishName \"Backward Drag\" matched rule \"exact:backward drag\" (metadata equipment: accessory); family \"sled\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
+  "catalog-backward-medicine-ball-throw": {
+   "englishName": "Backward Medicine Ball Throw",
+   "family": "medBall",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:backward medicine ball throw",
+   "variant": {
+    "kind": "backward",
+    "equip": "medicine ball"
+   },
+   "rationale": "englishName \"Backward Medicine Ball Throw\" matched rule \"exact:backward medicine ball throw\" (metadata equipment: accessory); family \"medBall\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
    ]
   },
   "catalog-band-assisted-pull-up": {
@@ -4229,7 +4004,8 @@
    "variant": {
     "kind": "seated",
     "single": false,
-    "equip": "barbell"
+    "equip": "barbell",
+    "platform": "step"
    },
    "rationale": "englishName \"Barbell Seated Calf Raise\" matched rule \"calf raise\" (metadata equipment: barbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -4417,6 +4193,23 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-bench-jump": {
+   "englishName": "Bench Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:bench jump",
+   "variant": {
+    "kind": "box",
+    "over": true
+   },
+   "rationale": "englishName \"Bench Jump\" matched rule \"exact:bench jump\" (metadata equipment: bodyweight); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "turn-around-and-return-jump-not-shown"
    ]
   },
   "catalog-bench-press-powerlifting": {
@@ -4719,6 +4512,23 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-box-jump-multiple-response": {
+   "englishName": "Box Jump (Multiple Response)",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:box jump (multiple response)",
+   "variant": {
+    "kind": "box",
+    "over": false
+   },
+   "rationale": "englishName \"Box Jump (Multiple Response)\" matched rule \"exact:box jump (multiple response)\" (metadata equipment: accessory); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "repeat-drop-down-between-reps-not-shown"
    ]
   },
   "catalog-box-squat": {
@@ -5169,7 +4979,8 @@
    "variant": {
     "kind": "legPress",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Calf Press\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -5186,7 +4997,8 @@
    "variant": {
     "kind": "legPress",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Calf Press On The Leg Press Machine\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -5203,7 +5015,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "bodyweight"
+    "equip": "bodyweight",
+    "platform": "dumbbell"
    },
    "rationale": "englishName \"Calf Raise On A Dumbbell\" matched rule \"calf raise\" (metadata equipment: dumbbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -5220,7 +5033,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "band"
+    "equip": "band",
+    "platform": "step"
    },
    "rationale": "englishName \"Calf Raises - With Bands\" matched rule \"calf raise\" (metadata equipment: band); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -5258,6 +5072,23 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-calves-smr": {
+   "englishName": "Calves-SMR",
+   "family": "foamRoll",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:calves-smr",
+   "variant": {
+    "kind": "calves",
+    "equip": "foam roller"
+   },
+   "rationale": "englishName \"Calves-SMR\" matched rule \"exact:calves-smr\" (metadata equipment: accessory); family \"foamRoll\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
   "catalog-cat-stretch": {
    "englishName": "Cat Stretch",
    "family": "catCow",
@@ -5268,6 +5099,22 @@
     "equip": "bodyweight"
    },
    "rationale": "englishName \"Cat Stretch\" matched rule \"cat-cow\" (metadata equipment: bodyweight); family \"catCow\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-catch-and-overhead-throw": {
+   "englishName": "Catch and Overhead Throw",
+   "family": "medBall",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:catch and overhead throw",
+   "variant": {
+    "kind": "overheadThrow",
+    "equip": "medicine ball"
+   },
+   "rationale": "englishName \"Catch and Overhead Throw\" matched rule \"exact:catch and overhead throw\" (metadata equipment: accessory); family \"medBall\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -5359,6 +5206,21 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-clean": {
+   "englishName": "Clean",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:clean",
+   "variant": {
+    "lift": "clean"
+   },
+   "rationale": "englishName \"Clean\" matched rule \"exact:clean\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-clean-deadlift": {
    "englishName": "Clean Deadlift",
    "family": "hinge",
@@ -5371,6 +5233,81 @@
     "equip": "barbell"
    },
    "rationale": "englishName \"Clean Deadlift\" matched rule \"hinge\" (metadata equipment: barbell); family \"hinge\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-clean-pull": {
+   "englishName": "Clean Pull",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:clean pull",
+   "variant": {
+    "lift": "cleanPull"
+   },
+   "rationale": "englishName \"Clean Pull\" matched rule \"exact:clean pull\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-clean-shrug": {
+   "englishName": "Clean Shrug",
+   "family": "olympic",
+   "view": "side",
+   "motion": "dynamic",
+   "rule": "exact:clean shrug",
+   "variant": {
+    "lift": "cleanShrug"
+   },
+   "rationale": "englishName \"Clean Shrug\" matched rule \"exact:clean shrug\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-clean-and-jerk": {
+   "englishName": "Clean and Jerk",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:clean and jerk",
+   "variant": {
+    "lift": "cleanAndJerk"
+   },
+   "rationale": "englishName \"Clean and Jerk\" matched rule \"exact:clean and jerk\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-clean-and-press": {
+   "englishName": "Clean and Press",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:clean and press",
+   "variant": {
+    "lift": "cleanAndPress"
+   },
+   "rationale": "englishName \"Clean and Press\" matched rule \"exact:clean and press\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-clean-from-blocks": {
+   "englishName": "Clean from Blocks",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:clean from blocks",
+   "variant": {
+    "lift": "cleanBlocks"
+   },
+   "rationale": "englishName \"Clean from Blocks\" matched rule \"exact:clean from blocks\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -5915,7 +5852,8 @@
    "variant": {
     "kind": "donkey",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Donkey Calf Raises\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -6256,7 +6194,8 @@
    "variant": {
     "kind": "seated",
     "single": true,
-    "equip": "dumbbell"
+    "equip": "dumbbell",
+    "platform": "step"
    },
    "rationale": "englishName \"Dumbbell Seated One-Leg Calf Raise\" matched rule \"calf raise\" (metadata equipment: dumbbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -6677,6 +6616,22 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-freehand-jump-squat": {
+   "englishName": "Freehand Jump Squat",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:freehand jump squat",
+   "variant": {
+    "kind": "squatJump",
+    "load": "none"
+   },
+   "rationale": "englishName \"Freehand Jump Squat\" matched rule \"exact:freehand jump squat\" (metadata equipment: bodyweight); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-front-barbell-squat": {
    "englishName": "Front Barbell Squat",
    "family": "squat",
@@ -6708,6 +6663,22 @@
     "box": true
    },
    "rationale": "englishName \"Front Barbell Squat To A Bench\" matched rule \"squat\" (metadata equipment: barbell); family \"squat\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-front-box-jump": {
+   "englishName": "Front Box Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:front box jump",
+   "variant": {
+    "kind": "box",
+    "over": false
+   },
+   "rationale": "englishName \"Front Box Jump\" matched rule \"exact:front box jump\" (metadata equipment: accessory); family \"jump\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -6966,6 +6937,23 @@
     "grip-shown-as-inset-glyph"
    ]
   },
+  "catalog-hamstring-smr": {
+   "englishName": "Hamstring-SMR",
+   "family": "foamRoll",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:hamstring-smr",
+   "variant": {
+    "kind": "hamstring",
+    "equip": "foam roller"
+   },
+   "rationale": "englishName \"Hamstring-SMR\" matched rule \"exact:hamstring-smr\" (metadata equipment: accessory); family \"foamRoll\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
   "catalog-hamstring-stretch": {
    "englishName": "Hamstring Stretch",
    "family": "seatedHamstringStretch",
@@ -6980,6 +6968,66 @@
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed",
     "equipment-unspecified-in-metadata"
+   ]
+  },
+  "catalog-hang-clean": {
+   "englishName": "Hang Clean",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:hang clean",
+   "variant": {
+    "lift": "hangClean"
+   },
+   "rationale": "englishName \"Hang Clean\" matched rule \"exact:hang clean\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-hang-clean-below-the-knees": {
+   "englishName": "Hang Clean - Below the Knees",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:hang clean - below the knees",
+   "variant": {
+    "lift": "hangCleanKnee"
+   },
+   "rationale": "englishName \"Hang Clean - Below the Knees\" matched rule \"exact:hang clean - below the knees\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-hang-snatch": {
+   "englishName": "Hang Snatch",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:hang snatch",
+   "variant": {
+    "lift": "hangSnatch"
+   },
+   "rationale": "englishName \"Hang Snatch\" matched rule \"exact:hang snatch\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-hang-snatch-below-knees": {
+   "englishName": "Hang Snatch - Below Knees",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:hang snatch - below knees",
+   "variant": {
+    "lift": "hangSnatchKnee"
+   },
+   "rationale": "englishName \"Hang Snatch - Below Knees\" matched rule \"exact:hang snatch - below knees\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
    ]
   },
   "catalog-hanging-bar-good-morning": {
@@ -7433,6 +7481,21 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-jerk-dip-squat": {
+   "englishName": "Jerk Dip Squat",
+   "family": "olympic",
+   "view": "side",
+   "motion": "dynamic",
+   "rule": "exact:jerk dip squat",
+   "variant": {
+    "lift": "jerkDipSquat"
+   },
+   "rationale": "englishName \"Jerk Dip Squat\" matched rule \"exact:jerk dip squat\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-jogging-treadmill": {
    "englishName": "Jogging, Treadmill",
    "family": "treadmill",
@@ -7580,6 +7643,21 @@
     "equipment-unspecified-in-metadata"
    ]
   },
+  "catalog-knee-tuck-jump": {
+   "englishName": "Knee Tuck Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:knee tuck jump",
+   "variant": {
+    "kind": "tuck"
+   },
+   "rationale": "englishName \"Knee Tuck Jump\" matched rule \"exact:knee tuck jump\" (metadata equipment: bodyweight); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-kneeling-cable-triceps-extension": {
    "englishName": "Kneeling Cable Triceps Extension",
    "family": "overheadExt",
@@ -7593,6 +7671,21 @@
     "equip": "cable"
    },
    "rationale": "englishName \"Kneeling Cable Triceps Extension\" matched rule \"overhead triceps extension\" (metadata equipment: cable); family \"overheadExt\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-kneeling-forearm-stretch": {
+   "englishName": "Kneeling Forearm Stretch",
+   "family": "stretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:kneeling forearm stretch",
+   "variant": {
+    "kind": "kneelingForearm"
+   },
+   "rationale": "englishName \"Kneeling Forearm Stretch\" matched rule \"exact:kneeling forearm stretch\" (metadata equipment: bodyweight); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -7678,6 +7771,21 @@
     "single": false
    },
    "rationale": "englishName \"Leg-Over Floor Press\" matched rule \"horizontal press\" (metadata equipment: kettlebell); family \"benchPress\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-leg-up-hamstring-stretch": {
+   "englishName": "Leg-Up Hamstring Stretch",
+   "family": "stretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:leg-up hamstring stretch",
+   "variant": {
+    "kind": "legUp"
+   },
+   "rationale": "englishName \"Leg-Up Hamstring Stretch\" matched rule \"exact:leg-up hamstring stretch\" (metadata equipment: bodyweight); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -7873,6 +7981,21 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-linear-depth-jump": {
+   "englishName": "Linear Depth Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:linear depth jump",
+   "variant": {
+    "kind": "depth"
+   },
+   "rationale": "englishName \"Linear Depth Jump\" matched rule \"exact:linear depth jump\" (metadata equipment: accessory); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-low-cable-crossover": {
    "englishName": "Low Cable Crossover",
    "family": "fly",
@@ -7890,6 +8013,23 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-lower-back-smr": {
+   "englishName": "Lower Back-SMR",
+   "family": "foamRoll",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:lower back-smr",
+   "variant": {
+    "kind": "lowerBack",
+    "equip": "foam roller"
+   },
+   "rationale": "englishName \"Lower Back-SMR\" matched rule \"exact:lower back-smr\" (metadata equipment: accessory); family \"foamRoll\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
    ]
   },
   "catalog-lying-cambered-barbell-row": {
@@ -8135,6 +8275,22 @@
     "grip-shown-as-inset-glyph"
    ]
   },
+  "catalog-medicine-ball-chest-pass": {
+   "englishName": "Medicine Ball Chest Pass",
+   "family": "medBall",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:medicine ball chest pass",
+   "variant": {
+    "kind": "chestPass",
+    "equip": "medicine ball"
+   },
+   "rationale": "englishName \"Medicine Ball Chest Pass\" matched rule \"exact:medicine ball chest pass\" (metadata equipment: accessory); family \"medBall\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-mixed-grip-chin": {
    "englishName": "Mixed Grip Chin",
    "family": "pullUp",
@@ -8180,6 +8336,21 @@
     "equip": "bodyweight"
    },
    "rationale": "englishName \"Mountain Climbers\" matched rule \"mountain climber\" (metadata equipment: bodyweight); family \"mountainClimber\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-muscle-snatch": {
+   "englishName": "Muscle Snatch",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:muscle snatch",
+   "variant": {
+    "lift": "muscleSnatch"
+   },
+   "rationale": "englishName \"Muscle Snatch\" matched rule \"exact:muscle snatch\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -8702,6 +8873,22 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-overhead-slam": {
+   "englishName": "Overhead Slam",
+   "family": "medBall",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:overhead slam",
+   "variant": {
+    "kind": "slam",
+    "equip": "medicine ball"
+   },
+   "rationale": "englishName \"Overhead Slam\" matched rule \"exact:overhead slam\" (metadata equipment: accessory); family \"medBall\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-overhead-squat": {
    "englishName": "Overhead Squat",
    "family": "squat",
@@ -8904,6 +9091,81 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-power-clean": {
+   "englishName": "Power Clean",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:power clean",
+   "variant": {
+    "lift": "powerClean"
+   },
+   "rationale": "englishName \"Power Clean\" matched rule \"exact:power clean\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-power-clean-from-blocks": {
+   "englishName": "Power Clean from Blocks",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:power clean from blocks",
+   "variant": {
+    "lift": "powerCleanBlocks"
+   },
+   "rationale": "englishName \"Power Clean from Blocks\" matched rule \"exact:power clean from blocks\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-power-jerk": {
+   "englishName": "Power Jerk",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:power jerk",
+   "variant": {
+    "lift": "powerJerk"
+   },
+   "rationale": "englishName \"Power Jerk\" matched rule \"exact:power jerk\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-power-snatch": {
+   "englishName": "Power Snatch",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:power snatch",
+   "variant": {
+    "lift": "powerSnatch"
+   },
+   "rationale": "englishName \"Power Snatch\" matched rule \"exact:power snatch\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-power-snatch-from-blocks": {
+   "englishName": "Power Snatch from Blocks",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:power snatch from blocks",
+   "variant": {
+    "lift": "powerSnatchBlocks"
+   },
+   "rationale": "englishName \"Power Snatch from Blocks\" matched rule \"exact:power snatch from blocks\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-preacher-curl": {
    "englishName": "Preacher Curl",
    "family": "curl",
@@ -8943,6 +9205,24 @@
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed",
     "grip-shown-as-inset-glyph"
+   ]
+  },
+  "catalog-prowler-sprint": {
+   "englishName": "Prowler Sprint",
+   "family": "sled",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:prowler sprint",
+   "variant": {
+    "kind": "push",
+    "equip": "sled"
+   },
+   "rationale": "englishName \"Prowler Sprint\" matched rule \"exact:prowler sprint\" (metadata equipment: accessory); family \"sled\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "high-handle-variant-shown",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
    ]
   },
   "catalog-pull-through": {
@@ -9119,6 +9399,23 @@
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed",
     "equipment-unspecified-in-metadata"
+   ]
+  },
+  "catalog-quadriceps-smr": {
+   "englishName": "Quadriceps-SMR",
+   "family": "foamRoll",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:quadriceps-smr",
+   "variant": {
+    "kind": "quads",
+    "equip": "foam roller"
+   },
+   "rationale": "englishName \"Quadriceps-SMR\" matched rule \"exact:quadriceps-smr\" (metadata equipment: accessory); family \"foamRoll\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
    ]
   },
   "catalog-rack-pull-with-bands": {
@@ -9438,6 +9735,23 @@
     "grip-shown-as-inset-glyph"
    ]
   },
+  "catalog-rhomboids-smr": {
+   "englishName": "Rhomboids-SMR",
+   "family": "foamRoll",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:rhomboids-smr",
+   "variant": {
+    "kind": "rhomboids",
+    "equip": "foam roller"
+   },
+   "rationale": "englishName \"Rhomboids-SMR\" matched rule \"exact:rhomboids-smr\" (metadata equipment: accessory); family \"foamRoll\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
   "catalog-ring-dips": {
    "englishName": "Ring Dips",
    "family": "dip",
@@ -9463,7 +9777,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "barbell"
+    "equip": "barbell",
+    "platform": "step"
    },
    "rationale": "englishName \"Rocking Standing Calf Raise\" matched rule \"calf raise\" (metadata equipment: barbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -9566,7 +9881,23 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed",
-    "equipment-unspecified-in-metadata"
+    "equipment-unspecified-in-metadata",
+    "recovery-shown-as-reversed-drive"
+   ]
+  },
+  "catalog-runners-stretch": {
+   "englishName": "Runner's Stretch",
+   "family": "stretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:runner's stretch",
+   "variant": {
+    "kind": "runners"
+   },
+   "rationale": "englishName \"Runner's Stretch\" matched rule \"exact:runner's stretch\" (metadata equipment: bodyweight); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
    ]
   },
   "catalog-running-treadmill": {
@@ -9633,6 +9964,22 @@
     "equip": "bodyweight"
    },
    "rationale": "englishName \"Scissor Kick\" matched rule \"flutter\" (metadata equipment: bodyweight); family \"flutterKick\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-scissors-jump": {
+   "englishName": "Scissors Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:scissors jump",
+   "variant": {
+    "kind": "split",
+    "switching": true
+   },
+   "rationale": "englishName \"Scissors Jump\" matched rule \"exact:scissors jump\" (metadata equipment: bodyweight); family \"jump\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -9779,6 +10126,22 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-seated-calf-stretch": {
+   "englishName": "Seated Calf Stretch",
+   "family": "stretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:seated calf stretch",
+   "variant": {
+    "kind": "seatedCalf"
+   },
+   "rationale": "englishName \"Seated Calf Stretch\" matched rule \"exact:seated calf stretch\" (metadata equipment: bodyweight); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "band-or-towel-shown"
    ]
   },
   "catalog-seated-close-grip-concentration-barbell-curl": {
@@ -10141,7 +10504,7 @@
   "catalog-side-bridge": {
    "englishName": "Side Bridge",
    "family": "sidePlank",
-   "view": "side",
+   "view": "front",
    "motion": "static-hold",
    "rule": "side plank",
    "variant": {
@@ -10245,6 +10608,58 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-sled-drag-harness": {
+   "englishName": "Sled Drag - Harness",
+   "family": "sled",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:sled drag - harness",
+   "variant": {
+    "kind": "harness",
+    "equip": "sled"
+   },
+   "rationale": "englishName \"Sled Drag - Harness\" matched rule \"exact:sled drag - harness\" (metadata equipment: accessory); family \"sled\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
+  "catalog-sled-push": {
+   "englishName": "Sled Push",
+   "family": "sled",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:sled push",
+   "variant": {
+    "kind": "push",
+    "equip": "sled"
+   },
+   "rationale": "englishName \"Sled Push\" matched rule \"exact:sled push\" (metadata equipment: accessory); family \"sled\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
+  "catalog-sled-row": {
+   "englishName": "Sled Row",
+   "family": "sled",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:sled row",
+   "variant": {
+    "kind": "row",
+    "equip": "sled"
+   },
+   "rationale": "englishName \"Sled Row\" matched rule \"exact:sled row\" (metadata equipment: accessory); family \"sled\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "step-back-between-reps-not-shown",
+    "travel-shown-by-scrolling-floor-or-rolling-body"
+   ]
+  },
   "catalog-smith-machine-behind-the-back-shrug": {
    "englishName": "Smith Machine Behind the Back Shrug",
    "family": "shrug",
@@ -10308,7 +10723,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "smith"
+    "equip": "smith",
+    "platform": "step"
    },
    "rationale": "englishName \"Smith Machine Calf Raise\" matched rule \"calf raise\" (metadata equipment: smith); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -10473,7 +10889,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "smith"
+    "equip": "smith",
+    "platform": "step"
    },
    "rationale": "englishName \"Smith Machine Reverse Calf Raises\" matched rule \"calf raise\" (metadata equipment: smith); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -10551,6 +10968,22 @@
     "one-side-shown-switch-sides"
    ]
   },
+  "catalog-snatch": {
+   "englishName": "Snatch",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:snatch",
+   "variant": {
+    "lift": "snatch"
+   },
+   "rationale": "englishName \"Snatch\" matched rule \"exact:snatch\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "wide-grip-foreshortening-not-shown"
+   ]
+  },
   "catalog-snatch-deadlift": {
    "englishName": "Snatch Deadlift",
    "family": "hinge",
@@ -10566,6 +10999,38 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-snatch-pull": {
+   "englishName": "Snatch Pull",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:snatch pull",
+   "variant": {
+    "lift": "snatchPull"
+   },
+   "rationale": "englishName \"Snatch Pull\" matched rule \"exact:snatch pull\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "wide-grip-foreshortening-not-shown"
+   ]
+  },
+  "catalog-snatch-from-blocks": {
+   "englishName": "Snatch from Blocks",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:snatch from blocks",
+   "variant": {
+    "lift": "snatchBlocks"
+   },
+   "rationale": "englishName \"Snatch from Blocks\" matched rule \"exact:snatch from blocks\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "wide-grip-foreshortening-not-shown"
    ]
   },
   "catalog-speed-box-squat": {
@@ -10624,6 +11089,67 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-split-clean": {
+   "englishName": "Split Clean",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:split clean",
+   "variant": {
+    "lift": "splitClean"
+   },
+   "rationale": "englishName \"Split Clean\" matched rule \"exact:split clean\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-split-jerk": {
+   "englishName": "Split Jerk",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:split jerk",
+   "variant": {
+    "lift": "splitJerk"
+   },
+   "rationale": "englishName \"Split Jerk\" matched rule \"exact:split jerk\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-split-jump": {
+   "englishName": "Split Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:split jump",
+   "variant": {
+    "kind": "split",
+    "switching": false
+   },
+   "rationale": "englishName \"Split Jump\" matched rule \"exact:split jump\" (metadata equipment: bodyweight); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-split-snatch": {
+   "englishName": "Split Snatch",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:split snatch",
+   "variant": {
+    "lift": "splitSnatch"
+   },
+   "rationale": "englishName \"Split Snatch\" matched rule \"exact:split snatch\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-split-squat-with-dumbbells": {
    "englishName": "Split Squat with Dumbbells",
    "family": "lunge",
@@ -10653,6 +11179,21 @@
     "rack": false
    },
    "rationale": "englishName \"Split Squats\" matched rule \"lunge/split squat\" (metadata equipment: bodyweight); family \"lunge\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-squat-jerk": {
+   "englishName": "Squat Jerk",
+   "family": "olympic",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:squat jerk",
+   "variant": {
+    "lift": "squatJerk"
+   },
+   "rationale": "englishName \"Squat Jerk\" matched rule \"exact:squat jerk\" (metadata equipment: barbell); family \"olympic\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -10760,7 +11301,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "barbell"
+    "equip": "barbell",
+    "platform": "step"
    },
    "rationale": "englishName \"Standing Barbell Calf Raise\" matched rule \"calf raise\" (metadata equipment: barbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -10882,7 +11424,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "machine"
+    "equip": "machine",
+    "platform": "step"
    },
    "rationale": "englishName \"Standing Calf Raises\" matched rule \"calf raise\" (metadata equipment: machine); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -10919,7 +11462,8 @@
    "variant": {
     "kind": "standing",
     "single": false,
-    "equip": "dumbbell"
+    "equip": "dumbbell",
+    "platform": "step"
    },
    "rationale": "englishName \"Standing Dumbbell Calf Raise\" matched rule \"calf raise\" (metadata equipment: dumbbell); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -11070,6 +11614,21 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-standing-hamstring-and-calf-stretch": {
+   "englishName": "Standing Hamstring and Calf Stretch",
+   "family": "stretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:standing hamstring and calf stretch",
+   "variant": {
+    "kind": "standingHamCalf"
+   },
+   "rationale": "englishName \"Standing Hamstring and Calf Stretch\" matched rule \"exact:standing hamstring and calf stretch\" (metadata equipment: accessory); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-standing-inner-biceps-curl": {
    "englishName": "Standing Inner-Biceps Curl",
    "family": "curl",
@@ -11100,6 +11659,21 @@
     "equip": "bodyweight"
    },
    "rationale": "englishName \"Standing Lateral Stretch\" matched rule \"side stretch\" (metadata equipment: bodyweight); family \"sideStretch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-standing-long-jump": {
+   "englishName": "Standing Long Jump",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:standing long jump",
+   "variant": {
+    "kind": "long"
+   },
+   "rationale": "englishName \"Standing Long Jump\" matched rule \"exact:standing long jump\" (metadata equipment: bodyweight); family \"jump\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -11311,6 +11885,22 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-standing-two-arm-overhead-throw": {
+   "englishName": "Standing Two-Arm Overhead Throw",
+   "family": "medBall",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:standing two-arm overhead throw",
+   "variant": {
+    "kind": "overheadThrow",
+    "equip": "medicine ball"
+   },
+   "rationale": "englishName \"Standing Two-Arm Overhead Throw\" matched rule \"exact:standing two-arm overhead throw\" (metadata equipment: accessory); family \"medBall\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-star-jump": {
    "englishName": "Star Jump",
    "family": "jumpingJack",
@@ -11491,6 +12081,22 @@
     "equip": "bodyweight"
    },
    "rationale": "englishName \"Superman\" matched rule \"superman\" (metadata equipment: bodyweight); family \"superman\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-supine-chest-throw": {
+   "englishName": "Supine Chest Throw",
+   "family": "medBall",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:supine chest throw",
+   "variant": {
+    "kind": "supineChest",
+    "equip": "medicine ball"
+   },
+   "rationale": "englishName \"Supine Chest Throw\" matched rule \"exact:supine chest throw\" (metadata equipment: accessory); family \"medBall\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -11843,6 +12449,21 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-upward-stretch": {
+   "englishName": "Upward Stretch",
+   "family": "stretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:upward stretch",
+   "variant": {
+    "kind": "upward"
+   },
+   "rationale": "englishName \"Upward Stretch\" matched rule \"exact:upward stretch\" (metadata equipment: bodyweight); family \"stretch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-v-bar-pulldown": {
    "englishName": "V-Bar Pulldown",
    "family": "pulldown",
@@ -11979,6 +12600,23 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-weighted-jump-squat": {
+   "englishName": "Weighted Jump Squat",
+   "family": "jump",
+   "view": "side",
+   "motion": "sequence",
+   "rule": "exact:weighted jump squat",
+   "variant": {
+    "kind": "squatJump",
+    "load": "barbell"
+   },
+   "rationale": "englishName \"Weighted Jump Squat\" matched rule \"exact:weighted jump squat\" (metadata equipment: barbell); family \"jump\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "vest/sandbag-alternatives-not-shown"
    ]
   },
   "catalog-weighted-pull-ups": {
@@ -12639,7 +13277,8 @@
    "variant": {
     "kind": "seated",
     "single": false,
-    "equip": "smith"
+    "equip": "smith",
+    "platform": "step"
    },
    "rationale": "englishName \"Smith Machine Seated Calf Raise\" matched rule \"calf raise\" (metadata equipment: smith); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -12656,7 +13295,8 @@
    "variant": {
     "kind": "standing",
     "single": true,
-    "equip": "smith"
+    "equip": "smith",
+    "platform": "step"
    },
    "rationale": "englishName \"Smith Machine Single-Leg Calf Raise\" matched rule \"calf raise\" (metadata equipment: smith); family \"calfRaise\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
@@ -12678,7 +13318,8 @@
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed",
-    "equipment-unspecified-in-metadata"
+    "equipment-unspecified-in-metadata",
+    "recovery-shown-as-reversed-drive"
    ]
   },
   "catalog-arm-ergometer": {

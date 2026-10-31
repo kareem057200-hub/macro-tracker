@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -30,6 +32,7 @@ function formatDate(iso: string | null): string | null {
 }
 
 export default function SubscriptionScreen() {
+  useUiLanguage();
   const colors = useColors();
   const sub = useSubscription();
   const { getToken } = useAuth();
@@ -60,7 +63,7 @@ export default function SubscriptionScreen() {
       if (disposed) return;
       if (result.kind === 'ok' && result.status.active) {
         setPending(false);
-        setNotice({ tone: 'ok', text: 'تم تأكيد اشتراكك. ميزات برو مفعّلة.' });
+        setNotice({ tone: 'ok', text: tx('تم تأكيد اشتراكك. ميزات برو مفعّلة.') });
       } else if (result.kind === 'ok' && verificationMessage(result.status.verificationIssue)) {
         setPending(false);
         setNotice(null);
@@ -81,12 +84,12 @@ export default function SubscriptionScreen() {
     if (o.kind === 'stale') return;
     if (o.kind === 'verified') {
       setPending(false);
-      setNotice({ tone: 'ok', text: `تم ${verb} وتأكيده من الخادم. ميزات برو مفعّلة.` });
+      setNotice({ tone: 'ok', text: tx('تم {0} وتأكيده من الخادم. ميزات برو مفعّلة.', verb) });
     } else if (o.kind === 'pending') {
       setPending(true);
-      setNotice({ tone: 'warn', text: 'وصلت نتيجة العملية من المتجر والتحقق جارٍ تلقائيًا. لا تدفع مرة ثانية؛ يمكنك أيضًا استعادة المشتريات. لن تُفعّل الميزات قبل تأكيد الاشتراك.' });
+      setNotice({ tone: 'warn', text: tx('وصلت نتيجة العملية من المتجر والتحقق جارٍ تلقائيًا. لا تدفع مرة ثانية؛ يمكنك أيضًا استعادة المشتريات. لن تُفعّل الميزات قبل تأكيد الاشتراك.') });
     } else if (o.kind === 'cancelled') {
-      setNotice({ tone: 'warn', text: 'تم إلغاء العملية، لم يتم خصم أي مبلغ.' });
+      setNotice({ tone: 'warn', text: tx('تم إلغاء العملية، لم يتم خصم أي مبلغ.') });
     } else {
       setNotice({ tone: 'error', text: o.message });
     }
@@ -95,21 +98,21 @@ export default function SubscriptionScreen() {
   const doPurchase = async (pkg: PurchasesPackage) => {
     setConfirmPkg(null);
     setNotice(null);
-    handleOutcome(await sub.purchase(pkg), 'الاشتراك');
+    handleOutcome(await sub.purchase(pkg), tx('الاشتراك'));
   };
 
   const doRestore = async () => {
     setNotice(null);
-    handleOutcome(await sub.restore(), 'استعادة المشتريات');
+    handleOutcome(await sub.restore(), tx('استعادة المشتريات'));
   };
 
   const retryVerify = async () => {
     const s = await sub.refreshServerStatus();
     if (s.kind === 'ok' && s.status.active) {
       setPending(false);
-      setNotice({ tone: 'ok', text: 'تم تأكيد اشتراكك من الخادم.' });
+      setNotice({ tone: 'ok', text: tx('تم تأكيد اشتراكك من الخادم.') });
     } else if (s.kind !== 'idle') {
-      setNotice({ tone: 'warn', text: 'ما زال التأكيد معلقًا. حاول مرة أخرى بعد قليل.' });
+      setNotice({ tone: 'warn', text: tx('ما زال التأكيد معلقًا. حاول مرة أخرى بعد قليل.') });
     }
   };
 
@@ -121,7 +124,7 @@ export default function SubscriptionScreen() {
     try {
       const token = await getToken();
       if (!token) {
-        setCouponNotice({ tone: 'error', text: 'انتهت جلستك. سجّل الدخول مجددًا قبل استخدام القسيمة.' });
+        setCouponNotice({ tone: 'error', text: tx('انتهت جلستك. سجّل الدخول مجددًا قبل استخدام القسيمة.') });
         return;
       }
       const result = await redeemAccessCoupon({ code }, {
@@ -130,7 +133,7 @@ export default function SubscriptionScreen() {
       setCouponCode('');
       setCouponNotice({
         tone: 'ok',
-        text: `تم تفعيل ${result.durationDays} يومًا من ماكروز برو${formatDate(result.expiresAt) ? ` حتى ${formatDate(result.expiresAt)}` : ''}.`,
+        text: tx('تم تفعيل {0} يومًا من ماكروز برو{1}.', result.durationDays, formatDate(result.expiresAt) ? tx(' حتى {0}', formatDate(result.expiresAt)) : ''),
       });
       await sub.refreshServerStatus();
     } catch (error) {
@@ -143,7 +146,7 @@ export default function SubscriptionScreen() {
       if (statusCode === 409 || statusCode === 503) await sub.refreshServerStatus().catch(() => null);
       setCouponNotice({
         tone: 'error',
-        text: detail || 'تعذر تأكيد القسيمة الآن. تحقق من الرمز واتصال الإنترنت ثم حاول مجددًا.',
+        text: detail || tx('تعذر تأكيد القسيمة الآن. تحقق من الرمز واتصال الإنترنت ثم حاول مجددًا.'),
       });
     } finally {
       setCouponBusy(false);
@@ -163,11 +166,11 @@ export default function SubscriptionScreen() {
     return (
       <Page>
         {back}
-        <Heading title="ماكروز برو" subtitle="سجّل الدخول للاشتراك أو استعادة مشترياتك" />
+        <Heading title={tx('ماكروز برو')} subtitle={tx('سجّل الدخول للاشتراك أو استعادة مشترياتك')} />
         <Card style={styles.gap}>
           <Feather name="lock" size={22} color={colors.primary} />
-          <Text style={[styles.body, { color: colors.foreground }]}>يرتبط الاشتراك بحسابك حتى يبقى معك على أي جهاز. لا يمكن الشراء دون تسجيل الدخول.</Text>
-          <ActionButton title="تسجيل الدخول" onPress={() => router.push('/sign-in')} testID="subscription-sign-in" />
+          <Text style={[styles.body, { color: colors.foreground }]}>{tx('يرتبط الاشتراك بحسابك حتى يبقى معك على أي جهاز. لا يمكن الشراء دون تسجيل الدخول.')}</Text>
+          <ActionButton title={tx('تسجيل الدخول')} onPress={() => router.push('/sign-in')} testID="subscription-sign-in" />
         </Card>
       </Page>
     );
@@ -176,14 +179,14 @@ export default function SubscriptionScreen() {
   return (
     <Page>
       {back}
-      <Heading title="ماكروز برو" subtitle="اشتراك يفتح المدرب الذكي والتحليلات المتقدمة" />
+      <Heading title={tx('ماكروز برو')} subtitle={tx('اشتراك يفتح المدرب الذكي والتحليلات المتقدمة')} />
 
       {isTest ? (
         <View style={[styles.banner, { backgroundColor: colors.accent }]} testID="test-mode-banner">
           <Feather name="info" size={16} color={colors.accentForeground} />
           <Text style={[styles.bannerText, { color: colors.accentForeground }]}>
             {billingTestNotice(REVENUECAT_MODE, isPlaySandboxTest)}
-            {isExpoGoPreview ? ' في Expo Go تكون العمليات محاكاة ولا تفعّل الميزات المدفوعة.' : ''}
+            {isExpoGoPreview ? tx(' في Expo Go تكون العمليات محاكاة ولا تفعّل الميزات المدفوعة.') : ''}
           </Text>
         </View>
       ) : null}
@@ -191,18 +194,18 @@ export default function SubscriptionScreen() {
       <Card style={styles.gap}>
         <View style={styles.row}>
           <Feather name={active ? 'award' : 'shield'} size={20} color={active ? colors.protein : colors.mutedForeground} />
-          <Text style={[styles.title, { color: colors.foreground }]}>حالة الاشتراك</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{tx('حالة الاشتراك')}</Text>
           {sub.server.kind === 'loading' ? <ActivityIndicator size="small" color={colors.primary} /> : null}
         </View>
         {sub.server.kind === 'ok' ? (
           !status?.configured ? (
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>الاشتراكات غير مُعدّة على الخادم بعد.</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{tx('الاشتراكات غير مُعدّة على الخادم بعد.')}</Text>
           ) : active ? (
             <Text style={[styles.body, { color: colors.foreground }]}>
-              مفعّل ومؤكد من الخادم{formatDate(status.expiresAt) ? ` حتى ${formatDate(status.expiresAt)}` : ''}.
+              {tx('مفعّل ومؤكد من الخادم')}{formatDate(status.expiresAt) ? tx(' حتى {0}', formatDate(status.expiresAt)) : ''}.
             </Text>
           ) : (
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>{pending ? 'جارٍ تأكيد عملية المتجر، لا يلزم إعادة الدفع.' : 'لا يوجد وصول برو مفعّل حاليًا.'}</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{pending ? tx('جارٍ تأكيد عملية المتجر، لا يلزم إعادة الدفع.') : tx('لا يوجد وصول برو مفعّل حاليًا.')}</Text>
           )
         ) : sub.server.kind === 'loading' || sub.server.kind === 'idle' ? (
           <View style={[styles.skeleton, { backgroundColor: colors.muted }]} />
@@ -210,18 +213,18 @@ export default function SubscriptionScreen() {
           <>
             <Text style={[styles.body, { color: colors.destructive }]}>
               {sub.server.kind === 'offline'
-                ? 'لا يوجد اتصال بالإنترنت، تعذر التحقق من اشتراكك.'
+                ? tx('لا يوجد اتصال بالإنترنت، تعذر التحقق من اشتراكك.')
                 : sub.server.kind === 'unavailable'
-                  ? 'خدمة التحقق غير متاحة مؤقتًا.'
+                  ? tx('خدمة التحقق غير متاحة مؤقتًا.')
                   : sub.server.kind === 'signedOut'
-                    ? 'انتهت جلستك، سجّل الدخول مجددًا.'
+                    ? tx('انتهت جلستك، سجّل الدخول مجددًا.')
                     : sub.server.message}
             </Text>
-            <ActionButton title="إعادة المحاولة" secondary onPress={() => void sub.refreshServerStatus()} testID="retry-status" />
+            <ActionButton title={tx('إعادة المحاولة')} secondary onPress={() => void sub.refreshServerStatus()} testID="retry-status" />
           </>
         )}
         {pending && !active ? (
-          <ActionButton title="إعادة التحقق من الخادم" secondary loading={sub.server.kind === 'loading'} onPress={() => void retryVerify()} testID="retry-verify" />
+          <ActionButton title={tx('إعادة التحقق من الخادم')} secondary loading={sub.server.kind === 'loading'} onPress={() => void retryVerify()} testID="retry-verify" />
         ) : null}
       </Card>
 
@@ -241,11 +244,11 @@ export default function SubscriptionScreen() {
 
       {!active ? (
         <Card style={styles.gap}>
-          <Text style={[styles.title, { color: colors.foreground }]}>اختر خطتك</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{tx('اختر خطتك')}</Text>
           {sub.sdkState === 'notConfigured' ? (
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>{sub.sdkError ?? 'المدفوعات غير مُعدّة في هذا الإصدار.'}</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{sub.sdkError ?? tx('المدفوعات غير مُعدّة في هذا الإصدار.')}</Text>
           ) : sub.sdkState === 'error' ? (
-            <Text style={[styles.body, { color: colors.destructive }]}>تعذر تهيئة المتجر: {sub.sdkError}</Text>
+            <Text style={[styles.body, { color: colors.destructive }]}>{tx('تعذر تهيئة المتجر: ')}{sub.sdkError}</Text>
           ) : sub.sdkState === 'configuring' || sub.offeringsLoading ? (
             <>
               <View style={[styles.skeletonTall, { backgroundColor: colors.muted }]} />
@@ -254,12 +257,12 @@ export default function SubscriptionScreen() {
           ) : sub.offeringsError ? (
             <>
               <Text style={[styles.body, { color: colors.destructive }]}>{sub.offeringsError}</Text>
-              <ActionButton title="تحديث الخطط" secondary onPress={() => void sub.refreshOfferings()} testID="refresh-offerings" />
+              <ActionButton title={tx('تحديث الخطط')} secondary onPress={() => void sub.refreshOfferings()} testID="refresh-offerings" />
             </>
           ) : packages.length === 0 ? (
             <>
-              <Text style={[styles.body, { color: colors.mutedForeground }]}>لا توجد خطط متاحة حاليًا.</Text>
-              <ActionButton title="تحديث الخطط" secondary onPress={() => void sub.refreshOfferings()} testID="refresh-offerings" />
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>{tx('لا توجد خطط متاحة حاليًا.')}</Text>
+              <ActionButton title={tx('تحديث الخطط')} secondary onPress={() => void sub.refreshOfferings()} testID="refresh-offerings" />
             </>
           ) : (
             <>
@@ -279,14 +282,14 @@ export default function SubscriptionScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.planName, { color: colors.foreground }]}>{packagePeriodLabel(pkg)}</Text>
-                      <Text style={[styles.small, { color: colors.mutedForeground }]}>ماكروز برو • ميزات الذكاء الاصطناعي</Text>
+                      <Text style={[styles.small, { color: colors.mutedForeground }]}>{tx('ماكروز برو • ميزات الذكاء الاصطناعي')}</Text>
                     </View>
                     <Text style={[styles.price, { color: colors.foreground }]}>{pkg.product.priceString}</Text>
                   </Pressable>
                 );
               })}
               <ActionButton
-                title={chosen ? `اشترك (${chosen.product.priceString})` : 'اشترك'}
+                title={chosen ? tx('اشترك ({0})', chosen.product.priceString) : tx('اشترك')}
                 disabled={!chosen || pending || !!verificationNotice || sub.busy !== null || sub.sdkState !== 'ready'}
                 loading={sub.busy === 'purchase'}
                 onPress={() => void beginSubscriptionCheckout(chosen, isTest, setConfirmPkg, doPurchase)}
@@ -298,19 +301,18 @@ export default function SubscriptionScreen() {
       ) : null}
 
       <Card style={styles.gap}>
-        <Text style={[styles.title, { color: colors.foreground }]}>لديك رمز وصول مجاني؟</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{tx('لديك رمز وصول مجاني؟')}</Text>
         <Text style={[styles.body, { color: colors.mutedForeground }]}>
-          أدخل الرمز الذي حصلت عليه لتفعيل أيام ماكروز برو. هذا الرمز يمنح وصولًا مجانيًا ولا يغيّر سعر الشراء في Google Play.
-        </Text>
+          {tx('أدخل الرمز الذي حصلت عليه لتفعيل أيام ماكروز برو. هذا الرمز يمنح وصولًا مجانيًا ولا يغيّر سعر الشراء في Google Play.')}</Text>
         <NativeKeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0}>
           <TextInput
-            accessibilityLabel="رمز الوصول المجاني"
+            accessibilityLabel={tx('رمز الوصول المجاني')}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={32}
             onChangeText={(value) => setCouponCode(value.toUpperCase().replace(/\s/g, ''))}
             onSubmitEditing={() => void redeemCoupon()}
-            placeholder="مثال: MACRO-30"
+            placeholder={tx('مثال: MACRO-30')}
             placeholderTextColor={colors.mutedForeground}
             returnKeyType="done"
             style={[styles.couponInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
@@ -318,7 +320,7 @@ export default function SubscriptionScreen() {
             value={couponCode}
           />
           <ActionButton
-            title="تفعيل الرمز"
+            title={tx('تفعيل الرمز')}
             disabled={!couponCode.trim() || couponBusy}
             loading={couponBusy}
             onPress={() => void redeemCoupon()}
@@ -335,7 +337,7 @@ export default function SubscriptionScreen() {
 
       <Card style={styles.gap}>
         <ActionButton
-          title="استعادة المشتريات"
+          title={tx('استعادة المشتريات')}
           secondary
           disabled={sub.busy !== null || sub.sdkState !== 'ready'}
           loading={sub.busy === 'restore'}
@@ -345,34 +347,34 @@ export default function SubscriptionScreen() {
         />
         {sub.managementUrl ? (
           <ActionButton
-            title="إدارة الاشتراك"
+            title={tx('إدارة الاشتراك')}
             secondary
-            onPress={() => void Linking.openURL(sub.managementUrl as string).catch(() => setNotice({ tone: 'error', text: 'تعذر فتح صفحة الإدارة' }))}
+            onPress={() => void Linking.openURL(sub.managementUrl as string).catch(() => setNotice({ tone: 'error', text: tx('تعذر فتح صفحة الإدارة') }))}
             icon={<Feather name="external-link" size={15} color={colors.secondaryForeground} />}
             testID="manage-subscription"
           />
         ) : null}
-        <Text style={[styles.small, { color: colors.mutedForeground }]}>يتم تفعيل الميزات فقط بعد تأكيد الخادم لاشتراكك.</Text>
+        <Text style={[styles.small, { color: colors.mutedForeground }]}>{tx('يتم تفعيل الميزات فقط بعد تأكيد الخادم لاشتراكك.')}</Text>
       </Card>
 
       <Modal visible={isTest && confirmPkg !== null} transparent animationType="fade" onRequestClose={() => setConfirmPkg(null)}>
         <View style={styles.overlay}>
           <View style={[styles.modal, { backgroundColor: colors.card }]} testID="confirm-test-purchase">
             <Feather name="alert-triangle" size={22} color={colors.carbs} />
-            <Text style={[styles.title, { color: colors.foreground }]}>تأكيد شراء تجريبي</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{tx('تأكيد شراء تجريبي')}</Text>
             <Text style={[styles.body, { color: colors.foreground }]}>
               {isTest
                 ? isPlaySandboxTest
-                  ? `ستختبر خطة ${confirmPkg ? packagePeriodLabel(confirmPkg) : ''} بسعر ${confirmPkg?.product.priceString ?? ''} عبر Google Play. أكمل فقط بحساب مُضاف إلى اختبار الترخيص؛ وإلا فقد يتم تحصيل المبلغ.`
-                  : `ستشتري خطة ${confirmPkg ? packagePeriodLabel(confirmPkg) : ''} بسعر ${confirmPkg?.product.priceString ?? ''} عبر متجر الاختبار. هذه عملية تجريبية ولن يتم خصم أي مبلغ حقيقي.`
-                : 'هذه عملية دفع حقيقية.'}
+                  ? tx('ستختبر خطة {0} بسعر {1} عبر Google Play. أكمل فقط بحساب مُضاف إلى اختبار الترخيص؛ وإلا فقد يتم تحصيل المبلغ.', confirmPkg ? packagePeriodLabel(confirmPkg) : '', confirmPkg?.product.priceString ?? '')
+                  : tx('ستشتري خطة {0} بسعر {1} عبر متجر الاختبار. هذه عملية تجريبية ولن يتم خصم أي مبلغ حقيقي.', confirmPkg ? packagePeriodLabel(confirmPkg) : '', confirmPkg?.product.priceString ?? '')
+                : tx('هذه عملية دفع حقيقية.')}
             </Text>
             <View style={styles.modalActions}>
               <View style={{ flex: 1 }}>
-                <ActionButton title="إلغاء" secondary onPress={() => setConfirmPkg(null)} testID="cancel-purchase" />
+                <ActionButton title={tx('إلغاء')} secondary onPress={() => setConfirmPkg(null)} testID="cancel-purchase" />
               </View>
               <View style={{ flex: 1 }}>
-                <ActionButton title="متابعة" disabled={!isTest} onPress={() => confirmPkg && void doPurchase(confirmPkg)} testID="confirm-purchase" />
+                <ActionButton title={tx('متابعة')} disabled={!isTest} onPress={() => confirmPkg && void doPurchase(confirmPkg)} testID="confirm-purchase" />
               </View>
             </View>
           </View>

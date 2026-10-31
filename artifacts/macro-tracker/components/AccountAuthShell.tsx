@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { type ReactNode } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +14,7 @@ export function AccountAuthShell({
   subtitle: string;
   children: ReactNode;
 }) {
+  useUiLanguage();
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView
@@ -22,8 +25,8 @@ export function AccountAuthShell({
           <View style={styles.logo}>
             <Feather name="activity" size={22} color="#FFFFFF" />
           </View>
-          <Text style={styles.brandName}>ماكروز</Text>
-          <Text style={styles.brandTag}>صحتك، بمتابعتك</Text>
+          <Text style={styles.brandName}>{tx('ماكروز')}</Text>
+          <Text style={styles.brandTag}>{tx('صحتك، بمتابعتك')}</Text>
         </View>
 
         <View style={styles.card}>
@@ -33,8 +36,7 @@ export function AccountAuthShell({
         </View>
 
         <Text style={styles.privacy}>
-          حسابك يحفظ بيانات التتبع لتستعيدها عند تغيير جهازك.
-        </Text>
+          {tx('حسابك يحفظ بيانات التتبع لتستعيدها عند تغيير جهازك.')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

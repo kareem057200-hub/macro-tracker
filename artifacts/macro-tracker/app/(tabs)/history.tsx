@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, txArray, useUiLanguage, mealLabel, uiLocale } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React from 'react';
@@ -7,23 +9,24 @@ import { useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
 
-const mealOrder: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+const mealOrder: MealName[] = txArray(['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة']);
 
 export default function HistoryScreen() {
+  useUiLanguage();
   const colors = useColors();
   const { entries } = useMacro();
   const dayKeys = [...new Set(entries.map((entry) => entry.date))].sort((a, b) => b.localeCompare(a));
 
   return (
     <Page>
-      <Heading title="سجلّك" subtitle="تابع وجباتك وأيامك السابقة" />
+      <Heading title={tx('سجلّك')} subtitle={tx('تابع وجباتك وأيامك السابقة')} />
       {dayKeys.length === 0 ? (
         <Card style={styles.empty}>
           <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
             <Feather name="calendar" size={23} color={colors.accentForeground} />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>سجلك يبدأ من هنا</Text>
-          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>أضف أول وجبة، وستجد ملخص أيامك السابقة في هذه الصفحة.</Text>
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{tx('سجلك يبدأ من هنا')}</Text>
+          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{tx('أضف أول وجبة، وستجد ملخص أيامك السابقة في هذه الصفحة.')}</Text>
         </Card>
       ) : (
         dayKeys.map((date) => {
@@ -34,7 +37,7 @@ export default function HistoryScreen() {
             carbs: total.carbs + entry.carbs,
             fat: total.fat + entry.fat,
           }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
-          const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' });
+          const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
           const customMeals = [...new Set(dayEntries.map((entry) => entry.meal))]
             .filter((meal) => !mealOrder.includes(meal));
           const meals = [...mealOrder, ...customMeals]
@@ -52,16 +55,16 @@ export default function HistoryScreen() {
                 </View>
               </View>
               <View style={[styles.summaryRow, { borderBottomColor: colors.border }]}>
-                <Text style={[styles.summaryValue, { color: colors.primary }]}>{Math.round(sum.calories)} سعرة</Text>
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>السعرات</Text>
+                <Text style={[styles.summaryValue, { color: colors.primary }]}>{Math.round(sum.calories)} {tx(' سعرة')}</Text>
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{tx('السعرات')}</Text>
               </View>
               <View style={styles.macroRow}>
-                <Text style={[styles.macroStat, { color: colors.foreground }]}>دهون {Math.round(sum.fat)}غ</Text>
-                <Text style={[styles.macroStat, { color: colors.foreground }]}>كربوهيدرات {Math.round(sum.carbs)}غ</Text>
-                <Text style={[styles.macroStat, { color: colors.foreground }]}>بروتين {Math.round(sum.protein)}غ</Text>
+                <Text style={[styles.macroStat, { color: colors.foreground }]}>{tx('دهون ')}{Math.round(sum.fat)}{tx('غ')}</Text>
+                <Text style={[styles.macroStat, { color: colors.foreground }]}>{tx('كربوهيدرات ')}{Math.round(sum.carbs)}{tx('غ')}</Text>
+                <Text style={[styles.macroStat, { color: colors.foreground }]}>{tx('بروتين ')}{Math.round(sum.protein)}{tx('غ')}</Text>
               </View>
               <Text style={[styles.itemCount, { color: colors.mutedForeground }]}>
-                {dayEntries.length} {dayEntries.length === 1 ? 'منتج مسجل' : 'منتجات مسجلة'}
+                {dayEntries.length} {dayEntries.length === 1 ? tx('منتج مسجل') : tx('منتجات مسجلة')}
               </Text>
               <View style={styles.mealList}>
                 {meals.map((meal) => (
@@ -69,18 +72,17 @@ export default function HistoryScreen() {
                     <View style={styles.mealHeading}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`كرر ${meal.name}`}
+                        accessibilityLabel={tx('كرر {0}', mealLabel(meal.name))}
                         onPress={() => router.push({ pathname: '/repeat-meal', params: { date, meal: meal.name } })}
                         testID={`repeat-meal-${date}-${meal.name}`}
                         style={({ pressed }) => [styles.repeatBtn, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }]}
                       >
                         <Feather name="repeat" size={13} color={colors.secondaryForeground} />
-                        <Text style={[styles.repeatText, { color: colors.secondaryForeground }]}>كرر</Text>
+                        <Text style={[styles.repeatText, { color: colors.secondaryForeground }]}>{tx('كرر')}</Text>
                       </Pressable>
                       <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>
-                        {meal.items.reduce((total, entry) => total + entry.calories, 0)} سعرة
-                      </Text>
-                      <Text style={[styles.mealName, { color: colors.foreground, flex: 1 }]}>{meal.name}</Text>
+                        {meal.items.reduce((total, entry) => total + entry.calories, 0)} {tx(' سعرة')}</Text>
+                      <Text style={[styles.mealName, { color: colors.foreground, flex: 1 }]}>{mealLabel(meal.name)}</Text>
                     </View>
                     {meal.items.map((entry) => (
                       <HistoryFoodRow key={entry.id} entry={entry} />
@@ -97,6 +99,7 @@ export default function HistoryScreen() {
 }
 
 function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <View style={styles.foodRow}>
@@ -111,10 +114,10 @@ function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
           <Text style={[styles.foodBrand, { color: colors.mutedForeground }]}>{entry.food.brand}</Text>
         ) : null}
         <Text style={[styles.foodMacros, { color: colors.mutedForeground }]}>
-          {entry.grams} {foodAmountUnit(entry.food)} · بروتين {Math.round(entry.protein)} · كربوهيدرات {Math.round(entry.carbs)} · دهون {Math.round(entry.fat)}
+          {entry.grams} {foodAmountUnit(entry.food)} {tx(' · بروتين ')}{Math.round(entry.protein)} {tx(' · كربوهيدرات ')}{Math.round(entry.carbs)} {tx(' · دهون ')}{Math.round(entry.fat)}
         </Text>
       </View>
-      <Text style={[styles.foodCalories, { color: colors.primary }]}>{entry.calories} سعرة</Text>
+      <Text style={[styles.foodCalories, { color: colors.primary }]}>{entry.calories} {tx(' سعرة')}</Text>
     </View>
   );
 }

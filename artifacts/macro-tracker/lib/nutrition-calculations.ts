@@ -1,4 +1,9 @@
 import type { Goals } from '@/context/MacroContext';
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 
 export type PersonalProfile = {
   age: number;
@@ -58,11 +63,11 @@ export function calculateBmi(weightKg: number, heightCm: number): number {
 }
 
 export function bmiCategory(bmi: number, age: number): string {
-  if (age < 18) return 'يحتاج تفسيرًا حسب العمر';
-  if (bmi < 18.5) return 'أقل من النطاق المعتاد';
-  if (bmi < 25) return 'ضمن النطاق المعتاد';
-  if (bmi < 30) return 'أعلى من النطاق المعتاد';
-  return 'مرتفع';
+  if (age < 18) return tx('يحتاج تفسيرًا حسب العمر');
+  if (bmi < 18.5) return tx('أقل من النطاق المعتاد');
+  if (bmi < 25) return tx('ضمن النطاق المعتاد');
+  if (bmi < 30) return tx('أعلى من النطاق المعتاد');
+  return tx('مرتفع');
 }
 
 export function calculateNutritionEstimate(profile: PersonalProfile): NutritionEstimate | null {

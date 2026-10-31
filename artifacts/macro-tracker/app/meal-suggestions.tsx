@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, txArray, useUiLanguage, uiLocale, mealLabel } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -27,7 +29,7 @@ type FoodOption = {
   score: number;
 };
 
-const DEFAULT_MEAL_NAMES = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+const DEFAULT_MEAL_NAMES = txArray(['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة']);
 
 function sumEntries(entries: DiaryEntry[]): Totals {
   return entries.reduce(
@@ -72,7 +74,7 @@ function fitScore(actual: Totals, target: Totals): number {
 }
 
 function formatDate(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), {
     day: 'numeric',
     month: 'short',
   });
@@ -90,10 +92,10 @@ function amount(value: number): string {
 }
 
 function qualityLabel(quality: NutritionQuality): string {
-  if (quality === 'high') return 'مصدر موثوق';
-  if (quality === 'medium') return 'راجع الملصق';
-  if (quality === 'manual') return 'إدخال يدوي';
-  return 'تحذير غذائي';
+  if (quality === 'high') return tx('مصدر موثوق');
+  if (quality === 'medium') return tx('راجع الملصق');
+  if (quality === 'manual') return tx('إدخال يدوي');
+  return tx('تحذير غذائي');
 }
 
 function MacroNumbers({
@@ -105,12 +107,13 @@ function MacroNumbers({
   target?: Totals;
   compact?: boolean;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const metrics: Array<{ label: string; key: keyof Totals; tint: string }> = [
-    { label: 'سعرة', key: 'calories', tint: colors.primary },
-    { label: 'بروتين', key: 'protein', tint: colors.protein },
-    { label: 'كربوهيدرات', key: 'carbs', tint: colors.carbs },
-    { label: 'دهون', key: 'fat', tint: colors.fat },
+    { label: tx('سعرة'), key: 'calories', tint: colors.primary },
+    { label: tx('بروتين'), key: 'protein', tint: colors.protein },
+    { label: tx('كربوهيدرات'), key: 'carbs', tint: colors.carbs },
+    { label: tx('دهون'), key: 'fat', tint: colors.fat },
   ];
   return (
     <View style={styles.macroNumbers}>
@@ -129,6 +132,7 @@ function MacroNumbers({
 }
 
 export default function MealSuggestionsScreen() {
+  useUiLanguage();
   const colors = useColors();
   const {
     entries,
@@ -142,7 +146,7 @@ export default function MealSuggestionsScreen() {
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
   const [addedMessage, setAddedMessage] = useState('');
   const currentDate = selectedDiaryDate;
-  const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString('ar-SA', {
+  const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -242,24 +246,24 @@ export default function MealSuggestionsScreen() {
   }, [customFoods, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
 
   const nextDefaultMeal = DEFAULT_MEAL_NAMES.find((name) => !selectedMealNames.includes(name));
-  let nextMealName = nextDefaultMeal ?? `وجبة إضافية ${selectedMealNames.length + 1}`;
+  let nextMealName = nextDefaultMeal ?? tx('وجبة إضافية {0}', selectedMealNames.length + 1);
   if (!nextDefaultMeal) {
     let suffix = selectedMealNames.length + 1;
     while (selectedMealNames.includes(`وجبة إضافية ${suffix}`)) suffix += 1;
-    nextMealName = `وجبة إضافية ${suffix}`;
+    nextMealName = tx('وجبة إضافية {0}', suffix);
   }
   const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
 
   const addMealSuggestion = (option: MealOption) => {
     addFoods(option.entries.map((entry) => ({ food: entry.food, grams: entry.grams })), nextMealName);
     setAddedOptionIds((current) => [...current, option.id]);
-    setAddedMessage(`أُضيفت الوجبة باسم «${nextMealName}» إلى سجل ${selectedDateLabel}.`);
+    setAddedMessage(tx('أُضيفت الوجبة باسم «{0}» إلى سجل {1}.', nextMealName, selectedDateLabel));
   };
 
   const addFoodSuggestion = (option: FoodOption) => {
     addFoods([{ food: option.food, grams: option.grams }], nextMealName);
     setAddedOptionIds((current) => [...current, `food:${option.id}`]);
-    setAddedMessage(`أُضيف ${option.food.name} بكمية ${option.grams} ${foodAmountUnit(option.food)} إلى «${nextMealName}».`);
+    setAddedMessage(tx('أُضيف {0} بكمية {1} {2} إلى «{3}».', option.food.name, option.grams, foodAmountUnit(option.food), nextMealName));
   };
 
   return (
@@ -267,28 +271,28 @@ export default function MealSuggestionsScreen() {
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="رجوع"
+          accessibilityLabel={tx('رجوع')}
           onPress={() => router.back()}
           style={styles.backButton}
         >
           <Feather name="arrow-right" size={20} color={colors.foreground} />
         </Pressable>
         <View style={styles.headingWrap}>
-          <Heading title="اقتراحات وجباتك" subtitle="قارن وجباتك وخطط لما تبقّى من اليوم" />
+          <Heading title={tx('اقتراحات وجباتك')} subtitle={tx('قارن وجباتك وخطط لما تبقّى من اليوم')} />
         </View>
       </View>
 
       <Card style={styles.mealCountCard}>
         <View style={styles.mealCountInfo}>
-          <Text style={[styles.mealCountTitle, { color: colors.foreground }]}>كم وجبة تخطط لها اليوم؟</Text>
+          <Text style={[styles.mealCountTitle, { color: colors.foreground }]}>{tx('كم وجبة تخطط لها اليوم؟')}</Text>
           <Text style={[styles.mealCountCaption, { color: colors.mutedForeground }]}>
-            سجّلت {selectedMealNames.length} من {mealCountGoal} · متبقي {remainingMeals}
+            {tx('سجّلت ')}{selectedMealNames.length} {tx(' من ')}{mealCountGoal} {tx(' · متبقي ')}{remainingMeals}
           </Text>
         </View>
         <View style={styles.stepper}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="تقليل عدد الوجبات المستهدف"
+            accessibilityLabel={tx('تقليل عدد الوجبات المستهدف')}
             onPress={() => setMealCountGoal(mealCountGoal - 1)}
             disabled={mealCountGoal <= 1}
             style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal <= 1 ? 0.45 : 1 }]}
@@ -299,7 +303,7 @@ export default function MealSuggestionsScreen() {
           <Text style={[styles.mealCountNumber, { color: colors.foreground }]}>{mealCountGoal}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="زيادة عدد الوجبات المستهدف"
+            accessibilityLabel={tx('زيادة عدد الوجبات المستهدف')}
             onPress={() => setMealCountGoal(mealCountGoal + 1)}
             disabled={mealCountGoal >= 8}
             style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal >= 8 ? 0.45 : 1 }]}
@@ -312,43 +316,41 @@ export default function MealSuggestionsScreen() {
 
       <Card style={styles.budgetCard}>
         <View style={styles.sectionHeading}>
-          <SmallTag label={remainingMeals > 0 ? `${remainingMeals} وجبات متبقية` : 'وجبة إضافية اختيارية'} active />
+          <SmallTag label={remainingMeals > 0 ? tx('{0} وجبات متبقية', remainingMeals) : tx('وجبة إضافية اختيارية')} active />
           <View style={styles.alignEnd}>
-            <SectionTitle>ميزانية الوجبة القادمة</SectionTitle>
+            <SectionTitle>{tx('ميزانية الوجبة القادمة')}</SectionTitle>
             <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
               {remainingMeals > 0
-                ? `تقسيم المتبقي على ${remainingMeals} وجبات`
-                : 'تقسيم المتبقي على وجبة إضافية واحدة'}
+                ? tx('تقسيم المتبقي على {0} وجبات', remainingMeals)
+                : tx('تقسيم المتبقي على وجبة إضافية واحدة')}
             </Text>
           </View>
         </View>
         <MacroNumbers totals={mealBudget} />
         {Object.values(overGoals).some((value) => value > 0) ? (
           <Text style={[styles.overGoalNote, { color: colors.destructive }]}>
-            تجاوزت بعض أهداف هذا اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.
-          </Text>
+            {tx('تجاوزت بعض أهداف هذا اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.')}</Text>
         ) : null}
         {noRemainingMacros ? (
           <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-            وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.
-          </Text>
+            {tx('وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.')}</Text>
         ) : null}
       </Card>
 
       {selectedDateMealGroups.length > 0 ? (
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
-            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>مقارنة كل وجبة بميزانية الوجبة القادمة</Text>
-            <SectionTitle>وجبات اليوم المحدد</SectionTitle>
+            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>{tx('مقارنة كل وجبة بميزانية الوجبة القادمة')}</Text>
+            <SectionTitle>{tx('وجبات اليوم المحدد')}</SectionTitle>
           </View>
           {selectedDateMealGroups.map((meal) => (
             <Card key={meal.id} style={styles.mealOptionCard}>
               <View style={styles.mealOptionHeader}>
-                <Text style={[styles.mealCalories, { color: colors.foreground }]}>{Math.round(meal.totals.calories)} سعرة</Text>
+                <Text style={[styles.mealCalories, { color: colors.foreground }]}>{Math.round(meal.totals.calories)} {tx(' سعرة')}</Text>
                 <View style={styles.mealOptionName}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
+                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{mealLabel(meal.name)}</Text>
                   <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    {meal.entries.length} أصناف · {qualityLabel(meal.quality)}
+                    {meal.entries.length} {tx(' أصناف · ')}{qualityLabel(meal.quality)}
                   </Text>
                 </View>
               </View>
@@ -360,8 +362,8 @@ export default function MealSuggestionsScreen() {
 
       <View style={styles.section}>
         <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>وجبات فعلية من آخر 30 يومًا</Text>
-          <SectionTitle>اقتراحات من سجلّك</SectionTitle>
+          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>{tx('وجبات فعلية من آخر 30 يومًا')}</Text>
+          <SectionTitle>{tx('اقتراحات من سجلّك')}</SectionTitle>
         </View>
         {mealSuggestions.length > 0 ? mealSuggestions.map((meal, index) => {
           const alreadyAdded = addedOptionIds.includes(meal.id);
@@ -372,12 +374,11 @@ export default function MealSuggestionsScreen() {
                   <Text style={[styles.rankText, { color: colors.accentForeground }]}>{index + 1}</Text>
                 </View>
                 <View style={styles.suggestionInfo}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
+                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{mealLabel(meal.name)}</Text>
                   <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    {meal.date === currentDate ? 'من سجل اليوم المحدد' : `سجل ${formatDate(meal.date)}`}
+                    {meal.date === currentDate ? tx('من سجل اليوم المحدد') : tx('سجل {0}', formatDate(meal.date))}
                     {' · '}
-                    {meal.entries.length} أصناف
-                  </Text>
+                    {meal.entries.length} {tx(' أصناف')}</Text>
                 </View>
                 <QualityPill quality={meal.quality} />
               </View>
@@ -386,10 +387,10 @@ export default function MealSuggestionsScreen() {
               </Text>
               <MacroNumbers totals={meal.totals} target={mealBudget} compact />
               <Text style={[styles.fitCaption, { color: meal.score <= 0.55 ? colors.protein : colors.mutedForeground }]}>
-                {meal.score <= 0.55 ? 'قريبة من مستهدف الوجبة' : 'قارن الكميات مع المتبقي قبل الإضافة'}
+                {meal.score <= 0.55 ? tx('قريبة من مستهدف الوجبة') : tx('قارن الكميات مع المتبقي قبل الإضافة')}
               </Text>
               <ActionButton
-                title={noRemainingMacros ? 'اكتملت أهداف هذا اليوم' : alreadyAdded ? 'أُضيفت كما سُجلت' : `أضفها كما سُجلت إلى ${nextMealName}`}
+                title={noRemainingMacros ? tx('اكتملت أهداف هذا اليوم') : alreadyAdded ? tx('أُضيفت كما سُجلت') : tx('أضفها كما سُجلت إلى {0}', nextMealName)}
                 onPress={() => addMealSuggestion(meal)}
                 disabled={alreadyAdded || noRemainingMacros}
                 secondary
@@ -402,15 +403,15 @@ export default function MealSuggestionsScreen() {
           <Card style={styles.emptyCard}>
             <Feather name="archive" size={22} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {excludedLowConfidenceMeals > 0 ? 'ما فيه اقتراح موثوق كفاية' : 'لا توجد وجبات سابقة للمقارنة'}
+              {excludedLowConfidenceMeals > 0 ? tx('ما فيه اقتراح موثوق كفاية') : tx('لا توجد وجبات سابقة للمقارنة')}
             </Text>
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
               {excludedLowConfidenceMeals > 0
-                ? 'استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.'
-                : 'سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة لهذا التاريخ لتبدأ المقارنة.'}
+                ? tx('استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.')
+                : tx('سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة لهذا التاريخ لتبدأ المقارنة.')}
             </Text>
             <ActionButton
-              title="أضف أصنافًا من المكتبة"
+              title={tx('أضف أصنافًا من المكتبة')}
               onPress={() => router.push('/(tabs)/search')}
               icon={<Feather name="search" size={16} color={colors.primaryForeground} />}
               testID="add-food-for-suggestions"
@@ -419,15 +420,14 @@ export default function MealSuggestionsScreen() {
         )}
         {excludedLowConfidenceMeals > 0 ? (
           <Text style={[styles.cautionText, { color: colors.mutedForeground }]}>
-            لم نضع {excludedLowConfidenceMeals} وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة عند مقارنة سجل هذا اليوم.
-          </Text>
+            {tx('لم نضع ')}{excludedLowConfidenceMeals} {tx(' وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة عند مقارنة سجل هذا اليوم.')}</Text>
         ) : null}
       </View>
 
       <View style={styles.section}>
         <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>من أطعمة أضفتها أو سجلتها فقط</Text>
-          <SectionTitle>أصناف قد تناسب المتبقي</SectionTitle>
+          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>{tx('من أطعمة أضفتها أو سجلتها فقط')}</Text>
+          <SectionTitle>{tx('أصناف قد تناسب المتبقي')}</SectionTitle>
         </View>
         {foodSuggestions.length > 0 ? foodSuggestions.map((option, index) => {
           const optionKey = `food:${option.id}`;
@@ -438,7 +438,7 @@ export default function MealSuggestionsScreen() {
                 <View style={styles.suggestionInfo}>
                   <Text style={[styles.mealTitle, { color: colors.foreground }]} numberOfLines={2}>{option.food.name}</Text>
                   <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    كمية مقترحة {option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
+                    {tx('كمية مقترحة ')}{option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
                   </Text>
                 </View>
                 <View style={[styles.rankBadge, { backgroundColor: colors.secondary }]}>
@@ -447,7 +447,7 @@ export default function MealSuggestionsScreen() {
               </View>
               <MacroNumbers totals={option.totals} target={mealBudget} compact />
               <ActionButton
-                title={noRemainingMacros ? 'اكتملت أهداف هذا اليوم' : alreadyAdded ? `أُضيف إلى ${nextMealName}` : `أضف إلى ${nextMealName}`}
+                title={noRemainingMacros ? tx('اكتملت أهداف هذا اليوم') : alreadyAdded ? tx('أُضيف إلى {0}', nextMealName) : tx('أضف إلى {0}', nextMealName)}
                 onPress={() => addFoodSuggestion(option)}
                 disabled={alreadyAdded || noRemainingMacros}
                 secondary
@@ -459,10 +459,9 @@ export default function MealSuggestionsScreen() {
         }) : (
           <Card style={styles.emptyCard}>
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              أضف منتجات ببيانات مكتملة إلى سجلّك لتظهر هنا اقتراحات محسوبة من قيمها.
-            </Text>
+              {tx('أضف منتجات ببيانات مكتملة إلى سجلّك لتظهر هنا اقتراحات محسوبة من قيمها.')}</Text>
             <ActionButton
-              title="افتح مكتبة المنتجات"
+              title={tx('افتح مكتبة المنتجات')}
               onPress={() => router.push('/(tabs)/search')}
               secondary
               icon={<Feather name="search" size={16} color={colors.secondaryForeground} />}
@@ -477,13 +476,13 @@ export default function MealSuggestionsScreen() {
         </Text>
       ) : null}
       <Text style={[styles.footerNote, { color: colors.mutedForeground }]}>
-        الاقتراحات حسابية من بيانات وجباتك ومنتجاتك، وليست خطة طبية. أوزان الأطعمة مبنية على طريقة تسجيل المنتج في المكتبة.
-      </Text>
+        {tx('الاقتراحات حسابية من بيانات وجباتك ومنتجاتك، وليست خطة طبية. أوزان الأطعمة مبنية على طريقة تسجيل المنتج في المكتبة.')}</Text>
     </Page>
   );
 }
 
 function QualityPill({ quality }: { quality: NutritionQuality }) {
+  useUiLanguage();
   const colors = useColors();
   const dotColor = quality === 'high'
     ? colors.protein

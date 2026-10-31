@@ -1,3 +1,6 @@
+'use no memo';
+import { tx, useUiLanguage, mealLabel } from '@/lib/i18n';
+import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
 import * as Haptics from 'expo-haptics';
@@ -30,9 +33,9 @@ type Mode = 'text' | 'photo' | 'voice';
 type Analysis = FoodNutritionAnalysis & { portionGrams?: number; portionDescription?: string };
 
 const MODES: { key: Mode; label: string; icon: 'edit-3' | 'camera' | 'mic' }[] = [
-  { key: 'text', label: 'كتابة', icon: 'edit-3' },
-  { key: 'photo', label: 'صورة', icon: 'camera' },
-  { key: 'voice', label: 'صوت', icon: 'mic' },
+  { key: 'text', get label() { return tx('كتابة'); }, icon: 'edit-3' },
+  { key: 'photo', get label() { return tx('صورة'); }, icon: 'camera' },
+  { key: 'voice', get label() { return tx('صوت'); }, icon: 'mic' },
 ];
 
 /** Deletes only our own manipulator output in the app cache, never the user's original. */
@@ -46,6 +49,7 @@ function displayMacro(value: number, digits = 1): string {
 }
 
 export default function QuickFoodScreen() {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ meal?: string }>();
@@ -110,6 +114,7 @@ export default function QuickFoodScreen() {
 
   const handleVoiceResultRef = useRef<(r: VoiceResult) => void>(() => undefined);
   const voice = useFoodVoiceRecorder((r) => handleVoiceResultRef.current(r));
+  useUnsavedWork('quick-food', !!voice.recording || !!photoUri || !!description.trim() || !!transcript.trim() || !!analysis);
 
   const resetAnalysis = useCallback(() => {
     gate.current.invalidate();
@@ -191,10 +196,10 @@ export default function QuickFoodScreen() {
 
   const runAnalysis = async () => {
     if (busyRef.current || voice.isRecording()) return;
-    if (!aiConsent) { setProblem({ message: 'وافق على الإرسال للتحليل أولًا.' }); return; }
+    if (!aiConsent) { setProblem({ message: tx('وافق على الإرسال للتحليل أولًا.') }); return; }
     const input = analysisInput();
     if (!input) {
-      setProblem({ message: mode === 'photo' ? 'أضف صورة للوجبة أولًا.' : mode === 'voice' ? 'سجّل وصفك أولًا وراجع النص.' : 'اكتب ما أكلت، مثال: صحن كبسة دجاج مع سلطة.' });
+      setProblem({ message: mode === 'photo' ? tx('أضف صورة للوجبة أولًا.') : mode === 'voice' ? tx('سجّل وصفك أولًا وراجع النص.') : tx('اكتب ما أكلت، مثال: صحن كبسة دجاج مع سلطة.') });
       return;
     }
     const requestId = gate.current.next();
@@ -219,7 +224,7 @@ export default function QuickFoodScreen() {
       const num = (v: number | null) => (usable && v !== null && Number.isFinite(v) && v >= 0 ? String(v) : '');
       setAnalysis(result);
       setBasis(result.basis);
-      setName(result.productName?.trim() || input.details.slice(0, 120) || 'وجبة من صورة');
+      setName(result.productName?.trim() || input.details.slice(0, 120) || tx('وجبة من صورة'));
       setCalories(num(result.calories));
       setProtein(num(result.protein));
       setCarbs(num(result.carbs));
@@ -230,7 +235,7 @@ export default function QuickFoodScreen() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     } catch (error) {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
-        setProblem(describeQuickError(error, 'تعذر التحليل الآن. تحقق من الاتصال وحاول مرة أخرى.'));
+        setProblem(describeQuickError(error, tx('تعذر التحليل الآن. تحقق من الاتصال وحاول مرة أخرى.')));
       }
     } finally {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
@@ -257,14 +262,14 @@ export default function QuickFoodScreen() {
       const res = await transcribeRef.current({ data: { sessionConsent: true, audioBase64: result.audioBase64 } });
       if (!mountedRef.current || !gate.current.isCurrent(requestId) || token !== sessionRef.current) return;
       const text = res.text.trim();
-      if (!text) setProblem({ message: 'لم نلتقط كلامًا واضحًا. سجّل مرة أخرى بصوت أوضح.' });
+      if (!text) setProblem({ message: tx('لم نلتقط كلامًا واضحًا. سجّل مرة أخرى بصوت أوضح.') });
       setTranscript(text.slice(0, 1200));
       pendingAudio.current = null;
       setHasLocalAudio(false);
       recordSessionRef.current = -1;
     } catch (error) {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
-        setProblem(describeQuickError(error, 'تعذر تحويل التسجيل إلى نص. حاول مرة أخرى.'));
+        setProblem(describeQuickError(error, tx('تعذر تحويل التسجيل إلى نص. حاول مرة أخرى.')));
       }
     } finally {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
@@ -311,7 +316,7 @@ export default function QuickFoodScreen() {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!live()) return;
         if (!permission.granted) {
-          setProblem({ message: source === 'camera' ? 'اسمح باستخدام الكاميرا من إعدادات الجهاز لتصوير الوجبة.' : 'اسمح بالوصول إلى الصور من إعدادات الجهاز.' });
+          setProblem({ message: source === 'camera' ? tx('اسمح باستخدام الكاميرا من إعدادات الجهاز لتصوير الوجبة.') : tx('اسمح بالوصول إلى الصور من إعدادات الجهاز.') });
           return;
         }
       }
@@ -338,13 +343,13 @@ export default function QuickFoodScreen() {
       }
       if (!live()) return;
       if (!optimized.base64 || optimized.base64.length > 4_000_000) {
-        setProblem({ message: 'الصورة كبيرة جدًا. صوّر الطبق عن قرب أو اختر صورة أصغر.' });
+        setProblem({ message: tx('الصورة كبيرة جدًا. صوّر الطبق عن قرب أو اختر صورة أصغر.') });
         return;
       }
       resetAnalysis();
       setOwnPhoto(optimized.uri, optimized.base64);
     } catch {
-      if (live()) setProblem({ message: 'تعذر فتح الصورة. تحقق من الأذونات وحاول مرة أخرى.' });
+      if (live()) setProblem({ message: tx('تعذر فتح الصورة. تحقق من الأذونات وحاول مرة أخرى.') });
     } finally {
       // Delete every intermediate/abandoned file we produced; keep only the applied preview.
       made.filter((uri) => uri !== photoUriRef.current).forEach(discardOwnImage);
@@ -370,7 +375,7 @@ export default function QuickFoodScreen() {
       carbs: parseDecimalInput(carbs) ?? Number.NaN, fat: parseDecimalInput(fat) ?? Number.NaN,
     }, parseDecimalInput(labelAmount) ?? Number.NaN);
     nutrientValues = [normalized.calories, normalized.protein, normalized.carbs, normalized.fat];
-  } catch (error) { labelError = error instanceof Error ? error.message : 'راجع القيم والكمية المرجعية.'; }
+  } catch (error) { labelError = error instanceof Error ? error.message : tx('راجع القيم والكمية المرجعية.'); }
   const hasNutrition = !labelError;
   const validAmount = Number.isFinite(amountValue) && amountValue > 0 && amountValue <= 10000;
   const canAdd = Boolean(!busy && analysis && name.trim() && hasNutrition && validAmount);
@@ -387,7 +392,7 @@ export default function QuickFoodScreen() {
     const confidence = edited ? undefined : analysis.status === 'ready' && analysis.sourceType !== 'unknown'
       ? analysis.confidence
       : analysis.status === 'needs_details' && analysis.sourceType !== 'unknown' ? 'low' : undefined;
-    const portionNote = analysis.portionDescription && !amountEdited ? ` الحصة: ${analysis.portionDescription}.` : '';
+    const portionNote = analysis.portionDescription && !amountEdited ? tx(' الحصة: {0}.', analysis.portionDescription) : '';
     const food: FoodProduct = {
       id: `quick-ai-${Date.now()}`,
       name: name.trim(),
@@ -417,16 +422,16 @@ export default function QuickFoodScreen() {
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const hasInput = Boolean(analysisInput());
   const remaining = Math.max(0, Math.ceil((MAX_FOOD_RECORDING_MS - elapsed) / 1000));
-  const sourceLabel = edited ? 'قيم معدلة يدويًا'
-    : analysis?.sourceType === 'catalog' ? 'مرجع غذائي ثابت · USDA'
-      : analysis?.sourceType === 'estimate' ? 'تقدير تقريبي · ثقة منخفضة'
-        : analysis?.status === 'ready' ? 'قراءة بمساعدة AI · راجع القيم' : 'يحتاج تفاصيل إضافية';
+  const sourceLabel = edited ? tx('قيم معدلة يدويًا')
+    : analysis?.sourceType === 'catalog' ? tx('مرجع غذائي ثابت · USDA')
+      : analysis?.sourceType === 'estimate' ? tx('تقدير تقريبي · ثقة منخفضة')
+        : analysis?.status === 'ready' ? tx('قراءة بمساعدة AI · راجع القيم') : tx('يحتاج تفاصيل إضافية');
 
   const mealPicker = (
     <View style={styles.mealPicker}>
       {MEALS.map((option) => (
         <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: meal === option }} onPress={() => setMeal(option)} testID={`quick-food-meal-${option}`}>
-          <SmallTag label={option} active={meal === option} />
+          <SmallTag label={mealLabel(option)} active={meal === option} />
         </Pressable>
       ))}
     </View>
@@ -435,10 +440,10 @@ export default function QuickFoodScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={[styles.modalHeader, { paddingTop: topInset + 8 }]}>
-        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel="إغلاق">
+        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={21} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>إضافة سريعة</Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>{tx('إضافة سريعة')}</Text>
       </View>
       <KeyboardAwareScrollViewCompat
         style={styles.screen}
@@ -446,7 +451,7 @@ export default function QuickFoodScreen() {
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
       >
-        <Heading title="وش أكلت؟" subtitle="اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة." />
+        <Heading title={tx('وش أكلت؟')} subtitle={tx('اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة.')} />
 
         <View style={[styles.segment, { backgroundColor: colors.muted }]} accessibilityRole="tablist">
           {MODES.map((m) => {
@@ -470,10 +475,10 @@ export default function QuickFoodScreen() {
         <Card style={styles.inputCard}>
           {mode === 'text' ? (
             <Field
-              label="الوجبة ومكوناتها"
+              label={tx('الوجبة ومكوناتها')}
               value={description}
               onChangeText={(v) => { setDescription(v); resetAnalysis(); }}
-              placeholder="مثال: صحن كبسة دجاج وسلطة ولبن"
+              placeholder={tx('مثال: صحن كبسة دجاج وسلطة ولبن')}
               multiline
               maxLength={1200}
               returnKeyType="default"
@@ -489,7 +494,7 @@ export default function QuickFoodScreen() {
                   <Image source={{ uri: photoUri }} style={[styles.photo, { backgroundColor: colors.muted }]} contentFit="cover" />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="إزالة الصورة"
+                    accessibilityLabel={tx('إزالة الصورة')}
                     onPress={() => { resetAnalysis(); setOwnPhoto('', ''); }}
                     style={[styles.removePhoto, { backgroundColor: colors.card }]}
                     testID="quick-food-photo-remove"
@@ -500,7 +505,7 @@ export default function QuickFoodScreen() {
               ) : (
                 <View style={[styles.photoEmpty, { borderColor: colors.border }]}>
                   <Feather name="aperture" size={22} color={colors.mutedForeground} />
-                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>صوّر الطبق من الأعلى ليظهر حجمه كاملًا.</Text>
+                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tx('صوّر الطبق من الأعلى ليظهر حجمه كاملًا.')}</Text>
                 </View>
               )}
               <View style={styles.photoActions}>
@@ -514,15 +519,15 @@ export default function QuickFoodScreen() {
                     testID={`quick-food-photo-${src}`}
                   >
                     <Feather name={src === 'camera' ? 'camera' : 'image'} size={16} color={colors.primary} />
-                    <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{src === 'camera' ? 'صوّر الوجبة' : 'من المعرض'}</Text>
+                    <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{src === 'camera' ? tx('صوّر الوجبة') : tx('من المعرض')}</Text>
                   </Pressable>
                 ))}
               </View>
               <Field
-                label="ملاحظة (اختياري)"
+                label={tx('ملاحظة (اختياري)')}
                 value={photoNote}
                 onChangeText={(v) => { setPhotoNote(v); resetAnalysis(); }}
-                placeholder="مثال: الأرز نصف الصحن، بدون صوص"
+                placeholder={tx('مثال: الأرز نصف الصحن، بدون صوص')}
                 multiline
                 maxLength={1200}
                 testID="quick-food-photo-note"
@@ -534,7 +539,7 @@ export default function QuickFoodScreen() {
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={voice.recording ? 'إيقاف التسجيل' : 'بدء التسجيل'}
+                accessibilityLabel={voice.recording ? tx('إيقاف التسجيل') : tx('بدء التسجيل')}
                 disabled={transcribing || busy}
                 onPress={() => void toggleRecording()}
                 style={[styles.voiceButton, {
@@ -547,21 +552,21 @@ export default function QuickFoodScreen() {
                   <Feather name={voice.recording ? 'square' : 'mic'} size={18} color={colors.primaryForeground} />
                 )}
                 <Text style={[styles.voiceText, { color: colors.primaryForeground }]}>
-                  {transcribing ? 'نحوّل كلامك إلى نص…' : voice.recording ? `أوقف التسجيل · ${remaining} ث` : transcript ? 'سجّل من جديد' : 'اضغط وقل وش أكلت'}
+                  {transcribing ? tx('نحوّل كلامك إلى نص…') : voice.recording ? tx('أوقف التسجيل · {0} ث', remaining) : transcript ? tx('سجّل من جديد') : tx('اضغط وقل وش أكلت')}
                 </Text>
               </Pressable>
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {voice.recording ? 'نسجّل على جهازك الآن؛ الإرسال يحتاج موافقتك.' : hasLocalAudio ? 'التسجيل جاهز على جهازك مؤقتًا. وافق أدناه ثم حوّله إلى نص.' : 'اضغط لتسجيل وصفك محليًا. لا نرسله قبل موافقتك.'}
+                {voice.recording ? tx('نسجّل على جهازك الآن؛ الإرسال يحتاج موافقتك.') : hasLocalAudio ? tx('التسجيل جاهز على جهازك مؤقتًا. وافق أدناه ثم حوّله إلى نص.') : tx('اضغط لتسجيل وصفك محليًا. لا نرسله قبل موافقتك.')}
               </Text>
               {problem && !voice.recording ? <Text accessibilityLiveRegion="polite" style={[styles.warning, { color: colors.destructive }]}>{problem.message}</Text> : null}
               {hasLocalAudio && !voice.recording ? (
-                <ActionButton title={transcribing ? 'جارٍ تحويل التسجيل…' : 'حوّل التسجيل إلى نص'}
+                <ActionButton title={transcribing ? tx('جارٍ تحويل التسجيل…') : tx('حوّل التسجيل إلى نص')}
                   disabled={!aiConsent || transcribing} onPress={() => void transcribe(pendingAudio.current, recordSessionRef.current, ownerRef.current)}
                   testID="quick-food-transcribe" />
               ) : null}
               {transcript || (!voice.recording && !transcribing && analysis) ? (
                 <Field
-                  label="النص المسموع (عدّله إن لزم)"
+                  label={tx('النص المسموع (عدّله إن لزم)')}
                   value={transcript}
                   onChangeText={(v) => { setTranscript(v); resetAnalysis(); }}
                   multiline
@@ -591,12 +596,11 @@ export default function QuickFoodScreen() {
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
-              {mode === 'photo' ? 'أوافق على إرسال الصورة والملاحظة' : mode === 'voice' ? 'أوافق على إرسال التسجيل ثم النص' : 'أوافق على إرسال الوصف'} إلى OpenAI عبر Replit لهذه الجلسة فقط. لا يحفظ التطبيق الصور أو التسجيلات، وتلغى الموافقة عند الخروج من التطبيق.
-            </Text>
+              {mode === 'photo' ? tx('أوافق على إرسال الصورة والملاحظة') : mode === 'voice' ? tx('أوافق على إرسال التسجيل ثم النص') : tx('أوافق على إرسال الوصف')} {tx(' إلى OpenAI عبر Replit لهذه الجلسة فقط. لا يحفظ التطبيق الصور أو التسجيلات، وتلغى الموافقة عند الخروج من التطبيق.')}</Text>
           </Pressable>
 
           <ActionButton
-            title={mode === 'photo' ? 'قدّر الوجبة من الصورة' : 'احسب الماكروز'}
+            title={mode === 'photo' ? tx('قدّر الوجبة من الصورة') : tx('احسب الماكروز')}
             onPress={() => void runAnalysis()}
             loading={busy}
             disabled={busy || transcribing || voice.recording || !aiConsent || !hasInput}
@@ -616,7 +620,7 @@ export default function QuickFoodScreen() {
                     testID="quick-food-problem-action"
                   >
                     <Text style={[styles.problemLink, { color: colors.primary }]}>
-                      {problem.action === 'subscribe' ? 'اطّلع على الاشتراك' : 'تسجيل الدخول'}
+                      {problem.action === 'subscribe' ? tx('اطّلع على الاشتراك') : tx('تسجيل الدخول')}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -643,33 +647,33 @@ export default function QuickFoodScreen() {
                   <Feather name={analysis.sourceType === 'catalog' ? 'check-circle' : 'activity'} size={18} color={colors.accentForeground} />
                 </View>
                 <View style={styles.resultHeadingText}>
-                  <Text style={[styles.foodName, { color: colors.foreground }]}>{name || 'نتيجة التحليل'}</Text>
+                  <Text style={[styles.foodName, { color: colors.foreground }]}>{name || tx('نتيجة التحليل')}</Text>
                   <Text style={[styles.basisText, { color: colors.mutedForeground }]}>
-                    {analysis.portionDescription ? `الحصة المقدّرة: ${analysis.portionDescription}` : `القيم الأساسية لكل 100 ${unit}`}
+                    {analysis.portionDescription ? tx('الحصة المقدّرة: {0}', analysis.portionDescription) : tx('القيم الأساسية لكل 100 {0}', unit)}
                   </Text>
                 </View>
               </View>
               <SmallTag label={sourceLabel} active={!edited && analysis.status === 'ready' && analysis.confidence !== 'low'} />
               {analysis.notes ? <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>{analysis.notes}</Text> : null}
               {analysis.missingDetails.length > 0 ? (
-                <Text style={[styles.warning, { color: colors.destructive }]}>{analysis.missingDetails.join('، ')}</Text>
+                <Text style={[styles.warning, { color: colors.destructive }]}>{analysis.missingDetails.join(tx('، '))}</Text>
               ) : null}
 
               <View style={[styles.massRow, { borderColor: colors.border }]}>
                 <View style={styles.massField}>
                   <Field
-                    label={`الكمية التي أكلتها (${unit})`}
+                    label={tx('الكمية التي أكلتها ({0})', unit)}
                     value={amount}
                     onChangeText={(v) => { setAmount(v); setAmountEdited(true); }}
                     keyboardType="decimal-pad"
-                    placeholder="مثال: 350"
+                    placeholder={tx('مثال: 350')}
                     testID="quick-food-amount"
                   />
                 </View>
                 <Text style={[styles.massHint, { color: colors.mutedForeground }]}>
                   {portionFromServer
-                    ? amountEdited ? `عدّلت الكمية · التقدير كان ${portionFromServer} ${unit}` : 'كمية تقريبية من التحليل · عدّلها إن عرفت الوزن'
-                    : `لم نقدّر الحصة. أدخل الكمية بوحدة ${unit}.`}
+                    ? amountEdited ? tx('عدّلت الكمية · التقدير كان {0} {1}', portionFromServer, unit) : tx('كمية تقريبية من التحليل · عدّلها إن عرفت الوزن')
+                    : tx('لم نقدّر الحصة. أدخل الكمية بوحدة {0}.', unit)}
                 </Text>
               </View>
 
@@ -677,36 +681,36 @@ export default function QuickFoodScreen() {
                 <View style={styles.portionGrid}>
                   <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
                     <Text style={[styles.portionValue, { color: colors.foreground }]}>{Math.round(totals.calories)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>سعرة</Text>
+                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('سعرة')}</Text>
                   </View>
                   <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
                     <Text style={[styles.portionValue, { color: colors.protein }]}>{displayMacro(totals.protein)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>بروتين غ</Text>
+                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('بروتين غ')}</Text>
                   </View>
                   <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
                     <Text style={[styles.portionValue, { color: colors.carbs }]}>{displayMacro(totals.carbs)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>كارب غ</Text>
+                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('كارب غ')}</Text>
                   </View>
                   <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
                     <Text style={[styles.portionValue, { color: colors.fat }]}>{displayMacro(totals.fat)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>دهون غ</Text>
+                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('دهون غ')}</Text>
                   </View>
                 </View>
               ) : (
                 <Text style={[styles.warning, { color: colors.mutedForeground }]}>
-                  {validAmount ? 'القيم غير مكتملة بعد. افتح التعديل وأكمل الماكروز لكل 100.' : 'أدخل الكمية لعرض ماكروز الوجبة.'}
+                  {validAmount ? tx('القيم غير مكتملة بعد. افتح التعديل وأكمل الماكروز لكل 100.') : tx('أدخل الكمية لعرض ماكروز الوجبة.')}
                 </Text>
               )}
               <Text style={[styles.basisText, { color: colors.mutedForeground }]}>
-                لكل 100 {unit}: {hasNutrition ? Math.round(nutrientValues[0]) : '—'} سعرة · بروتين {hasNutrition ? displayMacro(nutrientValues[1]) : '—'} · كارب {hasNutrition ? displayMacro(nutrientValues[2]) : '—'} · دهون {hasNutrition ? displayMacro(nutrientValues[3]) : '—'}
+                {tx('لكل 100 ')}{unit}: {hasNutrition ? Math.round(nutrientValues[0]) : '—'} {tx(' سعرة · بروتين ')}{hasNutrition ? displayMacro(nutrientValues[1]) : '—'} {tx(' · كارب ')}{hasNutrition ? displayMacro(nutrientValues[2]) : '—'} {tx(' · دهون ')}{hasNutrition ? displayMacro(nutrientValues[3]) : '—'}
               </Text>
 
               <View style={styles.resultActions}>
                 {analysis.status !== 'ready' ? (
-                  <ActionButton title="ابحث في مكتبة المنتجات" secondary onPress={() => router.push('/(tabs)/search')} />
+                  <ActionButton title={tx('ابحث في مكتبة المنتجات')} secondary onPress={() => router.push('/(tabs)/search')} />
                 ) : null}
                 <ActionButton
-                  title={editMode ? 'إخفاء التعديل' : 'تعديل القيم لكل 100'}
+                  title={editMode ? tx('إخفاء التعديل') : tx('تعديل القيم لكل 100')}
                   onPress={() => setEditMode((v) => !v)}
                   secondary
                   icon={<Feather name="edit-3" size={16} color={colors.secondaryForeground} />}
@@ -717,26 +721,26 @@ export default function QuickFoodScreen() {
 
             {editMode ? (
               <Card style={styles.editCard}>
-                <Heading title="راجع أو عدّل" subtitle="اكتب القيم للكمية التي تعرفها، وسنحوّلها تلقائيًا." />
-                <Field label="اسم الوجبة" value={name} onChangeText={(v) => { setName(v); setEdited(true); }} placeholder="مثال: كبسة دجاج" maxLength={120} testID="quick-food-name" />
-                <Field label={`هذه القيم تخص كمية (${unit})`} value={labelAmount} onChangeText={(v) => { setLabelAmount(v); setEdited(true); }}
+                <Heading title={tx('راجع أو عدّل')} subtitle={tx('اكتب القيم للكمية التي تعرفها، وسنحوّلها تلقائيًا.')} />
+                <Field label={tx('اسم الوجبة')} value={name} onChangeText={(v) => { setName(v); setEdited(true); }} placeholder={tx('مثال: كبسة دجاج')} maxLength={120} testID="quick-food-name" />
+                <Field label={tx('هذه القيم تخص كمية ({0})', unit)} value={labelAmount} onChangeText={(v) => { setLabelAmount(v); setEdited(true); }}
                   keyboardType="decimal-pad" testID="quick-food-label-amount" />
-                <Field label="السعرات للكمية المحددة" value={calories} onChangeText={(v) => { setCalories(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-calories" />
-                <Field label="البروتين (غ) للكمية المحددة" value={protein} onChangeText={(v) => { setProtein(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
-                <Field label="الكربوهيدرات (غ) للكمية المحددة" value={carbs} onChangeText={(v) => { setCarbs(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
-                <Field label="الدهون (غ) للكمية المحددة" value={fat} onChangeText={(v) => { setFat(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
+                <Field label={tx('السعرات للكمية المحددة')} value={calories} onChangeText={(v) => { setCalories(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-calories" />
+                <Field label={tx('البروتين (غ) للكمية المحددة')} value={protein} onChangeText={(v) => { setProtein(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
+                <Field label={tx('الكربوهيدرات (غ) للكمية المحددة')} value={carbs} onChangeText={(v) => { setCarbs(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
+                <Field label={tx('الدهون (غ) للكمية المحددة')} value={fat} onChangeText={(v) => { setFat(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
                 {labelError ? <Text style={[styles.warning, { color: colors.destructive }]}>{labelError}</Text> : null}
                 <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-                  {analysis.sourceType === 'estimate' ? 'تقدير من الذكاء الاصطناعي وليس قيمة مؤكدة.' : 'تأكد من القيم قبل الإضافة.'}
+                  {analysis.sourceType === 'estimate' ? tx('تقدير من الذكاء الاصطناعي وليس قيمة مؤكدة.') : tx('تأكد من القيم قبل الإضافة.')}
                 </Text>
               </Card>
             ) : null}
 
             <Card style={styles.mealCard}>
-              <Text style={[styles.mealLabel, { color: colors.foreground }]}>إلى أي وجبة أضيفها؟</Text>
+              <Text style={[styles.mealLabel, { color: colors.foreground }]}>{tx('إلى أي وجبة أضيفها؟')}</Text>
               {mealPicker}
               <ActionButton
-                title={canAdd ? 'أضفها إلى يومي' : 'أكمل البيانات للإضافة'}
+                title={canAdd ? tx('أضفها إلى يومي') : tx('أكمل البيانات للإضافة')}
                 onPress={addToDiary}
                 disabled={!canAdd}
                 icon={<Feather name="plus" size={17} color={colors.primaryForeground} />}

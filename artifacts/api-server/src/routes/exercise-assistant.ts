@@ -2,6 +2,7 @@ import { Router, type IRouter } from 'express';
 import { AskExerciseAssistantBody } from '@workspace/api-zod';
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
+import { languageInstruction, requestLanguage } from '../lib/request-language';
 import { EXERCISE_ASSISTANT_INSTRUCTIONS, exerciseAssistantInputError, exerciseAssistantReply } from '../lib/exercise-assistant';
 
 const router: IRouter = Router();
@@ -20,7 +21,7 @@ router.post('/openai/exercise-assistant', requirePaidAi, async (req, res): Promi
       max_completion_tokens: 4096,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: EXERCISE_ASSISTANT_INSTRUCTIONS },
+        { role: 'system', content: EXERCISE_ASSISTANT_INSTRUCTIONS + languageInstruction(req) },
         ...(input.history ?? []).map(message => ({ role: message.role, content: message.content })),
         { role: 'user', content: [
           { type: 'text', text: `نوع الطلب: ${input.intent}. السؤال أو الاسم: ${input.question?.trim() || 'وضّح الجهاز أو الوضعية الظاهرة في الصورة.'}` },
@@ -33,7 +34,7 @@ router.post('/openai/exercise-assistant', requirePaidAi, async (req, res): Promi
     if (controller.signal.aborted || res.destroyed) return;
     const text = completion.choices[0]?.message?.content;
     if (!text) throw new Error('Empty assistant response');
-    const reply = exerciseAssistantReply(JSON.parse(text), !!input.imageBase64);
+    const reply = exerciseAssistantReply(JSON.parse(text), !!input.imageBase64, requestLanguage(req));
     res.setHeader('Cache-Control', 'no-store');
     res.json(reply);
   } catch (error) {

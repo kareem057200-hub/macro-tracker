@@ -1,6 +1,11 @@
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 export class SubscriptionCheckTimeout extends Error {
   constructor() {
-    super('انتهت مهلة التحقق من الاشتراك. تحقق من الاتصال وأعد المحاولة.');
+    super(tx('انتهت مهلة التحقق من الاشتراك. تحقق من الاتصال وأعد المحاولة.'));
     this.name = 'SubscriptionCheckTimeout';
   }
 }

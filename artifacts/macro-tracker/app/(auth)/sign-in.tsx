@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth, useSignIn, useSSO } from '@clerk/expo';
@@ -19,6 +21,7 @@ import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SignInScreen() {
+  useUiLanguage();
   const router = useRouter();
   const { signIn, errors, fetchStatus } = useSignIn();
   const { isSignedIn } = useAuth();
@@ -46,7 +49,7 @@ export default function SignInScreen() {
     await signIn.finalize({
       navigate: async ({ session }) => {
         if (session?.currentTask) {
-          setMessage('أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.');
+          setMessage(tx('أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.'));
           return;
         }
         router.replace('/(tabs)');
@@ -61,7 +64,7 @@ export default function SignInScreen() {
       password,
     });
     if (error) {
-      setMessage(error.message || 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.');
+      setMessage(error.message || tx('تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.'));
       return;
     }
     if (signIn.status === 'complete') {
@@ -76,14 +79,14 @@ export default function SignInScreen() {
       return;
     }
     if (signIn.status === 'needs_second_factor') {
-      setMessage('يتطلب الحساب تحققًا إضافيًا غير متاح في هذه الشاشة.');
+      setMessage(tx('يتطلب الحساب تحققًا إضافيًا غير متاح في هذه الشاشة.'));
     }
   };
 
   const verifyEmailCode = async () => {
     const { error } = await signIn.mfa.verifyEmailCode({ code: verificationCode.trim() });
     if (error) {
-      setMessage(error.message || 'رمز التحقق غير صحيح.');
+      setMessage(error.message || tx('رمز التحقق غير صحيح.'));
       return;
     }
     if (signIn.status === 'complete') await finishSignIn();
@@ -103,7 +106,7 @@ export default function SignInScreen() {
           session: createdSessionId,
           navigate: async ({ session }) => {
             if (session?.currentTask) {
-              setMessage('أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.');
+              setMessage(tx('أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.'));
               return;
             }
             router.replace('/(tabs)');
@@ -118,7 +121,7 @@ export default function SignInScreen() {
         setMessage(googleAuthFeedback(result));
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر تسجيل الدخول عبر Google.');
+      setMessage(error instanceof Error ? error.message : tx('تعذر تسجيل الدخول عبر Google.'));
     } finally {
       setGoogleBusy(false);
     }
@@ -132,16 +135,16 @@ export default function SignInScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AccountAuthShell
-        title={awaitingCode ? 'تحقق من هويتك' : 'مرحبًا بعودتك'}
+        title={awaitingCode ? tx('تحقق من هويتك') : tx('مرحبًا بعودتك')}
         subtitle={awaitingCode
-          ? 'أدخل الرمز الذي أرسلناه إلى بريدك الإلكتروني.'
-          : 'سجّل الدخول لتستعيد سجلك وأهدافك على هذا الجهاز.'}
+          ? tx('أدخل الرمز الذي أرسلناه إلى بريدك الإلكتروني.')
+          : tx('سجّل الدخول لتستعيد سجلك وأهدافك على هذا الجهاز.')}
       >
         {awaitingCode ? (
           <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>رمز التحقق</Text>
+            <Text style={authStyles.label}>{tx('رمز التحقق')}</Text>
             <TextInput
-              accessibilityLabel="رمز التحقق"
+              accessibilityLabel={tx('رمز التحقق')}
               style={[authStyles.input, styles.codeInput]}
               value={verificationCode}
               onChangeText={setVerificationCode}
@@ -153,9 +156,9 @@ export default function SignInScreen() {
         ) : (
           <>
             <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>البريد الإلكتروني</Text>
+              <Text style={authStyles.label}>{tx('البريد الإلكتروني')}</Text>
               <TextInput
-                accessibilityLabel="البريد الإلكتروني"
+                accessibilityLabel={tx('البريد الإلكتروني')}
                 style={[authStyles.input, styles.emailInput]}
                 value={emailAddress}
                 onChangeText={setEmailAddress}
@@ -168,9 +171,9 @@ export default function SignInScreen() {
               />
             </View>
             <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>كلمة المرور</Text>
+              <Text style={authStyles.label}>{tx('كلمة المرور')}</Text>
               <TextInput
-                accessibilityLabel="كلمة المرور"
+                accessibilityLabel={tx('كلمة المرور')}
                 style={authStyles.input}
                 value={password}
                 onChangeText={setPassword}
@@ -178,13 +181,13 @@ export default function SignInScreen() {
                 autoComplete="password"
                 secureTextEntry
                 textContentType="password"
-                placeholder="أدخل كلمة المرور"
+                placeholder={tx('أدخل كلمة المرور')}
                 placeholderTextColor="#9AA49B"
               />
             </View>
             <Link href="/forgot-password" asChild>
               <Pressable accessibilityRole="link" style={styles.forgot} testID="forgot-password-link">
-                <Text style={authStyles.linkAction}>نسيت كلمة المرور؟</Text>
+                <Text style={authStyles.linkAction}>{tx('نسيت كلمة المرور؟')}</Text>
               </Pressable>
             </Link>
           </>
@@ -209,13 +212,13 @@ export default function SignInScreen() {
           ]}
         >
           {busy ? <ActivityIndicator color="#FFFFFF" /> : (
-            <Text style={authStyles.buttonText}>{awaitingCode ? 'تأكيد الرمز' : 'تسجيل الدخول'}</Text>
+            <Text style={authStyles.buttonText}>{awaitingCode ? tx('تأكيد الرمز') : tx('تسجيل الدخول')}</Text>
           )}
         </Pressable>
 
         {!awaitingCode ? (
           <>
-            <Text style={authStyles.separator}>أو</Text>
+            <Text style={authStyles.separator}>{tx('أو')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={signInWithGoogle}
@@ -223,7 +226,7 @@ export default function SignInScreen() {
               style={({ pressed }) => [authStyles.secondaryButton, pressed && styles.pressed]}
             >
               {googleBusy ? <ActivityIndicator color="#26352B" /> : <Feather name="globe" size={17} color="#26352B" />}
-              <Text style={authStyles.secondaryButtonText}>المتابعة باستخدام Google</Text>
+              <Text style={authStyles.secondaryButtonText}>{tx('المتابعة باستخدام Google')}</Text>
             </Pressable>
           </>
         ) : (
@@ -232,15 +235,15 @@ export default function SignInScreen() {
             onPress={() => signIn.mfa.sendEmailCode()}
             style={styles.resend}
           >
-            <Text style={authStyles.linkAction}>إعادة إرسال الرمز</Text>
+            <Text style={authStyles.linkAction}>{tx('إعادة إرسال الرمز')}</Text>
           </Pressable>
         )}
 
         <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkText}>ما عندك حساب؟</Text>
+          <Text style={authStyles.linkText}>{tx('ما عندك حساب؟')}</Text>
           <Link href="/sign-up" asChild>
             <Pressable>
-              <Text style={authStyles.linkAction}>أنشئ حسابًا</Text>
+              <Text style={authStyles.linkAction}>{tx('أنشئ حسابًا')}</Text>
             </Pressable>
           </Link>
         </View>

@@ -17,6 +17,12 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _requestLanguageGetter: (() => "ar" | "en") | null = null;
+
+/** Presentation preference only; never changes credentials or record identities. */
+export function setRequestLanguageGetter(getter: (() => "ar" | "en") | null): void {
+  _requestLanguageGetter = getter;
+}
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -336,6 +342,9 @@ export async function customFetch<T = unknown>(
   }
 
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  if (_requestLanguageGetter && !headers.has("accept-language")) {
+    headers.set("accept-language", _requestLanguageGetter());
+  }
 
   if (
     typeof init.body === "string" &&

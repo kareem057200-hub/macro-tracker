@@ -1,3 +1,6 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
+import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
 import {
@@ -43,9 +46,9 @@ const DEADLINE_MS = 60_000;
 const QUESTION_MAX = 1000;
 
 const INTENTS: { id: Intent; label: string; hint: string; icon: React.ComponentProps<typeof Feather>['name'] }[] = [
-  { id: 'equipment', label: 'جهاز لا أعرفه', hint: 'صوّر الجهاز أو اكتب اسمه', icon: 'tool' },
-  { id: 'technique', label: 'طريقة الأداء', hint: 'صورة ثابتة لوضعيتك أو وصف', icon: 'user-check' },
-  { id: 'question', label: 'سؤال عام', hint: 'أي سؤال عن تمرين', icon: 'help-circle' },
+  { id: 'equipment', get label() { return tx('جهاز لا أعرفه'); }, get hint() { return tx('صوّر الجهاز أو اكتب اسمه'); }, icon: 'tool' },
+  { id: 'technique', get label() { return tx('طريقة الأداء'); }, get hint() { return tx('صورة ثابتة لوضعيتك أو وصف'); }, icon: 'user-check' },
+  { id: 'question', get label() { return tx('سؤال عام'); }, get hint() { return tx('أي سؤال عن تمرين'); }, icon: 'help-circle' },
 ];
 
 const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -64,16 +67,16 @@ function statusOf(e: unknown): number | undefined {
 }
 
 function describeError(e: unknown, timedOut: boolean): Problem {
-  if (timedOut) return { message: 'تجاوز الطلب 60 ثانية دون رد. رسالتك محفوظة، أعد المحاولة.', retryable: true };
+  if (timedOut) return { message: tx('تجاوز الطلب 60 ثانية دون رد. رسالتك محفوظة، أعد المحاولة.'), retryable: true };
   switch (statusOf(e)) {
-    case 400: return { message: 'لم يقبل الخادم الطلب. اختصر السؤال أو جرّب صورة أوضح وأصغر.', retryable: false };
-    case 401: return { message: 'انتهت جلستك. سجّل الدخول مجددًا لاستخدام المساعد.', retryable: false, action: 'signin' };
-    case 402: return { message: 'المساعد متاح للمشتركين فقط، ولم يتأكد الخادم من اشتراك نشط.', retryable: false, action: 'subscribe' };
-    case 429: return { message: 'هناك طلب ذكاء اصطناعي آخر قيد المعالجة على حسابك. انتظر قليلًا حتى ينتهي ثم أعد المحاولة.', retryable: true };
-    case 502: return { message: 'تعذر الحصول على رد صالح من مزوّد الذكاء الاصطناعي. أعد المحاولة.', retryable: true };
-    case 503: return { message: 'المساعد غير متاح مؤقتًا على الخادم. حاول بعد قليل.', retryable: true };
-    case undefined: return { message: 'تعذر الاتصال. تحقق من الإنترنت؛ رسالتك وصورتك ما زالت هنا.', retryable: true };
-    default: return { message: `حدث خطأ غير متوقع (${statusOf(e)}). أعد المحاولة.`, retryable: true };
+    case 400: return { message: tx('لم يقبل الخادم الطلب. اختصر السؤال أو جرّب صورة أوضح وأصغر.'), retryable: false };
+    case 401: return { message: tx('انتهت جلستك. سجّل الدخول مجددًا لاستخدام المساعد.'), retryable: false, action: 'signin' };
+    case 402: return { message: tx('المساعد متاح للمشتركين فقط، ولم يتأكد الخادم من اشتراك نشط.'), retryable: false, action: 'subscribe' };
+    case 429: return { message: tx('هناك طلب ذكاء اصطناعي آخر قيد المعالجة على حسابك. انتظر قليلًا حتى ينتهي ثم أعد المحاولة.'), retryable: true };
+    case 502: return { message: tx('تعذر الحصول على رد صالح من مزوّد الذكاء الاصطناعي. أعد المحاولة.'), retryable: true };
+    case 503: return { message: tx('المساعد غير متاح مؤقتًا على الخادم. حاول بعد قليل.'), retryable: true };
+    case undefined: return { message: tx('تعذر الاتصال. تحقق من الإنترنت؛ رسالتك وصورتك ما زالت هنا.'), retryable: true };
+    default: return { message: tx('حدث خطأ غير متوقع ({0}). أعد المحاولة.', statusOf(e)), retryable: true };
   }
 }
 
@@ -81,7 +84,7 @@ function historyFrom(items: ChatItem[]): NonNullable<ExerciseAssistantInput['his
   return items
     .map((item) => {
       if (item.role === 'user') {
-        const content = (item.text || (item.withPhoto ? 'أرسلت صورة ثابتة للتحليل.' : '')).slice(0, 2500);
+        const content = (item.text || (item.withPhoto ? tx('أرسلت صورة ثابتة للتحليل.') : '')).slice(0, 2500);
         return content ? { role: 'user' as const, content } : null;
       }
       const r = item.reply;
@@ -95,6 +98,7 @@ function historyFrom(items: ChatItem[]): NonNullable<ExerciseAssistantInput['his
 /* ---------- Modal ---------- */
 
 export default function ExerciseAssistantModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { isSignedIn, userId } = useAuth();
@@ -111,6 +115,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
   const [picking, setPicking] = useState<'camera' | 'gallery' | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
+  useUnsavedWork('exercise-assistant', visible && (pending || !!question.trim() || !!photo));
 
   const genRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
@@ -189,7 +194,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
     if (picking || pending) return;
     setPhotoNote(null);
     if (source === 'camera' && Platform.OS === 'web') {
-      setPhotoNote('الكاميرا غير مدعومة في المتصفح هنا. اختر صورة من جهازك بدلًا من ذلك.');
+      setPhotoNote(tx('الكاميرا غير مدعومة في المتصفح هنا. اختر صورة من جهازك بدلًا من ذلك.'));
       return;
     }
     const gen = genRef.current;
@@ -204,8 +209,8 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
         if (!live()) return;
         if (!perm.granted) {
           setPhotoNote(source === 'camera'
-            ? 'لم تسمح باستخدام الكاميرا. فعّل الإذن من الإعدادات أو اختر صورة من المعرض أو اكتب سؤالك.'
-            : 'لم تسمح بالوصول للصور. فعّل الإذن من الإعدادات أو اكتب سؤالك.');
+            ? tx('لم تسمح باستخدام الكاميرا. فعّل الإذن من الإعدادات أو اختر صورة من المعرض أو اكتب سؤالك.')
+            : tx('لم تسمح بالوصول للصور. فعّل الإذن من الإعدادات أو اكتب سؤالك.'));
           return;
         }
       }
@@ -232,12 +237,12 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
       const bytes = Math.floor((next.base64.length * 3) / 4);
       if (!next.base64 || next.base64.length < 32) {
         deleteTemp(next);
-        setPhotoNote('تعذّر تجهيز الصورة. جرّب صورة أخرى.');
+        setPhotoNote(tx('تعذّر تجهيز الصورة. جرّب صورة أخرى.'));
         return;
       }
       if (next.base64.length > MAX_BASE64 || bytes > MAX_BYTES) {
         deleteTemp(next);
-        setPhotoNote('الصورة أكبر من الحد المسموح (1.8 ميجابايت) بعد الضغط. اقترب من الجهاز أو اختر صورة أبسط.');
+        setPhotoNote(tx('الصورة أكبر من الحد المسموح (1.8 ميجابايت) بعد الضغط. اقترب من الجهاز أو اختر صورة أبسط.'));
         return;
       }
       deleteTemp(photoRef.current);
@@ -245,7 +250,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
       setConsent(false);
       setProblem(null);
     } catch {
-      if (live()) setPhotoNote(source === 'camera' ? 'تعذّر فتح الكاميرا. اختر صورة من المعرض أو اكتب سؤالك.' : 'تعذّر فتح المعرض. حاول مرة أخرى أو اكتب سؤالك.');
+      if (live()) setPhotoNote(source === 'camera' ? tx('تعذّر فتح الكاميرا. اختر صورة من المعرض أو اكتب سؤالك.') : tx('تعذّر فتح المعرض. حاول مرة أخرى أو اكتب سؤالك.'));
     } finally {
       if (cameraUri && Platform.OS !== 'web') {
         void FileSystem.deleteAsync(cameraUri, { idempotent: true }).catch(() => undefined);
@@ -320,7 +325,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
     genRef.current += 1;
     setPending(false);
     resetMutationRef.current();
-    setProblem({ message: 'أُلغي الطلب. رسالتك ما زالت هنا.', retryable: true });
+    setProblem({ message: tx('أُلغي الطلب. رسالتك ما زالت هنا.'), retryable: true });
   };
 
   const activeIntent = INTENTS.find((x) => x.id === intent)!;
@@ -333,7 +338,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="إغلاق المساعد ومسح المحادثة"
+            accessibilityLabel={tx('إغلاق المساعد ومسح المحادثة')}
             onPress={close}
             hitSlop={8}
             testID="assistant-close"
@@ -342,8 +347,8 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
             <Feather name="x" size={19} color={colors.foreground} />
           </Pressable>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[styles.headerTitle, { color: colors.foreground }]}>مساعد الأجهزة والأداء</Text>
-            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>المحادثة تُمسح عند الإغلاق ولا تُحفظ</Text>
+            <Text style={[styles.headerTitle, { color: colors.foreground }]}>{tx('مساعد الأجهزة والأداء')}</Text>
+            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>{tx('المحادثة تُمسح عند الإغلاق ولا تُحفظ')}</Text>
           </View>
         </View>
 
@@ -358,17 +363,16 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
               <AccessGate onClose={close} />
             ) : items.length === 0 ? (
               <View style={styles.intro}>
-                <Text style={[styles.introTitle, { color: colors.foreground }]}>لا تخمّن ضبط الجهاز.</Text>
+                <Text style={[styles.introTitle, { color: colors.foreground }]}>{tx('لا تخمّن ضبط الجهاز.')}</Text>
                 <Text style={[styles.introBody, { color: colors.mutedForeground }]}>
-                  صوّر الجهاز أو اكتب اسم التمرين، وتحصل على الضبط والخطوات والأخطاء الشائعة بالعربي. الرد إرشادي ولا يغني عن مدرب النادي.
-                </Text>
+                  {tx('صوّر الجهاز أو اكتب اسم التمرين، وتحصل على الضبط والخطوات والأخطاء الشائعة بالعربي. الرد إرشادي ولا يغني عن مدرب النادي.')}</Text>
               </View>
             ) : (
               items.map((item) =>
                 item.role === 'user' ? (
                   <View key={item.id} style={[styles.userBubble, { backgroundColor: colors.secondary }]}>
                     <Text style={[styles.userMeta, { color: colors.secondaryForeground }]}>
-                      {INTENTS.find((x) => x.id === item.intent)?.label}{item.withPhoto ? ' · مع صورة' : ''}
+                      {INTENTS.find((x) => x.id === item.intent)?.label}{item.withPhoto ? tx(' · مع صورة') : ''}
                     </Text>
                     {item.text ? <Text style={[styles.body, { color: colors.secondaryForeground }]}>{item.text}</Text> : null}
                   </View>
@@ -381,10 +385,10 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
               <View style={[styles.pending, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityLiveRegion="polite">
                 <ActivityIndicator color={colors.primary} />
                 <Text style={[styles.small, { color: colors.mutedForeground, flex: 1 }]}>
-                  {photo ? 'نقرأ الصورة ونجهّز الإرشاد…' : 'نجهّز الإرشاد…'}
+                  {photo ? tx('نقرأ الصورة ونجهّز الإرشاد…') : tx('نجهّز الإرشاد…')}
                 </Text>
                 <Pressable accessibilityRole="button" onPress={cancelRequest} style={styles.textBtn} testID="assistant-cancel">
-                  <Text style={{ color: colors.destructive, fontWeight: '800', fontSize: 13 }}>إلغاء</Text>
+                  <Text style={{ color: colors.destructive, fontWeight: '800', fontSize: 13 }}>{tx('إلغاء')}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -399,22 +403,22 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                     <Pressable accessibilityRole="button" onPress={() => { void send(); }} disabled={!canSend} testID="assistant-retry"
                       style={[styles.smallBtn, { backgroundColor: colors.primary, opacity: canSend ? 1 : 0.5 }]}>
                       <Feather name="rotate-cw" size={14} color={colors.primaryForeground} />
-                      <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>أعد المحاولة</Text>
+                      <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>{tx('أعد المحاولة')}</Text>
                     </Pressable>
                   ) : null}
                   {problem.action === 'signin' ? (
                     <Pressable accessibilityRole="button" onPress={() => { close(); router.push('/sign-in'); }} style={[styles.smallBtn, { backgroundColor: colors.secondary }]}>
-                      <Text style={[styles.smallBtnText, { color: colors.secondaryForeground }]}>تسجيل الدخول</Text>
+                      <Text style={[styles.smallBtnText, { color: colors.secondaryForeground }]}>{tx('تسجيل الدخول')}</Text>
                     </Pressable>
                   ) : null}
                   {problem.action === 'subscribe' ? (
                     <Pressable accessibilityRole="button" onPress={() => { close(); router.push('/subscription'); }} style={[styles.smallBtn, { backgroundColor: colors.secondary }]}>
-                      <Text style={[styles.smallBtnText, { color: colors.secondaryForeground }]}>عرض الاشتراك</Text>
+                      <Text style={[styles.smallBtnText, { color: colors.secondaryForeground }]}>{tx('عرض الاشتراك')}</Text>
                     </Pressable>
                   ) : null}
                   {photo ? (
                     <Pressable accessibilityRole="button" onPress={removePhoto} style={[styles.smallBtn, { backgroundColor: colors.muted }]}>
-                      <Text style={[styles.smallBtnText, { color: colors.foreground }]}>أرسل بدون صورة</Text>
+                      <Text style={[styles.smallBtnText, { color: colors.foreground }]}>{tx('أرسل بدون صورة')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -447,12 +451,12 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
 
               {photo ? (
                 <View style={[styles.photoBox, { borderColor: colors.border }]}>
-                  <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel="معاينة الصورة المختارة" />
+                  <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={tx('معاينة الصورة المختارة')} />
                   <View style={{ flex: 1, gap: 8 }}>
                     <Pressable
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: consent }}
-                      accessibilityLabel="أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI"
+                      accessibilityLabel={tx('أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI')}
                       onPress={() => setConsent((c) => !c)}
                       disabled={pending}
                       testID="assistant-photo-consent"
@@ -462,12 +466,11 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                         {consent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
                       </View>
                       <Text style={[styles.consentText, { color: colors.foreground }]}>
-                        أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI عند الضغط على إرسال فقط. تأكدت أنها لا تُظهر أشخاصًا آخرين أو بيانات تعرّف بي. لا يحتفظ التطبيق بالصورة ولا المحادثة على جهازك أو في حسابك أو مزامنته.
-                      </Text>
+                        {tx('أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI عند الضغط على إرسال فقط. تأكدت أنها لا تُظهر أشخاصًا آخرين أو بيانات تعرّف بي. لا يحتفظ التطبيق بالصورة ولا المحادثة على جهازك أو في حسابك أو مزامنته.')}</Text>
                     </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel="إزالة الصورة" onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={styles.removeRow}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={tx('إزالة الصورة')} onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={styles.removeRow}>
                       <Feather name="trash-2" size={13} color={colors.destructive} />
-                      <Text style={{ color: colors.destructive, fontSize: 12, fontWeight: '700' }}>إزالة الصورة</Text>
+                      <Text style={{ color: colors.destructive, fontSize: 12, fontWeight: '700' }}>{tx('إزالة الصورة')}</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -483,7 +486,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
               <View style={styles.inputRow}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="أرسل السؤال"
+                  accessibilityLabel={tx('أرسل السؤال')}
                   accessibilityState={{ disabled: !canSend }}
                   onPress={() => { void send(); }}
                   disabled={!canSend}
@@ -495,19 +498,19 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                 <TextInput
                   value={question}
                   onChangeText={setQuestion}
-                  placeholder={items.length ? 'اكتب سؤال متابعة…' : activeIntent.hint}
+                  placeholder={items.length ? tx('اكتب سؤال متابعة…') : activeIntent.hint}
                   placeholderTextColor={colors.mutedForeground}
                   maxLength={QUESTION_MAX}
                   multiline
                   editable={!pending}
-                  accessibilityLabel="سؤالك أو اسم التمرين"
+                  accessibilityLabel={tx('سؤالك أو اسم التمرين')}
                   testID="assistant-question"
                   style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }]}
                 />
                 <View style={styles.mediaCol}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="التقط صورة بالكاميرا"
+                    accessibilityLabel={tx('التقط صورة بالكاميرا')}
                     onPress={() => { void pick('camera'); }}
                     disabled={!!picking || pending}
                     testID="assistant-take-photo"
@@ -517,7 +520,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="اختر صورة من المعرض"
+                    accessibilityLabel={tx('اختر صورة من المعرض')}
                     onPress={() => { void pick('gallery'); }}
                     disabled={!!picking || pending}
                     testID="assistant-pick-photo"
@@ -528,7 +531,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                 </View>
               </View>
               <Text style={[styles.hintLine, { color: colors.mutedForeground }]}>
-                {needsConsent ? 'وافق على إرسال الصورة أولًا، أو أزلها وأرسل نصًا.' : !hasInput ? 'اكتب سؤالًا أو أضف صورة.' : `${question.length}/${QUESTION_MAX}`}
+                {needsConsent ? tx('وافق على إرسال الصورة أولًا، أو أزلها وأرسل نصًا.') : !hasInput ? tx('اكتب سؤالًا أو أضف صورة.') : `${question.length}/${QUESTION_MAX}`}
               </Text>
             </View>
           ) : null}

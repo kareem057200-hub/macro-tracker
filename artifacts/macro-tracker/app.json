@@ -14,7 +14,7 @@
     },
     "updates": {
       "url": "https://u.expo.dev/77f6f801-ef58-4cdb-b8e7-54673d74d9c8",
-      "checkAutomatically": "ON_LOAD",
+      "checkAutomatically": "NEVER",
       "fallbackToCacheTimeout": 0
     },
     "orientation": "portrait",

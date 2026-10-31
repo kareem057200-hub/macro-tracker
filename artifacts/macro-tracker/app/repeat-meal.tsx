@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useRef, useState } from 'react';
@@ -11,6 +13,7 @@ import { useColors } from '@/hooks/useColors';
 import { draftFromEntries, formatDateKey, isValidDateKey, type DraftItem } from '@/lib/meal-draft';
 
 export default function RepeatMealScreen() {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ date?: string; meal?: string }>();
@@ -39,13 +42,13 @@ export default function RepeatMealScreen() {
   return (
     <View style={[styles.page, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topInset + 8 }]}>
-        <Pressable onPress={() => router.back()} accessibilityLabel="إغلاق" testID="close-repeat-meal" style={[styles.close, { backgroundColor: colors.muted }]}>
+        <Pressable onPress={() => router.back()} accessibilityLabel={tx('إغلاق')} testID="close-repeat-meal" style={[styles.close, { backgroundColor: colors.muted }]}>
           <Feather name="x" size={18} color={colors.foreground} />
         </Pressable>
         <View style={styles.headText}>
-          <Text style={[styles.title, { color: colors.foreground }]}>كرر الوجبة</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{tx('كرر الوجبة')}</Text>
           <Text style={[styles.sub, { color: colors.mutedForeground }]}>
-            من {sourceMeal || 'وجبة'} · {sourceDate ? formatDateKey(sourceDate) : ''}
+            {tx('من ')}{sourceMeal || tx('وجبة')} · {sourceDate ? formatDateKey(sourceDate) : ''}
           </Text>
         </View>
       </View>
@@ -57,14 +60,13 @@ export default function RepeatMealScreen() {
         {items.length === 0 && entries.every((e) => !(e.date === sourceDate && e.meal === sourceMeal)) ? (
           <Card style={styles.empty}>
             <Feather name="inbox" size={24} color={colors.primary} />
-            <Text style={[styles.emptyText, { color: colors.foreground }]}>لم نجد أصناف هذه الوجبة في سجلك.</Text>
-            <ActionButton title="رجوع" secondary onPress={() => router.back()} />
+            <Text style={[styles.emptyText, { color: colors.foreground }]}>{tx('لم نجد أصناف هذه الوجبة في سجلك.')}</Text>
+            <ActionButton title={tx('رجوع')} secondary onPress={() => router.back()} />
           </Card>
         ) : (
           <>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              راجع الكميات، احذف ما لا تريده، واختر اليوم واسم الوجبة. القيم تُحسب من بيانات كل منتج لكل 100 غ أو مل.
-            </Text>
+              {tx('راجع الكميات، احذف ما لا تريده، واختر اليوم واسم الوجبة. القيم تُحسب من بيانات كل منتج لكل 100 غ أو مل.')}</Text>
             <MealDraftEditor
               items={items}
               onItemsChange={setItems}
@@ -73,10 +75,10 @@ export default function RepeatMealScreen() {
               date={date}
               onDateChange={setDate}
               onSave={save}
-              title="الأصناف المكررة"
-              saveLabel="احفظ النسخة"
+              title={tx('الأصناف المكررة')}
+              saveLabel={tx('احفظ النسخة')}
               saveTestID="save-repeat-meal"
-              emptyHint="أزلت كل الأصناف. ارجع للسجل لاختيار وجبة أخرى."
+              emptyHint={tx('أزلت كل الأصناف. ارجع للسجل لاختيار وجبة أخرى.')}
             />
           </>
         )}

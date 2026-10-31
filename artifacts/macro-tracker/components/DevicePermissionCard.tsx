@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,6 +14,7 @@ type Permission = { granted: boolean; canAskAgain: boolean };
 
 /** First-use, nonblocking explanation. Never requests microphone/photos or uploads images. */
 export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false }: { alwaysVisible?: boolean; cameraOnly?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -33,7 +36,7 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
       if (!mounted.current) return;
       setCamera(c); setNotifications(n); setRegistered(!!token); setDismissed(dismissal === 'yes');
     } catch {
-      if (mounted.current) setMessage('تعذر قراءة حالة الأذونات. يمكنك المحاولة من الأزرار أدناه.');
+      if (mounted.current) setMessage(tx('تعذر قراءة حالة الأذونات. يمكنك المحاولة من الأزرار أدناه.'));
     } finally {
       if (mounted.current) setReady(true);
     }
@@ -53,21 +56,21 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
     try {
       if (kind === 'notifications') {
         await enableDevicePush();
-        if (mounted.current) { setRegistered(true); setMessage('تم تفعيل الإشعارات وتسجيل الجهاز لاستقبالها.'); }
+        if (mounted.current) { setRegistered(true); setMessage(tx('تم تفعيل الإشعارات وتسجيل الجهاز لاستقبالها.')); }
       } else {
         const current = await Camera.getCameraPermissionsAsync();
         if (!current.granted && !current.canAskAgain) {
-          throw new Error('إذن الكاميرا مرفوض. افتح إعدادات الهاتف لتفعيله.');
+          throw new Error(tx('إذن الكاميرا مرفوض. افتح إعدادات الهاتف لتفعيله.'));
         }
         const result = current.granted ? current : await Camera.requestCameraPermissionsAsync();
         if (mounted.current) {
           setCamera(result);
-          setMessage(result.granted ? 'تم السماح بالكاميرا. لن تُفتح إلا عند اختيار التصوير أو مسح الباركود.'
-            : 'لم تسمح بالكاميرا. يمكنك متابعة التسجيل بالكتابة وتفعيلها لاحقًا.');
+          setMessage(result.granted ? tx('تم السماح بالكاميرا. لن تُفتح إلا عند اختيار التصوير أو مسح الباركود.')
+            : tx('لم تسمح بالكاميرا. يمكنك متابعة التسجيل بالكتابة وتفعيلها لاحقًا.'));
         }
       }
     } catch (error) {
-      if (mounted.current) setMessage(error instanceof Error ? error.message : 'تعذر تفعيل الإذن. حاول مرة أخرى.');
+      if (mounted.current) setMessage(error instanceof Error ? error.message : tx('تعذر تفعيل الإذن. حاول مرة أخرى.'));
     } finally {
       running.current = false;
       if (mounted.current) { setBusy(null); await refresh(); }
@@ -77,7 +80,7 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
     try {
       await AsyncStorage.setItem(DISMISS_KEY, 'yes');
       if (mounted.current) setDismissed(true);
-    } catch { setMessage('تعذر حفظ اختيارك. حاول مرة أخرى.'); }
+    } catch { setMessage(tx('تعذر حفظ اختيارك. حاول مرة أخرى.')); }
   };
   if (!ready || (!alwaysVisible && (Platform.OS === 'web' || dismissed ||
     (camera?.granted && notifications?.granted && registered)))) return null;
@@ -85,25 +88,25 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
     (notifications && !notifications.granted && !notifications.canAskAgain);
   return (
     <View testID="device-permissions-card"><Card>
-      <Text style={[s.title, { color: colors.foreground }]}>أذونات التطبيق</Text>
+      <Text style={[s.title, { color: colors.foreground }]}>{tx('أذونات التطبيق')}</Text>
       <Text style={[s.body, { color: colors.mutedForeground }]}>
-        {cameraOnly ? 'اسمح بالكاميرا لتصوير الوجبات ومسح الباركود. لن تُفتح إلا باختيارك.'
-          : 'فعّل الإشعارات لتصلك التنبيهات، واسمح بالكاميرا لتصوير الوجبات ومسح الباركود. الاختيار لك، ويمكنك استخدام التطبيق دون هذه الأذونات.'}
+        {cameraOnly ? tx('اسمح بالكاميرا لتصوير الوجبات ومسح الباركود. لن تُفتح إلا باختيارك.')
+          : tx('فعّل الإشعارات لتصلك التنبيهات، واسمح بالكاميرا لتصوير الوجبات ومسح الباركود. الاختيار لك، ويمكنك استخدام التطبيق دون هذه الأذونات.')}
       </Text>
-      {Platform.OS === 'web' ? <Text style={[s.body, { color: colors.mutedForeground }]}>طلبات السماح تظهر في نسخة الهاتف المثبتة. معاينة الويب لا تفعّل إشعارات الهاتف.</Text> : (
+      {Platform.OS === 'web' ? <Text style={[s.body, { color: colors.mutedForeground }]}>{tx('طلبات السماح تظهر في نسخة الهاتف المثبتة. معاينة الويب لا تفعّل إشعارات الهاتف.')}</Text> : (
         <View style={s.actions}>
-          {!cameraOnly ? <ActionButton title={notifications?.granted && registered ? 'الإشعارات مفعّلة' : 'السماح بالإشعارات'}
+          {!cameraOnly ? <ActionButton title={notifications?.granted && registered ? tx('الإشعارات مفعّلة') : tx('السماح بالإشعارات')}
             onPress={() => void request('notifications')} disabled={!!busy || !!(notifications?.granted && registered)}
             loading={busy === 'notifications'} testID="allow-notifications" /> : null}
-          <ActionButton title={camera?.granted ? 'الكاميرا مسموحة' : 'السماح بالكاميرا'}
+          <ActionButton title={camera?.granted ? tx('الكاميرا مسموحة') : tx('السماح بالكاميرا')}
             onPress={() => void request('camera')} disabled={!!busy || camera?.granted}
             loading={busy === 'camera'} testID="allow-camera" secondary />
         </View>
       )}
       {message ? <Text accessibilityLiveRegion="polite" style={[s.body, { color: colors.foreground }]}>{message}</Text> : null}
-      {blocked ? <ActionButton title="إعدادات الهاتف" secondary disabled={!!busy}
-        onPress={() => void Linking.openSettings().catch(() => setMessage('افتح إعدادات الهاتف ثم التطبيقات ثم ماكروز ثم الأذونات.'))} /> : null}
-      {!alwaysVisible ? <ActionButton title="لاحقًا" secondary disabled={!!busy} onPress={() => void dismiss()} testID="permissions-later" /> : null}
+      {blocked ? <ActionButton title={tx('إعدادات الهاتف')} secondary disabled={!!busy}
+        onPress={() => void Linking.openSettings().catch(() => setMessage(tx('افتح إعدادات الهاتف ثم التطبيقات ثم ماكروز ثم الأذونات.')))} /> : null}
+      {!alwaysVisible ? <ActionButton title={tx('لاحقًا')} secondary disabled={!!busy} onPress={() => void dismiss()} testID="permissions-later" /> : null}
     </Card></View>
   );
 }

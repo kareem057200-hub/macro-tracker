@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { languageInstruction } from '../lib/request-language';
 import {
   AnalyzeWorkoutFrameBody,
   AnalyzeWorkoutFrameResponse,
@@ -45,7 +46,7 @@ router.post("/openai/workout-frame", async (req, res): Promise<void> => {
       max_completion_tokens: 8192,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: TECHNIQUE_INSTRUCTIONS },
+        { role: "system", content: TECHNIQUE_INSTRUCTIONS + languageInstruction(req) },
         {
           role: "user",
           content: [

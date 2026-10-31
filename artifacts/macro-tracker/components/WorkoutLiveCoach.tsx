@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import {
   requestRecordingPermissionsAsync,
@@ -48,7 +50,7 @@ const MAX_RECORDING_MS = 8_000;
 
 function friendlyError(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.includes('429')) {
-    return 'وصلنا للحد المؤقت من الطلبات. انتظر قليلًا ثم حاول.';
+    return tx('وصلنا للحد المؤقت من الطلبات. انتظر قليلًا ثم حاول.');
   }
   return fallback;
 }
@@ -58,6 +60,7 @@ function removeLocalFile(uri: string | null) {
 }
 
 export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weightKg }: Props) {
+  useUiLanguage();
   const colors = useColors();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -80,7 +83,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('back');
-  const [cameraStatus, setCameraStatus] = useState('الكاميرا متوقفة');
+  const [cameraStatus, setCameraStatus] = useState(tx('الكاميرا متوقفة'));
   const [isFrameAnalyzing, setIsFrameAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<TechniqueFeedback | null>(null);
   const [recording, setRecording] = useState(false);
@@ -97,7 +100,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
     liveRef.current = false;
     setLiveEnabled(false);
     setCameraReady(false);
-    setCameraStatus('الكاميرا متوقفة');
+    setCameraStatus(tx('الكاميرا متوقفة'));
     setRecording(false);
     recordingRef.current = false;
 
@@ -143,18 +146,18 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
 
   const enableSession = async () => {
     if (Platform.OS === 'web') {
-      Alert.alert('متاح على الجوال', 'استخدم نسخة التطبيق على iPhone أو Android لتشغيل الكاميرا والميكروفون.');
+      Alert.alert(tx('متاح على الجوال'), tx('استخدم نسخة التطبيق على iPhone أو Android لتشغيل الكاميرا والميكروفون.'));
       return;
     }
     try {
       const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
       if (!permission.granted) {
         Alert.alert(
-          'إذن الكاميرا مطلوب',
-          'فعّل إذن الكاميرا من إعدادات الجهاز لتشغيل تحليل التكنيك.',
+          tx('إذن الكاميرا مطلوب'),
+          tx('فعّل إذن الكاميرا من إعدادات الجهاز لتشغيل تحليل التكنيك.'),
           [
-            { text: 'ليس الآن', style: 'cancel' },
-            { text: 'فتح الإعدادات', onPress: () => void Linking.openSettings() },
+            { text: tx('ليس الآن'), style: 'cancel' },
+            { text: tx('فتح الإعدادات'), onPress: () => void Linking.openSettings() },
           ],
         );
         return;
@@ -163,21 +166,21 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       lastCueRef.current = '';
       setVoiceReply('');
       setErrorMessage('');
-      setCameraStatus('جاري فتح الكاميرا…');
+      setCameraStatus(tx('جاري فتح الكاميرا…'));
       liveRef.current = true;
       setLiveEnabled(true);
     } catch {
-      setErrorMessage('تعذر تشغيل الكاميرا. تحقق من أذونات الجهاز ثم حاول مجددًا.');
+      setErrorMessage(tx('تعذر تشغيل الكاميرا. تحقق من أذونات الجهاز ثم حاول مجددًا.'));
     }
   };
 
   const askToEnableSession = () => {
     Alert.alert(
-      'قبل تشغيل المدرب المباشر',
-      'ستُرسل لقطة من الكاميرا إلى Replit AI كل 8 ثوانٍ أثناء الجلسة، ولن يُسجّل الصوت إلا عند ضغط زر التحدث. لا يحفظ التطبيق اللقطات أو التسجيلات، وقد يستهلك كل تحليل رصيد AI. التقييم تقديري من صور ثابتة ولا يضمن سلامة الحركة.',
+      tx('قبل تشغيل المدرب المباشر'),
+      tx('ستُرسل لقطة من الكاميرا إلى Replit AI كل 8 ثوانٍ أثناء الجلسة، ولن يُسجّل الصوت إلا عند ضغط زر التحدث. لا يحفظ التطبيق اللقطات أو التسجيلات، وقد يستهلك كل تحليل رصيد AI. التقييم تقديري من صور ثابتة ولا يضمن سلامة الحركة.'),
       [
-        { text: 'إلغاء', style: 'cancel' },
-        { text: 'أوافق، شغّل الكاميرا', onPress: () => void enableSession() },
+        { text: tx('إلغاء'), style: 'cancel' },
+        { text: tx('أوافق، شغّل الكاميرا'), onPress: () => void enableSession() },
       ],
     );
   };
@@ -200,7 +203,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       if (!camera) return;
       frameBusyRef.current = true;
       setIsFrameAnalyzing(true);
-      setCameraStatus('يتم تحليل لقطة الكاميرا…');
+      setCameraStatus(tx('يتم تحليل لقطة الكاميرا…'));
       let pictureUri: string | null = null;
       try {
         const picture = await camera.takePictureAsync({ quality: 0.42, base64: true, exif: false });
@@ -221,12 +224,12 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
         if (!active || !liveRef.current) return;
         setFeedback(result);
         lastCueRef.current = result.cue;
-        setCameraStatus('سيتم فحص لقطة أخرى بعد 8 ثوانٍ');
+        setCameraStatus(tx('سيتم فحص لقطة أخرى بعد 8 ثوانٍ'));
         setErrorMessage('');
       } catch (error) {
         if (active && liveRef.current) {
-          setCameraStatus('تعذر تحليل اللقطة');
-          setErrorMessage(friendlyError(error, 'تعذر تحليل لقطة الكاميرا. تحقق من الاتصال وحاول مجددًا.'));
+          setCameraStatus(tx('تعذر تحليل اللقطة'));
+          setErrorMessage(friendlyError(error, tx('تعذر تحليل لقطة الكاميرا. تحقق من الاتصال وحاول مجددًا.')));
         }
       } finally {
         removeLocalFile(pictureUri);
@@ -293,7 +296,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       player.play();
     } catch (error) {
       if (liveRef.current) {
-        setErrorMessage(friendlyError(error, 'تعذر إرسال السؤال الصوتي. حاول مرة أخرى.'));
+        setErrorMessage(friendlyError(error, tx('تعذر إرسال السؤال الصوتي. حاول مرة أخرى.')));
       }
     } finally {
       removeLocalFile(recordingUri);
@@ -308,11 +311,11 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       const permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) {
         Alert.alert(
-          'إذن الميكروفون مطلوب',
-          'فعّل إذن الميكروفون من إعدادات الجهاز. سيعمل فقط أثناء التسجيل الذي تبدأه بنفسك.',
+          tx('إذن الميكروفون مطلوب'),
+          tx('فعّل إذن الميكروفون من إعدادات الجهاز. سيعمل فقط أثناء التسجيل الذي تبدأه بنفسك.'),
           [
-            { text: 'ليس الآن', style: 'cancel' },
-            { text: 'فتح الإعدادات', onPress: () => void Linking.openSettings() },
+            { text: tx('ليس الآن'), style: 'cancel' },
+            { text: tx('فتح الإعدادات'), onPress: () => void Linking.openSettings() },
           ],
         );
         return;
@@ -327,7 +330,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
     } catch {
       recordingRef.current = false;
       setRecording(false);
-      setErrorMessage('تعذر بدء التسجيل. تحقق من إذن الميكروفون ثم حاول مجددًا.');
+      setErrorMessage(tx('تعذر بدء التسجيل. تحقق من إذن الميكروفون ثم حاول مجددًا.'));
     }
   };
 
@@ -340,9 +343,9 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
   };
 
   const statusLabel: Record<TechniqueStatus, string> = {
-    looks_ok: 'لا يظهر خطأ واضح في هذه اللقطة',
-    adjust: 'يحتاج إلى تعديل',
-    unclear: 'الصورة غير كافية للحكم',
+    looks_ok: tx('لا يظهر خطأ واضح في هذه اللقطة'),
+    adjust: tx('يحتاج إلى تعديل'),
+    unclear: tx('الصورة غير كافية للحكم'),
   };
   const statusColor = feedback?.status === 'adjust'
     ? colors.destructive
@@ -353,19 +356,18 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <SmallTag label="مدرب AI" active={liveEnabled} />
+        <SmallTag label={tx('مدرب AI')} active={liveEnabled} />
         <View style={styles.headerText}>
-          <Text style={[styles.title, { color: colors.foreground }]}>مدرب التكنيك المباشر</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{tx('مدرب التكنيك المباشر')}</Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            {exerciseName} · المجموعة {setNumber}
+            {exerciseName} {tx(' · المجموعة ')}{setNumber}
           </Text>
         </View>
         <Feather name="activity" size={20} color={colors.primary} />
       </View>
 
       <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-        يراجع صورًا ثابتة كل 8 ثوانٍ، وليس فيديو الحركة كاملًا. ثبّت الجوال بحيث يظهر جسمك والتمرين. إذا شعرت بألم أو دوخة، أوقف التمرين.
-      </Text>
+        {tx('يراجع صورًا ثابتة كل 8 ثوانٍ، وليس فيديو الحركة كاملًا. ثبّت الجوال بحيث يظهر جسمك والتمرين. إذا شعرت بألم أو دوخة، أوقف التمرين.')}</Text>
 
       {liveEnabled ? (
         <>
@@ -377,16 +379,16 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
               facing={cameraFacing}
               onCameraReady={() => {
                 setCameraReady(true);
-                setCameraStatus('الكاميرا تعمل — أول تحليل خلال لحظات');
+                setCameraStatus(tx('الكاميرا تعمل — أول تحليل خلال لحظات'));
               }}
               onMountError={() => {
                 setCameraReady(false);
-                setErrorMessage('تعذر فتح الكاميرا. أغلق أي تطبيق آخر يستخدمها ثم حاول مجددًا.');
+                setErrorMessage(tx('تعذر فتح الكاميرا. أغلق أي تطبيق آخر يستخدمها ثم حاول مجددًا.'));
               }}
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="تبديل الكاميرا"
+              accessibilityLabel={tx('تبديل الكاميرا')}
               onPress={() => {
                 setCameraReady(false);
                 setCameraFacing((current) => current === 'back' ? 'front' : 'back');
@@ -394,7 +396,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
               style={[styles.flipButton, { backgroundColor: colors.card }]}
             >
               <Feather name="refresh-cw" size={16} color={colors.foreground} />
-              <Text style={[styles.flipText, { color: colors.foreground }]}>تبديل الكاميرا</Text>
+              <Text style={[styles.flipText, { color: colors.foreground }]}>{tx('تبديل الكاميرا')}</Text>
             </Pressable>
           </View>
 
@@ -407,9 +409,9 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
             <View style={[styles.feedbackBox, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
               <Text style={[styles.feedbackStatus, { color: statusColor }]}>{statusLabel[feedback.status]}</Text>
               <Text style={[styles.feedbackText, { color: colors.foreground }]}>{feedback.feedback}</Text>
-              <Text style={[styles.cue, { color: colors.primary }]}>جرّب الآن: {feedback.cue}</Text>
+              <Text style={[styles.cue, { color: colors.primary }]}>{tx('جرّب الآن: ')}{feedback.cue}</Text>
               <Text style={[styles.safetyNote, { color: colors.mutedForeground }]}>
-                {feedback.safetyNote} · ثقة التحليل {feedback.confidence === 'medium' ? 'متوسطة' : 'منخفضة'}
+                {feedback.safetyNote} {tx(' · ثقة التحليل ')}{feedback.confidence === 'medium' ? tx('متوسطة') : tx('منخفضة')}
               </Text>
             </View>
           ) : null}
@@ -417,7 +419,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
           <View style={styles.voiceArea}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={recording ? 'إرسال السؤال الصوتي' : 'التحدث مع المدرب'}
+              accessibilityLabel={recording ? tx('إرسال السؤال الصوتي') : tx('التحدث مع المدرب')}
               disabled={voiceBusy || isSpeaking}
               onPress={handleVoiceButton}
               style={[
@@ -434,17 +436,17 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
                 <Feather name={recording ? 'square' : 'mic'} size={18} color={colors.primaryForeground} />
               )}
               <Text style={[styles.voiceButtonText, { color: colors.primaryForeground }]}>
-                {recording ? 'إرسال سؤالي' : voiceBusy ? 'جاري تجهيز الرد' : isSpeaking ? 'المدرب يتحدث' : 'اضغط للتحدث'}
+                {recording ? tx('إرسال سؤالي') : voiceBusy ? tx('جاري تجهيز الرد') : isSpeaking ? tx('المدرب يتحدث') : tx('اضغط للتحدث')}
               </Text>
             </Pressable>
             <Text style={[styles.voiceHint, { color: colors.mutedForeground }]}>
-              {recording ? 'التسجيل يتوقف تلقائيًا بعد 8 ثوانٍ.' : 'الميكروفون لا يعمل إلا بعد ضغطك، اضغط ثانية لإرسال السؤال.'}
+              {recording ? tx('التسجيل يتوقف تلقائيًا بعد 8 ثوانٍ.') : tx('الميكروفون لا يعمل إلا بعد ضغطك، اضغط ثانية لإرسال السؤال.')}
             </Text>
           </View>
 
           {voiceReply ? (
             <View style={[styles.replyBox, { backgroundColor: colors.accent }]}>
-              <Text style={[styles.replyLabel, { color: colors.accentForeground }]}>رد المدرب</Text>
+              <Text style={[styles.replyLabel, { color: colors.accentForeground }]}>{tx('رد المدرب')}</Text>
               <Text style={[styles.replyText, { color: colors.accentForeground }]}>{voiceReply}</Text>
             </View>
           ) : null}
@@ -455,7 +457,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
             style={[styles.stopButton, { borderColor: colors.destructive }]}
           >
             <Feather name="square" size={15} color={colors.destructive} />
-            <Text style={[styles.stopText, { color: colors.destructive }]}>إيقاف الكاميرا والمدرب</Text>
+            <Text style={[styles.stopText, { color: colors.destructive }]}>{tx('إيقاف الكاميرا والمدرب')}</Text>
           </Pressable>
         </>
       ) : (
@@ -465,7 +467,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
           style={[styles.startButton, { backgroundColor: colors.primary }]}
         >
           <Feather name="video" size={18} color={colors.primaryForeground} />
-          <Text style={[styles.startButtonText, { color: colors.primaryForeground }]}>تشغيل الكاميرا والمدرب</Text>
+          <Text style={[styles.startButtonText, { color: colors.primaryForeground }]}>{tx('تشغيل الكاميرا والمدرب')}</Text>
         </Pressable>
       )}
 

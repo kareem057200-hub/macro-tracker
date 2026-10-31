@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth, useSignUp, useSSO } from '@clerk/expo';
@@ -19,6 +21,7 @@ import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SignUpScreen() {
+  useUiLanguage();
   const router = useRouter();
   const { signUp, errors, fetchStatus } = useSignUp();
   const { isSignedIn } = useAuth();
@@ -47,7 +50,7 @@ export default function SignUpScreen() {
     await signUp.finalize({
       navigate: async ({ session }) => {
         if (session?.currentTask) {
-          setMessage('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
+          setMessage(tx('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.'));
           return;
         }
         router.replace('/(tabs)');
@@ -62,12 +65,12 @@ export default function SignUpScreen() {
       password,
     });
     if (error) {
-      setMessage(error.message || 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.');
+      setMessage(error.message || tx('تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.'));
       return;
     }
     const { error: verificationError } = await signUp.verifications.sendEmailCode();
     if (verificationError) {
-      setMessage(verificationError.message || 'تعذر إرسال رمز التحقق إلى بريدك.');
+      setMessage(verificationError.message || tx('تعذر إرسال رمز التحقق إلى بريدك.'));
       return;
     }
     setVerificationSent(true);
@@ -78,7 +81,7 @@ export default function SignUpScreen() {
       code: verificationCode.trim(),
     });
     if (error) {
-      setMessage(error.message || 'رمز التحقق غير صحيح.');
+      setMessage(error.message || tx('رمز التحقق غير صحيح.'));
       return;
     }
     if (signUp.status === 'complete') await finalizeSignUp();
@@ -98,7 +101,7 @@ export default function SignUpScreen() {
           session: createdSessionId,
           navigate: async ({ session }) => {
             if (session?.currentTask) {
-              setMessage('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
+              setMessage(tx('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.'));
               return;
             }
             router.replace('/(tabs)');
@@ -113,7 +116,7 @@ export default function SignUpScreen() {
         setMessage(googleAuthFeedback(result));
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر التسجيل عبر Google.');
+      setMessage(error instanceof Error ? error.message : tx('تعذر التسجيل عبر Google.'));
     } finally {
       setGoogleBusy(false);
     }
@@ -125,16 +128,16 @@ export default function SignUpScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AccountAuthShell
-        title={verificationSent ? 'تأكيد بريدك الإلكتروني' : 'أنشئ حسابك'}
+        title={verificationSent ? tx('تأكيد بريدك الإلكتروني') : tx('أنشئ حسابك')}
         subtitle={verificationSent
-          ? 'أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.'
-          : 'احفظ وجباتك ووزنك وأهدافك لتستعيدها عند تغيير الجهاز.'}
+          ? tx('أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.')
+          : tx('احفظ وجباتك ووزنك وأهدافك لتستعيدها عند تغيير الجهاز.')}
       >
         {verificationSent ? (
           <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>رمز التحقق</Text>
+            <Text style={authStyles.label}>{tx('رمز التحقق')}</Text>
             <TextInput
-              accessibilityLabel="رمز التحقق"
+              accessibilityLabel={tx('رمز التحقق')}
               style={[authStyles.input, styles.codeInput]}
               value={verificationCode}
               onChangeText={setVerificationCode}
@@ -146,9 +149,9 @@ export default function SignUpScreen() {
         ) : (
           <>
             <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>البريد الإلكتروني</Text>
+              <Text style={authStyles.label}>{tx('البريد الإلكتروني')}</Text>
               <TextInput
-                accessibilityLabel="البريد الإلكتروني"
+                accessibilityLabel={tx('البريد الإلكتروني')}
                 style={[authStyles.input, styles.emailInput]}
                 value={emailAddress}
                 onChangeText={setEmailAddress}
@@ -161,9 +164,9 @@ export default function SignUpScreen() {
               />
             </View>
             <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>كلمة المرور</Text>
+              <Text style={authStyles.label}>{tx('كلمة المرور')}</Text>
               <TextInput
-                accessibilityLabel="كلمة المرور"
+                accessibilityLabel={tx('كلمة المرور')}
                 style={authStyles.input}
                 value={password}
                 onChangeText={setPassword}
@@ -171,10 +174,10 @@ export default function SignUpScreen() {
                 autoComplete="new-password"
                 secureTextEntry
                 textContentType="newPassword"
-                placeholder="أنشئ كلمة مرور"
+                placeholder={tx('أنشئ كلمة مرور')}
                 placeholderTextColor="#9AA49B"
               />
-              <Text style={authStyles.helper}>ستحتاج إلى تأكيد بريدك قبل استخدام الحساب.</Text>
+              <Text style={authStyles.helper}>{tx('ستحتاج إلى تأكيد بريدك قبل استخدام الحساب.')}</Text>
             </View>
           </>
         )}
@@ -201,13 +204,13 @@ export default function SignUpScreen() {
           ]}
         >
           {busy ? <ActivityIndicator color="#FFFFFF" /> : (
-            <Text style={authStyles.buttonText}>{verificationSent ? 'تأكيد وإنشاء الحساب' : 'إنشاء الحساب'}</Text>
+            <Text style={authStyles.buttonText}>{verificationSent ? tx('تأكيد وإنشاء الحساب') : tx('إنشاء الحساب')}</Text>
           )}
         </Pressable>
 
         {!verificationSent ? (
           <>
-            <Text style={authStyles.separator}>أو</Text>
+            <Text style={authStyles.separator}>{tx('أو')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={signUpWithGoogle}
@@ -215,7 +218,7 @@ export default function SignUpScreen() {
               style={({ pressed }) => [authStyles.secondaryButton, pressed && styles.pressed]}
             >
               {googleBusy ? <ActivityIndicator color="#26352B" /> : <Feather name="globe" size={17} color="#26352B" />}
-              <Text style={authStyles.secondaryButtonText}>التسجيل باستخدام Google</Text>
+              <Text style={authStyles.secondaryButtonText}>{tx('التسجيل باستخدام Google')}</Text>
             </Pressable>
           </>
         ) : (
@@ -224,15 +227,15 @@ export default function SignUpScreen() {
             onPress={() => signUp.verifications.sendEmailCode()}
             style={styles.resend}
           >
-            <Text style={authStyles.linkAction}>إعادة إرسال الرمز</Text>
+            <Text style={authStyles.linkAction}>{tx('إعادة إرسال الرمز')}</Text>
           </Pressable>
         )}
 
         <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkText}>لديك حساب؟</Text>
+          <Text style={authStyles.linkText}>{tx('لديك حساب؟')}</Text>
           <Link href="/sign-in" asChild>
             <Pressable>
-              <Text style={authStyles.linkAction}>تسجيل الدخول</Text>
+              <Text style={authStyles.linkAction}>{tx('تسجيل الدخول')}</Text>
             </Pressable>
           </Link>
         </View>

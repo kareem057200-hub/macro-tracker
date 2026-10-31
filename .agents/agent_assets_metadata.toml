@@ -7028,3 +7028,1690 @@ uri = "file://generated-artifacts/exercise-media/audio/catalog-kettlebell-goblet
 type = "audio"
 title = "Arabic exercise technique catalog-kettlebell-goblet-lateral-lunge"
 description = "Text-to-speech audio: اندفاع جانبي بالكيتل بيل أمام الصدر. الاستهداف: العضلات المقربة للفخذ. احمل الكيتل بيل أمام الصدر من المقبضين، وقف بقدمين متقاربتين. خطُ إلى الجانب واجلس بالوركين للخلف فوق السا…"
+
+[[outputs]]
+id = "9IMiBL_HdrqGQmbW6r-KF"
+uri = "file://generated-artifacts/exercise-english/sample.mp3"
+type = "audio"
+title = "English exercise guide voice test"
+description = "Text-to-speech audio: Machine chest press. Adjust the seat so the handles align with the middle of your chest. Keep your back supported. Press smoothly without locking your elbows, then return slowly…"
+
+[[outputs]]
+id = "Bjen0KrMP5jje5gm27mLI"
+uri = "file://generated-artifacts/exercise-english/audio/machine-chest-press.mp3"
+type = "audio"
+title = "English exercise narration machine-chest-press"
+description = "Text-to-speech audio: Machine Chest Press. Target: Mid Chest. Rest your back against the pad, plant your feet, and choose resistance that allows full control. Raise or lower the seat until the handle…"
+
+[[outputs]]
+id = "4pxlSi7BTHukLBX5gXUIr"
+uri = "file://generated-artifacts/exercise-english/audio/incline-dumbbell-press.mp3"
+type = "audio"
+title = "English exercise narration incline-dumbbell-press"
+description = "Text-to-speech audio: Incline Dumbbell Press. Target: Upper Chest. Plant your feet and support your head and back against the bench. An incline of 15–30 degrees is a starting point; adjust within a c…"
+
+[[outputs]]
+id = "nCiU81zTpYSm84J5X-Rqy"
+uri = "file://generated-artifacts/exercise-english/audio/flat-dumbbell-press.mp3"
+type = "audio"
+title = "English exercise narration flat-dumbbell-press"
+description = "Text-to-speech audio: Flat Dumbbell Bench Press. Target: Mid Chest. Lie on a stable bench with your feet on the floor. Bring the dumbbells to the sides of your chest with control. Set the backrest fl…"
+
+[[outputs]]
+id = "YzUlyMaJoPV93WQLKSmdR"
+uri = "file://generated-artifacts/exercise-english/audio/push-up.mp3"
+type = "audio"
+title = "English exercise narration push-up"
+description = "Text-to-speech audio: Push Up. Target: Mid Chest. Place the hands slightly wider than shoulder-width apart and brace the core. You can start with the hands on a stable elevated surface. There is no s…"
+
+[[outputs]]
+id = "3EZXBkDsH4TGdH0Igr2kw"
+uri = "file://generated-artifacts/exercise-english/audio/pec-deck.mp3"
+type = "audio"
+title = "English exercise narration pec-deck"
+description = "Text-to-speech audio: Pec Deck Fly. Target: Mid Chest. Rest your back against the pad and grip the handles without pushing the head forward. Set the handles or elbow pads approximately at mid-chest l…"
+
+[[outputs]]
+id = "QVzhZPjBNk0F75UconVK8"
+uri = "file://generated-artifacts/exercise-english/audio/high-to-low-cable-fly.mp3"
+type = "audio"
+title = "English exercise narration high-to-low-cable-fly"
+description = "Text-to-speech audio: High to Low Cable Fly. Target: Lower Chest. Set both pulleys above shoulder level. Stand with one foot forward and a slight bend in the knees. There is no seat for this exercise…"
+
+[[outputs]]
+id = "wSKRblqldmaVSnH3AgXqX"
+uri = "file://generated-artifacts/exercise-english/audio/seated-cable-row.mp3"
+type = "audio"
+title = "English exercise narration seated-cable-row"
+description = "Text-to-speech audio: Seated Cable Row. Target: Mid Back. Place your feet on the supports with a slight bend in the knees and a neutral back. Adjust the sitting distance so the arms can extend withou…"
+
+[[outputs]]
+id = "5d7FLzrqXMGiGxvA3RCY_"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-row.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-row"
+description = "Text-to-speech audio: One Arm Dumbbell Row. Target: Lats • Mid Back. Support one hand and knee on a stable bench, and plant the other foot on the floor. Use a stable flat bench. Position the limbs so…"
+
+[[outputs]]
+id = "HyERqK-4zaVoWWW0BMdLw"
+uri = "file://generated-artifacts/exercise-english/audio/lat-pulldown.mp3"
+type = "audio"
+title = "English exercise narration lat-pulldown"
+description = "Text-to-speech audio: Lat Pulldown. Target: Lats • Back Width. Sit beneath the pulley and grip the bar with a comfortable grip slightly wider than shoulder-width. Adjust the thigh pad to hold you in …"
+
+[[outputs]]
+id = "UJKrvGbApsxGPcM2_n8n6"
+uri = "file://generated-artifacts/exercise-english/audio/machine-shoulder-press.mp3"
+type = "audio"
+title = "English exercise narration machine-shoulder-press"
+description = "Text-to-speech audio: Machine Shoulder Press. Target: Front • Side Deltoids. Support your back and head against the pad, and plant your feet on the floor. Adjust the seat so the handles start near sh…"
+
+[[outputs]]
+id = "IvE2rzTCYW9gHFQEDdQTQ"
+uri = "file://generated-artifacts/exercise-english/audio/straight-arm-pulldown.mp3"
+type = "audio"
+title = "English exercise narration straight-arm-pulldown"
+description = "Text-to-speech audio: Straight Arm Pulldown. Target: Lats • Back Width. Stand in front of a high pulley with a slight bend in the knees and a slight hip hinge. There is no seat for this exercise. Set…"
+
+[[outputs]]
+id = "zJX6Cz8Q9bbc1vfzscD8V"
+uri = "file://generated-artifacts/exercise-english/audio/lateral-raise.mp3"
+type = "audio"
+title = "English exercise narration lateral-raise"
+description = "Text-to-speech audio: Dumbbell Lateral Raise. Target: Side Deltoids. Stand steadily with light dumbbells at your sides and a slight bend in the elbows. There is no seat for this exercise. Set your bo…"
+
+[[outputs]]
+id = "NOlzQgrjr4_DRXOosweP1"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-curl.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-curl"
+description = "Text-to-speech audio: Dumbbell Biceps Curl. Target: Biceps • elbow flexion. Stand steadily with your arms by your sides and palms facing forward. There is no seat for this exercise. Adjust your body …"
+
+[[outputs]]
+id = "Ao1Jd0Qc4O3KFL9W0tRW6"
+uri = "file://generated-artifacts/exercise-english/audio/reverse-pec-deck.mp3"
+type = "audio"
+title = "English exercise narration reverse-pec-deck"
+description = "Text-to-speech audio: Reverse Pec Deck. Target: Rear deltoids. Sit facing the pad and brace your chest against it. Adjust the seat so the handles are approximately at shoulder height. Keep your chest…"
+
+[[outputs]]
+id = "wPaqygGXeW0MdYJOCG4d8"
+uri = "file://generated-artifacts/exercise-english/audio/face-pull.mp3"
+type = "audio"
+title = "English exercise narration face-pull"
+description = "Text-to-speech audio: Cable Face Pull. Target: Rear deltoids. Set the pulley near face level, hold both ends of the rope, and stand steadily. There is no seat for this exercise. Adjust your body posi…"
+
+[[outputs]]
+id = "Ncv-My7ggdTsXrnMcCBA6"
+uri = "file://generated-artifacts/exercise-english/audio/cable-curl.mp3"
+type = "audio"
+title = "English exercise narration cable-curl"
+description = "Text-to-speech audio: Cable Biceps Curl. Target: Biceps • elbow flexion. Set the pulley low and stand in front of it with a stable stance. There is no seat for this exercise. Adjust your body positio…"
+
+[[outputs]]
+id = "lV5XmJ3a5QfUskB-jUm4I"
+uri = "file://generated-artifacts/exercise-english/audio/hammer-curl.mp3"
+type = "audio"
+title = "English exercise narration hammer-curl"
+description = "Text-to-speech audio: Hammer Curl. Target: Brachialis • biceps • forearms. Stand upright with your palms facing your body. There is no seat for this exercise. Adjust your body position and distance a…"
+
+[[outputs]]
+id = "ddhM6ebfymGCIjarruibU"
+uri = "file://generated-artifacts/exercise-english/audio/preacher-curl.mp3"
+type = "audio"
+title = "English exercise narration preacher-curl"
+description = "Text-to-speech audio: Machine Preacher Curl. Target: Biceps • elbow flexion. Place your upper arms on the pad and grip the handles comfortably. Adjust the seat so your upper arms rest fully on the pa…"
+
+[[outputs]]
+id = "3gGmfhnMUn3xi00GvkH5o"
+uri = "file://generated-artifacts/exercise-english/audio/triceps-pushdown.mp3"
+type = "audio"
+title = "English exercise narration triceps-pushdown"
+description = "Text-to-speech audio: Rope Triceps Pushdown. Target: Triceps • elbow extension. Set the pulley high and stand in front of it with a slight bend in your knees. There is no seat for this exercise. Adju…"
+
+[[outputs]]
+id = "XOy7FLniBrohS39XrSGGx"
+uri = "file://generated-artifacts/exercise-english/audio/overhead-triceps-extension.mp3"
+type = "audio"
+title = "English exercise narration overhead-triceps-extension"
+description = "Text-to-speech audio: Overhead Cable Triceps Extension. Target: Triceps • long head emphasis. Hold the rope and face away from the pulley in a stable staggered stance. Raise your arms overhead throug…"
+
+[[outputs]]
+id = "NkVA6aMOlPH4Qoh4LT9vg"
+uri = "file://generated-artifacts/exercise-english/audio/leg-press.mp3"
+type = "audio"
+title = "English exercise narration leg-press"
+description = "Text-to-speech audio: Leg Press. Target: Quadriceps • glutes. Place your feet on the platform at a comfortable width, keeping your hips and back against the pad. Adjust the backrest and distance so y…"
+
+[[outputs]]
+id = "dO4sENomT1tohElVQqwNK"
+uri = "file://generated-artifacts/exercise-english/audio/seated-leg-curl.mp3"
+type = "audio"
+title = "English exercise narration seated-leg-curl"
+description = "Text-to-speech audio: Seated Leg Curl. Target: Hamstrings. Rest your back against the pad and secure your thighs with the upper pad without painful pressure. Align the machine's pivot axis with your …"
+
+[[outputs]]
+id = "UXdFvHYz13rwzhfZI9FsB"
+uri = "file://generated-artifacts/exercise-english/audio/leg-extension.mp3"
+type = "audio"
+title = "English exercise narration leg-extension"
+description = "Text-to-speech audio: Leg Extension. Target: Quadriceps. Rest your back against the pad and hold the side handles. Align the machine's pivot axis with your knee joint, and position the pad above your…"
+
+[[outputs]]
+id = "9JLwud-s81IpUZqKJckD9"
+uri = "file://generated-artifacts/exercise-english/audio/goblet-squat.mp3"
+type = "audio"
+title = "English exercise narration goblet-squat"
+description = "Text-to-speech audio: Goblet Squat. Target: Quadriceps • glutes. Hold a dumbbell in front of your chest and stand with a hip-width stance, with your toes turned slightly outward as comfortable. There…"
+
+[[outputs]]
+id = "9eLMdmH0YpfzCk1x6o93A"
+uri = "file://generated-artifacts/exercise-english/audio/romanian-deadlift.mp3"
+type = "audio"
+title = "English exercise narration romanian-deadlift"
+description = "Text-to-speech audio: Dumbbell Romanian Deadlift. Target: Hamstrings • Glutes. Stand firmly with the dumbbells in front of your thighs, with a slight bend in your knees. There is no seat for this exe…"
+
+[[outputs]]
+id = "hkg-vW-jfe82OgdZPuVEi"
+uri = "file://generated-artifacts/exercise-english/audio/cable-kickback.mp3"
+type = "audio"
+title = "English exercise narration cable-kickback"
+description = "Text-to-speech audio: Cable Glute Kickback. Target: Glutes. Use a secure ankle strap on a low pulley and hold a stable support. There is no seat for this exercise. Set your body position and distance…"
+
+[[outputs]]
+id = "9EVFH73EqVxTfU0yu90dq"
+uri = "file://generated-artifacts/exercise-english/audio/hip-thrust.mp3"
+type = "audio"
+title = "English exercise narration hip-thrust"
+description = "Text-to-speech audio: Barbell Hip Thrust. Target: Glutes. Secure a bench so it cannot slide. Place the lower part of your shoulder blades on its edge and position the padded barbell over your hip cre…"
+
+[[outputs]]
+id = "mbKd2BBVPIMEaGdI3ek83"
+uri = "file://generated-artifacts/exercise-english/audio/seated-calf-raise.mp3"
+type = "audio"
+title = "English exercise narration seated-calf-raise"
+description = "Text-to-speech audio: Seated Calf Raise. Target: Calves • Soleus. Place the balls of your feet on the foot platform and secure the pad over your thighs. Set your knees at about a right angle, with th…"
+
+[[outputs]]
+id = "vmxVI2I-hcc4TtnCZFnX9"
+uri = "file://generated-artifacts/exercise-english/audio/plank.mp3"
+type = "audio"
+title = "English exercise narration plank"
+description = "Text-to-speech audio: Forearm Plank. Target: Abs • Core Stability. Place your forearms on the floor with your elbows under your shoulders. Start with your knees on the floor if needed. There is no se…"
+
+[[outputs]]
+id = "_W6BHaCEv623DGGelAekx"
+uri = "file://generated-artifacts/exercise-english/audio/standing-calf-raise.mp3"
+type = "audio"
+title = "English exercise narration standing-calf-raise"
+description = "Text-to-speech audio: Standing Calf Raise. Target: Calves • Gastrocnemius. Stand in front of a support you can hold for balance, with your feet hip-width apart. There is no seat for this exercise. Se…"
+
+[[outputs]]
+id = "GuywyLt6YxeR4yCQxkNEk"
+uri = "file://generated-artifacts/exercise-english/audio/dead-bug.mp3"
+type = "audio"
+title = "English exercise narration dead-bug"
+description = "Text-to-speech audio: Dead Bug. Target: Abs • Core Control. Lie on your back with your arms raised and your hips and knees bent to about a right angle. There is no seat for this exercise. Set your bo…"
+
+[[outputs]]
+id = "kAi0MGgDLkORwK2QvmWKd"
+uri = "file://generated-artifacts/exercise-english/audio/cable-crunch.mp3"
+type = "audio"
+title = "English exercise narration cable-crunch"
+description = "Text-to-speech audio: Kneeling Cable Crunch. Target: Abs • Trunk Flexion. Kneel on a pad in front of a high pulley, with the rope beside your head without putting pressure on your neck. There is no s…"
+
+[[outputs]]
+id = "TPPPYkglKVo0ASmtvRMEX"
+uri = "file://generated-artifacts/exercise-english/audio/seated-dumbbell-calf.mp3"
+type = "audio"
+title = "English exercise narration seated-dumbbell-calf"
+description = "Text-to-speech audio: Seated Dumbbell Calf Raise. Target: Calves • Soleus. Sit on a stable bench with your knees close to a right angle. Place a lightly padded dumbbell over the lower thigh and hold …"
+
+[[outputs]]
+id = "cF0JzR2ilhkJxY3u2h4kD"
+uri = "file://generated-artifacts/exercise-english/audio/standing-cable-hip-abduction.mp3"
+type = "audio"
+title = "English exercise narration standing-cable-hip-abduction"
+description = "Text-to-speech audio: Standing Cable Hip Abduction. Target: Side Glutes • Hip Abductors. Attach an ankle strap to a low pulley and hold a support, with the working leg farther from the pulley. There …"
+
+[[outputs]]
+id = "1as8DWg-Uxfm0jt6sNrBJ"
+uri = "file://generated-artifacts/exercise-english/audio/cable-external-rotation.mp3"
+type = "audio"
+title = "English exercise narration cable-external-rotation"
+description = "Text-to-speech audio: Cable Shoulder External Rotation. Target: Rotator Cuff • External Rotation. Set the pulley near elbow height and use very light resistance. These are exercise instructions and n…"
+
+[[outputs]]
+id = "tGpWz0Xxx0SLrnlJEOSOE"
+uri = "file://generated-artifacts/exercise-english/audio/mountain-climber.mp3"
+type = "audio"
+title = "English exercise narration mountain-climber"
+description = "Text-to-speech audio: Slow Mountain Climber. Target: Abs • Core Stability. Start in a push-up position with your hands under your shoulders; you may elevate your hands on a stable surface to make it …"
+
+[[outputs]]
+id = "LRQFnFS_W0jQEpmgm3oiM"
+uri = "file://generated-artifacts/exercise-english/audio/incline-barbell-press.mp3"
+type = "audio"
+title = "English exercise narration incline-barbell-press"
+description = "Text-to-speech audio: Incline Barbell Bench Press. Target: Upper Chest. Place an incline bench inside a safety rack and choose a grip that does not cause shoulder pain. Start with an incline of about…"
+
+[[outputs]]
+id = "kDcmJIf0CEabXNrFVe1-u"
+uri = "file://generated-artifacts/exercise-english/audio/decline-machine-press.mp3"
+type = "audio"
+title = "English exercise narration decline-machine-press"
+description = "Text-to-speech audio: Decline Machine Chest Press. Target: Lower Chest. Use a machine designed for decline pressing and read the movement-direction label. Adjust the seat so the handles align with th…"
+
+[[outputs]]
+id = "qLI0ayodwAPBHcSdP2SL5"
+uri = "file://generated-artifacts/exercise-english/audio/barbell-bench-press.mp3"
+type = "audio"
+title = "English exercise narration barbell-bench-press"
+description = "Text-to-speech audio: Barbell Bench Press. Target: Flat Chest. Lie on a flat bench inside a safety rack, with the bar above eye level. Ask for a spotter when needed. Choose a stable bench and plant y…"
+
+[[outputs]]
+id = "MPNZKXZm4T_X5g0YuQena"
+uri = "file://generated-artifacts/exercise-english/audio/low-to-high-cable-fly.mp3"
+type = "audio"
+title = "English exercise narration low-to-high-cable-fly"
+description = "Text-to-speech audio: Low to High Cable Fly. Target: Upper Chest. Set both pulleys low, then stand in front of them with a stable staggered stance and a slight bend in the knees. No seat. Stabilize y…"
+
+[[outputs]]
+id = "-d-5Ujnx-S6QBK5qB3CDv"
+uri = "file://generated-artifacts/exercise-english/audio/standing-cable-fly.mp3"
+type = "audio"
+title = "English exercise narration standing-cable-fly"
+description = "Text-to-speech audio: Standing Cable Chest Fly. Target: Flat Chest. Set both pulleys near chest height, stand with one foot forward, and stabilize the torso. No seat. Stabilize your body position acc…"
+
+[[outputs]]
+id = "wJIT8V3aKqq--VFvtpY5e"
+uri = "file://generated-artifacts/exercise-english/audio/incline-machine-press.mp3"
+type = "audio"
+title = "English exercise narration incline-machine-press"
+description = "Text-to-speech audio: Incline Machine Chest Press. Target: Upper Chest. Sit in a machine designed for incline pressing and plant your feet firmly. Adjust the seat until the handles are near the upper…"
+
+[[outputs]]
+id = "tbtoZUAuGpAeZoAUtc4c5"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-floor-press.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-floor-press"
+description = "Text-to-speech audio: Dumbbell Floor Press. Target: Flat Chest. Lie on a padded floor with knees bent and dumbbells beside the chest. No seat. Stabilize your body position according to the setup, and…"
+
+[[outputs]]
+id = "OkHpZv3ZDpYMNJghY4HPT"
+uri = "file://generated-artifacts/exercise-english/audio/knee-push-up.mp3"
+type = "audio"
+title = "English exercise narration knee-push-up"
+description = "Text-to-speech audio: Knee Push Up. Target: Flat Chest. Place your knees on a mat and position the hands roughly beneath the shoulders. No seat. Stabilize your body position according to the setup, a…"
+
+[[outputs]]
+id = "whZrch-8GIIuVQMzrZ-3X"
+uri = "file://generated-artifacts/exercise-english/audio/incline-push-up.mp3"
+type = "audio"
+title = "English exercise narration incline-push-up"
+description = "Text-to-speech audio: Incline Push Up. Target: Flat Chest. Place your hands on a stable, non-slip elevated surface and keep the body straight. No seat. Stabilize your body position according to the s…"
+
+[[outputs]]
+id = "7tKvB-YMI6M4haanuBHX6"
+uri = "file://generated-artifacts/exercise-english/audio/assisted-pull-up.mp3"
+type = "audio"
+title = "English exercise narration assisted-pull-up"
+description = "Text-to-speech audio: Assisted Pull Up. Target: Lats • Back Width. Choose enough assistance and use the steps and handles to get into position safely. This machine usually has a knee platform rather …"
+
+[[outputs]]
+id = "R3Xl0Aks1bplmK6KPEt5Z"
+uri = "file://generated-artifacts/exercise-english/audio/single-arm-cable-row.mp3"
+type = "audio"
+title = "English exercise narration single-arm-cable-row"
+description = "Text-to-speech audio: Single Arm Cable Row. Target: Mid Back. Set the pulley near lower-chest height and hold a single handle in a stable stance. No seat. Stabilize your body position according to th…"
+
+[[outputs]]
+id = "FKXeLySsTfl8HyHFETKZ_"
+uri = "file://generated-artifacts/exercise-english/audio/neutral-grip-pulldown.mp3"
+type = "audio"
+title = "English exercise narration neutral-grip-pulldown"
+description = "Text-to-speech audio: Neutral Grip Lat Pulldown. Target: Lats • Back Width. Attach a neutral-grip handle so the palms face each other. Secure the thighs under the pad and keep the feet on the floor; …"
+
+[[outputs]]
+id = "zW4PxpQQ_RAL8IW24PJxH"
+uri = "file://generated-artifacts/exercise-english/audio/chest-supported-row.mp3"
+type = "audio"
+title = "English exercise narration chest-supported-row"
+description = "Text-to-speech audio: Chest Supported Dumbbell Row. Target: Mid Back. Rest your chest on an incline bench with your feet planted and the dumbbells below your shoulders. Adjust the incline to support …"
+
+[[outputs]]
+id = "VsiLlGDO57HidoVklwFrg"
+uri = "file://generated-artifacts/exercise-english/audio/barbell-row.mp3"
+type = "audio"
+title = "English exercise narration barbell-row"
+description = "Text-to-speech audio: Bent Over Barbell Row. Target: Mid Back. Bend your knees slightly and push your hips back, keeping the bar close to your legs. No seat. Stabilize your body position according to…"
+
+[[outputs]]
+id = "3iXbVQUB4sEP1CrpQy4ND"
+uri = "file://generated-artifacts/exercise-english/audio/machine-row.mp3"
+type = "audio"
+title = "English exercise narration machine-row"
+description = "Text-to-speech audio: Chest Supported Machine Row. Target: Mid Back. Sit facing the pad, plant your feet, and grip the handles. Adjust the seat so the handles are near your lower chest and the chest …"
+
+[[outputs]]
+id = "lSGr1OWTMhTcfsC-JfsDi"
+uri = "file://generated-artifacts/exercise-english/audio/pull-up.mp3"
+type = "audio"
+title = "English exercise narration pull-up"
+description = "Text-to-speech audio: Pull Up. Target: Lats • Back Width. Use a securely fixed bar and a stable step to reach it; choose assistance if you cannot control the movement. No seat. Stabilize your body po…"
+
+[[outputs]]
+id = "PkaJMLYh5JhSBdSJhbHeH"
+uri = "file://generated-artifacts/exercise-english/audio/inverted-row.mp3"
+type = "audio"
+title = "English exercise narration inverted-row"
+description = "Text-to-speech audio: Inverted Row. Target: Mid Back. Use a secure bar in a safe rack, with your body underneath and your feet on the floor. No seat. Stabilize your body position according to the set…"
+
+[[outputs]]
+id = "ToEXREPRYQuauSWuzw3MB"
+uri = "file://generated-artifacts/exercise-english/audio/back-extension.mp3"
+type = "audio"
+title = "English exercise narration back-extension"
+description = "Text-to-speech audio: Back Extension. Target: Spinal Erectors • Glutes. Secure your feet on a back extension machine without added weight at first. Set the hip pad below your hip crease to allow bend…"
+
+[[outputs]]
+id = "ZW2Z8kSZdBsj99nh7cH4w"
+uri = "file://generated-artifacts/exercise-english/audio/machine-lateral-raise.mp3"
+type = "audio"
+title = "English exercise narration machine-lateral-raise"
+description = "Text-to-speech audio: Machine Lateral Raise. Target: Side Delts. Sit with your back supported and place your upper arms on the pads according to the machine design. Align the machine's pivot point ne…"
+
+[[outputs]]
+id = "uWqATyVZqlyN_0DfOrMjR"
+uri = "file://generated-artifacts/exercise-english/audio/cable-lateral-raise.mp3"
+type = "audio"
+title = "English exercise narration cable-lateral-raise"
+description = "Text-to-speech audio: Cable Lateral Raise. Target: Side Delts. Set the pulley low and hold the handle with the far hand using light resistance. No seat. Stabilize your body position according to the …"
+
+[[outputs]]
+id = "x7ypLm1AvZxkDH-3Lqsea"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-shoulder-press.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-shoulder-press"
+description = "Text-to-speech audio: Seated Dumbbell Shoulder Press. Target: Front Delts • Side Delts. Sit with your back supported and raise the dumbbells to shoulder level with control. Set the bench back close t…"
+
+[[outputs]]
+id = "IHUCmAFyNSmJuhlj6WR3z"
+uri = "file://generated-artifacts/exercise-english/audio/bent-over-rear-delt-fly.mp3"
+type = "audio"
+title = "English exercise narration bent-over-rear-delt-fly"
+description = "Text-to-speech audio: Bent Over Rear Delt Fly. Target: Rear Delts. Hinge at the hips with a slight knee bend, a neutral back, and light dumbbells. No seat. Stabilize your body position according to t…"
+
+[[outputs]]
+id = "oJkFbQuH0KAgR5YLWBvBe"
+uri = "file://generated-artifacts/exercise-english/audio/front-dumbbell-raise.mp3"
+type = "audio"
+title = "English exercise narration front-dumbbell-raise"
+description = "Text-to-speech audio: Dumbbell Front Raise. Target: Front Delts. Stand steadily with the dumbbells in front of your thighs and use light resistance. No seat. Stabilize your body position according to…"
+
+[[outputs]]
+id = "_jd29Br4_Fffiz8spfsyN"
+uri = "file://generated-artifacts/exercise-english/audio/cable-rear-delt-fly.mp3"
+type = "audio"
+title = "English exercise narration cable-rear-delt-fly"
+description = "Text-to-speech audio: Cable Rear Delt Fly. Target: Rear Delts. Set both pulleys near shoulder height and hold the opposite handle in each hand. No seat. Stabilize your body position according to the …"
+
+[[outputs]]
+id = "cH5On9n8KsbCfoyU-MMHG"
+uri = "file://generated-artifacts/exercise-english/audio/barbell-curl.mp3"
+type = "audio"
+title = "English exercise narration barbell-curl"
+description = "Text-to-speech audio: Standing Barbell Curl. Target: Biceps • elbow flexion. Stand steadily and hold the bar with a grip that keeps your wrists comfortable; use an EZ bar if it is more suitable. No s…"
+
+[[outputs]]
+id = "m3ZI8qLI3lMpUAzP143jj"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-shrug.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-shrug"
+description = "Text-to-speech audio: Dumbbell Shrug. Target: Upper trapezius. Stand with dumbbells at your sides, arms extended, and neck neutral. No seat. Stabilize your body position according to the setup, and d…"
+
+[[outputs]]
+id = "BepzQRiwMHup_h7MJisT8"
+uri = "file://generated-artifacts/exercise-english/audio/ez-bar-curl.mp3"
+type = "audio"
+title = "English exercise narration ez-bar-curl"
+description = "Text-to-speech audio: EZ Bar Curl. Target: Biceps • elbow flexion. Hold the angled sections of the bar with a semi-supinated grip that is comfortable for your wrists. No seat. Stabilize your body pos…"
+
+[[outputs]]
+id = "NBnQIGt-rIXV73nU0nApT"
+uri = "file://generated-artifacts/exercise-english/audio/rope-hammer-curl.mp3"
+type = "audio"
+title = "English exercise narration rope-hammer-curl"
+description = "Text-to-speech audio: Rope Hammer Curl. Target: Brachialis • biceps • forearms. Attach a rope to a low pulley and hold both ends with your palms facing each other. No seat. Stabilize your body positi…"
+
+[[outputs]]
+id = "8OhA904mwfVQ9My66ovLd"
+uri = "file://generated-artifacts/exercise-english/audio/concentration-curl.mp3"
+type = "audio"
+title = "English exercise narration concentration-curl"
+description = "Text-to-speech audio: Concentration Curl. Target: Biceps • elbow flexion. Sit on a bench with your feet apart and brace your upper arm against the inner thigh without pressing on the elbow joint. Cho…"
+
+[[outputs]]
+id = "JLOe1r0b_BZHfH0ZsXdyc"
+uri = "file://generated-artifacts/exercise-english/audio/incline-dumbbell-curl.mp3"
+type = "audio"
+title = "English exercise narration incline-dumbbell-curl"
+description = "Text-to-speech audio: Incline Dumbbell Curl. Target: Biceps • elbow flexion. Sit on an incline bench with your arms hanging by your sides. Choose a moderate incline that allows comfortable shoulder e…"
+
+[[outputs]]
+id = "Lgx8YupJVG3WRny0C0hdL"
+uri = "file://generated-artifacts/exercise-english/audio/single-arm-pushdown.mp3"
+type = "audio"
+title = "English exercise narration single-arm-pushdown"
+description = "Text-to-speech audio: Single Arm Cable Pushdown. Target: Triceps • elbow extension. Hold a single handle on a high pulley and stand steadily. No seat. Stabilize your body position according to the se…"
+
+[[outputs]]
+id = "6RTIcwI8oCZ02ftQ_5-_t"
+uri = "file://generated-artifacts/exercise-english/audio/reverse-curl.mp3"
+type = "audio"
+title = "English exercise narration reverse-curl"
+description = "Text-to-speech audio: Reverse Barbell Curl. Target: Forearms • brachioradialis. Use a light bar with an overhand grip and palms facing down. No seat. Stabilize your body position according to the set…"
+
+[[outputs]]
+id = "dbcSjj2gy6kA3YVp62LJJ"
+uri = "file://generated-artifacts/exercise-english/audio/straight-bar-pushdown.mp3"
+type = "audio"
+title = "English exercise narration straight-bar-pushdown"
+description = "Text-to-speech audio: Straight Bar Triceps Pushdown. Target: Triceps • elbow extension. Attach a short straight bar to a high pulley and hold it with a comfortable overhand grip. No seat. Stabilize y…"
+
+[[outputs]]
+id = "_epfJ9x_T-VpIFxBCwbhT"
+uri = "file://generated-artifacts/exercise-english/audio/close-grip-push-up.mp3"
+type = "audio"
+title = "English exercise narration close-grip-push-up"
+description = "Text-to-speech audio: Close Grip Push Up. Target: Triceps • chest. Place your hands under your shoulders or slightly narrower without forcing your wrists; you may elevate your hands on a stable surfa…"
+
+[[outputs]]
+id = "sKfRbBsfCltBnspr1RKNq"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-overhead-triceps.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-overhead-triceps"
+description = "Text-to-speech audio: Dumbbell Overhead Triceps Extension. Target: Triceps • long head emphasis. Sit with back support and safely hold a light dumbbell overhead with both hands. Set the backrest to s…"
+
+[[outputs]]
+id = "fmJaUz3r7dfTH99z0uzK3"
+uri = "file://generated-artifacts/exercise-english/audio/lying-triceps-extension.mp3"
+type = "audio"
+title = "English exercise narration lying-triceps-extension"
+description = "Text-to-speech audio: Lying EZ Bar Triceps Extension. Target: Triceps • elbow extension. Lie on a flat bench with a light EZ bar and ask for a spotter when needed. Choose a stable bench and keep your…"
+
+[[outputs]]
+id = "1XI9EzpPUvboSnthDeCcg"
+uri = "file://generated-artifacts/exercise-english/audio/bodyweight-squat.mp3"
+type = "audio"
+title = "English exercise narration bodyweight-squat"
+description = "Text-to-speech audio: Bodyweight Squat. Target: Quadriceps • Glutes. Stand at a comfortable width with toes pointed in a direction that suits your hips. No seat. Stabilize your body position as set u…"
+
+[[outputs]]
+id = "fPVt8CMc4PMat7GpATIfx"
+uri = "file://generated-artifacts/exercise-english/audio/machine-triceps-extension.mp3"
+type = "audio"
+title = "English exercise narration machine-triceps-extension"
+description = "Text-to-speech audio: Machine Triceps Extension. Target: Triceps • Elbow extension. Use the elbow-extension machine with an upper-arm pad according to its label, not a dip machine. Align the machine …"
+
+[[outputs]]
+id = "epsTze42YC16ZD2nK6bdL"
+uri = "file://generated-artifacts/exercise-english/audio/barbell-back-squat.mp3"
+type = "audio"
+title = "English exercise narration barbell-back-squat"
+description = "Text-to-speech audio: Barbell Back Squat. Target: Quadriceps • Glutes. Place the bar on the upper back, not the neck, in a rack with safety supports. Learn the position with a coach first. No seat. S…"
+
+[[outputs]]
+id = "7fOfkfJVyOnKq6Xigq0J2"
+uri = "file://generated-artifacts/exercise-english/audio/lying-leg-curl.mp3"
+type = "audio"
+title = "English exercise narration lying-leg-curl"
+description = "Text-to-speech audio: Lying Leg Curl. Target: Hamstrings. Lie face down on the machine and hold the handles. Align the machine pivot with the knees and place the pad behind the lower legs, above the …"
+
+[[outputs]]
+id = "5X5tvAnOdxN9M9_s7C9vv"
+uri = "file://generated-artifacts/exercise-english/audio/hack-squat.mp3"
+type = "audio"
+title = "English exercise narration hack-squat"
+description = "Text-to-speech audio: Hack Squat Machine. Target: Quadriceps • Glutes. Rest your back and shoulders against the machine and place your feet on the platform. Adjust the shoulder pads and distance so y…"
+
+[[outputs]]
+id = "hU-i8ZI9IGRIBxs8D3MKt"
+uri = "file://generated-artifacts/exercise-english/audio/standing-leg-curl.mp3"
+type = "audio"
+title = "English exercise narration standing-leg-curl"
+description = "Text-to-speech audio: Standing Leg Curl. Target: Hamstrings. Stand on one foot with your body supported by the machine's designated pads. Adjust the machine pivot to align with the working leg's knee…"
+
+[[outputs]]
+id = "RyzzF4NCcvtQekSSgJ2u5"
+uri = "file://generated-artifacts/exercise-english/audio/step-up.mp3"
+type = "audio"
+title = "English exercise narration step-up"
+description = "Text-to-speech audio: Dumbbell Step Up. Target: Quadriceps • Glutes. Choose a low, stable platform that allows the whole foot to fit and does not require pushing off with the back foot. No seat. Stab…"
+
+[[outputs]]
+id = "GCIsjKo_bagI3IOsHhhzW"
+uri = "file://generated-artifacts/exercise-english/audio/reverse-lunge.mp3"
+type = "audio"
+title = "English exercise narration reverse-lunge"
+description = "Text-to-speech audio: Dumbbell Reverse Lunge. Target: Quadriceps • Glutes. Stand steadily with dumbbells at your sides; try the movement without weight first. No seat. Stabilize your body position as…"
+
+[[outputs]]
+id = "IlY9Bq3sHxrNI2mJug4ge"
+uri = "file://generated-artifacts/exercise-english/audio/split-squat.mp3"
+type = "audio"
+title = "English exercise narration split-squat"
+description = "Text-to-speech audio: Split Squat. Target: Quadriceps • Glutes. Stand in a stable split stance with the back foot on its toes, and hold a support if needed. No seat. Stabilize your body position as s…"
+
+[[outputs]]
+id = "1tg6FUKbj_5MmMuSYKKc_"
+uri = "file://generated-artifacts/exercise-english/audio/barbell-romanian-deadlift.mp3"
+type = "audio"
+title = "English exercise narration barbell-romanian-deadlift"
+description = "Text-to-speech audio: Barbell Romanian Deadlift. Target: Hamstrings • Glutes. Start standing with the bar in front of the thighs and a slight, fixed bend in the knees. No seat. Stabilize your body po…"
+
+[[outputs]]
+id = "T9KvvPb9NQlxzXD2fZXqf"
+uri = "file://generated-artifacts/exercise-english/audio/glute-bridge.mp3"
+type = "audio"
+title = "English exercise narration glute-bridge"
+description = "Text-to-speech audio: Glute Bridge. Target: Glutes. Lie on your back with knees bent and feet planted at a comfortable width. No seat. Stabilize your body position as set up, and do not use unstable …"
+
+[[outputs]]
+id = "IYQ78FVN8JybR0IHeltFS"
+uri = "file://generated-artifacts/exercise-english/audio/hip-adduction-machine.mp3"
+type = "audio"
+title = "English exercise narration hip-adduction-machine"
+description = "Text-to-speech audio: Hip Adduction Machine. Target: Inner thighs • Adductors. Sit with your back supported and place the pads against the inner thighs according to the machine instructions. Set the …"
+
+[[outputs]]
+id = "6Cm8DpRJmSFxUh99qaele"
+uri = "file://generated-artifacts/exercise-english/audio/single-leg-glute-bridge.mp3"
+type = "audio"
+title = "English exercise narration single-leg-glute-bridge"
+description = "Text-to-speech audio: Single Leg Glute Bridge. Target: Glutes. Start in a floor bridge position, then lift one foot without rotating the pelvis. Use both legs if you lose control. No seat. Stabilize …"
+
+[[outputs]]
+id = "yNRVT8HTwje74zKGq5XUJ"
+uri = "file://generated-artifacts/exercise-english/audio/hip-abduction-machine.mp3"
+type = "audio"
+title = "English exercise narration hip-abduction-machine"
+description = "Text-to-speech audio: Hip Abduction Machine. Target: Side Glutes • Hip Abductors. Sit with your back supported and place the outer sides of your thighs against the pads. Adjust the seat and starting …"
+
+[[outputs]]
+id = "2dYnaPzxrc4L5Yo2G48PI"
+uri = "file://generated-artifacts/exercise-english/audio/side-lying-hip-abduction.mp3"
+type = "audio"
+title = "English exercise narration side-lying-hip-abduction"
+description = "Text-to-speech audio: Side Lying Hip Abduction. Target: Side Glutes • Hip Abductors. Lie on your side with your hips stacked and your lower leg bent for balance. No seat. Stabilize your body position…"
+
+[[outputs]]
+id = "9lymf8nnDqhAYziIXiAQd"
+uri = "file://generated-artifacts/exercise-english/audio/bird-dog.mp3"
+type = "audio"
+title = "English exercise narration bird-dog"
+description = "Text-to-speech audio: Bird Dog. Target: Abs • Core Control. Start on your hands and knees with your wrists under your shoulders and knees under your hips. No seat. Stabilize your body position as set…"
+
+[[outputs]]
+id = "120qlMtSK2kTINwE9O71_"
+uri = "file://generated-artifacts/exercise-english/audio/side-plank.mp3"
+type = "audio"
+title = "English exercise narration side-plank"
+description = "Text-to-speech audio: Side Plank. Target: Side Abs • Core Stability. Lie on your side with your elbow under your shoulder; you may bend your knees to make the position easier. No seat. Stabilize your…"
+
+[[outputs]]
+id = "lN-F9xb1A6GPiLLE3jEMG"
+uri = "file://generated-artifacts/exercise-english/audio/machine-hip-thrust.mp3"
+type = "audio"
+title = "English exercise narration machine-hip-thrust"
+description = "Text-to-speech audio: Hip Thrust Machine. Target: Glutes. Follow the hip thrust machine label and secure the belt or pad over the pelvis, not the abdomen. Adjust the backrest and foot position so the…"
+
+[[outputs]]
+id = "HPrx2OC0k3XFJoKwyhRtk"
+uri = "file://generated-artifacts/exercise-english/audio/pallof-press.mp3"
+type = "audio"
+title = "English exercise narration pallof-press"
+description = "Text-to-speech audio: Cable Pallof Press. Target: Abs • Anti-Rotation. Stand beside a cable pulley set at chest height and hold the handle with both hands in front of you. No seat. Stabilize your bod…"
+
+[[outputs]]
+id = "bRA7crVe5Fx21H7bpkjaL"
+uri = "file://generated-artifacts/exercise-english/audio/floor-crunch.mp3"
+type = "audio"
+title = "English exercise narration floor-crunch"
+description = "Text-to-speech audio: Floor Crunch. Target: Abs • Trunk Flexion. Lie down with your knees bent and feet on the floor, with your hands on your chest or beside your head without pulling. No seat. Stabi…"
+
+[[outputs]]
+id = "E-oDS7GVS0kG2GodyCvXb"
+uri = "file://generated-artifacts/exercise-english/audio/reverse-crunch.mp3"
+type = "audio"
+title = "English exercise narration reverse-crunch"
+description = "Text-to-speech audio: Reverse Crunch. Target: Abs • Pelvic Control. Lie on your back with your knees bent and arms by your sides. No seat. Stabilize your body position as set up, and do not use an un…"
+
+[[outputs]]
+id = "0aKYF8vXlL0-DCGxkHIjA"
+uri = "file://generated-artifacts/exercise-english/audio/machine-standing-calf.mp3"
+type = "audio"
+title = "English exercise narration machine-standing-calf"
+description = "Text-to-speech audio: Machine Standing Calf Raise. Target: Calves • Gastrocnemius. Stand with the balls of your feet on the platform and hold the handles. Adjust the shoulder pads so you can bear the…"
+
+[[outputs]]
+id = "ZCLsUu9ZHpExDpWZX6-Ic"
+uri = "file://generated-artifacts/exercise-english/audio/hanging-knee-raise.mp3"
+type = "audio"
+title = "English exercise narration hanging-knee-raise"
+description = "Text-to-speech audio: Captain Chair Knee Raise. Target: Abs • Hip Flexors. Use a stable machine with forearm and back support, and keep your shoulders stable. Adjust the forearm pads, if possible, so…"
+
+[[outputs]]
+id = "da7z3CEuMq6cN6pHqocxD"
+uri = "file://generated-artifacts/exercise-english/audio/heel-tap.mp3"
+type = "audio"
+title = "English exercise narration heel-tap"
+description = "Text-to-speech audio: Supine Heel Tap. Target: Abs • Core Control. Lie on your back and raise your thighs and knees to about a right angle, with your arms by your sides. No seat. Stabilize your body …"
+
+[[outputs]]
+id = "U2-RR6iSVtASYJfsO6h4F"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-pullover.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-pullover"
+description = "Text-to-speech audio: Dumbbell Pullover. Target: Lats • Chest. Lie lengthwise on a bench with your head and back supported, and safely hold a light dumbbell above your chest. Choose a stable bench an…"
+
+[[outputs]]
+id = "b0Zeq9n7_v6LahzZIGBmx"
+uri = "file://generated-artifacts/exercise-english/audio/leg-press-calf-raise.mp3"
+type = "audio"
+title = "English exercise narration leg-press-calf-raise"
+description = "Text-to-speech audio: Leg Press Calf Raise. Target: Calves • Gastrocnemius. Use only a machine that allows this movement according to its label, and place the balls of your feet securely on the platf…"
+
+[[outputs]]
+id = "H6ODrvEyC7Yez3YmX4ylj"
+uri = "file://generated-artifacts/exercise-english/audio/single-leg-calf-raise.mp3"
+type = "audio"
+title = "English exercise narration single-leg-calf-raise"
+description = "Text-to-speech audio: Single Leg Calf Raise. Target: Calves • Gastrocnemius. Stand on one foot on a flat surface and hold a support for balance. No seat. Stabilize your body position as set up, and d…"
+
+[[outputs]]
+id = "IZ303pMvYxQxYJlxm3JbP"
+uri = "file://generated-artifacts/exercise-english/audio/dumbbell-split-squat.mp3"
+type = "audio"
+title = "English exercise narration dumbbell-split-squat"
+description = "Text-to-speech audio: Dumbbell Split Squat. Target: Quadriceps • Glutes. Stand in a stable split stance with dumbbells at your sides. Master balance without a load first. No seat. Stabilize your body…"
+
+[[outputs]]
+id = "Xl1nrS0PexfrPfkgDpoVG"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-3-4-sit-up.mp3"
+type = "audio"
+title = "English exercise narration catalog-3-4-sit-up"
+description = "Text-to-speech audio: 3/4 Sit-Up. Target: Abdominals. Lie on your back with your feet secured, your knees bent, and your hands behind your head or at your sides. No seat for this exercise. Raise your…"
+
+[[outputs]]
+id = "IUSwfAZRT34GaavSE_Pbe"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-90-90-hamstring.mp3"
+type = "audio"
+title = "English exercise narration catalog-90-90-hamstring"
+description = "Text-to-speech audio: 90/90 Hamstring. Target: Hamstrings. Lie on your back; extend one leg and bend the hip and knee of the other leg to 90 degrees. No seat for this exercise. Extend the raised leg …"
+
+[[outputs]]
+id = "UGD744kQZFNiS-wlVKZFa"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-ab-crunch-machine.mp3"
+type = "audio"
+title = "English exercise narration catalog-ab-crunch-machine"
+description = "Text-to-speech audio: Ab Crunch Machine. Target: Abdominals. Sit and secure your feet under the pads, place your arms on the pads, and hold the upper handles. Adjust the seat so your knees and arms r…"
+
+[[outputs]]
+id = "qJJ5Hj3jF75EOGPXzzIY5"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-adductor.mp3"
+type = "audio"
+title = "English exercise narration catalog-adductor"
+description = "Text-to-speech audio: Adductor. Target: Hip Adductors. Lie face down and place the inner thigh of one leg on a foam roller. No seat for this exercise. Shift an appropriate amount of weight onto the r…"
+
+[[outputs]]
+id = "f2yegzqV-2YVRTg0dcw5z"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-ab-roller.mp3"
+type = "audio"
+title = "English exercise narration catalog-ab-roller"
+description = "Text-to-speech audio: Ab Roller. Target: Abdominals. Kneel on the floor, hold the wheel with both hands, and place it in front of you in a quadruped position. No seat for this exercise. Roll the whee…"
+
+[[outputs]]
+id = "G-hRwEP7NdbZApdRgDRte"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-adductor-groin.mp3"
+type = "audio"
+title = "English exercise narration catalog-adductor-groin"
+description = "Text-to-speech audio: Adductor/Groin. Target: Adductors and Groin. Lie on your back and raise your feet toward the ceiling while a partner holds your feet or ankles. No seat for this exercise. Open y…"
+
+[[outputs]]
+id = "UznePAS2AipvDkScsM1o_"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-air-bike.mp3"
+type = "audio"
+title = "English exercise narration catalog-air-bike"
+description = "Text-to-speech audio: Air Bike. Target: Abdominals. Lie on your back and press your lower back into the floor, raising your shoulders and knees together. No seat for this exercise. Extend your right …"
+
+[[outputs]]
+id = "xx-2F0HjCHg3TCh7jOqL0"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-advanced-kettlebell-windmill.mp3"
+type = "audio"
+title = "English exercise narration catalog-advanced-kettlebell-windmill"
+description = "Text-to-speech audio: Advanced Kettlebell Windmill. Target: Obliques. Raise a kettlebell overhead with one arm and turn your feet 45 degrees toward the loaded arm. No seat for this exercise. Keep the…"
+
+[[outputs]]
+id = "-4hvQBPzehCWakVdR5iWC"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternate-hammer-curl.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternate-hammer-curl"
+description = "Text-to-speech audio: Alternate Hammer Curl. Target: Biceps. Stand upright holding a dumbbell in each hand, with your arms at your sides and palms facing your torso. No seat for this exercise Keep th…"
+
+[[outputs]]
+id = "S1rTUJs3ujg0m9eLtBMb8"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-all-fours-quad-stretch.mp3"
+type = "audio"
+title = "English exercise narration catalog-all-fours-quad-stretch"
+description = "Text-to-speech audio: All Fours Quad Stretch. Target: Quadriceps and hip flexors. Start on your hands and knees, lift one leg, and hold the foot or ankle with your hand. No seat for this exercise Ful…"
+
+[[outputs]]
+id = "pndR0S4hP2FdoYg5cVtUd"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternate-heel-touchers.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternate-heel-touchers"
+description = "Text-to-speech audio: Alternate Heel Touchers. Target: Obliques. Lie down with your knees bent and feet on the floor, with your arms extended by your sides. No seat for this exercise Lift your torso …"
+
+[[outputs]]
+id = "YxHvjnVg1C_C6CVlDEJbI"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternate-incline-dumbbell-curl.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternate-incline-dumbbell-curl"
+description = "Text-to-speech audio: Alternate Incline Dumbbell Curl. Target: Biceps. Sit on an incline bench with a dumbbell in each hand, keeping your elbows close to your torso. Adjust the incline bench so your …"
+
+[[outputs]]
+id = "yVDD7tDJZIjeXRVsdkedk"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternate-leg-diagonal-bound.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternate-leg-diagonal-bound"
+description = "Text-to-speech audio: Alternate Leg Diagonal Bound. Target: Quadriceps. Stand in a comfortable stance with one foot slightly in front of the other, and use a line on the floor to gauge distance. No s…"
+
+[[outputs]]
+id = "fBL7Fi2iKSntq1j5ZDEK7"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-cable-shoulder-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-cable-shoulder-press"
+description = "Text-to-speech audio: Alternating Cable Shoulder Press. Target: Deltoids. Set both cables at the bottom of the tower and choose an appropriate resistance, then hold the handles at shoulder level. No …"
+
+[[outputs]]
+id = "iYXuWjuJslTcleZgCtaXV"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-floor-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-floor-press"
+description = "Text-to-speech audio: Alternating Floor Press. Target: Chest. Lie on the floor with the kettlebells beside your shoulders, then raise them to the starting position above your chest. No seat for this …"
+
+[[outputs]]
+id = "sSUFryDMXVr_cN7TUtDsZ"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-deltoid-raise.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-deltoid-raise"
+description = "Text-to-speech audio: Alternating Deltoid Raise. Target: Deltoids. Stand holding a dumbbell in each hand by your sides, with a slight bend in the elbows. No seat for this exercise Raise one dumbbell …"
+
+[[outputs]]
+id = "rarOqagdQaFvni6HRMusj"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-hang-clean.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-hang-clean"
+description = "Text-to-speech audio: Alternating Hang Clean. Target: Hamstrings. Place the kettlebells between your feet, hinge your hips back, and keep your gaze forward. No seat for this exercise Raise one kettle…"
+
+[[outputs]]
+id = "xs0tTW3PvmAna_F_vDAdZ"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-kettlebell-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-kettlebell-row"
+description = "Text-to-speech audio: Alternating Kettlebell Row. Target: Middle back. Place the kettlebells in front of your feet, bend your knees slightly, and hinge your hips back. No seat for this exercise Pull …"
+
+[[outputs]]
+id = "r0MzQGYGaZt4kOawBoeJH"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-renegade-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-renegade-row"
+description = "Text-to-speech audio: Alternating Renegade Row. Target: Middle back. Place the kettlebells shoulder-width apart and assume a push-up position on your hands and feet with a straight body. No seat for …"
+
+[[outputs]]
+id = "PSfDkf-R70d1v48StA3JQ"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-alternating-kettlebell-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-alternating-kettlebell-press"
+description = "Text-to-speech audio: Alternating Kettlebell Press. Target: Deltoids. Raise both kettlebells to shoulder level, keeping the elbows stable directly beneath the load. No seat for this exercise Press on…"
+
+[[outputs]]
+id = "QCq7276uXegGzbazLIATI"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-ankle-on-the-knee.mp3"
+type = "audio"
+title = "English exercise narration catalog-ankle-on-the-knee"
+description = "Text-to-speech audio: Ankle On The Knee. Target: Glute muscles. Lie on your back, bend your knees, and place your feet on the floor. No seat for this exercise Place one ankle over the opposite knee t…"
+
+[[outputs]]
+id = "b1E2WkyXpdptO4ZAdqzA9"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-ankle-circles.mp3"
+type = "audio"
+title = "English exercise narration catalog-ankle-circles"
+description = "Text-to-speech audio: Ankle Circles. Target: Ankle joint mobility. Stand near a stable object and hold it for balance, then lift one foot slightly off the floor. No seat for this exercise Draw a larg…"
+
+[[outputs]]
+id = "nEkxKeSRwHrX_Yua9BFRn"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-anterior-tibialis-smr.mp3"
+type = "audio"
+title = "English exercise narration catalog-anterior-tibialis-smr"
+description = "Text-to-speech audio: Anterior Tibialis-SMR. Target: Anterior tibialis. Sit on the floor with your legs bent and feet on the floor, using a foam roller or massage stick. No seat for this exercise App…"
+
+[[outputs]]
+id = "2KlgG-LonZoRFBtFC8JhG"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-arm-circles.mp3"
+type = "audio"
+title = "English exercise narration catalog-arm-circles"
+description = "Text-to-speech audio: Arm Circles. Target: Shoulder muscles. Stand with your arms extended to the sides parallel to the floor and your feet planted shoulder-width apart. No seat for this exercise Mak…"
+
+[[outputs]]
+id = "-jp5QdNMAujRNm_HlgRZ5"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-anti-gravity-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-anti-gravity-press"
+description = "Text-to-speech audio: Anti-Gravity Press. Target: Deltoids. Place the bar behind the head of an incline bench, lie face down, and lift it with an overhand grip. Adjust the incline bench so the chest …"
+
+[[outputs]]
+id = "aLaEQwSRiWLBEtUjmQ5xl"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-arnold-dumbbell-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-arnold-dumbbell-press"
+description = "Text-to-speech audio: Arnold Dumbbell Press. Target: Front deltoid. Sit on a supported bench, holding dumbbells in front of the upper chest with palms facing the body. Set the backrest to support the…"
+
+[[outputs]]
+id = "330lAs2qAkkUVWRTsjmAD"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-around-the-worlds.mp3"
+type = "audio"
+title = "English exercise narration catalog-around-the-worlds"
+description = "Text-to-speech audio: Around The Worlds. Target: Chest muscles. Lie on a flat bench, holding two dumbbells above the thighs with palms up and a slight bend in the elbows. No seat for this exercise Mo…"
+
+[[outputs]]
+id = "4igBJmFC7c-nIk2_U356b"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-atlas-stone-trainer.mp3"
+type = "audio"
+title = "English exercise narration catalog-atlas-stone-trainer"
+description = "Text-to-speech audio: Atlas Stone Trainer. Target: Lower back. Load the weight onto the trainer, stand over it, and wrap your arms around it with your hips bent. No seat for this exercise Lift the we…"
+
+[[outputs]]
+id = "twxGeTG6LfbI005psGN_T"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-atlas-stones.mp3"
+type = "audio"
+title = "English exercise narration catalog-atlas-stones"
+description = "Text-to-speech audio: Atlas Stones. Target: Stone lifting and loading. Place the stone between your feet and stand close to it, then wrap your arms around it and get your fingers underneath. No seat …"
+
+[[outputs]]
+id = "a6g5qRShsQ_gUvLB-yt-v"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-axle-deadlift.mp3"
+type = "audio"
+title = "English exercise narration catalog-axle-deadlift"
+description = "Text-to-speech audio: Axle Deadlift. Target: Lower back. Center the axle over your feet and hinge at the hips to grip it at shoulder width with a mixed grip. No seat for this exercise Lower the hips …"
+
+[[outputs]]
+id = "loENBVcXPaZMVy1U8sF2B"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-backward-drag.mp3"
+type = "audio"
+title = "English exercise narration catalog-backward-drag"
+description = "Text-to-speech audio: Backward Drag. Target: Quadriceps. Load the sled and attach a rope or straps, then hold them while facing away from the direction of travel. No seat for this exercise Lean the t…"
+
+[[outputs]]
+id = "9nWKeyixGGs7CGGnLHZQD"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-back-flyes-with-bands.mp3"
+type = "audio"
+title = "English exercise narration catalog-back-flyes-with-bands"
+description = "Text-to-speech audio: Back Flyes - With Bands. Target: Rear deltoid. Anchor the band to a fixed point, then hold the handles while standing far enough away to create tension. No seat for this exercis…"
+
+[[outputs]]
+id = "i5F9yfQvFfmxKj0f2WWjE"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-balance-board.mp3"
+type = "audio"
+title = "English exercise narration catalog-balance-board"
+description = "Text-to-speech audio: Balance Board. Target: Calf balance and control. Place the balance board on a stable surface and near suitable support if needed. This exercise has no seat. Step onto the board …"
+
+[[outputs]]
+id = "P1qnYhluPuKHDeGAt8vu0"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-ball-leg-curl.mp3"
+type = "audio"
+title = "English exercise narration catalog-ball-leg-curl"
+description = "Text-to-speech audio: Ball Leg Curl. Target: Hamstrings. Lie on your back and place your heels on the ball with your legs extended. This exercise has no seat. Raise your hips while keeping your weigh…"
+
+[[outputs]]
+id = "20rJPaF4wjpG_6440LEEX"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-backward-medicine-ball-throw.mp3"
+type = "audio"
+title = "English exercise narration catalog-backward-medicine-ball-throw"
+description = "Text-to-speech audio: Backward Medicine Ball Throw. Target: Explosive shoulder power. Stand in front of a partner at a safe distance, both facing the same direction, and hold the ball between your le…"
+
+[[outputs]]
+id = "tQlAxKVx6-0Wt0ctSh6iL"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-band-good-morning.mp3"
+type = "audio"
+title = "English exercise narration catalog-band-good-morning"
+description = "Text-to-speech audio: Band Good Morning. Target: Hamstrings. Stand on one end of the band with your feet close together, then pass the other end behind your neck. This exercise has no seat. Hinge at …"
+
+[[outputs]]
+id = "sGweu26NS2w-w4_hH6ZoW"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-band-good-morning-pull-through.mp3"
+type = "audio"
+title = "English exercise narration catalog-band-good-morning-pull-through"
+description = "Text-to-speech audio: Band Good Morning (Pull Through). Target: Hamstrings. Anchor the band to a solid point, stand slightly away from it, and pass the other end behind your neck. This exercise has n…"
+
+[[outputs]]
+id = "BrasMovr3WDKdOXPkc2F1"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-band-assisted-pull-up.mp3"
+type = "audio"
+title = "English exercise narration catalog-band-assisted-pull-up"
+description = "Text-to-speech audio: Band Assisted Pull-Up. Target: Latissimus dorsi. Loop the band around the middle of the pull-up bar, place one knee in the loop, and use a medium or wide grip. This exercise has…"
+
+[[outputs]]
+id = "jjtZ_-buADp16RURz0DOv"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-band-skull-crusher.mp3"
+type = "audio"
+title = "English exercise narration catalog-band-skull-crusher"
+description = "Text-to-speech audio: Band Skull Crusher. Target: Triceps. Anchor the band near the base of a rack or bench, and lie down with it behind your head. This exercise has no seat. Raise your elbows and po…"
+
+[[outputs]]
+id = "CwqHgTV9-omDNxprwHBgq"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-band-hip-adductions.mp3"
+type = "audio"
+title = "English exercise narration catalog-band-hip-adductions"
+description = "Text-to-speech audio: Band Hip Adductions. Target: Hip adductors. Anchor the band to a solid point and attach the other end around the ankle of the farther leg. This exercise has no seat. Stand uprig…"
+
+[[outputs]]
+id = "Qvz2R8EUxArfcfE5OTC8D"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-band-pull-apart.mp3"
+type = "audio"
+title = "English exercise narration catalog-band-pull-apart"
+description = "Text-to-speech audio: Band Pull Apart. Target: Rear deltoids. Extend your arms in front of you and hold the band with both hands. This exercise has no seat. Pull your arms out to the sides in a rever…"
+
+[[outputs]]
+id = "AU3wN6dKs2A3jL0pfRiAP"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-ab-rollout-on-knees.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-ab-rollout-on-knees"
+description = "Text-to-speech audio: Barbell Ab Rollout - On Knees. Target: Abdominals. Kneel and hold the barbell on the floor in front of you in a position similar to a knee push-up. This exercise has no seat. Sl…"
+
+[[outputs]]
+id = "sBhnM89j3xtY1v-wCM-E8"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-ab-rollout.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-ab-rollout"
+description = "Text-to-speech audio: Barbell Ab Rollout. Target: Abdominals. Take a push-up position and hold a barbell on the floor with plates secured on both ends. This exercise has no seat. Raise your hips slig…"
+
+[[outputs]]
+id = "LfvF3vfIQmH9l6rLaLK2n"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-bench-press-medium-grip.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-bench-press-medium-grip"
+description = "Text-to-speech audio: Barbell Bench Press - Medium Grip. Target: Chest muscles. Lie on a flat bench and lift the barbell from the rack with a medium grip above your chest. This exercise has no seat. …"
+
+[[outputs]]
+id = "g4a80pic33pFXO1wdey4K"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-curl.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-curl"
+description = "Text-to-speech audio: Barbell Curl. Target: Biceps. Stand upright and hold the barbell with a shoulder-width grip, palms facing forward. There is no seat for this exercise. Bend your elbows and raise…"
+
+[[outputs]]
+id = "Cc3boUdsIGtBILGeLeJsb"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-deadlift.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-deadlift"
+description = "Text-to-speech audio: Barbell Deadlift. Target: Lower back. Stand in front of the barbell, bend your knees and hips with a stable back, then grip it with a medium-width grip. There is no seat for thi…"
+
+[[outputs]]
+id = "Y0HDQGO8do7aGKEFo7j9L"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-curls-lying-against-an-incline.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-curls-lying-against-an-incline"
+description = "Text-to-speech audio: Barbell Curls Lying Against An Incline. Target: Biceps. Lie on an incline bench and let your arms hang down while holding the barbell. There is no seat for this exercise. Bend y…"
+
+[[outputs]]
+id = "oY-Jg3DQUAUKtJj1rvEis"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-full-squat.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-full-squat"
+description = "Text-to-speech audio: Barbell Full Squat. Target: Quadriceps. Place the barbell on an appropriate rack, position it behind your shoulders, then step away in a medium stance. There is no seat for this…"
+
+[[outputs]]
+id = "O9ICHrs2TrNi9q0tHZz1Y"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-glute-bridge.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-glute-bridge"
+description = "Text-to-speech audio: Barbell Glute Bridge. Target: Glutes. Sit on the floor and place the barbell over your hips with a pad, then lie back and plant your feet. There is no seat for this exercise. Dr…"
+
+[[outputs]]
+id = "MCx1gz9XEb-3tWNqzV7lG"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-guillotine-bench-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-guillotine-bench-press"
+description = "Text-to-speech audio: Barbell Guillotine Bench Press. Target: Chest muscles. Lie on a flat bench and hold the barbell with a medium grip above your neck, with your arms extended. The bench is flat, w…"
+
+[[outputs]]
+id = "Wx7iM4ZYHP7hRbiLfJ_K2"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-incline-shoulder-raise.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-incline-shoulder-raise"
+description = "Text-to-speech audio: Barbell Incline Shoulder Raise. Target: Serratus anterior and scapular stabilization. Lie on an incline bench and hold the barbell slightly wider than shoulder width above your …"
+
+[[outputs]]
+id = "0WJ685KB2hLplO16SC4l6"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-hack-squat.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-hack-squat"
+description = "Text-to-speech audio: Barbell Hack Squat. Target: Quadriceps. Stand upright with the barbell behind your body at arm's length and your feet shoulder-width apart. There is no seat for this exercise. B…"
+
+[[outputs]]
+id = "KbFpcT3P3WFjgXIDdmnZT"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-incline-bench-press-medium-grip.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-incline-bench-press-medium-grip"
+description = "Text-to-speech audio: Barbell Incline Bench Press - Medium Grip. Target: Upper chest muscles. Lie on an incline bench and lift the barbell from the rack with a medium grip above your chest. The bench…"
+
+[[outputs]]
+id = "UfQwcK-3rXG7kiQWjDJ-4"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-lunge.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-lunge"
+description = "Text-to-speech audio: Barbell Lunge. Target: Quadriceps. Set the barbell on a rack below shoulder level, then position it across your upper back and step away from the rack. There is no seat for this…"
+
+[[outputs]]
+id = "iLqXtSKijDhhVepjB8QGf"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-rear-delt-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-rear-delt-row"
+description = "Text-to-speech audio: Barbell Rear Delt Row. Target: Rear deltoids. Hold the barbell with a wide overhand grip, bend your knees, and hinge forward until your torso is close to parallel with the floor…"
+
+[[outputs]]
+id = "_KC86nefLK2Rt1gpyFZ2I"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-rollout-from-bench.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-rollout-from-bench"
+description = "Text-to-speech audio: Barbell Rollout from Bench. Target: Abdominal muscles. Place the barbell on the floor in front of the bench, kneel with your legs on the bench, and hold it with a medium-to-narr…"
+
+[[outputs]]
+id = "x9k4lO-UR9Jq8P1chrL7n"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-shoulder-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-shoulder-press"
+description = "Text-to-speech audio: Barbell Shoulder Press. Target: Anterior and lateral deltoids. Sit on a bench with a backrest inside a squat rack, and hold the barbell with an overhand grip above shoulder leve…"
+
+[[outputs]]
+id = "1gIDwOGknAGPMZo-_dAfx"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-shrug.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-shrug"
+description = "Text-to-speech audio: Barbell Shrug. Target: Trapezius. Stand with your feet shoulder-width apart and hold the barbell in front of your thighs with an overhand grip slightly wider than shoulder width…"
+
+[[outputs]]
+id = "IbVnmN0zjx4MfbjmP-LyS"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-seated-calf-raise.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-seated-calf-raise"
+description = "Text-to-speech audio: Barbell Seated Calf Raise. Target: Gastrocnemius and soleus. Sit on a bench with the balls of your feet on a block, then place the barbell across your thighs just below the knee…"
+
+[[outputs]]
+id = "28CtAVh4wJjtGnn8zgh7r"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-shrug-behind-the-back.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-shrug-behind-the-back"
+description = "Text-to-speech audio: Barbell Shrug Behind The Back. Target: Trapezius. Stand with your feet shoulder-width apart and hold the barbell behind your back with an overhand grip and straight arms. There …"
+
+[[outputs]]
+id = "jdrd3sxaXVZlfUVuLpcXD"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-side-split-squat.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-side-split-squat"
+description = "Text-to-speech audio: Barbell Side Split Squat. Target: Quadriceps. Place the barbell across your upper back and take a wide stance with the lead foot turned outward to the side. There is no seat for…"
+
+[[outputs]]
+id = "9dx6XpFfp9NK_6i6C9u_H"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-side-bend.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-side-bend"
+description = "Text-to-speech audio: Barbell Side Bend. Target: Obliques. Stand with the barbell resting across the upper back below the neck, with feet shoulder-width apart. There is no seat for this exercise. Ben…"
+
+[[outputs]]
+id = "6GwcXVdZELYdi3W5w9C2C"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-squat-to-a-bench.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-squat-to-a-bench"
+description = "Text-to-speech audio: Barbell Squat To A Bench. Target: Quadriceps. Place a bench behind you inside a squat rack, and position the barbell across your upper back with feet shoulder-width apart. There…"
+
+[[outputs]]
+id = "PluNEpW5ieO-q2vGXYSrA"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-squat.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-squat"
+description = "Text-to-speech audio: Barbell Squat. Target: Quadriceps. Set the barbell on the rack slightly below shoulder level, then position it across your upper back with feet shoulder-width apart. There is no…"
+
+[[outputs]]
+id = "vRw71V0ljxu2-XqGfOrEN"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-step-ups.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-step-ups"
+description = "Text-to-speech audio: Barbell Step Ups. Target: Quadriceps. Place the barbell across your upper back and stand behind a stable platform of an appropriate height, with your feet parallel. There is no …"
+
+[[outputs]]
+id = "7pHqnhlvYudpVpDxcnuWQ"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-barbell-walking-lunge.mp3"
+type = "audio"
+title = "English exercise narration catalog-barbell-walking-lunge"
+description = "Text-to-speech audio: Barbell Walking Lunge. Target: Quadriceps. Place the barbell across your upper back and stand with your feet shoulder-width apart. There is no seat for this exercise. Step forwa…"
+
+[[outputs]]
+id = "WLI6uRjXh5nmS9pbK2ZvI"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-battling-ropes.mp3"
+type = "audio"
+title = "English exercise narration catalog-battling-ropes"
+description = "Text-to-speech audio: Battling Ropes. Target: Shoulders. Anchor the middle of the rope at an appropriate distance and hold one end in each hand while facing the anchor. There is no seat for this exer…"
+
+[[outputs]]
+id = "ukyo0v0bP6nX-pudweZEL"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bear-crawl-sled-drags.mp3"
+type = "audio"
+title = "English exercise narration catalog-bear-crawl-sled-drags"
+description = "Text-to-speech audio: Bear Crawl Sled Drags. Target: Leg drive and sled pulling. Attach the chain to a rear harness, then assume a crawling position with your hands on the floor and your back flat. T…"
+
+[[outputs]]
+id = "8ppWVk9nZg7TyjmLIUBpX"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bench-dips.mp3"
+type = "audio"
+title = "English exercise narration catalog-bench-dips"
+description = "Text-to-speech audio: Bench Dips. Target: Triceps. Place your hands on the edge of a bench behind you, extend your legs forward, and keep your torso close to the bench. No seat for this exercise Bend…"
+
+[[outputs]]
+id = "Kt63kC4OEz_eAhdJpcLim"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bench-jump.mp3"
+type = "audio"
+title = "English exercise narration catalog-bench-jump"
+description = "Text-to-speech audio: Bench Jump. Target: Quadriceps. Place a stable bench a short distance in front of you and stand with your feet shoulder-width apart. No seat for this exercise Slightly bend your…"
+
+[[outputs]]
+id = "XkG1LZ942CuDfD8sDMLzK"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-behind-head-chest-stretch.mp3"
+type = "audio"
+title = "English exercise narration catalog-behind-head-chest-stretch"
+description = "Text-to-speech audio: Behind Head Chest Stretch. Target: Chest muscles. Sit upright on the floor with a partner behind you, with your hands behind your head. No seat for this exercise Drive your elbo…"
+
+[[outputs]]
+id = "2tKrzzwgVyt4GzqP9RumH"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bench-press-powerlifting.mp3"
+type = "audio"
+title = "English exercise narration catalog-bench-press-powerlifting"
+description = "Text-to-speech audio: Bench Press - Powerlifting. Target: Triceps. Lie on the bench, plant your feet, retract your shoulder blades, and maintain a controlled arch in your back. No seat for this exerc…"
+
+[[outputs]]
+id = "3PvGjcyHvnbqzhWTrlse1"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bench-press-with-bands.mp3"
+type = "audio"
+title = "English exercise narration catalog-bench-press-with-bands"
+description = "Text-to-speech audio: Bench Press - With Bands. Target: Chest muscles. Secure the band under the bench leg nearest your head, then lie on a flat bench and hold the handles. No seat for this exercise …"
+
+[[outputs]]
+id = "0P1dLH34Paon19MJRcpDP"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bench-press-with-chains.mp3"
+type = "audio"
+title = "English exercise narration catalog-bench-press-with-chains"
+description = "Text-to-speech audio: Bench Press with Chains. Target: Triceps. Attach chains to both ends of the bar and adjust their length, then take a tight position on the bench. No seat for this exercise Retra…"
+
+[[outputs]]
+id = "GvojoAfWcm1lCZcMkJXMq"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bench-sprint.mp3"
+type = "audio"
+title = "English exercise narration catalog-bench-sprint"
+description = "Text-to-speech audio: Bench Sprint. Target: Quadriceps. Stand in front of a stable bench and place one foot on it with your heel close to the edge. No seat for this exercise Drive through the foot on…"
+
+[[outputs]]
+id = "7vk3tYSKB21H2ZuWywLyu"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-arm-barbell-pullover.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-arm-barbell-pullover"
+description = "Text-to-speech audio: Bent-Arm Barbell Pullover. Target: Latissimus dorsi. Lie on a flat bench and hold the barbell over your chest at shoulder width with a slight bend in your elbows. No seat for th…"
+
+[[outputs]]
+id = "cmAaJ2zB7cycgpnFRbvAT"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-arm-dumbbell-pullover.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-arm-dumbbell-pullover"
+description = "Text-to-speech audio: Bent-Arm Dumbbell Pullover. Target: Chest muscles. Place the dumbbell securely at the top of the bench, then lie crosswise with only your shoulders supported and your feet on th…"
+
+[[outputs]]
+id = "1AKmo1u78I1LXFoHfRRMk"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-knee-hip-raise.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-knee-hip-raise"
+description = "Text-to-speech audio: Bent-Knee Hip Raise. Target: Lower abs. Lie on your back, bend your knees to about 75 degrees, and lift your feet slightly off the floor. No seat for this exercise Pull your kne…"
+
+[[outputs]]
+id = "13Ald5HlpPxd6lklfwHwd"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-over-low-pulley-side-lateral.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-over-low-pulley-side-lateral"
+description = "Text-to-speech audio: Bent Over Low-Pulley Side Lateral. Target: Lateral deltoids. Hold a low-pulley handle with one hand and bend forward until your torso is close to parallel with the floor. No sea…"
+
+[[outputs]]
+id = "3v3PFF21QgOaEW6q4Qr57"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-over-dumbbell-rear-delt-raise-with-head-on-bench.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-over-dumbbell-rear-delt-raise-with-head-on-bench"
+description = "Text-to-speech audio: Bent Over Dumbbell Rear Delt Raise With Head On Bench. Target: Rear deltoids. Bend forward and place your forehead on an incline bench, letting the dumbbells hang below your sho…"
+
+[[outputs]]
+id = "ZH3WXPXwD62XBPiJyZNwL"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-over-two-dumbbell-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-over-two-dumbbell-row"
+description = "Text-to-speech audio: Bent Over Two-Dumbbell Row. Target: Middle Back. Hold two dumbbells, bend your knees, and hinge forward until your torso is close to parallel with the floor. There is no seat fo…"
+
+[[outputs]]
+id = "4pkp7eEVl1ZuOBwCkyT9k"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-over-two-arm-long-bar-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-over-two-arm-long-bar-row"
+description = "Text-to-speech audio: Bent Over Two-Arm Long Bar Row. Target: Middle Back. Secure the unloaded end of the bar, then bend forward with your knees bent and hold the bar with both hands. There is no sea…"
+
+[[outputs]]
+id = "8a-dUI6Yhn8QnbjTB3LPD"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-over-one-arm-long-bar-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-over-one-arm-long-bar-row"
+description = "Text-to-speech audio: Bent Over One-Arm Long Bar Row. Target: Middle Back. Secure the unloaded end of the bar in a corner or with a weight that prevents it from slipping, then bend over and support y…"
+
+[[outputs]]
+id = "D1shz-zI-QQtFIN17vodg"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bicycling.mp3"
+type = "audio"
+title = "English exercise narration catalog-bicycling"
+description = "Text-to-speech audio: Bicycling. Target: Aerobic Capacity. Sit on the bicycle and adjust the seat to suit your height. Adjust the seat to suit your height and allow a comfortable position while pedal…"
+
+[[outputs]]
+id = "-l4H5FakKE6E2DZv3LdeC"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-over-two-dumbbell-row-with-palms-in.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-over-two-dumbbell-row-with-palms-in"
+description = "Text-to-speech audio: Bent Over Two-Dumbbell Row With Palms In. Target: Middle Back. Hold two dumbbells with your palms facing each other, then bend forward with your knees bent and your back stable.…"
+
+[[outputs]]
+id = "bMx2P7bX0dDbz9NwRFvNF"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bent-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-bent-press"
+description = "Text-to-speech audio: Bent Press. Target: Abdominals. Stand with the kettlebell at your shoulder, keep your feet planted, and watch it throughout the movement. There is no seat for this exercise. Bri…"
+
+[[outputs]]
+id = "4dyw2b9gLJDZ9EowAXDSf"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bicycling-stationary.mp3"
+type = "audio"
+title = "English exercise narration catalog-bicycling-stationary"
+description = "Text-to-speech audio: Bicycling, Stationary. Target: Aerobic Capacity. Sit on the bicycle and adjust the seat to suit your height, then select a setting on the display. Adjust the seat to suit your h…"
+
+[[outputs]]
+id = "CSRha52bbEzBsUQoWEZmA"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-board-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-board-press"
+description = "Text-to-speech audio: Board Press. Target: Triceps. Lie on the bench and have a training partner hold the boards over your chest, with your feet planted. There is no seat for this exercise. Pull your…"
+
+[[outputs]]
+id = "XkDhJIwWUkgc91Ph6yNvl"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-body-up.mp3"
+type = "audio"
+title = "English exercise narration catalog-body-up"
+description = "Text-to-speech audio: Body-Up. Target: Triceps. Start in a forearm plank on your forearms and toes, keeping your torso straight. There is no seat for this exercise. Press through your palms and exten…"
+
+[[outputs]]
+id = "dMBDLXAF4jN0a4e5AN43K"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bodyweight-flyes.mp3"
+type = "audio"
+title = "English exercise narration catalog-bodyweight-flyes"
+description = "Text-to-speech audio: Bodyweight Flyes. Target: Chest. Place two equally loaded EZ bars on the floor so they can roll, then assume a push-up position. There is no seat for this exercise. Place your h…"
+
+[[outputs]]
+id = "yXuyHvbGQHKgE8ItBi-Sp"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-body-tricep-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-body-tricep-press"
+description = "Text-to-speech audio: Body Tricep Press. Target: Triceps. Secure a bar in a rack at chest height, stand in front of it, and hold it at shoulder width. There is no seat for this exercise. Step back on…"
+
+[[outputs]]
+id = "s8J48uEE6Tc96GbCmMMmA"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bodyweight-mid-row.mp3"
+type = "audio"
+title = "English exercise narration catalog-bodyweight-mid-row"
+description = "Text-to-speech audio: Bodyweight Mid Row. Target: Middle Back. Hang from a pull-up station with a medium-to-wide overhand grip and your knees bent. There is no seat for this exercise. From fully exte…"
+
+[[outputs]]
+id = "95YNTJpsS0Mo75H42Ryd6"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bosu-ball-cable-crunch-with-side-bends.mp3"
+type = "audio"
+title = "English exercise narration catalog-bosu-ball-cable-crunch-with-side-bends"
+description = "Text-to-speech audio: Bosu Ball Cable Crunch With Side Bends. Target: Abdominals. Set the cable handles to the lowest position, place a BOSU ball in front of the machine, and lie on it. No seat for t…"
+
+[[outputs]]
+id = "8gBOi_kNcOVMirQ6V8u4Q"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bodyweight-walking-lunge.mp3"
+type = "audio"
+title = "English exercise narration catalog-bodyweight-walking-lunge"
+description = "Text-to-speech audio: Bodyweight Walking Lunge. Target: Quadriceps. Stand with your feet shoulder-width apart and place your hands on your hips. No seat for this exercise Step forward with one foot a…"
+
+[[outputs]]
+id = "OwrWCydLYf2L-lPwM5FEM"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bottoms-up-clean-from-the-hang-position.mp3"
+type = "audio"
+title = "English exercise narration catalog-bottoms-up-clean-from-the-hang-position"
+description = "Text-to-speech audio: Bottoms-Up Clean From The Hang Position. Target: Forearms and grip strength. Stand upright holding a kettlebell in one hand, with your core braced. No seat for this exercise Swi…"
+
+[[outputs]]
+id = "y8cDgqJmdJNXV6wm4-7gJ"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bottoms-up.mp3"
+type = "audio"
+title = "English exercise narration catalog-bottoms-up"
+description = "Text-to-speech audio: Bottoms Up. Target: Lower abdominals. Lie on your back with your legs extended and your arms by your sides. No seat for this exercise Flex your hips and knees, drawing your knee…"
+
+[[outputs]]
+id = "9oe0itlAasA2x_wBxHTHN"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-box-skip.mp3"
+type = "audio"
+title = "English exercise narration catalog-box-skip"
+description = "Text-to-speech audio: Box Skip. Target: Hamstrings. Arrange several boxes about 2.4 meters apart, and stand facing the first box with one foot slightly behind the other. No seat for this exercise Dri…"
+
+[[outputs]]
+id = "pJoG5xfXsSTJuuanGocmH"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-box-jump-multiple-response.mp3"
+type = "audio"
+title = "English exercise narration catalog-box-jump-multiple-response"
+description = "Text-to-speech audio: Box Jump (Multiple Response). Target: Hamstrings. Stand facing the box about an arm's length away, with your feet slightly apart and knees relaxed. No seat for this exercise Use…"
+
+[[outputs]]
+id = "BHDxa1QQY2GCJeIMufxn7"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-box-squat-with-chains.mp3"
+type = "audio"
+title = "English exercise narration catalog-box-squat-with-chains"
+description = "Text-to-speech audio: Box Squat with Chains. Target: Quadriceps. Attach the chains to the barbell so that some links remain on the floor at the top of the movement; use supervision from a qualified c…"
+
+[[outputs]]
+id = "W666QsybXPumRg20fx4zM"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-box-squat.mp3"
+type = "audio"
+title = "English exercise narration catalog-box-squat"
+description = "Text-to-speech audio: Box Squat. Target: Quadriceps. Place a box behind you at an appropriate height, position the barbell across your upper back in the rack, then step back into the starting positio…"
+
+[[outputs]]
+id = "yGS2Q8TNLhkGdeq3CjKaI"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-box-squat-with-bands.mp3"
+type = "audio"
+title = "English exercise narration catalog-box-squat-with-bands"
+description = "Text-to-speech audio: Box Squat with Bands. Target: Quadriceps. Secure the bands to the barbell and safe anchor points, and place a box behind you; this exercise requires supervision from a qualified…"
+
+[[outputs]]
+id = "uMIpNgAKptUuyZKC8tT7O"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-butt-ups.mp3"
+type = "audio"
+title = "English exercise narration catalog-butt-ups"
+description = "Text-to-speech audio: Butt-Ups. Target: Abdominals. Assume a forearm plank position with your elbows bent to 90 degrees and a slight arch in your back. No seat for this exercise Raise your hips towar…"
+
+[[outputs]]
+id = "4aKwFXl84oH0zwNZrR6yC"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-bradford-rocky-presses.mp3"
+type = "audio"
+title = "English exercise narration catalog-bradford-rocky-presses"
+description = "Text-to-speech audio: Bradford/Rocky Presses. Target: Deltoids. Sit on a military press bench, set your grip wider than shoulder-width, and hold the barbell at shoulder level. Adjust the bench to sup…"
+
+[[outputs]]
+id = "RC_ZDiqSV59khkjpXiPFY"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-brachialis-smr.mp3"
+type = "audio"
+title = "English exercise narration catalog-brachialis-smr"
+description = "Text-to-speech audio: Brachialis-SMR. Target: Brachialis. Lie on your side and place the outer upper arm on a foam roller, roughly aligned with your torso. No seat for this exercise Lift your hips of…"
+
+[[outputs]]
+id = "Xp0kCTOa63wm0nvxwabKY"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-butterfly.mp3"
+type = "audio"
+title = "English exercise narration catalog-butterfly"
+description = "Text-to-speech audio: Butterfly. Target: Pectoralis major. Sit with your back against the pad and adjust the handles so your upper arms are parallel to the floor. Adjust the seat so the handles align…"
+
+[[outputs]]
+id = "5IV7l2gKbAKtdOrF4Nby_"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-butt-lift-bridge.mp3"
+type = "audio"
+title = "English exercise narration catalog-butt-lift-bridge"
+description = "Text-to-speech audio: Butt Lift (Bridge). Target: Glutes. Lie on your back, bend your knees, and place your feet shoulder-width apart with your arms by your sides. No seat for this exercise Drive thr…"
+
+[[outputs]]
+id = "jjTt0OZyY-aACiFATUM9f"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-chest-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-chest-press"
+description = "Text-to-speech audio: Cable Chest Press. Target: Pectoralis major. Adjust the cable and sit holding the handles, with your arms at approximately a 45-degree angle and your elbows at 90 degrees. Adjus…"
+
+[[outputs]]
+id = "2GlhPSVh4QV85ZtBWxdnf"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-deadlifts.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-deadlifts"
+description = "Text-to-speech audio: Cable Deadlifts. Target: Quadriceps. Set the pulleys to the lowest position, stand between the towers, and hold the handles. No seat for this exercise Lower yourself by bending …"
+
+[[outputs]]
+id = "Jb87Q95a4Z5rKHgQkXWVA"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-crossover.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-crossover"
+description = "Text-to-speech audio: Cable Crossover. Target: Pectoralis major. Set the pulleys high, hold both handles, and step forward with a slight forward torso lean. No seat for this exercise Keep your elbows…"
+
+[[outputs]]
+id = "hdcmh8PSxd8Oddigwvu2D"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-crunch.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-crunch"
+description = "Text-to-speech audio: Cable Crunch. Target: Abdominal muscles. Kneel beneath the high pulley, secure the rope, and hold it beside your face. No seat for this exercise Keep your hips fixed and flex yo…"
+
+[[outputs]]
+id = "TsWoJIIPS5U-15cOz11zn"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-hip-adduction.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-hip-adduction"
+description = "Text-to-speech audio: Cable Hip Adduction. Target: Inner thigh muscles. Attach the ankle strap to the leg closest to the pulley and stand while holding the support. No seat for this exercise Allow th…"
+
+[[outputs]]
+id = "6ReHZ3oPjErIlAfrNZ7ca"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-hammer-curls-rope-attachment.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-hammer-curls-rope-attachment"
+description = "Text-to-speech audio: Cable Hammer Curls - Rope Attachment. Target: Biceps brachii. Attach the rope to the low pulley and stand facing the machine with a neutral grip. No seat for this exercise Keep …"
+
+[[outputs]]
+id = "-rdigsUJTmAdR_lmiHwNA"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-incline-pushdown.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-incline-pushdown"
+description = "Text-to-speech audio: Cable Incline Pushdown. Target: Latissimus dorsi. Lie on an incline bench facing away from the high pulley and hold the bar overhead. Adjust the incline bench so your back remai…"
+
+[[outputs]]
+id = "ciGbvwQKQI2MFNi4d9ZAP"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-internal-rotation.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-internal-rotation"
+description = "Text-to-speech audio: Cable Internal Rotation. Target: Shoulder internal rotators. Sit sideways near the low pulley and hold the handle with the arm closest to it. Sit with your elbow against your si…"
+
+[[outputs]]
+id = "c8Bn8wDpHZYvbx0mW8Lrw"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-iron-cross.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-iron-cross"
+description = "Text-to-speech audio: Cable Iron Cross. Target: Chest muscles. Raise both pulleys, hold one handle in each hand, and stand between them with your arms in a T position. No seat for this exercise Keepi…"
+
+[[outputs]]
+id = "CDfiJDwQpQue1cxSraMsi"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-incline-triceps-extension.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-incline-triceps-extension"
+description = "Text-to-speech audio: Cable Incline Triceps Extension. Target: Triceps. Lie on an incline bench facing away from the high pulley and hold the bar with a narrow grip. Adjust the incline bench to suppo…"
+
+[[outputs]]
+id = "qSpOoq_o86zfKlmJbxNk1"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-judo-flip.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-judo-flip"
+description = "Text-to-speech audio: Cable Judo Flip. Target: Abdominals. Attach the rope to the lowest pulley, stand sideways in a wide stance, and hold it with both hands. There is no seat for this exercise. Rota…"
+
+[[outputs]]
+id = "j8dV8uNyCeGjhASve2QoU"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-lying-triceps-extension.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-lying-triceps-extension"
+description = "Text-to-speech audio: Cable Lying Triceps Extension. Target: Triceps. Lie on a flat bench and hold the bar attached to the low pulley with a narrow grip. Adjust the bench so the bar is above your tor…"
+
+[[outputs]]
+id = "xvu9-hujKKuW-8L6WNdY6"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-one-arm-tricep-extension.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-one-arm-tricep-extension"
+description = "Text-to-speech audio: Cable One Arm Tricep Extension. Target: Triceps. Stand in front of a high pulley and hold the handle with an underhand grip, keeping your arm fixed by your side. There is no sea…"
+
+[[outputs]]
+id = "N8k09Wqq7MlfPkpKSaRdj"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-rope-overhead-triceps-extension.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-rope-overhead-triceps-extension"
+description = "Text-to-speech audio: Cable Rope Overhead Triceps Extension. Target: Triceps. Attach the rope to the low pulley and hold it overhead while keeping your elbows close to your head. There is no seat for…"
+
+[[outputs]]
+id = "82OKthhUfBaDxgjNd-DGP"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-preacher-curl.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-preacher-curl"
+description = "Text-to-speech audio: Cable Preacher Curl. Target: Biceps brachii. Place a preacher bench in front of the low pulley, attach the bar, then sit with your arms on the pad. Adjust the seat so your upper…"
+
+[[outputs]]
+id = "CCGyZdUbpZBOHVq1oDvp-"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-reverse-crunch.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-reverse-crunch"
+description = "Text-to-speech audio: Cable Reverse Crunch. Target: Lower abdominals. Attach an ankle strap to the low pulley and lie on a mat with your knees bent at 90 degrees. There is no seat for this exercise. …"
+
+[[outputs]]
+id = "EHJ7a_zZeVwi5HAPk-wbN"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-russian-twists.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-russian-twists"
+description = "Text-to-speech audio: Cable Russian Twists. Target: Obliques. Attach the handle to the middle pulley and lie sideways on a stability ball while keeping your hips raised. There is no seat for this exe…"
+
+[[outputs]]
+id = "d8UTWFgsvIzUv1jbdfs8q"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-rope-rear-delt-rows.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-rope-rear-delt-rows"
+description = "Text-to-speech audio: Cable Rope Rear-Delt Rows. Target: Rear deltoids. Sit facing the low pulley and hold the rope with an overhand grip, with your arms extended horizontally. Adjust the seat so you…"
+
+[[outputs]]
+id = "VjGMb-DYMZRu7uT4wILZS"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-seated-crunch.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-seated-crunch"
+description = "Text-to-speech audio: Cable Seated Crunch. Target: Abdominals. Sit on a flat bench with your back facing away from the high pulley, and place the rope over your shoulders. Adjust the bench so your to…"
+
+[[outputs]]
+id = "CaI277MBi5hciep6jUZ-Q"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-shoulder-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-shoulder-press"
+description = "Text-to-speech audio: Cable Shoulder Press. Target: Deltoids. Set both pulleys to the lowest position, stand between the columns, and hold the handles at shoulder level. There is no seat for this exe…"
+
+[[outputs]]
+id = "JI13MaIC9BU2NLp36RRss"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-shrugs.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-shrugs"
+description = "Text-to-speech audio: Cable Shrugs. Target: Upper trapezius. Hold the low-pulley bar with an overhand grip, standing upright with your arms extended in front of your body. There is no seat for this e…"
+
+[[outputs]]
+id = "g5-9vDeyxY0Zs2Nwf0Si6"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-seated-lateral-raise.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-seated-lateral-raise"
+description = "Text-to-speech audio: Cable Seated Lateral Raise. Target: Middle deltoids. Sit on the edge of a bench between two low pulleys and hold the crossed handles beneath your knees. Adjust the bench edge to…"
+
+[[outputs]]
+id = "95fIEdpwlGPoE7LnHj53s"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-machine-shoulder-shrug.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-machine-shoulder-shrug"
+description = "Text-to-speech audio: Calf-Machine Shoulder Shrug. Target: Upper trapezius. Position your shoulders beneath the pads of a calf machine, keeping your torso upright and your arms by your sides. Adjust …"
+
+[[outputs]]
+id = "VbTGzNE8RPH3M0q-ek5FN"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-press.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-press"
+description = "Text-to-speech audio: Calf Press. Target: Calf muscle. Place the balls of your feet on the platform and adjust the seat so your knees are slightly bent at the start. Adjust the seat to align your kne…"
+
+[[outputs]]
+id = "GReYuvumqRMrVQ_JAfl5Q"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-cable-wrist-curl.mp3"
+type = "audio"
+title = "English exercise narration catalog-cable-wrist-curl"
+description = "Text-to-speech audio: Cable Wrist Curl. Target: Wrist flexors. Place a bench in front of the low pulley and rest your forearms on your thighs, with your wrists hanging past your knees. Adjust the ben…"
+
+[[outputs]]
+id = "ZQET8BrHc0AEcoXxh1sR0"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-raise-on-a-dumbbell.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-raise-on-a-dumbbell"
+description = "Text-to-speech audio: Calf Raise On A Dumbbell. Target: Calf muscle. Stand on the handle of a stable dumbbell and hold a sturdy object for balance, keeping the other foot out of the path. No seat for…"
+
+[[outputs]]
+id = "0m_aRjAnO6Wb7hEp4xRpu"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-raises-with-bands.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-raises-with-bands"
+description = "Text-to-speech audio: Calf Raises - With Bands. Target: Calf muscle. Stand on the middle of the band and hold the handles near your shoulders with your elbows bent and palms facing forward. No seat f…"
+
+[[outputs]]
+id = "BrK2e-TCkRzTxsC07LPbP"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-press-on-the-leg-press-machine.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-press-on-the-leg-press-machine"
+description = "Text-to-speech audio: Calf Press On The Leg Press Machine. Target: Calf muscle. Sit on the leg press machine, extend your legs without locking your knees, and place the balls of your feet at the bott…"
+
+[[outputs]]
+id = "2g7kfp_pNQ9c_t4qyAqsT"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-stretch-elbows-against-wall.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-stretch-elbows-against-wall"
+description = "Text-to-speech audio: Calf Stretch Elbows Against Wall. Target: Calf muscle flexibility. Stand facing a wall at a suitable distance that allows you to rest your forearms against it. No seat for this …"
+
+[[outputs]]
+id = "oSu6wbRVkHsyLdLOW7TeH"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calves-smr.mp3"
+type = "audio"
+title = "English exercise narration catalog-calves-smr"
+description = "Text-to-speech audio: Calves-SMR. Target: Calf muscle tension release. Sit with the roller beneath your calf, keeping the other leg crossed over or supporting some of your weight. No seat for this ex…"
+
+[[outputs]]
+id = "lbTgjpp-oJh7xdvI8_gA8"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-calf-stretch-hands-against-wall.mp3"
+type = "audio"
+title = "English exercise narration catalog-calf-stretch-hands-against-wall"
+description = "Text-to-speech audio: Calf Stretch Hands Against Wall. Target: Calf muscle flexibility. Stand facing a wall, placing one foot in front of the other with appropriate spacing. No seat for this exercise…"
+
+[[outputs]]
+id = "0m7DIptgIkQK2Ub2eeEFm"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-carioca-quick-step.mp3"
+type = "audio"
+title = "English exercise narration catalog-carioca-quick-step"
+description = "Text-to-speech audio: Carioca Quick Step. Target: Inner thigh muscles. Stand with your feet close together and raise your left arm in a comfortable athletic position. No seat for this exercise. Quick…"
+
+[[outputs]]
+id = "0eYxZwXSg76HeOFmL9LZc"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-car-drivers.mp3"
+type = "audio"
+title = "English exercise narration catalog-car-drivers"
+description = "Text-to-speech audio: Car Drivers. Target: Shoulder muscles. Stand upright and hold a weight plate with both hands at the 3 and 9 o'clock positions, with your arms in front of you. No seat for this e…"
+
+[[outputs]]
+id = "3DdH8NzIuXd_B8i5aqOvL"
+uri = "file://generated-artifacts/exercise-english/audio/catalog-car-deadlift.mp3"
+type = "audio"
+title = "English exercise narration catalog-car-deadlift"
+description = "Text-to-speech audio: Car Deadlift. Target: Quadriceps. Position yourself between the handles with your feet hip-width apart, and seek supervision from a qualified coach before performing this strong…"

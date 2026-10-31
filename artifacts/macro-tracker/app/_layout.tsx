@@ -24,7 +24,9 @@ import { WelcomeIntro } from '@/components/WelcomeIntro';
 import { MacroProvider } from '@/context/MacroContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { SubscriptionProvider } from '@/lib/subscriptions';
-import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
+import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
+import { LanguageProvider, getCurrentLanguage, translate, useI18n } from '@/lib/i18n';
+import { AppUpdateProvider } from '@/lib/app-updates';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -33,14 +35,18 @@ if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 }
 
+// Reads the live module-level language, so switching never needs re-registration.
+setRequestLanguageGetter(getCurrentLanguage);
+
 const queryClient = new QueryClient();
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
 const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL ||
   Constants.expoConfig?.extra?.replitClerkProxyUrl || undefined;
 
 function RootLayoutNav() {
+  const { t } = useI18n();
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+    <Stack screenOptions={{ headerBackTitle: t('common.back') }}>
       <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)/sign-up" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)/forgot-password" options={{ headerShown: false }} />
@@ -55,6 +61,7 @@ function RootLayoutNav() {
       <Stack.Screen name="body-progress" options={{ headerShown: false }} />
       <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="subscription" options={{ headerShown: false }} />
+      <Stack.Screen name="guide" options={{ headerShown: false }} />
     </Stack>
   );
 }
@@ -110,6 +117,8 @@ export default function RootLayout() {
 
   return (
     <ErrorBoundary>
+    <LanguageProvider>
+    <AppUpdateProvider>
     <ClerkProvider
       publishableKey={clerkPublishableKey}
       tokenCache={tokenCache}
@@ -118,11 +127,13 @@ export default function RootLayout() {
       <StartupGate onRetry={() => {
         // Clerk's singleton can remain degraded after a Provider remount.
         // Reload only the still-gated app; no private store is mounted here.
-        void reloadAppAsync().catch(() => Alert.alert('تعذر إعادة الفتح', 'أغلق التطبيق وافتحه مجددًا بعد التحقق من الاتصال.'));
+        void reloadAppAsync().catch(() => Alert.alert(translate('root.reopenFailedTitle'), translate('root.reopenFailedBody')));
       }}>
         <AuthenticatedApp />
       </StartupGate>
     </ClerkProvider>
+    </AppUpdateProvider>
+    </LanguageProvider>
     </ErrorBoundary>
   );
 }

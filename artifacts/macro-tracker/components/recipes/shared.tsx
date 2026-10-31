@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -30,6 +32,7 @@ export function isComplete(food: FoodSearchProduct): food is FoodProduct {
 }
 
 export function Stat({ label, value, unit }: { label: string; value: number; unit: string }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <View style={styles.stat}>
@@ -40,21 +43,23 @@ export function Stat({ label, value, unit }: { label: string; value: number; uni
 }
 
 export function NutritionRow({ title, n }: { title: string; n: { calories: number; protein: number; carbs: number; fat: number } }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <View style={[styles.nutRow, { borderTopColor: colors.border }]}>
       <Text style={[styles.nutTitle, { color: colors.foreground }]}>{title}</Text>
       <View style={styles.nutVals}>
-        <Stat label="سعرة" value={n.calories} unit="" />
-        <Stat label="بروتين" value={n.protein} unit="غ" />
-        <Stat label="كارب" value={n.carbs} unit="غ" />
-        <Stat label="دهون" value={n.fat} unit="غ" />
+        <Stat label={tx('سعرة')} value={n.calories} unit="" />
+        <Stat label={tx('بروتين')} value={n.protein} unit={tx('غ')} />
+        <Stat label={tx('كارب')} value={n.carbs} unit={tx('غ')} />
+        <Stat label={tx('دهون')} value={n.fat} unit={tx('غ')} />
       </View>
     </View>
   );
 }
 
 export function Chip({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID: string }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <Pressable
@@ -70,6 +75,7 @@ export function Chip({ label, active, onPress, testID }: { label: string; active
 }
 
 export function IconBtn({ icon, label, onPress, testID, danger }: { icon: 'edit-2' | 'trash-2' | 'x'; label: string; onPress: () => void; testID: string; danger?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <Pressable

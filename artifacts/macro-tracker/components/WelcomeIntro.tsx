@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -26,27 +28,28 @@ type Slide = { image: number; kicker: string; title: string; body: string };
 const SLIDES: Slide[] = [
   {
     image: require('@/assets/images/intro-meals.jpg'),
-    kicker: 'وجباتك اليومية',
-    title: 'سجّل أكلك بثواني',
-    body: 'امسح المنتج أو ابحث عنه أو أضفه يدويًا، وتابع السعرات والبروتين والكارب والدهون لحظة بلحظة.',
+    get kicker() { return tx('وجباتك اليومية'); },
+    get title() { return tx('سجّل أكلك بثواني'); },
+    get body() { return tx('امسح المنتج أو ابحث عنه أو أضفه يدويًا، وتابع السعرات والبروتين والكارب والدهون لحظة بلحظة.'); },
   },
   {
     image: require('@/assets/images/intro-training.jpg'),
-    kicker: 'ماء وتمارين',
-    title: 'عادات صغيرة، أثر كبير',
-    body: 'تابع شرب الماء، وسجّل تمارينك وجلساتك، واسأل المستشار متى ما احتجت رأي سريع.',
+    get kicker() { return tx('ماء وتمارين'); },
+    get title() { return tx('عادات صغيرة، أثر كبير'); },
+    get body() { return tx('تابع شرب الماء، وسجّل تمارينك وجلساتك، واسأل المستشار متى ما احتجت رأي سريع.'); },
   },
   {
     image: require('@/assets/images/intro-progress.jpg'),
-    kicker: 'تقدّمك',
-    title: 'شوف الفرق مع الوقت',
-    body: 'سجلك اليومي وقياسات جسمك في مكان واحد. بعدها نجهز أهدافك حسب بياناتك الشخصية.',
+    get kicker() { return tx('تقدّمك'); },
+    get title() { return tx('شوف الفرق مع الوقت'); },
+    get body() { return tx('سجلك اليومي وقياسات جسمك في مكان واحد. بعدها نجهز أهدافك حسب بياناتك الشخصية.'); },
   },
 ];
 
 type Status = 'loading' | 'show' | 'hidden';
 
 export function WelcomeIntro() {
+  useUiLanguage();
   const pathname = usePathname() ?? '';
   const onAuthRoute = /^\/?(sign-in|sign-up|forgot-password)/.test(pathname.replace(/^\/\(auth\)/, ''));
   const [status, setStatus] = useState<Status>('loading');
@@ -71,6 +74,7 @@ export function WelcomeIntro() {
 }
 
 function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () => void }) {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -95,7 +99,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start();
-    AccessibilityInfo.announceForAccessibility?.(`${index + 1} من ${SLIDES.length}. ${slide.title}`);
+    AccessibilityInfo.announceForAccessibility?.(tx('{0} من {1}. {2}', index + 1, SLIDES.length, slide.title));
   }, [index, anim, slide.title]);
 
   const go = (next: number) => {
@@ -136,15 +140,15 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
                 disabled={saving}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="تخطي المقدمة"
+                accessibilityLabel={tx('تخطي المقدمة')}
                 testID="intro-skip"
                 style={({ pressed }) => [styles.skip, { backgroundColor: colors.card, opacity: pressed ? 0.7 : 0.92 }]}
               >
-                <Text style={[styles.skipText, { color: colors.foreground }]}>تخطي</Text>
+                <Text style={[styles.skipText, { color: colors.foreground }]}>{tx('تخطي')}</Text>
               </Pressable>
             ) : <View />}
             <View style={[styles.brand, { backgroundColor: colors.card }]}>
-              <Text style={[styles.brandText, { color: colors.primary }]}>ماكروز</Text>
+              <Text style={[styles.brandText, { color: colors.primary }]}>{tx('ماكروز')}</Text>
             </View>
           </View>
         </View>
@@ -152,7 +156,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
         <View style={[styles.body, { paddingBottom: insets.bottom + webBottom + 16 }]}>
           <Animated.View style={{ opacity: anim, transform: [{ translateX }] }}>
             <Text style={[styles.kicker, { color: colors.protein }]}>
-              {`${index + 1} من ${SLIDES.length}  ·  ${slide.kicker}`}
+              {tx('{0} من {1}  ·  {2}', index + 1, SLIDES.length, slide.kicker)}
             </Text>
             <Text style={[styles.title, compact && styles.titleCompact, { color: colors.foreground }]} accessibilityRole="header">
               {slide.title}
@@ -166,23 +170,23 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
             <View style={[styles.notice, { backgroundColor: colors.muted, borderColor: colors.border }]} accessibilityLiveRegion="polite">
               <Text style={[styles.noticeText, { color: colors.foreground }]}>
                 {saveError
-                  ? 'ما قدرنا نحفظ إنك شفت المقدمة على هذا الجهاز. جرّب مرة ثانية أو كمّل الآن وقد تظهر لك مرة أخرى.'
-                  : 'تعذّر قراءة إعدادات الجهاز، لذلك نعرض المقدمة احتياطًا.'}
+                  ? tx('ما قدرنا نحفظ إنك شفت المقدمة على هذا الجهاز. جرّب مرة ثانية أو كمّل الآن وقد تظهر لك مرة أخرى.')
+                  : tx('تعذّر قراءة إعدادات الجهاز، لذلك نعرض المقدمة احتياطًا.')}
               </Text>
               {saveError && (
                 <View style={styles.noticeRow}>
                   <Pressable onPress={finish} accessibilityRole="button" style={[styles.noticeBtn, { borderColor: colors.primary }]} testID="intro-retry">
-                    <Text style={[styles.noticeBtnText, { color: colors.primary }]}>إعادة المحاولة</Text>
+                    <Text style={[styles.noticeBtnText, { color: colors.primary }]}>{tx('إعادة المحاولة')}</Text>
                   </Pressable>
                   <Pressable onPress={onDone} accessibilityRole="button" style={[styles.noticeBtn, { borderColor: colors.border }]} testID="intro-continue">
-                    <Text style={[styles.noticeBtnText, { color: colors.foreground }]}>كمّل بدون حفظ</Text>
+                    <Text style={[styles.noticeBtnText, { color: colors.foreground }]}>{tx('كمّل بدون حفظ')}</Text>
                   </Pressable>
                 </View>
               )}
             </View>
           )}
 
-          <View style={styles.dots} accessible accessibilityRole="progressbar" accessibilityLabel={`الخطوة ${index + 1} من ${SLIDES.length}`}>
+          <View style={styles.dots} accessible accessibilityRole="progressbar" accessibilityLabel={tx('الخطوة {0} من {1}', index + 1, SLIDES.length)}>
             {SLIDES.map((_, i) => (
               <View
                 key={i}
@@ -199,7 +203,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
               onPress={last ? finish : () => go(index + 1)}
               disabled={saving}
               accessibilityRole="button"
-              accessibilityLabel={last ? 'ابدأ استخدام التطبيق' : 'التالي'}
+              accessibilityLabel={last ? tx('ابدأ استخدام التطبيق') : tx('التالي')}
               testID={last ? 'intro-start' : 'intro-next'}
               style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
             >
@@ -207,7 +211,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
                 <ActivityIndicator color={colors.primaryForeground} />
               ) : (
                 <>
-                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{last ? 'يلا نبدأ' : 'التالي'}</Text>
+                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{last ? tx('يلا نبدأ') : tx('التالي')}</Text>
                   <Feather name="arrow-left" size={20} color={colors.primaryForeground} />
                 </>
               )}
@@ -217,7 +221,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
                 onPress={() => go(index - 1)}
                 disabled={saving}
                 accessibilityRole="button"
-                accessibilityLabel="السابق"
+                accessibilityLabel={tx('السابق')}
                 testID="intro-prev"
                 style={({ pressed }) => [styles.secondary, { borderColor: colors.border, backgroundColor: pressed ? colors.muted : colors.card }]}
               >

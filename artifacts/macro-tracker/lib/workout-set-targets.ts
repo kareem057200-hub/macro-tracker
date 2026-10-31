@@ -1,3 +1,8 @@
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 /** Accepts Latin, Arabic-Indic and Persian digits with . , ٫ separators; null when invalid or negative. */
 export function parseDecimalInput(raw: string): number | null {
   const t = raw.replace(/[\u200e\u200f\s]/g, '')
@@ -62,9 +67,9 @@ export function validateTarget(row: TargetDraft, hold = false): { errors: Target
   const reps = parseDecimalInput(row.reps);
   const weight = parseDecimalInput(row.weightKg);
   const rest = parseDecimalInput(row.restMinutes);
-  if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > (hold ? 3600 : 600)) errors.reps = hold ? 'ثوانٍ صحيحة من 1 إلى 3600' : 'عدد صحيح من 1 إلى 600';
-  if (weight === null || weight > 1000) errors.weightKg = 'رقم من 0 فأكثر';
-  if (rest === null || rest > 30) errors.restMinutes = 'من 0 إلى 30 د';
+  if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > (hold ? 3600 : 600)) errors.reps = hold ? tx('ثوانٍ صحيحة من 1 إلى 3600') : tx('عدد صحيح من 1 إلى 600');
+  if (weight === null || weight > 1000) errors.weightKg = tx('رقم من 0 فأكثر');
+  if (rest === null || rest > 30) errors.restMinutes = tx('من 0 إلى 30 د');
   if (Object.keys(errors).length) return { errors, value: null };
   return { errors, value: { reps: reps!, weightKg: weight!, restSeconds: Math.round(rest! * 60) } };
 }
@@ -72,10 +77,10 @@ export function validateTarget(row: TargetDraft, hold = false): { errors: Target
 /** Session field validation; returns Arabic error or null and parsed value. */
 export function validateSessionField(field: 'reps' | 'weightKg' | 'restMinutes', text: string): { error: string | null; value: number | null } {
   const v = parseDecimalInput(text);
-  if (v === null) return { error: 'أدخل رقمًا صالحًا', value: null };
-  if (field === 'reps' && !Number.isInteger(v)) return { error: 'عدد صحيح بدون كسور', value: null };
-  if (field === 'restMinutes' && v > 30) return { error: 'الراحة حتى 30 دقيقة', value: null };
-  if (field === 'weightKg' && v > 1000) return { error: 'وزن غير منطقي', value: null };
+  if (v === null) return { error: tx('أدخل رقمًا صالحًا'), value: null };
+  if (field === 'reps' && !Number.isInteger(v)) return { error: tx('عدد صحيح بدون كسور'), value: null };
+  if (field === 'restMinutes' && v > 30) return { error: tx('الراحة حتى 30 دقيقة'), value: null };
+  if (field === 'weightKg' && v > 1000) return { error: tx('وزن غير منطقي'), value: null };
   return { error: null, value: v };
 }
 
@@ -118,6 +123,6 @@ export function plansFromProposal(
         setTargets: Array.from({ length: ex.sets }, () => ({ ...target })),
       }];
     });
-    return { id: makeId(), name: `اليوم ${day.dayNumber} · ${day.title}`.slice(0, 60), createdAt: nowIso, exercises };
+    return { id: makeId(), name: tx('اليوم {0} · {1}', day.dayNumber, day.title).slice(0, 60), createdAt: nowIso, exercises };
   }).filter((p) => p.exercises.length > 0);
 }

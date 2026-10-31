@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { startupDiagnostic } from '@/lib/startup-diagnostic';
@@ -10,14 +12,15 @@ export function DiagnosticFallback({ error, resetError }: {
   error: Error;
   resetError: () => void;
 }) {
+  useUiLanguage();
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>تعذّر بدء التطبيق</Text>
-      <Text style={styles.text}>نسخة تشخيصية للاختبار فقط. أرسل صورة هذه الشاشة لتحديد نوع الخطأ.</Text>
+      <Text style={styles.title}>{tx('تعذّر بدء التطبيق')}</Text>
+      <Text style={styles.text}>{tx('نسخة تشخيصية للاختبار فقط. أرسل صورة هذه الشاشة لتحديد نوع الخطأ.')}</Text>
       <Text selectable style={styles.code}>{startupDiagnostic(error)}</Text>
-      <Text style={styles.text}>لا تعرض هذه الشاشة نص الخطأ الخام أو بيانات حسابك.</Text>
+      <Text style={styles.text}>{tx('لا تعرض هذه الشاشة نص الخطأ الخام أو بيانات حسابك.')}</Text>
       <Pressable accessibilityRole="button" onPress={resetError} style={styles.button}>
-        <Text style={styles.label}>إعادة المحاولة</Text>
+        <Text style={styles.label}>{tx('إعادة المحاولة')}</Text>
       </Pressable>
     </ScrollView>
   );

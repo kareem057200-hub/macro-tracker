@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,47 +9,47 @@ import type { FoodSearchProduct } from '@/lib/foods';
 export function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') {
     return food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
-      ? 'إدخال بمساعدة AI'
-      : 'إدخال يدوي';
+      ? tx('إدخال بمساعدة AI')
+      : tx('إدخال يدوي');
   }
   return food.catalog === 'saudi' || food.marketCountry === 'Saudi Arabia'
-    ? 'Open Food Facts · السعودية'
-    : 'Open Food Facts · عالمي';
+    ? tx('Open Food Facts · السعودية')
+    : tx('Open Food Facts · عالمي');
 }
 
 /** Market availability and origin are reported separately and never merged. */
 export function foodMarketLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') return '';
-  if (food.marketCountry === 'Saudi Arabia') return 'متوفر في السعودية';
-  if (food.marketCountries?.length) return `يباع في ${food.marketCountries[0]}`;
-  return 'سوق البيع غير محدد';
+  if (food.marketCountry === 'Saudi Arabia') return tx('متوفر في السعودية');
+  if (food.marketCountries?.length) return tx('يباع في {0}', food.marketCountries[0]);
+  return tx('سوق البيع غير محدد');
 }
 
 export function foodOriginLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual' || !food.originCountries?.length) return '';
-  return `بلد المنشأ: ${food.originCountries[0]}`;
+  return tx('بلد المنشأ: {0}', food.originCountries[0]);
 }
 
 export function basisLabel(food: FoodSearchProduct): string {
-  return 'nutritionBasis' in food && food.nutritionBasis === '100ml' ? '100 مل' : '100 غ';
+  return 'nutritionBasis' in food && food.nutritionBasis === '100ml' ? tx('100 مل') : tx('100 غ');
 }
 
 export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeof useColors>) {
   const confidence = food.nutritionConfidence ?? (food.source === 'manual' ? 'manual' : 'medium');
   const aiAssistedManual = food.source === 'manual' && Boolean(food.nutritionConfidence);
   const label = food.nutritionComplete === false
-    ? 'ماكروز ناقصة'
+    ? tx('ماكروز ناقصة')
     : aiAssistedManual && confidence === 'low'
-      ? 'تقدير AI · منخفض'
+      ? tx('تقدير AI · منخفض')
       : aiAssistedManual && confidence === 'medium'
-        ? 'قراءة AI · تحقق'
+        ? tx('قراءة AI · تحقق')
         : confidence === 'high'
-          ? 'ثقة عالية · مصدر الشركة'
+          ? tx('ثقة عالية · مصدر الشركة')
           : confidence === 'medium'
-            ? 'ثقة متوسطة · راجع الملصق'
+            ? tx('ثقة متوسطة · راجع الملصق')
             : confidence === 'low'
-              ? 'ثقة منخفضة'
-              : 'إدخال يدوي';
+              ? tx('ثقة منخفضة')
+              : tx('إدخال يدوي');
   const icon = confidence === 'high' ? 'check-circle' : confidence === 'medium' ? 'alert-triangle' : confidence === 'low' ? 'alert-circle' : 'edit-3';
   const tint = food.nutritionComplete === false || confidence === 'low'
     ? colors.destructive
@@ -60,6 +62,7 @@ export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeo
 }
 
 export function ConfidenceBadge({ food, compact = false }: { food: FoodSearchProduct; compact?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
   const meta = confidenceMeta(food, colors);
   return (
@@ -73,14 +76,15 @@ export function ConfidenceBadge({ food, compact = false }: { food: FoodSearchPro
 }
 
 export function ProductImage({ uri, size, radius = 14 }: { uri?: string; size: number | '100%'; radius?: number }) {
+  useUiLanguage();
   const colors = useColors();
   const [failed, setFailed] = useState(false);
   const box = { width: size, height: size === '100%' ? undefined : size, aspectRatio: size === '100%' ? 1.25 : undefined, borderRadius: radius };
   if (!uri || failed) {
     return (
-      <View style={[box, styles.placeholder, { backgroundColor: colors.secondary }]} accessibilityLabel="لا توجد صورة للمنتج">
+      <View style={[box, styles.placeholder, { backgroundColor: colors.secondary }]} accessibilityLabel={tx('لا توجد صورة للمنتج')}>
         <Feather name="package" size={22} color={colors.secondaryForeground} />
-        <Text style={[styles.placeholderText, { color: colors.secondaryForeground }]}>بدون صورة</Text>
+        <Text style={[styles.placeholderText, { color: colors.secondaryForeground }]}>{tx('بدون صورة')}</Text>
       </View>
     );
   }
@@ -105,11 +109,12 @@ export function FavoriteButton({
   testID?: string;
   size?: number;
 }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={active ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+      accessibilityLabel={active ? tx('إزالة من المفضلة') : tx('إضافة إلى المفضلة')}
       accessibilityState={{ selected: active }}
       hitSlop={8}
       onPress={onPress}
@@ -137,13 +142,14 @@ export function ProductTile({
   onToggleFavorite: () => void;
   caption?: string;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const incomplete = food.nutritionComplete === false;
   return (
     <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`تفاصيل ${food.name}`}
+      accessibilityLabel={tx('تفاصيل {0}', food.name)}
       onPress={onPress}
       testID={`food-result-${food.id}`}
       style={({ pressed }) => [{ gap: 8, opacity: pressed ? 0.85 : 1 }]}
@@ -153,22 +159,21 @@ export function ProductTile({
       </View>
       <View style={styles.tileBody}>
         <Text numberOfLines={2} style={[styles.tileName, { color: colors.foreground }]}>{food.name}</Text>
-        <Text numberOfLines={1} style={[styles.tileBrand, { color: colors.mutedForeground }]}>{food.brand || 'علامة غير مذكورة'}</Text>
+        <Text numberOfLines={1} style={[styles.tileBrand, { color: colors.mutedForeground }]}>{food.brand || tx('علامة غير مذكورة')}</Text>
         {incomplete ? (
-          <Text numberOfLines={2} style={[styles.tileMissing, { color: colors.destructive }]}>قيم ناقصة · أكملها من الملصق</Text>
+          <Text numberOfLines={2} style={[styles.tileMissing, { color: colors.destructive }]}>{tx('قيم ناقصة · أكملها من الملصق')}</Text>
         ) : (
           <View style={styles.tileKcalRow}>
             <Text style={[styles.tileKcal, { color: colors.primary }]}>
               {food.nutritionIsApproximate ? '≈' : ''}{food.calories}
             </Text>
-            <Text style={[styles.tileUnit, { color: colors.mutedForeground }]}>سعرة / {basisLabel(food)}</Text>
+            <Text style={[styles.tileUnit, { color: colors.mutedForeground }]}>{tx('سعرة / ')}{basisLabel(food)}</Text>
           </View>
         )}
         <ConfidenceBadge food={food} compact />
         {!incomplete ? (
           <Text style={[styles.tileBrand, { color: colors.mutedForeground }]}>
-            ب {food.protein} · ك {food.carbs} · د {food.fat} غ
-          </Text>
+            {tx('ب ')}{food.protein} {tx(' · ك ')}{food.carbs} {tx(' · د ')}{food.fat} {tx(' غ')}</Text>
         ) : null}
         <Text style={[styles.tileBrand, { color: colors.mutedForeground }]}>{foodSourceLabel(food)}</Text>
         {caption ? <Text numberOfLines={1} style={[styles.tileCaption, { color: colors.mutedForeground }]}>{caption}</Text> : null}
@@ -182,6 +187,7 @@ export function ProductTile({
 }
 
 export function TileSkeleton() {
+  useUiLanguage();
   const colors = useColors();
   return (
     <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>

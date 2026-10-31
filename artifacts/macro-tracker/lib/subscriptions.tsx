@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { useAuth } from '@clerk/expo';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -122,7 +124,7 @@ function errorMessage(e: unknown): string {
   if (e && typeof e === 'object' && 'message' in e && typeof (e as { message: unknown }).message === 'string') {
     return (e as { message: string }).message;
   }
-  return 'حدث خطأ غير متوقع';
+  return tx('حدث خطأ غير متوقع');
 }
 
 function isCancelled(e: unknown): boolean {
@@ -138,15 +140,16 @@ function isNetworkError(e: unknown): boolean {
 }
 
 function offeringsErrorMessage(e: unknown): string {
-  if (isNetworkError(e)) return 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم حدّث الخطط.';
+  if (isNetworkError(e)) return tx('لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم حدّث الخطط.');
   const message = errorMessage(e);
   if (/configuration|product|store|offering/i.test(message)) {
-    return 'عروض المتجر غير جاهزة لهذه النسخة. تحقّق من ربط منتجات الاشتراك بالعرض الحالي في RevenueCat، ثم حدّث الخطط.';
+    return tx('عروض المتجر غير جاهزة لهذه النسخة. تحقّق من ربط منتجات الاشتراك بالعرض الحالي في RevenueCat، ثم حدّث الخطط.');
   }
-  return 'تعذّر تحميل خطط الاشتراك من المتجر. حاول مرة أخرى بعد قليل.';
+  return tx('تعذّر تحميل خطط الاشتراك من المتجر. حاول مرة أخرى بعد قليل.');
 }
 
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
+  useUiLanguage();
   const { isSignedIn, userId: clerkUserId, getToken } = useAuth();
   const userId = isSignedIn ? clerkUserId ?? null : null;
 
@@ -217,7 +220,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       else if (controller.signal.aborted) return { kind: 'idle' };
       else if (status === 401) result = { kind: 'signedOut' };
       else if (status === 503) result = { kind: 'unavailable' };
-      else if (typeof status === 'number') result = { kind: 'error', message: `تعذر التحقق (${status})` };
+      else if (typeof status === 'number') result = { kind: 'error', message: tx('تعذر التحقق ({0})', status) };
       else result = isNetworkError(e) || e instanceof TypeError ? { kind: 'offline' } : { kind: 'error', message: errorMessage(e) };
     }
     if (superseded()) return { kind: 'idle' };
@@ -332,18 +335,18 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         const message = verificationMessage(s.status.verificationIssue);
         if (message) return { kind: 'error', message };
       }
-      if (s.kind === 'signedOut') return { kind: 'error', message: 'انتهت جلستك، سجّل الدخول مجددًا' };
+      if (s.kind === 'signedOut') return { kind: 'error', message: tx('انتهت جلستك، سجّل الدخول مجددًا') };
     }
     return { kind: 'pending' };
   }, [fetchServer]);
 
   const runTransaction = useCallback(
     async (kind: 'purchase' | 'restore', op: () => Promise<unknown>): Promise<PurchaseOutcome> => {
-      if (txLockRef.current) return { kind: 'error', message: 'هناك عملية جارية بالفعل' };
+      if (txLockRef.current) return { kind: 'error', message: tx('هناك عملية جارية بالفعل') };
       const gen = genRef.current;
       const owner = ownerRef.current;
       if (!owner || sdkState !== 'ready') {
-        return { kind: 'error', message: 'سجّل الدخول أولًا لإتمام العملية' };
+        return { kind: 'error', message: tx('سجّل الدخول أولًا لإتمام العملية') };
       }
       txLockRef.current = true;
       const isStale = () => gen !== genRef.current || !mountedRef.current || ownerRef.current !== owner;
@@ -353,7 +356,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         const sdkId = await enqueueSdk(async () => (desiredOwner === owner ? Purchases.getAppUserID() : null));
         if (isStale()) return { kind: 'stale' };
         if (sdkId !== owner || sdkUserId !== owner) {
-          return { kind: 'error', message: 'هوية المتجر لا تطابق حسابك الحالي. أعد المحاولة بعد لحظات.' };
+          return { kind: 'error', message: tx('هوية المتجر لا تطابق حسابك الحالي. أعد المحاولة بعد لحظات.') };
         }
         if (kind === 'purchase') {
           const currentServer = await fetchServer(gen);
@@ -383,7 +386,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (isStale()) return { kind: 'stale' };
         if (isCancelled(e)) return { kind: 'cancelled' };
-        return { kind: 'error', message: isNetworkError(e) ? 'لا يوجد اتصال بالإنترنت' : errorMessage(e) };
+        return { kind: 'error', message: isNetworkError(e) ? tx('لا يوجد اتصال بالإنترنت') : errorMessage(e) };
       } finally {
         if (gen === genRef.current) txLockRef.current = false;
         if (gen === genRef.current && mountedRef.current) setBusy(null);
@@ -421,6 +424,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSubscription(): Ctx {
+  useUiLanguage();
   const ctx = useContext(SubscriptionContext);
   if (!ctx) throw new Error('useSubscription must be used within SubscriptionProvider');
   return ctx;
@@ -431,9 +435,9 @@ export const isExpoGoPreview = Platform.OS !== 'web' && !!(globalThis as { expo?
 export function packagePeriodLabel(pkg: PurchasesPackage): string {
   switch (pkg.packageType) {
     case 'MONTHLY':
-      return 'شهري';
+      return tx('شهري');
     case 'ANNUAL':
-      return 'سنوي';
+      return tx('سنوي');
     default:
       return pkg.product.title;
   }

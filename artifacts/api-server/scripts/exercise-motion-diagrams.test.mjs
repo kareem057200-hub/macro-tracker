@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { motionSpec, renderMotionDiagram, capabilityReport, MOTION_FAMILIES, STATIC_HOLD_FAMILIES, unsupportedReason } from './exercise-motion-diagrams.mjs';
+import { motionSpec, renderMotionDiagram, capabilityReport, MOTION_FAMILIES, unsupportedReason, PLAYBACK } from './exercise-motion-diagrams.mjs';
 
 const list = JSON.parse(readFileSync(new URL('../../../generated-artifacts/exercise-media/all-guides.json', import.meta.url), 'utf8'));
 const supported = list.filter(e => motionSpec(e));
@@ -24,7 +24,9 @@ test('every classified entry has a known, non-generic family with rationale', ()
     assert.ok(s.rationale.includes(e.englishName));
     assert.ok(s.flags.includes('schematic-not-trainer-certified'));
     assert.ok(['side', 'front', 'top'].includes(s.view));
-    assert.equal(s.motion === 'static-hold', STATIC_HOLD_FAMILIES.includes(s.family));
+    assert.ok(PLAYBACK[s.motion], `${e.id} motion ${s.motion}`);
+    assert.deepEqual(s.playback, PLAYBACK[s.motion]);
+    if (s.motion === 'sequence') { assert.ok(s.stages.length >= 2); assert.equal(s.stages[0].at, 0); assert.equal(s.stages.at(-1).at, 1); }
   }
 });
 
@@ -42,8 +44,17 @@ test('geometry is finite and phase 0 differs from phase 1 (dynamic + hold entry)
       assert.ok(!/NaN|Infinity|undefined/.test(svg), `${e.id} has invalid geometry`);
       for (const n of nums(svg)) assert.ok(Number.isFinite(Number(n)), `${e.id} non-finite ${n}`);
     }
-    assert.notEqual(a, c, `${e.id} does not move`);
-    assert.notEqual(a, b, `${e.id} static at 0.35`);
+    const s = motionSpec(e);
+    if (s.motion === 'cyclic') {
+      assert.equal(a, c, `${e.id} cycle must close (phase 1 == phase 0)`);
+      assert.notEqual(a, renderMotionDiagram(e, .5), `${e.id} does not move mid-cycle`);
+      assert.notEqual(a, renderMotionDiagram(e, .25), `${e.id} quarter-cycle identical`);
+    } else if (s.motion === 'sequence') {
+      assert.notEqual(a, renderMotionDiagram(e, .5), `${e.id} sequence does not move`);
+    } else {
+      assert.notEqual(a, c, `${e.id} does not move`);
+      assert.notEqual(a, b, `${e.id} static at 0.35`);
+    }
   }
 });
 
@@ -57,4 +68,32 @@ test('variants change geometry (incline vs flat press, seated vs lying curl, smi
   const by = n => list.find(e => e.englishName === n);
   const pairs = [['Barbell Bench Press', 'Incline Barbell Bench Press'], ['Dumbbell Biceps Curl', 'Machine Preacher Curl'], ['Smith Machine Squat', 'Barbell Back Squat'], ['Lying Leg Curl', 'Seated Leg Curl'], ['Push Up', 'Knee Push Up']];
   for (const [x, y] of pairs) assert.notEqual(renderMotionDiagram(by(x), 0.5), renderMotionDiagram(by(y), 0.5), `${x} vs ${y}`);
+});
+
+test('sequence families show intermediate stages (each stage boundary renders a distinct pose)', () => {
+  for (const e of supported) {
+    const s = motionSpec(e);
+    if (s.motion !== 'sequence') continue;
+    const frames = s.stages.map(st => renderMotionDiagram(e, st.at));
+    for (let i = 1; i < frames.length; i++) assert.notEqual(frames[i], frames[i - 1], `${e.id} stage ${s.stages[i].name} repeats previous pose`);
+    assert.ok(new Set(frames).size >= Math.min(3, frames.length), `${e.id} too few distinct stage poses`);
+  }
+});
+
+test('weak-spot fixes: side plank frontal, one-leg seated calf, calf raise on dumbbell, deficit platform raises feet', () => {
+  const by = n => list.find(e => e.englishName === n);
+  assert.equal(motionSpec(by('Side Plank')).view, 'front');
+  assert.notEqual(renderMotionDiagram(by('Side Plank'), 1), renderMotionDiagram(by('Plank'), 1));
+  assert.notEqual(renderMotionDiagram(by('Seated Dumbbell Calf Raise'), 1), renderMotionDiagram(by('Dumbbell Seated One-Leg Calf Raise'), 1));
+  assert.notEqual(renderMotionDiagram(by('Standing Calf Raise'), .5), renderMotionDiagram(by('Calf Raise On A Dumbbell'), .5));
+  assert.match(renderMotionDiagram(by('Romanian Deadlift from Deficit'), 0), /translate\(0,-30\)/);
+});
+
+test('strongman implements stay unsupported with a detailed reason', () => {
+  for (const n of ['Atlas Stones', 'Log Lift', 'Tire Flip', 'Yoke Walk']) {
+    const e = list.find(x => x.englishName === n);
+    if (!e) continue;
+    assert.equal(motionSpec(e), null);
+    assert.match(unsupportedReason(e), /strongman implement/);
+  }
 });

@@ -11,6 +11,9 @@
 //
 // Geometry: limbs solved with planar two-link IK so segment lengths stay constant.
 
+import { createExtraFamilies } from './exercise-motion-extra.mjs';
+import { createRegistry } from './motion-registry.mjs';
+
 const C = { ink: '#243D45', far: '#7F9792', teal: '#16847A', coral: '#EA875A', grey: '#A0B1AE', light: '#D1DCD6', bg: '#F6F1E8', band: '#C9644A' };
 const L = { th: 150, sh: 150, to: 215, ua: 120, fa: 115, neck: 65, head: 34 };
 const ARM = L.ua + L.fa, LEG = L.th + L.sh, G = 915;
@@ -259,11 +262,10 @@ F.hinge = (p, v) => {
   let hand = add(sh, [0, ARM - 3]);
   if (v.kind === 'pullThrough') hand = add(hip, [-10, 150]);
   const arms = onBack ? [{ to: add(sh, [-14, -6]), hint: add(sh, [-40, 80]) }, { to: add(sh, [-14, -6]), hint: add(sh, [-30, 90]) }] : [{ to: add(hand, [14, 0]) }, { to: hand, hint: add(sh, [10, 120]) }];
-  if (v.deficit) back += box(540, G - 6, 200, 14, C.grey, 3);
   if (v.equip === 'smith') back += EQ.rails(onBack ? sh[0] : 690);
   if (v.equip === 'cable' && v.kind !== 'pullThrough') back += EQ.tower(980);
   if (v.kind === 'pullThrough') back += EQ.tower(260);
-  return floor + back + scene('', { hip, sh, legs, arms, focus: ['torso', 'leg'] }, J => {
+  const body = scene('', { hip, sh, legs, arms, focus: ['torso', 'leg'] }, J => {
     const h = J.hands[1];
     if (onBack) return v.equip === 'band' ? EQ.band(add(sh, [-14, -6]), [612, G]) : (v.equip === 'smith' ? '' : load('barbell', add(sh, [-14, -6])));
     if (v.kind === 'pullThrough') return v.equip === 'band' ? EQ.band([260, 860], h) : EQ.cable([260, 860], h) + EQ.handle(h);
@@ -274,6 +276,9 @@ F.hinge = (p, v) => {
     if (v.equip === 'barbell' || v.equip === 'smith') return load('barbell', h, { r: Math.min(46, G - h[1]) });
     return load(v.equip, h) + (v.equip === 'dumbbell' && v.kind !== 'single' ? load('dumbbell', J.hands[0]) : '') + (v.extra === 'band' ? EQ.band(h, [h[0], G]) : v.extra === 'chain' ? EQ.chain(h) : '');
   });
+  // deficit: feet stand on a 30px platform, so the whole lifter is raised by its height
+  if (v.deficit) return floor + box(520, G - 22, 260, 30, C.grey, 3) + back + `<g transform="translate(0,-30)">${body}</g>`;
+  return floor + back + body;
 };
 F.kbSwing = (p, v) => {
   const hip = lerp([540, 650], [612, 617], p), a = mix(1.05, 0, p), sh = lean(hip, a);
@@ -310,7 +315,7 @@ F.calfRaise = (p, v) => {
   const lift = 48 * p;
   if (v.kind === 'seated') {
     const hip = [520, 700], ankle = [690, 868 - lift];
-    return floor + seatBox(hip, false) + box(650, 880, 110, 35) + scene('', { hip, sh: lean(hip, .05), legs: [{ to: add(ankle, [16, 0]), hint: [690, 690], toe: [745, 885] }, { to: ankle, hint: [690, 690], toe: [740, 888] }], arms: [{ to: [660, 690] }, { to: [670, 690] }], focus: ['leg'] }, J => EQ.pad(add(J.knees[1], [-40, -20]), add(J.knees[1], [50, -20])) + (v.equip === 'dumbbell' || v.equip === 'barbell' ? load(v.equip, add(J.knees[1], [0, -40])) : v.equip === 'smith' ? EQ.rails(J.knees[1][0]) : ''));
+    return floor + seatBox(hip, false) + box(650, 880, 110, 35) + scene('', { hip, sh: lean(hip, .05), legs: [{ to: v.single ? [706, 868] : add(ankle, [16, 0]), hint: [690, 690], toe: v.single ? [756, 890] : [745, 885] }, { to: ankle, hint: [690, 690], toe: [740, 888] }], arms: [{ to: [660, 690] }, { to: [670, 690] }], focus: ['leg'] }, J => EQ.pad(add(J.knees[1], [-40, -20]), add(J.knees[1], [50, -20])) + (v.equip === 'dumbbell' || v.equip === 'barbell' ? load(v.equip, add(J.knees[1], [0, -40])) : v.equip === 'smith' ? EQ.rails(J.knees[1][0]) : ''));
   }
   if (v.kind === 'legPress') {
     const hip = [520, 800], dir = unit([300, -235]), ankle = add(hip, mul(dir, 294)), toe = add(ankle, polar([0, 0], 52, -2.4 + .9 * p));
@@ -328,6 +333,11 @@ F.calfRaise = (p, v) => {
   else arms = [{ to: [830, 560], hint: [720, 520] }, { to: [830, 580], hint: [720, 540] }];
   const back = (donkey ? box(820, 700, 40, 215, C.grey) : '') + (v.equip === 'smith' ? EQ.rails(600) : '') + (!v.equip || v.equip === 'bodyweight' ? seg([850, 420], [850, G], C.grey, 18) : '');
   const legs = v.single ? [{ to: add(ankle, [-40, -90]), hint: add(hip, [40, 150]), noFloor: true }, { to: ankle, toe: [672, 905] }] : [{ to: add(ankle, [16, 0]), toe: [688, 905] }, { to: ankle, toe: [672, 905] }];
+  if (v.platform === 'dumbbell') {
+    // forefoot stands on a dumbbell seen end-on (plate circle); whole body raised to the plate top, hand on a post
+    const db = dot([668, 893], 22, C.ink) + dot([668, 893], 7, C.grey);
+    return floor + back + db + `<g transform="translate(0,-32)">${scene('', { hip, sh, legs, arms, focus: ['leg'] }, front)}</g>`;
+  }
   return floor + back + step + scene('', { hip, sh, legs, arms, focus: ['leg'] }, front);
 };
 F.tibRaise = (p) => {
@@ -484,8 +494,26 @@ F.dip = (p, v) => {
   return floor + seg([480, H[1] + 12], [800, H[1] + 12], C.grey, 14) + seg([520, H[1] + 12], [520, G], C.grey, 12) + seg([760, H[1] + 12], [760, G], C.grey, 12) +
     scene('', { hip, sh, legs: [{ to: add(knee, [-60, 110]), hint: knee, noShoe: true }, { to: add(knee, [-50, 115]), hint: knee, noShoe: true }], arms: [{ to: add(H, [6, 0]), hint: add(sh, [-80, 40]) }, { to: H, hint: add(sh, [-80, 40]) }], focus: ['arm'] });
 };
+// Machine pec deck / reverse pec deck, TOP VIEW (looking down; the chest faces +y / bottom of the image).
+// Arms move in the horizontal plane, so true segment lengths and converging hands are both preserved.
+function flyTop(p, reverse) {
+  const shY = 520, hw = 70, shL = [650 - hw, shY], shR = [650 + hw, shY], d2r = Math.PI / 180;
+  const ua = mix(2, 80, p) * d2r, fa = mix(12, 140, p) * d2r; // angle from straight-sideways toward the front
+  let s = '';
+  s += reverse ? box(560, shY + 70, 180, 40, C.grey, 12) /* chest pad in front */ : box(545, shY - 92, 210, 44, C.grey, 12) /* backrest */;
+  s += `<ellipse cx="650" cy="${shY}" rx="${hw + 30}" ry="46" fill="${C.teal}"/>` + dot([650, shY + 6], 36, C.ink) + seg([650, shY + 30], [650, shY + 54], C.ink, 12);
+  for (const sd of [-1, 1]) {
+    const sh = sd < 0 ? shL : shR;
+    const e = add(sh, [sd * Math.cos(ua) * L.ua, Math.sin(ua) * L.ua]), h = add(e, [sd * Math.cos(fa) * L.fa, Math.sin(fa) * L.fa]);
+    const piv = add(sh, [sd * 6, -34]);
+    s += seg(piv, h, C.grey, 14) + dot(piv, 12, C.ink);
+    s += seg(sh, e, C.ink, 18) + seg(e, h, C.ink, 16) + seg(lerp(sh, e, .2), lerp(sh, e, .8), C.coral, 8) + dot(e, 7, C.bg) + dot(h, 10, C.ink) + seg(add(h, [-16, 0]), add(h, [16, 0]), C.coral, 14);
+  }
+  return `<g transform="translate(650,560) scale(1.7) translate(-650,-560)">${s + dot(shL, 16, C.coral) + dot(shR, 16, C.coral)}</g>`;
+}
 F.fly = (p, v) => {
   const k = v.kind;
+  if (k === 'machine') return flyTop(p, false);
   if (k === 'lying' || k === 'lyingCable') {
     const shL = [560, 725], shR = [740, 725];
     const lh = lerp([345, 760], [628, 505], p), rh = lerp([955, 760], [672, 505], p);
@@ -559,7 +587,7 @@ F.frontRaise = (p, v) => {
   });
 };
 F.rearDelt = (p, v) => {
-  if (v.kind === 'machine') return F.fly(1 - p, { kind: 'machine' }).replace(/<!--x-->/g, '');
+  if (v.kind === 'machine') return flyTop(1 - p, true);
   // bent-over / prone, front view of torso hinged: arms open laterally
   const prone = v.kind === 'prone';
   const shY = prone ? 640 : 560, a = mix(0, 1.35, p);
@@ -835,10 +863,15 @@ F.plank = (p, v) => {
   return floor + scene('', { hip, sh, legs: [{ to: foot, hint: kneeHint, toe: add(foot, [0, 12]) }, { to: foot, hint: kneeHint, toe: add(foot, [0, 12]) }], arms: [{ to: hand, hint: elbow }, { to: add(hand, [10, 0]), hint: elbow }], focus: ['torso'] }, () => q < .99 ? '' : '') + (void kneeH, '');
 };
 F.sidePlank = (p) => {
-  // front view: start lying on side on forearm, then lift hips into a straight line hold
-  const elbow = [500, 880], sh = [500, 762], Fp = [1010, 900];
-  const hipLine = add(sh, mul(unit(sub(Fp, sh)), L.to)), hip = lerp([700, 890], hipLine, p);
-  return floor + scene('', { hip, sh, legs: [{ to: add(Fp, [0, -4]), hint: lerp(hip, Fp, .5), noShoe: true }, { to: Fp, hint: lerp(hip, Fp, .5), noShoe: true }], arms: [{ to: [610, 900], hint: elbow }, { to: add(sh, [140, -10]), hint: add(sh, [60, -60]) }], focus: ['torso'] });
+  // Frontal view of a side plank (camera faces the chest): bottom upper arm vertical with the forearm
+  // pointing at the camera (drawn foreshortened), feet stacked, hips rise from the floor into one straight line,
+  // top arm reaches to the ceiling. Distinct from the prone forearm plank silhouette.
+  const elbow = [480, 893], sh = [480, 773], feet = [1010, 893];
+  const line = unit(sub(feet, sh)), hipHold = add(sh, mul(line, L.to)), hip = lerp([690, 885], hipHold, p);
+  const legDir = unit(sub(feet, hip)), top = add(hip, mul(legDir, 296)), bottom = add(top, [0, 0]);
+  const head = add(sh, mul(unit(sub(sh, hip)), L.neck));
+  const support = seg(sh, elbow, C.far, 18) + `<ellipse cx="${r1(elbow[0])}" cy="${r1(elbow[1] + 4)}" rx="22" ry="12" fill="${C.far}"/>`;
+  return floor + support + scene('', { hip, sh, head, legs: [{ to: add(bottom, [0, 4]), hint: lerp(hip, bottom, .5), toe: add(bottom, [10, 20]) }, { to: add(top, [0, -22]), hint: lerp(hip, top, .5), toe: add(top, [10, -2]) }], arms: [null, { to: polar(sh, 233, mix(-.3, -Math.PI / 2, p)), hint: add(sh, [40, -110]) }], focus: ['torso'] });
 };
 F.deadBug = (p) => {
   const sh = [470, 890], hip = [685, 890];
@@ -895,7 +928,7 @@ F.superman = (p) => {
 // ---- cardio / conditioning (phase = half stride/cycle; caller's 0→1→0 reads as alternating) ----
 function gait(p, o) {
   const amp = o.run ? .55 : .35, s = amp * Math.cos(Math.PI * p);
-  const base = o.baseY ?? G, hipY = base - (o.run ? 285 : 296) - (o.run ? 14 * Math.sin(Math.PI * p) : 4 * Math.sin(2 * Math.PI * p));
+  const base = o.baseY ?? G, hipY = base - (o.run ? 285 : 296) - (o.run ? 14 * Math.abs(Math.sin(Math.PI * p)) : 4 * Math.sin(2 * Math.PI * p));
   const hip = [o.x ?? 640, hipY], sh = lean(hip, o.run ? .14 : .04);
   const leg = (th, swing) => { const knee = polar(hip, L.th, Math.PI / 2 - th); const flex = swing ? (o.run ? 1.3 : .55) : .05; return polar(knee, L.sh, Math.PI / 2 - th + flex); };
   const footN = leg(s, s < 0), footF = leg(-s, -s < 0);
@@ -918,8 +951,9 @@ F.bike = (p, v) => {
   const rec = v.kind === 'recumbent', air = v.kind === 'air';
   const crank = rec ? [880, 760] : [700, 820], hip = rec ? [580, 690] : [610, 580], sh = rec ? polar(hip, L.to, -Math.PI / 2 - .35) : lean(hip, .55);
   const c = Math.PI * p, fN = polar(crank, 70, c), fF = polar(crank, 70, c + Math.PI);
-  const bars = air ? lerp([800, 470], [740, 520], p) : rec ? [570, 720] : [800, 540];
-  const barsF = air ? lerp([740, 520], [800, 470], p) : bars;
+  const pu = (1 - Math.cos(Math.PI * p)) / 2;
+  const bars = air ? lerp([800, 470], [740, 520], pu) : rec ? [570, 720] : [800, 540];
+  const barsF = air ? lerp([740, 520], [800, 470], pu) : bars;
   let back = ring(crank, 70, C.grey, 6) + dot(crank, 12, C.ink) + seg(crank, rec ? [560, 820] : [610, 610], C.grey, 18) + (rec ? EQ.pad([520, 700], [440, 500]) : seg([560, 590], [660, 590], C.grey, 20)) + seg(crank, [crank[0] + 80, G], C.grey, 16) + seg([crank[0] - 120, G], crank, C.grey, 16);
   if (air) back += ring([920, 760], 110, C.grey, 10) + seg([820, 700], bars, C.grey, 10);
   else if (!rec) back += seg([780, 830], [800, 540], C.grey, 18);
@@ -934,7 +968,7 @@ F.rowErg = (p) => {
 F.elliptical = (p) => {
   const c = Math.PI * p, cen = [660, 860], fN = add(cen, [110 * Math.cos(c), 30 * Math.sin(c) - 10]), fF = add(cen, [-110 * Math.cos(c), -30 * Math.sin(c) - 10]);
   const hip = [640, 565], sh = lean(hip, .08);
-  const hN = lerp([830, 470], [720, 520], p), hF = lerp([720, 520], [830, 470], p);
+  const pu = (1 - Math.cos(Math.PI * p)) / 2, hN = lerp([830, 470], [720, 520], pu), hF = lerp([720, 520], [830, 470], pu);
   return floor + `<ellipse cx="660" cy="855" rx="125" ry="40" fill="none" stroke="${C.light}" stroke-width="10"/>` + seg([900, G], [900, 430], C.grey, 18) +
     scene('', { hip, sh, legs: [{ to: fF, hint: add(hip, [120, 140]) }, { to: fN, hint: add(hip, [120, 140]) }], arms: [{ to: hF, hint: add(sh, [40, 100]) }, { to: hN, hint: add(sh, [40, 100]) }], focus: ['leg'] }, J => seg([900, 900], J.feet[1], C.grey, 6) + seg(J.hands[1], [900, 760], C.grey, 8));
 };
@@ -943,12 +977,12 @@ F.stair = (p) => {
   return floor + box(560, 880, 260, 35, C.grey) + box(600, 790, 220, 20, C.light) + seg([860, G], [860, 470], C.grey, 18) +
     scene('', { hip, sh, legs: [{ to: [650, fY], hint: add(hip, [150, 100]) }, { to: [680, nY], hint: add(hip, [150, 100]) }], arms: [{ to: [850, 580] }, { to: [855, 590] }], focus: ['leg'] });
 };
-F.jumpRope = (p) => {
-  const lift = 26 * Math.sin(Math.PI * p), hipY = 617 - lift;
+F.jumpRope = (c) => {
+  // one full rope turn per cycle: rope passes under the feet at c=0 (feet off the floor), overhead at c=.5
+  const k = Math.cos(2 * Math.PI * c), lift = 26 * Math.max(0, k) ** 2, hipY = 617 - lift;
   const J = ffig({ hipY, shY: hipY - 212, legs: [{ to: [625, G - lift] }, { to: [675, G - lift] }], arms: [{ to: [500, hipY - 20], hint: [540, hipY - 120] }, { to: [800, hipY - 20], hint: [760, hipY - 120] }] });
-  const ry = mix(G + 6, 180, (1 - Math.cos(Math.PI * p)) / 2 > 0.5 ? 1 - Math.sin(Math.PI * p) : 0);
-  const ropeY = p < .5 ? mix(G + 6, 230, p * 2) : mix(230, 180, (p - .5) * 2);
-  return floor + J.svg + `<path d="M${P(J.hands[0])} Q650 ${r1(2 * ropeY - (hipY - 20))} ${P(J.hands[1])}" stroke="${C.coral}" stroke-width="6" fill="none"/>` + (void ry, '');
+  const hy = (J.hands[0][1] + J.hands[1][1]) / 2, mid = hy + 324 * k + (G + 6 - hy - 324), ctrl = 2 * mid - hy;
+  return floor + J.svg + `<path d="M${P(J.hands[0])} Q650 ${r1(ctrl)} ${P(J.hands[1])}" stroke="${C.coral}" stroke-width="6" fill="none"/>`;
 };
 F.skiErg = (p) => {
   const hip = lerp([612, 617], [560, 650], p), sh = lean(hip, mix(.05, .75, p)), hand = lerp(add(sh, [60, -205]), add(hip, [40, 40]), p);
@@ -959,8 +993,9 @@ F.armErg = (p) => {
   const hN = polar(crank, 55, c), hF = polar(crank, 55, c + Math.PI);
   return floor + seatBox(hip, true) + seg([840, G], crank, C.grey, 18) + ring(crank, 55, C.grey, 6) + scene('', { hip, sh, legs: seatLegs(hip), arms: [{ to: hF, hint: add(sh, [60, 80]) }, { to: hN, hint: add(sh, [60, 80]) }], focus: ['arm'] });
 };
-F.battleRopes = (p) => {
-  const hip = [560, 690], sh = lean(hip, .3), hN = add(sh, [180, mix(-20, 120, p)]), hF = add(sh, [180, mix(120, -20, p)]);
+F.battleRopes = (c) => {
+  // alternating waves: one full up/down cycle of each arm per phase cycle
+  const p = c, s2 = Math.sin(2 * Math.PI * c), hip = [560, 690], sh = lean(hip, .3), hN = add(sh, [180, 50 - 70 * s2]), hF = add(sh, [180, 50 + 70 * s2]);
   const wave = (h, ph) => { let d = `M${P(h)}`; for (let i = 1; i <= 8; i++) { const x = h[0] + i * 60, y = mix(h[1], 880, i / 8) + 40 * Math.sin(i * 1.2 + ph) * (1 - i / 9); d += ` L${r1(x)},${r1(y)}`; } return `<path d="${d}" stroke="${C.ink}" stroke-width="8" fill="none"/>`; };
   return floor + scene('', { hip, sh, legs: standLegs(hip, { nearFoot: [700, G], farFoot: [500, G] }), arms: [{ to: hF, hint: add(sh, [60, 120]) }, { to: hN, hint: add(sh, [60, 120]) }], focus: ['arm'] }, J => wave(J.hands[1], p * Math.PI * 2) + wave(J.hands[0], p * Math.PI * 2 + Math.PI));
 };
@@ -1028,7 +1063,7 @@ F.sideStretch = (p) => {
 
 // ================= CLASSIFICATION =================
 const VIEW = {
-  squatFront: 'front', lateralLunge: 'front', abduction: 'front', monsterWalk: 'front', fly: 'front', lateralRaise: 'front', rearDelt: 'front', shrug: 'front', pulldown: 'front', pullUp: 'front', pullApart: 'front', curlHighCable: 'front', woodchop: 'front', sideBend: 'front', jumpRope: 'front', jumpingJack: 'front', armCircles: 'front', sideStretch: 'front',
+  sidePlank: 'front', squatFront: 'front', lateralLunge: 'front', abduction: 'front', monsterWalk: 'front', fly: 'front', lateralRaise: 'front', rearDelt: 'front', shrug: 'front', pulldown: 'front', pullUp: 'front', pullApart: 'front', curlHighCable: 'front', woodchop: 'front', sideBend: 'front', jumpRope: 'front', jumpingJack: 'front', armCircles: 'front', sideStretch: 'front',
   rotation: 'top', topRotation: 'top',
 };
 const STATIC = new Set(['plank', 'sidePlank', 'quadStretch', 'wallCalfStretch', 'childPose', 'seatedHamstringStretch', 'kneelingHipFlexor', 'tricepsStretch', 'kneeToChest', 'sideStretch']);
@@ -1136,6 +1171,18 @@ const EXCLUDE = [
 ];
 
 const has = (n, re) => re.test(n);
+// ---------- extra (staged / plyometric / med-ball / sled / foam roll / stretch) families ----------
+const EXT = createExtraFamilies({ C, L, G, lerp, mix, add, sub, mul, polar, lean, unit, dist, clamp, seg, dot, ring, box, floor, EQ, load, scene, fig, r1, P });
+Object.assign(F, EXT.families);
+Object.assign(DESC, EXT.desc);
+const REG = createRegistry({ C, G, seg, dot, ring, box, add, lerp, mix, P, r1 });
+Object.assign(F, REG.families);
+Object.assign(DESC, REG.desc);
+const EXT_RULES = new Map(EXT.rules.map(([n, family, variant, extra]) => [n, { family, variant, extra }]));
+// Full-cycle adapter for cyclic families written as half cycles (legs swap at p=1):
+//  'angle' families use cos/sin(pi*p) so p=2c is a full cycle; 'pp' families are smoothly ping-ponged.
+const CYCLE_MODE = { treadmill: 'angle', carry: 'angle', bike: 'angle', elliptical: 'angle', armErg: 'angle', armCircles: 'angle', mountainClimber: 'pp', stair: 'pp', jumpingJack: 'pp', flutterKick: 'pp', rowErg: 'pp', skiErg: 'pp', jumpRope: 'native', battleRopes: 'native', sled: 'native', foamRoll: 'native', jump: 'native' };
+
 function eqOf(n, e) {
   if (/smith/.test(n)) return 'smith';
   if (/kettlebell/.test(n)) return 'kettlebell';
@@ -1194,7 +1241,7 @@ const RULES = [
   ['back extension', /back extension|hyperextension/, 'backExtension', n => ({ kind: /seated|machine/.test(n) ? 'machine' : /ball/.test(n) ? 'ball' : 'bench', equip: /weighted/.test(n) ? 'plate' : 'none' })],
   // lower
   ['tibialis raise', /tibialis raise/, 'tibRaise'],
-  ['calf raise', /calf raise|calf press|rocking standing calf/, 'calfRaise', (n, eq) => ({ kind: /seated/.test(n) ? 'seated' : /leg press|calf press/.test(n) ? 'legPress' : /donkey/.test(n) ? 'donkey' : 'standing', single: /single|one-leg/.test(n), equip: /on a dumbbell/.test(n) ? 'bodyweight' : eq })],
+  ['calf raise', /calf raise|calf press|rocking standing calf/, 'calfRaise', (n, eq) => ({ kind: /seated/.test(n) ? 'seated' : /leg press|calf press/.test(n) ? 'legPress' : /donkey/.test(n) ? 'donkey' : 'standing', single: /single|one-leg/.test(n), equip: /on a dumbbell/.test(n) ? 'bodyweight' : eq, platform: /on a dumbbell/.test(n) ? 'dumbbell' : 'step' })],
   ['leg press', /leg press/, 'legPress', n => ({ kind: /vertical/.test(n) ? 'vertical' : /smith/.test(n) ? 'smith' : 'sled', single: /single/.test(n), narrow: /narrow/.test(n) })],
   ['leg extension', /leg extension/, 'legExtension', (n, eq) => ({ single: /single/.test(n), equip: eq })],
   ['leg curl', /leg curl|hamstring curl/, 'legCurl', (n, eq) => ({ kind: /lying/.test(n) ? 'lying' : /standing/.test(n) ? 'standing' : /kneeling/.test(n) ? 'kneeling' : 'seated', equip: eq })],
@@ -1278,8 +1325,18 @@ const RULES = [
 ];
 
 function classify(ex) {
+  const r = classifyBase(ex);
+  if (r.supported) return r;
+  const special = EXT.reasonFor(String(ex.englishName || ex.name || '').toLowerCase().trim());
+  return special ? { supported: false, reason: special, rule: 'special' } : r;
+}
+function classifyBase(ex) {
   const n = String(ex.englishName || ex.name || '').toLowerCase().trim();
   const e = ex.equipment;
+  const reg = REG.lookup(n);
+  if (reg) return { supported: true, family: reg.family, variant: { entry: reg.entry, equip: 'per-entry' }, rule: `entry:${n}`, extra: { motion: REG.motionOf(reg.entry), flags: reg.entry.fl || [] }, reg: true };
+  const x = EXT_RULES.get(n);
+  if (x) return { supported: true, family: x.family, variant: { ...x.variant }, rule: `exact:${n}`, extra: x.extra };
   for (const [re, reason] of EXCLUDE) {
     if (reason === '__STRETCH_CHECK__') continue;
     if (re.test(n) && !/clean deadlift|snatch deadlift|front squat \(clean grip\)/.test(n)) return { supported: false, reason, rule: re.source.slice(0, 60) };
@@ -1319,15 +1376,30 @@ export function motionSpec(ex) {
   if (variant.single || /one-arm|one arm|single/.test(String(ex.englishName).toLowerCase())) flags.push('one-side-shown-switch-sides');
   if (['fly', 'lateralRaise', 'rearDelt'].includes(family) && variant.kind !== 'machine' && variant.kind !== 'cable') flags.push('arc-shown-in-frontal-view');
   if (GRIP_FAMILIES.has(family) && gripOf(String(ex.englishName).toLowerCase())) flags.push('grip-shown-as-inset-glyph');
-  const motion = STATIC.has(family) ? 'static-hold' : CYCLIC.has(family) ? 'cyclic' : 'dynamic';
+  const motion = EXT.motionFor(family, variant, c.extra || {}) || (STATIC.has(family) ? 'static-hold' : CYCLIC.has(family) ? 'cyclic' : 'dynamic');
+  if (c.extra?.flags) flags.push(...c.extra.flags);
+  if (family === 'olympic' && /snatch/.test(variant.lift)) flags.push('wide-grip-foreshortening-not-shown');
+  if (family === 'sled' || family === 'foamRoll') flags.push('travel-shown-by-scrolling-floor-or-rolling-body');
+  if (['rowErg', 'skiErg'].includes(family)) flags.push('recovery-shown-as-reversed-drive');
+  if (['fly', 'rearDelt'].includes(family) && variant.kind === 'machine') flags.push('top-view-looking-down-chest-faces-bottom');
+  const stages = c.reg ? REG.stages(variant.entry) : EXT.stagesFor(family, variant);
   return {
-    id: ex.id, family, view: VIEW[family] || 'side', motion,
-    description: describe(family, variant) + (motion === 'static-hold' ? ' Phase 0→1 shows entry into the hold; do not loop as repetitions.' : ''),
-    variant, rule: c.rule,
+    id: ex.id, family, view: c.reg ? (variant.entry.v || 'side') : (['fly', 'rearDelt'].includes(family) && variant.kind === 'machine') ? 'top' : VIEW[family] || 'side', motion,
+    playback: PLAYBACK[motion],
+    ...(stages && motion === 'sequence' ? { stages } : {}),
+    description: (c.reg ? `${DESC[family]} ${variant.entry.d}` : describe(family, variant)) + (motion === 'static-hold' ? ' Phase 0→1 shows entry into the hold; do not loop as repetitions.' : ''),
+    variant: c.reg ? { entry: variant.entry.n } : variant, rule: c.rule,
     rationale: `englishName "${ex.englishName}" matched rule "${c.rule}" (metadata equipment: ${ex.equipment}); family "${family}" chosen from the named movement pattern, not from muscle group.`,
     flags,
   };
 }
+/** How a caller should drive `phase` for each motion type. */
+export const PLAYBACK = Object.freeze({
+  dynamic: { mode: 'rep', phase: '0 = start posture, 1 = end of the working movement', drive: 'ease 0→1→0 per repetition' },
+  'static-hold': { mode: 'enter-hold', phase: '0 = neutral start, 1 = settled hold', drive: 'ease 0→1 once, then hold at 1 (no repetitions)' },
+  cyclic: { mode: 'loop', phase: 'fraction of ONE FULL cycle; phase 1 renders exactly like phase 0', drive: 'advance linearly and wrap (phase % 1); never ping-pong' },
+  sequence: { mode: 'sequence', phase: 'progress through the named stages (spec.stages[].at)', drive: 'play 0→1 linearly once per repetition, then cut back to 0; do not play backwards' },
+});
 export function unsupportedReason(ex) { const c = classify(ex); return c.supported && F[c.family] ? null : c.reason; }
 
 // Grip inset (top-right, no text): bar with hand marks at the named width; palm ticks up = supinated, down = pronated, side = neutral.
@@ -1347,15 +1419,21 @@ const GRIP_FAMILIES = new Set(['benchPress', 'row', 'curl', 'pulldown', 'pullUp'
 export function renderMotionDiagram(ex, phase) {
   const spec = motionSpec(ex);
   if (!spec) return null;
-  const p = clamp(Number(phase) || 0, 0, 1);
+  let p = clamp(Number(phase) || 0, 0, 1);
+  if (spec.motion === 'cyclic') {
+    const c = p >= 1 ? 0 : p, mode = REG.families[spec.family] ? 'native' : CYCLE_MODE[spec.family];
+    if (!mode) throw new Error(`cyclic family ${spec.family} has no cycle mode`);
+    p = mode === 'angle' ? 2 * c : mode === 'pp' ? (1 - Math.cos(2 * Math.PI * c)) / 2 : c;
+  }
   const g = GRIP_FAMILIES.has(spec.family) ? gripOf(String(ex.englishName).toLowerCase()) : null;
-  const body = F[spec.family](p, spec.variant) + (g ? gripGlyph(g) : '');
+  const body = (REG.families[spec.family] ? REG.engine.render(REG.lookup(String(ex.englishName).toLowerCase().trim()).entry, p) : F[spec.family](p, spec.variant)) + (g ? gripGlyph(g) : '');
   return `<g data-motion-family="${spec.family}" transform="${TRANSFORM}">${body}</g>`;
 }
 
 export const MOTION_FAMILIES = Object.freeze(Object.keys(DESC));
 export const STATIC_HOLD_FAMILIES = Object.freeze([...STATIC]);
-export const CYCLIC_FAMILIES = Object.freeze([...CYCLIC]);
+export const CYCLIC_FAMILIES = Object.freeze([...CYCLIC, 'sled', 'foamRoll']);
+export const SEQUENCE_FAMILIES = Object.freeze(['olympic', 'jump', 'medBall']);
 export const DIAGRAM_DISCLAIMER = 'Schematic articulated diagram; not trainer-certified and not human-reviewed. Unsupported exercises return null.';
 
 export function capabilityReport(list) {

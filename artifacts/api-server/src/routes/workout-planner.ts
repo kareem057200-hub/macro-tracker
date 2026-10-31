@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { GenerateWorkoutPlanBody } from '@workspace/api-zod';
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
+import { languageInstruction } from '../lib/request-language';
 import plannerCatalog from '../lib/workout-planner-catalog.json' with { type: 'json' };
 import { selectWorkoutCatalog, validateWorkoutProposal, WORKOUT_PLANNER_INSTRUCTIONS } from '../lib/workout-planner';
 
@@ -24,7 +25,7 @@ router.post('/openai/workout-plan', requirePaidAi, async (req, res): Promise<voi
     const completion = await openai.chat.completions.create({
       model: 'gpt-5.6-terra', max_completion_tokens: 6500, response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: WORKOUT_PLANNER_INSTRUCTIONS },
+        { role: 'system', content: WORKOUT_PLANNER_INSTRUCTIONS + languageInstruction(req) },
         { role: 'user', content: JSON.stringify({
           preferences: input,
           CATALOG: candidates.map(ex => ({

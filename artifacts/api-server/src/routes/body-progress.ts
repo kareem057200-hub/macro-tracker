@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { languageInstruction } from '../lib/request-language';
 import {
   AnalyzeBodyProgressBody,
   AnalyzeBodyProgressResponse,
@@ -51,7 +52,7 @@ router.post("/openai/body-progress", async (req, res): Promise<void> => {
       max_completion_tokens: 1200,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: BODY_PROGRESS_INSTRUCTIONS },
+        { role: "system", content: BODY_PROGRESS_INSTRUCTIONS + languageInstruction(req) },
         {
           role: "user",
           content: [
