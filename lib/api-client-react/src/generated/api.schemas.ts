@@ -822,6 +822,33 @@ export interface AccountSyncResponse {
   updatedAt: string | null;
 }
 
+export type PublishRecipeCollectionInputRecipesItem = { [key: string]: unknown };
+
+export interface PublishRecipeCollectionInput {
+  /** @pattern ^[A-Za-z0-9-]{2,20}$ */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  title: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  recipes: PublishRecipeCollectionInputRecipesItem[];
+  publicConsent: true;
+}
+
+export type RecipeCollectionRecipesItem = { [key: string]: unknown };
+
+export interface RecipeCollection {
+  code: string;
+  title: string;
+  recipes: RecipeCollectionRecipesItem[];
+  updatedAt: string;
+}
+
 export interface AdminLoginInput {
   /**
      * @minLength 1
@@ -1055,6 +1082,10 @@ export interface AccessCouponRedemption {
   durationDays: number;
   expiresAt: string;
 }
+
+export type DeleteRecipeCollection200 = {
+  deleted: boolean;
+};
 
 export type GetAdminUsersParams = {
 /**

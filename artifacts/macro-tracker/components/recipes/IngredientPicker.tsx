@@ -6,7 +6,8 @@ import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit, searchFoods, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { isRecipeFood } from '@/lib/recipes';
 import { parseDecimalInRange } from '@/lib/number-input';
-import { Chip, IconBtn, isComplete, newId, styles, type PickerTab } from './shared';
+import { normalizeNutritionLabel } from '@/lib/nutrition-label';
+import { Chip, IconBtn, isComplete, newId, r1, styles, type PickerTab } from './shared';
 
 export function IngredientPicker({
   pickFrom, onPick, onClose,
@@ -146,37 +147,47 @@ function ManualIngredient({ onPick }: { onPick: (food: FoodProduct) => void }) {
   const colors = useColors();
   const [name, setName] = useState('');
   const [basis, setBasis] = useState<'100g' | '100ml'>('100g');
+  const [refText, setRefText] = useState('100');
   const [vals, setVals] = useState({ calories: '', protein: '', carbs: '', fat: '' });
   const [tried, setTried] = useState(false);
-  const unit = basis === '100ml' ? '100 مل' : '100 غ';
+  const unit = basis === '100ml' ? 'مل' : 'غ';
   const parsed = {
-    calories: parseDecimalInRange(vals.calories, 0, 1200),
-    protein: parseDecimalInRange(vals.protein, 0, 100),
-    carbs: parseDecimalInRange(vals.carbs, 0, 100),
-    fat: parseDecimalInRange(vals.fat, 0, 100),
+    calories: parseDecimalInRange(vals.calories, 0, 1200000),
+    protein: parseDecimalInRange(vals.protein, 0, 100000),
+    carbs: parseDecimalInRange(vals.carbs, 0, 100000),
+    fat: parseDecimalInRange(vals.fat, 0, 100000),
   };
-  const err = (k: keyof typeof vals, max: number) => ((tried || vals[k] !== '') && parsed[k] === null ? `قيمة من 0 إلى ${max} لكل ${unit}.` : '');
+  const ref = parseDecimalInRange(refText, 0.000001, 100000);
+  const err = (k: keyof typeof vals) => ((tried || vals[k] !== '') && parsed[k] === null ? 'أدخل رقمًا غير سالب.' : '');
+  const refErr = (tried || refText !== '') && ref === null ? `أدخل كمية أكبر من صفر (${unit}).` : '';
   const nameErr = tried && !name.trim() ? 'اكتب اسم المكون.' : '';
+  const allParsed = ref !== null && Object.values(parsed).every((v) => v !== null);
+  let normalized: { calories: number; protein: number; carbs: number; fat: number } | null = null;
+  let normErr = '';
+  if (allParsed) {
+    try {
+      normalized = normalizeNutritionLabel(parsed as { calories: number; protein: number; carbs: number; fat: number }, ref as number);
+    } catch (e) {
+      normErr = e instanceof Error && e.message ? e.message : 'القيم لا تتناسب مع الكمية المحددة.';
+    }
+  }
 
   const pickedRef = useRef(false);
   const submit = () => {
     if (pickedRef.current) return;
     setTried(true);
-    if (!name.trim() || Object.values(parsed).some((v) => v === null)) return;
+    if (!name.trim() || !normalized) return;
     pickedRef.current = true;
     try {
-    onPick({
-      id: newId('manual'),
-      name: name.trim(),
-      brand: '',
-      calories: parsed.calories as number,
-      protein: parsed.protein as number,
-      carbs: parsed.carbs as number,
-      fat: parsed.fat as number,
-      nutritionBasis: basis,
-      nutritionComplete: true,
-      source: 'manual',
-    });
+      onPick({
+        id: newId('manual'),
+        name: name.trim(),
+        brand: '',
+        ...normalized,
+        nutritionBasis: basis,
+        nutritionComplete: true,
+        source: 'manual',
+      });
     } catch {
       pickedRef.current = false;
     }
@@ -184,20 +195,29 @@ function ManualIngredient({ onPick }: { onPick: (food: FoodProduct) => void }) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={[styles.meta, { color: colors.mutedForeground }]}>انقل القيم من الملصق أو مصدر موثوق. لا نقترح أرقامًا من عندنا.</Text>
+      <Text style={[styles.meta, { color: colors.mutedForeground }]}>انقل القيم كما في الملصق لأي كمية مكتوبة عليه. لا نقترح أرقامًا من عندنا.</Text>
       <Field label="اسم المكون" value={name} onChangeText={setName} testID="manual-ingredient-name" error={nameErr} />
       <View style={styles.chips}>
-        <Chip label="القيم لكل 100 غ" active={basis === '100g'} onPress={() => setBasis('100g')} testID="manual-basis-g" />
-        <Chip label="القيم لكل 100 مل" active={basis === '100ml'} onPress={() => setBasis('100ml')} testID="manual-basis-ml" />
+        <Chip label="بالغرام" active={basis === '100g'} onPress={() => setBasis('100g')} testID="manual-basis-g" />
+        <Chip label="بالملليلتر" active={basis === '100ml'} onPress={() => setBasis('100ml')} testID="manual-basis-ml" />
+      </View>
+      <Field label={`هذه القيم تخص كمية (${unit})`} value={refText} onChangeText={setRefText} keyboardType="decimal-pad" testID="manual-reference-amount" error={refErr} />
+      <Text style={[styles.label, { color: colors.foreground }]}>القيم للكمية المحددة</Text>
+      <View style={styles.row}>
+        <View style={{ flex: 1 }}><Field label="سعرات" value={vals.calories} onChangeText={(t) => setVals({ ...vals, calories: t })} keyboardType="decimal-pad" testID="manual-calories" error={err('calories')} /></View>
+        <View style={{ flex: 1 }}><Field label="بروتين (غ)" value={vals.protein} onChangeText={(t) => setVals({ ...vals, protein: t })} keyboardType="decimal-pad" testID="manual-protein" error={err('protein')} /></View>
       </View>
       <View style={styles.row}>
-        <View style={{ flex: 1 }}><Field label="سعرات" value={vals.calories} onChangeText={(t) => setVals({ ...vals, calories: t })} keyboardType="decimal-pad" testID="manual-calories" error={err('calories', 1200)} /></View>
-        <View style={{ flex: 1 }}><Field label="بروتين (غ)" value={vals.protein} onChangeText={(t) => setVals({ ...vals, protein: t })} keyboardType="decimal-pad" testID="manual-protein" error={err('protein', 100)} /></View>
+        <View style={{ flex: 1 }}><Field label="كارب (غ)" value={vals.carbs} onChangeText={(t) => setVals({ ...vals, carbs: t })} keyboardType="decimal-pad" testID="manual-carbs" error={err('carbs')} /></View>
+        <View style={{ flex: 1 }}><Field label="دهون (غ)" value={vals.fat} onChangeText={(t) => setVals({ ...vals, fat: t })} keyboardType="decimal-pad" testID="manual-fat" error={err('fat')} /></View>
       </View>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}><Field label="كارب (غ)" value={vals.carbs} onChangeText={(t) => setVals({ ...vals, carbs: t })} keyboardType="decimal-pad" testID="manual-carbs" error={err('carbs', 100)} /></View>
-        <View style={{ flex: 1 }}><Field label="دهون (غ)" value={vals.fat} onChangeText={(t) => setVals({ ...vals, fat: t })} keyboardType="decimal-pad" testID="manual-fat" error={err('fat', 100)} /></View>
-      </View>
+      {normalized ? (
+        <Text testID="manual-ingredient-preview" style={[styles.meta, { color: colors.primary }]}>
+          لكل 100 {unit}: {r1(normalized.calories)} سعرة · بروتين {r1(normalized.protein)}غ · كارب {r1(normalized.carbs)}غ · دهون {r1(normalized.fat)}غ
+        </Text>
+      ) : normErr ? (
+        <Text style={[styles.err, { color: colors.destructive }]}>{normErr}</Text>
+      ) : null}
       <ActionButton title="أضف المكون" onPress={submit} testID="manual-ingredient-add" />
     </View>
   );

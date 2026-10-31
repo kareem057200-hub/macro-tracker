@@ -23,6 +23,68 @@ tags:
   - name: admin
     description: Protected notification administration
 paths:
+  /account/recipe-collection:
+    get:
+      operationId: getOwnRecipeCollection
+      tags: [account]
+      responses:
+        "200":
+          description: Current user's published collection or null
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: "#/components/schemas/RecipeCollection"
+                  - type: "null"
+    put:
+      operationId: publishRecipeCollection
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishRecipeCollectionInput"
+      responses:
+        "200":
+          description: Explicitly published public snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeCollection"
+    delete:
+      operationId: deleteRecipeCollection
+      tags: [account]
+      responses:
+        "200":
+          description: Collection is no longer publicly available
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                required: [deleted]
+  /recipe-collections/{code}:
+    get:
+      operationId: getRecipeCollection
+      tags: [account]
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 20
+      responses:
+        "200":
+          description: Public recipes, never private account data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeCollection"
   /openai/workout-plan:
     post:
       operationId: generateWorkoutPlan
@@ -1511,6 +1573,43 @@ components:
     AccountSyncSnapshot:
       type: object
       additionalProperties: true
+    PublishRecipeCollectionInput:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Za-z0-9-]{2,20}$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        recipes:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: true
+        publicConsent:
+          type: boolean
+          enum: [true]
+      required: [code, title, recipes, publicConsent]
+    RecipeCollection:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        recipes:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        updatedAt:
+          type: string
+          format: date-time
+      required: [code, title, recipes, updatedAt]
     AdminLoginInput:
       type: object
       properties:

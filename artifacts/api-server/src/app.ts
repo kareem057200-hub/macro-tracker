@@ -42,6 +42,7 @@ app.use("/api/openai/food-transcription", express.json({ limit: "10mb" }));
 app.use("/api/openai/workout-frame", express.json({ limit: "4mb" }));
 app.use("/api/openai/workout-voice", express.json({ limit: "10mb" }));
 app.use("/api/account/sync", express.json({ limit: "1mb" }));
+app.use("/api/account/recipe-collection", express.json({ limit: "2mb" }));
 // A migration uploads up to 300 complete product records, not just IDs.
 app.use("/api/account/favorites", express.json({ limit: "16mb" }));
 app.use(express.json());

@@ -14,3 +14,9 @@ Device-local storage is not by itself account isolation. Treat ownership of sens
 **Why:** A shared device may be used by different accounts or a guest; keeping a photo off the server does not justify showing it to the next user or reusing the previous user's AI consent.
 
 **How to apply:** For future privacy fixes, scope local sensitive history and consent to its owner, and avoid assigning unattributed legacy records to the first account automatically.
+
+Permission to record a meal locally is separate from consent to send its audio for AI processing.
+
+**Why:** Requiring transmission consent before even starting the microphone made the recording action appear nonfunctional. Local capture can work without sending anything.
+
+**How to apply:** Permit deliberate local recording first, hold audio only for the current session, and require explicit consent before any upload. Discard pending audio on account changes, consent withdrawal, leaving the flow, or backgrounding.

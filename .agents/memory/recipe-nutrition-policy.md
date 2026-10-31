@@ -13,3 +13,15 @@ Recipe edits affect future logging, not nutrition already accepted into the diar
 **Why:** Historical meals must retain what the user recorded even if a saved recipe or an ingredient reference changes later.
 
 **How to apply:** Retain ingredient nutrition with the saved recipe and retain recipe nutrition in each diary entry. Deleting a recipe must not delete its historical diary entries.
+
+Manual nutrient entry must accept an explicitly chosen reference quantity, not force users to convert a label to 100 grams themselves.
+
+**Why:** The user explicitly requested entering examples such as “30 grams contains 100 calories” everywhere food nutrition is edited, including recipe ingredients and diary food entry.
+
+**How to apply:** Keep reference quantity separate from consumed quantity. Normalize source values once for storage, then scale by the consumed amount. Preserve grams versus millilitres; daily macro goals are not per-food label fields.
+
+Recipe-code sharing is an explicit public snapshot, not automatic publication of private recipe edits.
+
+**Why:** Anyone can look up a short code such as K1; a code is a public identifier, not a password or proof of ownership.
+
+**How to apply:** Require authenticated ownership and explicit disclosure/consent for publication, keep public output limited to recipe data, allow revocation, and require deliberate republishing after private edits.

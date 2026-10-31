@@ -8,6 +8,58 @@
 import * as zod from 'zod';
 
 
+export const GetOwnRecipeCollectionResponse = zod.union([zod.object({
+  "code": zod.string(),
+  "title": zod.string(),
+  "recipes": zod.array(zod.record(zod.string(), zod.unknown())),
+  "updatedAt": zod.coerce.date()
+}),zod.null()])
+
+
+export const publishRecipeCollectionBodyCodeRegExp = new RegExp('^[A-Za-z0-9-]{2,20}$');
+export const publishRecipeCollectionBodyTitleMax = 80;
+
+export const publishRecipeCollectionBodyRecipesMax = 100;
+
+
+
+export const PublishRecipeCollectionBody = zod.object({
+  "code": zod.string().regex(publishRecipeCollectionBodyCodeRegExp),
+  "title": zod.string().min(1).max(publishRecipeCollectionBodyTitleMax),
+  "recipes": zod.array(zod.record(zod.string(), zod.unknown())).min(1).max(publishRecipeCollectionBodyRecipesMax),
+  "publicConsent": zod.literal(true)
+})
+
+export const PublishRecipeCollectionResponse = zod.object({
+  "code": zod.string(),
+  "title": zod.string(),
+  "recipes": zod.array(zod.record(zod.string(), zod.unknown())),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const DeleteRecipeCollectionResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+export const getRecipeCollectionPathCodeMin = 2;
+export const getRecipeCollectionPathCodeMax = 20;
+
+
+
+export const GetRecipeCollectionParams = zod.object({
+  "code": zod.coerce.string().min(getRecipeCollectionPathCodeMin).max(getRecipeCollectionPathCodeMax)
+})
+
+export const GetRecipeCollectionResponse = zod.object({
+  "code": zod.string(),
+  "title": zod.string(),
+  "recipes": zod.array(zod.record(zod.string(), zod.unknown())),
+  "updatedAt": zod.coerce.date()
+})
+
+
 /**
  * @summary Generate or revise a subscriber weekly workout proposal
  */

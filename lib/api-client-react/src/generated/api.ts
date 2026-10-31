@@ -38,6 +38,7 @@ import type {
   BarcodeImageResult,
   BodyProgressAnalysis,
   BodyProgressAnalysisInput,
+  DeleteRecipeCollection200,
   ExerciseAssistantInput,
   ExerciseAssistantReply,
   FavoritesSyncInput,
@@ -52,9 +53,11 @@ import type {
   NotificationCampaign,
   OpenaiCoachInput,
   OpenaiError,
+  PublishRecipeCollectionInput,
   PushDeviceInput,
   PushDeviceRemovalInput,
   PushDeviceStatus,
+  RecipeCollection,
   RedeemAccessCouponInput,
   SubscriptionStatus,
   UpdateAdminAccessCouponInput,
@@ -92,6 +95,298 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetOwnRecipeCollectionUrl = () => {
+
+
+
+
+  return `/api/account/recipe-collection`
+}
+
+export const getOwnRecipeCollection = async ( options?: Parameters<typeof customFetch>[1]): Promise<RecipeCollection | null> => {
+
+  return customFetch<RecipeCollection | null>(getGetOwnRecipeCollectionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOwnRecipeCollectionQueryKey = () => {
+    return [
+    `/api/account/recipe-collection`
+    ] as const;
+    }
+
+
+export const getGetOwnRecipeCollectionQueryOptions = <TData = Awaited<ReturnType<typeof getOwnRecipeCollection>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOwnRecipeCollection>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOwnRecipeCollectionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOwnRecipeCollection>>> = ({ signal }) => getOwnRecipeCollection({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOwnRecipeCollection>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOwnRecipeCollectionQueryResult = NonNullable<Awaited<ReturnType<typeof getOwnRecipeCollection>>>
+export type GetOwnRecipeCollectionQueryError = ErrorType<unknown>
+
+
+
+export function useGetOwnRecipeCollection<TData = Awaited<ReturnType<typeof getOwnRecipeCollection>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOwnRecipeCollection>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOwnRecipeCollectionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPublishRecipeCollectionUrl = () => {
+
+
+
+
+  return `/api/account/recipe-collection`
+}
+
+export const publishRecipeCollection = async (publishRecipeCollectionInput: PublishRecipeCollectionInput, options?: Parameters<typeof customFetch>[1]): Promise<RecipeCollection> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RecipeCollection>(getPublishRecipeCollectionUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publishRecipeCollectionInput)
+  }
+);}
+
+
+
+
+
+export const getPublishRecipeCollectionMutationKey = () => ['publishRecipeCollection'] as const;
+
+export const getPublishRecipeCollectionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishRecipeCollection>>, TError,PublishRecipeCollectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishRecipeCollection>>, TError,PublishRecipeCollectionMutationVariables, TContext> => {
+
+const mutationKey = getPublishRecipeCollectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishRecipeCollection>>, PublishRecipeCollectionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  publishRecipeCollection(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishRecipeCollectionMutationResult = NonNullable<Awaited<ReturnType<typeof publishRecipeCollection>>>
+    export type PublishRecipeCollectionMutationBody = BodyType<PublishRecipeCollectionInput>
+    export type PublishRecipeCollectionMutationError = ErrorType<unknown>
+    export type PublishRecipeCollectionMutationVariables = {data: BodyType<PublishRecipeCollectionInput>}
+
+    export const usePublishRecipeCollection = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishRecipeCollection>>, TError,PublishRecipeCollectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof publishRecipeCollection>>,
+        TError,
+        PublishRecipeCollectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishRecipeCollectionMutationOptions(options));
+    }
+
+export const getDeleteRecipeCollectionUrl = () => {
+
+
+
+
+  return `/api/account/recipe-collection`
+}
+
+export const deleteRecipeCollection = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeleteRecipeCollection200> => {
+
+  return customFetch<DeleteRecipeCollection200>(getDeleteRecipeCollectionUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteRecipeCollectionMutationKey = () => ['deleteRecipeCollection'] as const;
+
+export const getDeleteRecipeCollectionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRecipeCollection>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteRecipeCollection>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteRecipeCollectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteRecipeCollection>>, void> = () => {
+
+
+          return  deleteRecipeCollection(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteRecipeCollectionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRecipeCollection>>>
+
+    export type DeleteRecipeCollectionMutationError = ErrorType<unknown>
+
+
+    export const useDeleteRecipeCollection = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRecipeCollection>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteRecipeCollection>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteRecipeCollectionMutationOptions(options));
+    }
+
+export const getGetRecipeCollectionUrl = (code: string,) => {
+
+
+
+
+  return `/api/recipe-collections/${code}`
+}
+
+export const getRecipeCollection = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<RecipeCollection> => {
+
+  return customFetch<RecipeCollection>(getGetRecipeCollectionUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRecipeCollectionQueryKey = (code: string,) => {
+    return [
+    `/api/recipe-collections/${code}`
+    ] as const;
+    }
+
+
+export const getGetRecipeCollectionQueryOptions = <TData = Awaited<ReturnType<typeof getRecipeCollection>>, TError = ErrorType<unknown>>(code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRecipeCollection>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRecipeCollectionQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecipeCollection>>> = ({ signal }) => getRecipeCollection(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipeCollection>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetRecipeCollectionQueryResult = NonNullable<Awaited<ReturnType<typeof getRecipeCollection>>>
+export type GetRecipeCollectionQueryError = ErrorType<unknown>
+
+
+
+export function useGetRecipeCollection<TData = Awaited<ReturnType<typeof getRecipeCollection>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRecipeCollection>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetRecipeCollectionQueryOptions(code,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGenerateWorkoutPlanUrl = () => {
 

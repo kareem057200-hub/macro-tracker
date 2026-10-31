@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseDecimalInput } from '@/lib/number-input';
 import { createRequestGate } from '@/lib/manual-food-analysis';
 import { describeQuickError, portionAmountFrom, scalePer100, type QuickProblem } from '@/lib/quick-meal-estimate';
+import { normalizeNutritionLabel } from '@/lib/nutrition-label';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 type Mode = 'text' | 'photo' | 'voice';
@@ -77,6 +78,9 @@ export default function QuickFoodScreen() {
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
+  const [labelAmount, setLabelAmount] = useState('100');
+  const pendingAudio = useRef<VoiceResult>(null);
+  const [hasLocalAudio, setHasLocalAudio] = useState(false);
   const [meal, setMeal] = useState<MealName>(initialMeal);
   const [busy, setBusy] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -122,6 +126,7 @@ export default function QuickFoodScreen() {
     setProtein('');
     setCarbs('');
     setFat('');
+    setLabelAmount('100');
     setProblem(null);
   }, []);
 
@@ -133,6 +138,8 @@ export default function QuickFoodScreen() {
     sessionRef.current += 1;
     resetAnalysis();
     void stopVoiceRef.current(false);
+    pendingAudio.current = null;
+    setHasLocalAudio(false);
     setOwnPhoto('', '');
     setTranscript('');
     setAiConsent(false);
@@ -145,6 +152,7 @@ export default function QuickFoodScreen() {
       mountedRef.current = false;
       sessionRef.current += 1;
       g.invalidate();
+      pendingAudio.current = null;
       discardOwnImage(photoUriRef.current);
       photoUriRef.current = '';
     };
@@ -163,7 +171,7 @@ export default function QuickFoodScreen() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       // The camera/gallery sheet itself backgrounds the app on Android; do not cancel that intentional operation.
-      if (pickingRef.current) return;
+      if (pickingRef.current || voice.isRequestingPermission()) return;
       if (state === 'background' || (Platform.OS !== 'web' && state === 'inactive' && voice.isRecording())) resetSensitive();
     });
     return () => sub.remove();
@@ -216,6 +224,7 @@ export default function QuickFoodScreen() {
       setProtein(num(result.protein));
       setCarbs(num(result.carbs));
       setFat(num(result.fat));
+      setLabelAmount('100');
       setAmount(portionAmountFrom(result));
       setEditMode(result.status !== 'ready');
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -237,9 +246,10 @@ export default function QuickFoodScreen() {
     if (owner !== ownerRef.current) return;
     if (!result) return;
     if ('error' in result) { setProblem({ message: result.error }); return; }
-    if (!consentRef.current) { setProblem({ message: 'لم يُرسل التسجيل لأن الموافقة غير مفعّلة.' }); return; }
+    pendingAudio.current = result;
+    setHasLocalAudio(true);
+    if (!consentRef.current) return;
     if (busyRef.current) return;
-    recordSessionRef.current = -1;
     const requestId = gate.current.next();
     busyRef.current = true;
     setTranscribing(true);
@@ -249,6 +259,9 @@ export default function QuickFoodScreen() {
       const text = res.text.trim();
       if (!text) setProblem({ message: 'لم نلتقط كلامًا واضحًا. سجّل مرة أخرى بصوت أوضح.' });
       setTranscript(text.slice(0, 1200));
+      pendingAudio.current = null;
+      setHasLocalAudio(false);
+      recordSessionRef.current = -1;
     } catch (error) {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
         setProblem(describeQuickError(error, 'تعذر تحويل التسجيل إلى نص. حاول مرة أخرى.'));
@@ -271,9 +284,10 @@ export default function QuickFoodScreen() {
       await transcribe(result, token, owner);
       return;
     }
-    if (!aiConsent) { setProblem({ message: 'وافق على الإرسال أولًا؛ لن يُرسل أي تسجيل قبل موافقتك.' }); return; }
     resetAnalysis();
     setTranscript('');
+    pendingAudio.current = null;
+    setHasLocalAudio(false);
     const token = sessionRef.current;
     recordSessionRef.current = token;
     const err = await voice.start();
@@ -348,11 +362,16 @@ export default function QuickFoodScreen() {
   };
 
   const amountValue = parseDecimalInput(amount) ?? Number.NaN;
-  const nutrientValues = [calories, protein, carbs, fat].map((v) => parseDecimalInput(v) ?? Number.NaN);
-  const hasNutrition = [calories, protein, carbs, fat].every((v) => v.trim() !== '')
-    && nutrientValues.every((v) => Number.isFinite(v) && v >= 0)
-    && nutrientValues[0] <= 1200
-    && nutrientValues.slice(1).every((v) => v <= 100);
+  let labelError = '';
+  let nutrientValues = [Number.NaN, Number.NaN, Number.NaN, Number.NaN];
+  try {
+    const normalized = normalizeNutritionLabel({
+      calories: parseDecimalInput(calories) ?? Number.NaN, protein: parseDecimalInput(protein) ?? Number.NaN,
+      carbs: parseDecimalInput(carbs) ?? Number.NaN, fat: parseDecimalInput(fat) ?? Number.NaN,
+    }, parseDecimalInput(labelAmount) ?? Number.NaN);
+    nutrientValues = [normalized.calories, normalized.protein, normalized.carbs, normalized.fat];
+  } catch (error) { labelError = error instanceof Error ? error.message : 'راجع القيم والكمية المرجعية.'; }
+  const hasNutrition = !labelError;
   const validAmount = Number.isFinite(amountValue) && amountValue > 0 && amountValue <= 10000;
   const canAdd = Boolean(!busy && analysis && name.trim() && hasNutrition && validAmount);
   const totals = scalePer100(
@@ -532,8 +551,14 @@ export default function QuickFoodScreen() {
                 </Text>
               </Pressable>
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {voice.recording ? 'يتوقف تلقائيًا بعد 45 ثانية. يُرسل للتحويل إلى نص بعد الإيقاف فقط.' : 'الميكروفون لا يعمل إلا عند ضغطك. لا نحفظ التسجيل.'}
+                {voice.recording ? 'نسجّل على جهازك الآن؛ الإرسال يحتاج موافقتك.' : hasLocalAudio ? 'التسجيل جاهز على جهازك مؤقتًا. وافق أدناه ثم حوّله إلى نص.' : 'اضغط لتسجيل وصفك محليًا. لا نرسله قبل موافقتك.'}
               </Text>
+              {problem && !voice.recording ? <Text accessibilityLiveRegion="polite" style={[styles.warning, { color: colors.destructive }]}>{problem.message}</Text> : null}
+              {hasLocalAudio && !voice.recording ? (
+                <ActionButton title={transcribing ? 'جارٍ تحويل التسجيل…' : 'حوّل التسجيل إلى نص'}
+                  disabled={!aiConsent || transcribing} onPress={() => void transcribe(pendingAudio.current, recordSessionRef.current, ownerRef.current)}
+                  testID="quick-food-transcribe" />
+              ) : null}
               {transcript || (!voice.recording && !transcribing && analysis) ? (
                 <Field
                   label="النص المسموع (عدّله إن لزم)"
@@ -552,7 +577,10 @@ export default function QuickFoodScreen() {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: aiConsent }}
             onPress={() => {
-              if (aiConsent) { sessionRef.current += 1; resetAnalysis(); void voice.stop(false); }
+              if (aiConsent) {
+                sessionRef.current += 1; resetAnalysis(); void voice.stop(false);
+                pendingAudio.current = null; setHasLocalAudio(false);
+              }
               setAiConsent((v) => !v);
               setProblem(null);
             }}
@@ -670,7 +698,7 @@ export default function QuickFoodScreen() {
                 </Text>
               )}
               <Text style={[styles.basisText, { color: colors.mutedForeground }]}>
-                لكل 100 {unit}: {calories || '—'} سعرة · بروتين {protein || '—'} · كارب {carbs || '—'} · دهون {fat || '—'}
+                لكل 100 {unit}: {hasNutrition ? Math.round(nutrientValues[0]) : '—'} سعرة · بروتين {hasNutrition ? displayMacro(nutrientValues[1]) : '—'} · كارب {hasNutrition ? displayMacro(nutrientValues[2]) : '—'} · دهون {hasNutrition ? displayMacro(nutrientValues[3]) : '—'}
               </Text>
 
               <View style={styles.resultActions}>
@@ -689,12 +717,15 @@ export default function QuickFoodScreen() {
 
             {editMode ? (
               <Card style={styles.editCard}>
-                <Heading title="راجع أو عدّل" subtitle={`القيم لكل 100 ${unit}، وتُضرب في الكمية مرة واحدة.`} />
+                <Heading title="راجع أو عدّل" subtitle="اكتب القيم للكمية التي تعرفها، وسنحوّلها تلقائيًا." />
                 <Field label="اسم الوجبة" value={name} onChangeText={(v) => { setName(v); setEdited(true); }} placeholder="مثال: كبسة دجاج" maxLength={120} testID="quick-food-name" />
-                <Field label="السعرات لكل 100" value={calories} onChangeText={(v) => { setCalories(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-calories" />
-                <Field label="البروتين (غ) لكل 100" value={protein} onChangeText={(v) => { setProtein(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
-                <Field label="الكربوهيدرات (غ) لكل 100" value={carbs} onChangeText={(v) => { setCarbs(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
-                <Field label="الدهون (غ) لكل 100" value={fat} onChangeText={(v) => { setFat(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
+                <Field label={`هذه القيم تخص كمية (${unit})`} value={labelAmount} onChangeText={(v) => { setLabelAmount(v); setEdited(true); }}
+                  keyboardType="decimal-pad" testID="quick-food-label-amount" />
+                <Field label="السعرات للكمية المحددة" value={calories} onChangeText={(v) => { setCalories(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-calories" />
+                <Field label="البروتين (غ) للكمية المحددة" value={protein} onChangeText={(v) => { setProtein(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
+                <Field label="الكربوهيدرات (غ) للكمية المحددة" value={carbs} onChangeText={(v) => { setCarbs(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
+                <Field label="الدهون (غ) للكمية المحددة" value={fat} onChangeText={(v) => { setFat(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
+                {labelError ? <Text style={[styles.warning, { color: colors.destructive }]}>{labelError}</Text> : null}
                 <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
                   {analysis.sourceType === 'estimate' ? 'تقدير من الذكاء الاصطناعي وليس قيمة مؤكدة.' : 'تأكد من القيم قبل الإضافة.'}
                 </Text>

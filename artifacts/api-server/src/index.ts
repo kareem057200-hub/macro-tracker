@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { ensureRecipeCollectionsTable } from './lib/recipe-collection-schema';
 
 const rawPort = process.env["PORT"];
 
@@ -15,11 +16,14 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
+ensureRecipeCollectionsTable().then(() => app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
   }
 
   logger.info({ port }, "Server listening");
+})).catch(() => {
+  logger.error({ category: 'recipe-schema' }, 'Unable to initialize recipe sharing storage');
+  process.exit(1);
 });

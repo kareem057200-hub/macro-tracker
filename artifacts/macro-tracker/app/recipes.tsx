@@ -6,6 +6,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { ActionButton, Card, Page } from '@/components/MacroUI';
 import { RecipeCard } from '@/components/recipes/RecipeCard';
 import { RecipeEditor } from '@/components/recipes/RecipeEditor';
+import { RecipeSharing } from '@/components/recipes/RecipeSharing';
 import { MAX_AMOUNT, MAX_PORTIONS, emptyForm, styles, type AddPanel, type Form } from '@/components/recipes/shared';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
@@ -208,6 +209,8 @@ export default function RecipesScreen() {
                 <Text style={[styles.newBtnText, { color: colors.primaryForeground }]}>جديدة</Text>
               </Pressable>
             </View>
+
+            <RecipeSharing recipes={recipes} />
 
             {recipes.length === 0 ? (
               <Card style={styles.empty}>

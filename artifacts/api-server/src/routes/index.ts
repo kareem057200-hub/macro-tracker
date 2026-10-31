@@ -17,8 +17,10 @@ import accessCouponRouter from "./access-coupon";
 import exerciseMediaRouter from "./exercise-media";
 import exerciseAssistantRouter from "./exercise-assistant";
 import workoutPlannerRouter from "./workout-planner";
+import recipeCollectionsRouter from "./recipe-collections";
 
 const router: IRouter = Router();
+router.use(recipeCollectionsRouter);
 
 router.use(healthRouter);
 router.use(exerciseMediaRouter);

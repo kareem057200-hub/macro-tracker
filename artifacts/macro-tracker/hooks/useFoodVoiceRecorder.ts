@@ -6,7 +6,7 @@ import {
 } from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 export const MAX_FOOD_RECORDING_MS = 45_000;
 
@@ -45,6 +45,7 @@ export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recordingRef = useRef(false);
   const startingRef = useRef(false);
+  const requestingPermission = useRef(false);
   const stoppingRef = useRef(false);
   const mountedRef = useRef(true);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,9 +93,13 @@ export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) 
     const gen = ++genRef.current;
     const alive = () => mountedRef.current && genRef.current === gen;
     try {
-      const permission = await requestRecordingPermissionsAsync();
+      requestingPermission.current = true;
+      let permission;
+      try { permission = await requestRecordingPermissionsAsync(); }
+      finally { requestingPermission.current = false; }
       if (!alive()) return null;
       if (!permission.granted) return 'إذن الميكروفون مرفوض. فعّله من إعدادات الجهاز أو المتصفح ثم حاول.';
+      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return 'ارجع للتطبيق واضغط تسجيل مرة أخرى.';
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       if (!alive()) { void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined); return null; }
       await recorder.prepareToRecordAsync();
@@ -130,5 +135,6 @@ export function useFoodVoiceRecorder(onAutoStop: (result: VoiceResult) => void) 
     };
   }, [recorder]);
 
-  return { recording, startedAt, start, stop, isRecording: () => recordingRef.current };
+  return { recording, startedAt, start, stop, isRecording: () => recordingRef.current,
+    isRequestingPermission: () => requestingPermission.current };
 }
