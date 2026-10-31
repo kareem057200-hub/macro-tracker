@@ -1,0 +1,1626 @@
+{
+  "equipment": [
+    {
+      "id": "machine",
+      "label": "جهاز"
+    },
+    {
+      "id": "dumbbell",
+      "label": "دمبل"
+    },
+    {
+      "id": "barbell",
+      "label": "بار"
+    },
+    {
+      "id": "cable",
+      "label": "كيبل"
+    },
+    {
+      "id": "bodyweight",
+      "label": "وزن الجسم"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "machine-chest-press",
+      "name": "ضغط صدر بالجهاز",
+      "englishName": "Machine Chest Press",
+      "equipment": "machine",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "flat-dumbbell-press",
+      "name": "ضغط دمبل مستوي",
+      "englishName": "Flat Dumbbell Bench Press",
+      "equipment": "dumbbell",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "incline-dumbbell-press",
+      "name": "ضغط دمبل مائل للأعلى",
+      "englishName": "Incline Dumbbell Press",
+      "equipment": "dumbbell",
+      "muscle": "chest",
+      "target": "صدر علوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "high-to-low-cable-fly",
+      "name": "تجميع كيبل من أعلى لأسفل",
+      "englishName": "High to Low Cable Fly",
+      "equipment": "cable",
+      "muscle": "chest",
+      "target": "صدر سفلي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "pec-deck",
+      "name": "تفتيح صدر بالجهاز",
+      "englishName": "Pec Deck Fly",
+      "equipment": "machine",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "push-up",
+      "name": "ضغط أرضي",
+      "englishName": "Push Up",
+      "equipment": "bodyweight",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "سحب علوي أمامي",
+      "englishName": "Lat Pulldown",
+      "equipment": "machine",
+      "muscle": "back",
+      "target": "لاتس • عرض الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "seated-cable-row",
+      "name": "تجديف كيبل جالس",
+      "englishName": "Seated Cable Row",
+      "equipment": "cable",
+      "muscle": "back",
+      "target": "منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-row",
+      "name": "تجديف دمبل بذراع واحدة",
+      "englishName": "One Arm Dumbbell Row",
+      "equipment": "dumbbell",
+      "muscle": "back",
+      "target": "لاتس • منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "straight-arm-pulldown",
+      "name": "سحب كيبل بذراعين شبه مستقيمتين",
+      "englishName": "Straight Arm Pulldown",
+      "equipment": "cable",
+      "muscle": "back",
+      "target": "لاتس • عرض الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "machine-shoulder-press",
+      "name": "ضغط كتف بالجهاز",
+      "englishName": "Machine Shoulder Press",
+      "equipment": "machine",
+      "muscle": "shoulders",
+      "target": "كتف أمامي • جانبي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "lateral-raise",
+      "name": "رفرفة جانبية بالدمبل",
+      "englishName": "Dumbbell Lateral Raise",
+      "equipment": "dumbbell",
+      "muscle": "shoulders",
+      "target": "كتف جانبي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "reverse-pec-deck",
+      "name": "رفرفة خلفية بالجهاز",
+      "englishName": "Reverse Pec Deck",
+      "equipment": "machine",
+      "muscle": "shoulders",
+      "target": "كتف خلفي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "face-pull",
+      "name": "سحب الحبل للوجه",
+      "englishName": "Cable Face Pull",
+      "equipment": "cable",
+      "muscle": "shoulders",
+      "target": "كتف خلفي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-curl",
+      "name": "باي دمبل واقف",
+      "englishName": "Dumbbell Biceps Curl",
+      "equipment": "dumbbell",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "hammer-curl",
+      "name": "باي مطرقة",
+      "englishName": "Hammer Curl",
+      "equipment": "dumbbell",
+      "muscle": "biceps",
+      "target": "عضدية • باي • ساعد",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "preacher-curl",
+      "name": "باي على جهاز الواعظ",
+      "englishName": "Machine Preacher Curl",
+      "equipment": "machine",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "cable-curl",
+      "name": "باي كيبل من أسفل",
+      "englishName": "Cable Biceps Curl",
+      "equipment": "cable",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "triceps-pushdown",
+      "name": "تراي حبل من أعلى",
+      "englishName": "Rope Triceps Pushdown",
+      "equipment": "cable",
+      "muscle": "triceps",
+      "target": "تراي • مد المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "overhead-triceps-extension",
+      "name": "تراي كيبل فوق الرأس",
+      "englishName": "Overhead Cable Triceps Extension",
+      "equipment": "cable",
+      "muscle": "triceps",
+      "target": "تراي • تركيز الرأس الطويل",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "leg-press",
+      "name": "ضغط الأرجل بالجهاز",
+      "englishName": "Leg Press",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "leg-extension",
+      "name": "تمديد الأرجل بالجهاز",
+      "englishName": "Leg Extension",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "أمام الفخذ",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": "ثني الأرجل جالسًا",
+      "englishName": "Seated Leg Curl",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "خلف الفخذ",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "goblet-squat",
+      "name": "سكوات بكأس الدمبل",
+      "englishName": "Goblet Squat",
+      "equipment": "dumbbell",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "romanian-deadlift",
+      "name": "رفعة رومانية بالدمبل",
+      "englishName": "Dumbbell Romanian Deadlift",
+      "equipment": "dumbbell",
+      "muscle": "legs",
+      "target": "خلف الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "hip-thrust",
+      "name": "رفع الحوض بالبار",
+      "englishName": "Barbell Hip Thrust",
+      "equipment": "barbell",
+      "muscle": "glutes",
+      "target": "مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "cable-kickback",
+      "name": "رفس خلفي بالكيبل",
+      "englishName": "Cable Glute Kickback",
+      "equipment": "cable",
+      "muscle": "glutes",
+      "target": "مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": "رفع سمانة واقف",
+      "englishName": "Standing Calf Raise",
+      "equipment": "bodyweight",
+      "muscle": "calves",
+      "target": "سمانة • توأمية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "seated-calf-raise",
+      "name": "سمانة جالس بالجهاز",
+      "englishName": "Seated Calf Raise",
+      "equipment": "machine",
+      "muscle": "calves",
+      "target": "سمانة • نعلية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "plank",
+      "name": "بلانك على الساعدين",
+      "englishName": "Forearm Plank",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • ثبات الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 20,
+        "restSeconds": 60
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 30
+    },
+    {
+      "id": "dead-bug",
+      "name": "ديد بق لتثبيت الجذع",
+      "englishName": "Dead Bug",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • تحكم الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "cable-crunch",
+      "name": "كرنش بطن بالكيبل",
+      "englishName": "Kneeling Cable Crunch",
+      "equipment": "cable",
+      "muscle": "core",
+      "target": "بطن • ثني الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "seated-dumbbell-calf",
+      "name": "سمانة جالس بالدمبل",
+      "englishName": "Seated Dumbbell Calf Raise",
+      "equipment": "dumbbell",
+      "muscle": "calves",
+      "target": "سمانة • نعلية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "standing-cable-hip-abduction",
+      "name": "فتح الورك جانبيًا بالكيبل",
+      "englishName": "Standing Cable Hip Abduction",
+      "equipment": "cable",
+      "muscle": "glutes",
+      "target": "مؤخرة جانبية • مبعدات الورك",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "mountain-climber",
+      "name": "متسلق الجبل ببطء",
+      "englishName": "Slow Mountain Climber",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • ثبات الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "cable-external-rotation",
+      "name": "دوران كتف خارجي بالكيبل",
+      "englishName": "Cable Shoulder External Rotation",
+      "equipment": "cable",
+      "muscle": "shoulders",
+      "target": "الكفة المدورة • دوران خارجي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "barbell-bench-press",
+      "name": "بنش بار مستوي",
+      "englishName": "Barbell Bench Press",
+      "equipment": "barbell",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "incline-barbell-press",
+      "name": "بنش بار علوي",
+      "englishName": "Incline Barbell Bench Press",
+      "equipment": "barbell",
+      "muscle": "chest",
+      "target": "صدر علوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "decline-machine-press",
+      "name": "ضغط صدر سفلي بالجهاز",
+      "englishName": "Decline Machine Chest Press",
+      "equipment": "machine",
+      "muscle": "chest",
+      "target": "صدر سفلي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "incline-machine-press",
+      "name": "ضغط صدر علوي بالجهاز",
+      "englishName": "Incline Machine Chest Press",
+      "equipment": "machine",
+      "muscle": "chest",
+      "target": "صدر علوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "low-to-high-cable-fly",
+      "name": "تجميع كيبل من أسفل لأعلى",
+      "englishName": "Low to High Cable Fly",
+      "equipment": "cable",
+      "muscle": "chest",
+      "target": "صدر علوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "standing-cable-fly",
+      "name": "تفتيح كيبل بمستوى الصدر",
+      "englishName": "Standing Cable Chest Fly",
+      "equipment": "cable",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "incline-push-up",
+      "name": "ضغط أرضي على سطح مرتفع",
+      "englishName": "Incline Push Up",
+      "equipment": "bodyweight",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "knee-push-up",
+      "name": "ضغط أرضي على الركبتين",
+      "englishName": "Knee Push Up",
+      "equipment": "bodyweight",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-floor-press",
+      "name": "ضغط دمبل على الأرض",
+      "englishName": "Dumbbell Floor Press",
+      "equipment": "dumbbell",
+      "muscle": "chest",
+      "target": "صدر مستوي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "assisted-pull-up",
+      "name": "عقلة بمساعدة الجهاز",
+      "englishName": "Assisted Pull Up",
+      "equipment": "machine",
+      "muscle": "back",
+      "target": "لاتس • عرض الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "neutral-grip-pulldown",
+      "name": "سحب علوي بقبضة محايدة",
+      "englishName": "Neutral Grip Lat Pulldown",
+      "equipment": "machine",
+      "muscle": "back",
+      "target": "لاتس • عرض الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "single-arm-cable-row",
+      "name": "تجديف كيبل بذراع واحدة",
+      "englishName": "Single Arm Cable Row",
+      "equipment": "cable",
+      "muscle": "back",
+      "target": "منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "chest-supported-row",
+      "name": "تجديف دمبل مع إسناد الصدر",
+      "englishName": "Chest Supported Dumbbell Row",
+      "equipment": "dumbbell",
+      "muscle": "back",
+      "target": "منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "barbell-row",
+      "name": "تجديف بار منحني",
+      "englishName": "Bent Over Barbell Row",
+      "equipment": "barbell",
+      "muscle": "back",
+      "target": "منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "machine-row",
+      "name": "تجديف بالجهاز مع مسند صدر",
+      "englishName": "Chest Supported Machine Row",
+      "equipment": "machine",
+      "muscle": "back",
+      "target": "منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "pull-up",
+      "name": "عقلة بوزن الجسم",
+      "englishName": "Pull Up",
+      "equipment": "bodyweight",
+      "muscle": "back",
+      "target": "لاتس • عرض الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "inverted-row",
+      "name": "تجديف مقلوب",
+      "englishName": "Inverted Row",
+      "equipment": "bodyweight",
+      "muscle": "back",
+      "target": "منتصف الظهر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "back-extension",
+      "name": "تمديد الظهر على مقعد مائل",
+      "englishName": "Back Extension",
+      "equipment": "bodyweight",
+      "muscle": "back",
+      "target": "ناصبات الظهر • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-shoulder-press",
+      "name": "ضغط كتف بالدمبل جالس",
+      "englishName": "Seated Dumbbell Shoulder Press",
+      "equipment": "dumbbell",
+      "muscle": "shoulders",
+      "target": "كتف أمامي • جانبي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "cable-lateral-raise",
+      "name": "رفرفة جانبية بالكيبل",
+      "englishName": "Cable Lateral Raise",
+      "equipment": "cable",
+      "muscle": "shoulders",
+      "target": "كتف جانبي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "machine-lateral-raise",
+      "name": "رفرفة جانبية بالجهاز",
+      "englishName": "Machine Lateral Raise",
+      "equipment": "machine",
+      "muscle": "shoulders",
+      "target": "كتف جانبي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "bent-over-rear-delt-fly",
+      "name": "رفرفة خلفية بالدمبل",
+      "englishName": "Bent Over Rear Delt Fly",
+      "equipment": "dumbbell",
+      "muscle": "shoulders",
+      "target": "كتف خلفي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "front-dumbbell-raise",
+      "name": "رفع أمامي بالدمبل",
+      "englishName": "Dumbbell Front Raise",
+      "equipment": "dumbbell",
+      "muscle": "shoulders",
+      "target": "كتف أمامي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "cable-rear-delt-fly",
+      "name": "رفرفة خلفية بالكيبل",
+      "englishName": "Cable Rear Delt Fly",
+      "equipment": "cable",
+      "muscle": "shoulders",
+      "target": "كتف خلفي",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-shrug",
+      "name": "هز الكتفين بالدمبل",
+      "englishName": "Dumbbell Shrug",
+      "equipment": "dumbbell",
+      "muscle": "shoulders",
+      "target": "ترابيس علوية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "barbell-curl",
+      "name": "باي بالبار واقف",
+      "englishName": "Standing Barbell Curl",
+      "equipment": "barbell",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "ez-bar-curl",
+      "name": "باي بالبار المتعرج",
+      "englishName": "EZ Bar Curl",
+      "equipment": "barbell",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "incline-dumbbell-curl",
+      "name": "باي دمبل على بنش مائل",
+      "englishName": "Incline Dumbbell Curl",
+      "equipment": "dumbbell",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "concentration-curl",
+      "name": "باي تركيز جالس",
+      "englishName": "Concentration Curl",
+      "equipment": "dumbbell",
+      "muscle": "biceps",
+      "target": "باي • ثني المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "rope-hammer-curl",
+      "name": "باي مطرقة بالحبل",
+      "englishName": "Rope Hammer Curl",
+      "equipment": "cable",
+      "muscle": "biceps",
+      "target": "عضدية • باي • ساعد",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "reverse-curl",
+      "name": "باي عكسي بالبار",
+      "englishName": "Reverse Barbell Curl",
+      "equipment": "barbell",
+      "muscle": "biceps",
+      "target": "ساعد • عضدية كعبرية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "straight-bar-pushdown",
+      "name": "تراي بار مستقيم من أعلى",
+      "englishName": "Straight Bar Triceps Pushdown",
+      "equipment": "cable",
+      "muscle": "triceps",
+      "target": "تراي • مد المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "single-arm-pushdown",
+      "name": "تراي كيبل بذراع واحدة",
+      "englishName": "Single Arm Cable Pushdown",
+      "equipment": "cable",
+      "muscle": "triceps",
+      "target": "تراي • مد المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-overhead-triceps",
+      "name": "تراي دمبل فوق الرأس",
+      "englishName": "Dumbbell Overhead Triceps Extension",
+      "equipment": "dumbbell",
+      "muscle": "triceps",
+      "target": "تراي • تركيز الرأس الطويل",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "lying-triceps-extension",
+      "name": "تراي بار متعرج مستلقٍ",
+      "englishName": "Lying EZ Bar Triceps Extension",
+      "equipment": "barbell",
+      "muscle": "triceps",
+      "target": "تراي • مد المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "close-grip-push-up",
+      "name": "ضغط أرضي بقبضة ضيقة",
+      "englishName": "Close Grip Push Up",
+      "equipment": "bodyweight",
+      "muscle": "triceps",
+      "target": "تراي • صدر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "machine-triceps-extension",
+      "name": "تراي على جهاز المد",
+      "englishName": "Machine Triceps Extension",
+      "equipment": "machine",
+      "muscle": "triceps",
+      "target": "تراي • مد المرفق",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "bodyweight-squat",
+      "name": "سكوات بوزن الجسم",
+      "englishName": "Bodyweight Squat",
+      "equipment": "bodyweight",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "barbell-back-squat",
+      "name": "سكوات بالبار خلفي",
+      "englishName": "Barbell Back Squat",
+      "equipment": "barbell",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "hack-squat",
+      "name": "هاك سكوات بالجهاز",
+      "englishName": "Hack Squat Machine",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "lying-leg-curl",
+      "name": "ثني الأرجل مستلقيًا",
+      "englishName": "Lying Leg Curl",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "خلف الفخذ",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "standing-leg-curl",
+      "name": "ثني الأرجل واقفًا بالجهاز",
+      "englishName": "Standing Leg Curl",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "خلف الفخذ",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "reverse-lunge",
+      "name": "اندفاع خلفي بالدمبل",
+      "englishName": "Dumbbell Reverse Lunge",
+      "equipment": "dumbbell",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "split-squat",
+      "name": "سكوات بانقسام القدمين",
+      "englishName": "Split Squat",
+      "equipment": "bodyweight",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "step-up",
+      "name": "صعود صندوق بالدمبل",
+      "englishName": "Dumbbell Step Up",
+      "equipment": "dumbbell",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "hip-adduction-machine",
+      "name": "ضم الفخذين بالجهاز",
+      "englishName": "Hip Adduction Machine",
+      "equipment": "machine",
+      "muscle": "legs",
+      "target": "داخل الفخذ • المقربات",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "barbell-romanian-deadlift",
+      "name": "رفعة رومانية بالبار",
+      "englishName": "Barbell Romanian Deadlift",
+      "equipment": "barbell",
+      "muscle": "legs",
+      "target": "خلف الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "glute-bridge",
+      "name": "جسر الحوض أرضي",
+      "englishName": "Glute Bridge",
+      "equipment": "bodyweight",
+      "muscle": "glutes",
+      "target": "مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "single-leg-glute-bridge",
+      "name": "جسر الحوض بساق واحدة",
+      "englishName": "Single Leg Glute Bridge",
+      "equipment": "bodyweight",
+      "muscle": "glutes",
+      "target": "مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "hip-abduction-machine",
+      "name": "فتح الفخذين بالجهاز",
+      "englishName": "Hip Abduction Machine",
+      "equipment": "machine",
+      "muscle": "glutes",
+      "target": "مؤخرة جانبية • مبعدات الورك",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "side-lying-hip-abduction",
+      "name": "رفع الساق جانبيًا",
+      "englishName": "Side Lying Hip Abduction",
+      "equipment": "bodyweight",
+      "muscle": "glutes",
+      "target": "مؤخرة جانبية • مبعدات الورك",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "machine-hip-thrust",
+      "name": "رفع الحوض بالجهاز",
+      "englishName": "Hip Thrust Machine",
+      "equipment": "machine",
+      "muscle": "glutes",
+      "target": "مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "side-plank",
+      "name": "بلانك جانبي",
+      "englishName": "Side Plank",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن جانبية • ثبات الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 20,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 30
+    },
+    {
+      "id": "bird-dog",
+      "name": "بيرد دوق لتثبيت الظهر",
+      "englishName": "Bird Dog",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • تحكم الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "pallof-press",
+      "name": "بالوف برس بالكيبل",
+      "englishName": "Cable Pallof Press",
+      "equipment": "cable",
+      "muscle": "core",
+      "target": "بطن • مقاومة الدوران",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "reverse-crunch",
+      "name": "كرنش عكسي",
+      "englishName": "Reverse Crunch",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • تحكم الحوض",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "floor-crunch",
+      "name": "كرنش أرضي",
+      "englishName": "Floor Crunch",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • ثني الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "hanging-knee-raise",
+      "name": "رفع الركبتين على كرسي الكابتن",
+      "englishName": "Captain Chair Knee Raise",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • مثنيات الورك",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "heel-tap",
+      "name": "لمس الكعب بالتبادل",
+      "englishName": "Supine Heel Tap",
+      "equipment": "bodyweight",
+      "muscle": "core",
+      "target": "بطن • تحكم الجذع",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "machine-standing-calf",
+      "name": "سمانة واقف بالجهاز",
+      "englishName": "Machine Standing Calf Raise",
+      "equipment": "machine",
+      "muscle": "calves",
+      "target": "سمانة • توأمية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "leg-press-calf-raise",
+      "name": "سمانة على جهاز ضغط الأرجل",
+      "englishName": "Leg Press Calf Raise",
+      "equipment": "machine",
+      "muscle": "calves",
+      "target": "سمانة • توأمية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "single-leg-calf-raise",
+      "name": "سمانة واقف بساق واحدة",
+      "englishName": "Single Leg Calf Raise",
+      "equipment": "bodyweight",
+      "muscle": "calves",
+      "target": "سمانة • توأمية",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-pullover",
+      "name": "بول أوفر بالدمبل",
+      "englishName": "Dumbbell Pullover",
+      "equipment": "dumbbell",
+      "muscle": "back",
+      "target": "لاتس • صدر",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    },
+    {
+      "id": "dumbbell-split-squat",
+      "name": "سكوات انقسام بالدمبل",
+      "englishName": "Dumbbell Split Squat",
+      "equipment": "dumbbell",
+      "muscle": "legs",
+      "target": "أمام الفخذ • مؤخرة",
+      "defaults": {
+        "sets": 3,
+        "reps": 10,
+        "restSeconds": 90
+      },
+      "level": "beginner",
+      "category": "strength",
+      "durationSeconds": 0
+    }
+  ]
+}

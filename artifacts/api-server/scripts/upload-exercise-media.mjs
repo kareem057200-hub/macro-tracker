@@ -31,7 +31,7 @@ const client = {};
 async function uploadItem(item) {
   if (!/^[a-z0-9-]+$/.test(item.id)) throw new Error('Invalid exercise ID');
   server[item.id] = [];
-  client[item.id] = {};
+  client[item.id] = { ...(item.kind ? { kind: item.kind } : {}) };
   for (const kind of ['audio', 'video', 'webVideo', 'poster']) {
     if (!item[kind]) continue;
     const bytes = await readFile(item[kind]);
@@ -59,7 +59,7 @@ for (let i = 0; i < input.length; i += 4) {
 await writeFile('artifacts/api-server/src/lib/exercise-media-manifest.json', `${JSON.stringify(server, null, 2)}\n`);
 await writeFile('artifacts/macro-tracker/lib/exercise-media.ts',
   `// Generated from successfully uploaded educational media. Do not add unavailable files.\n` +
-  `export type ExerciseMedia = { audio?: string; video?: string; webVideo?: string; poster?: string };\n` +
+  `export type ExerciseMedia = { audio?: string; video?: string; webVideo?: string; poster?: string; kind?: 'steps' | 'motion' };\n` +
   `export const EXERCISE_MEDIA: Record<string, ExerciseMedia> = ${JSON.stringify(client, null, 2)};\n` +
   `export function exerciseMediaUrl(path?: string) {\n  if (!path) return undefined;\n  const domain = process.env.EXPO_PUBLIC_DOMAIN;\n  return domain ? \`https://\${domain}\${path}\` : path;\n}\n`);
 console.log(`Published manifest for ${input.length} exercises`);

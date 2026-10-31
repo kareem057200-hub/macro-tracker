@@ -15,6 +15,7 @@ import { AppState, View, Text, Pressable } from 'react-native';
 import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
+import { buildWorkoutSets } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
 import { isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
@@ -65,6 +66,7 @@ export type WorkoutExercisePlan = {
   reps: number;
   weightKg: number;
   restSeconds: number;
+  setTargets?: { reps: number; weightKg: number; restSeconds: number }[];
 };
 export type WorkoutPlan = {
   id: string;
@@ -140,6 +142,7 @@ type MacroContextValue = {
   savePersonalProfile: (profile: PersonalProfile, goals: Goals) => void;
   updateGoals: (goals: Goals) => void;
   saveWorkoutPlan: (plan: WorkoutPlan) => void;
+  saveWorkoutPlans: (plans: WorkoutPlan[]) => void;
   deleteWorkoutPlan: (planId: string) => void;
   startWorkout: (planId: string) => void;
   updateWorkoutSet: (exerciseId: string, setId: string, update: WorkoutSetUpdate) => void;
@@ -588,6 +591,14 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       return current.map((item) => item.id === plan.id ? plan : item);
     });
   }, []);
+  const saveWorkoutPlans = useCallback((plans: WorkoutPlan[]) => {
+    // One state write prevents a weekly proposal losing days through stale
+    // snapshots. Existing plans and historical sessions are never deleted.
+    setWorkoutPlans(current => {
+      const ids = new Set(plans.map(plan => plan.id));
+      return [...plans, ...current.filter(plan => !ids.has(plan.id))];
+    });
+  }, []);
   const deleteWorkoutPlan = useCallback((planId: string) => {
     setWorkoutPlans((current) => current.filter((plan) => plan.id !== planId));
   }, []);
@@ -604,13 +615,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         name: exercise.name,
         libraryId: exercise.libraryId,
         seatNote: exercise.seatNote,
-        sets: Array.from({ length: exercise.sets }, () => ({
-          id: createLocalId(),
-          reps: exercise.reps,
-          weightKg: exercise.weightKg,
-          restSeconds: exercise.restSeconds,
-          completed: false,
-        })),
+        sets: buildWorkoutSets(exercise, createLocalId),
       })),
     });
   }, [workoutPlans, activeWorkout]);
@@ -711,6 +716,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       savePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
+      saveWorkoutPlans,
       deleteWorkoutPlan,
       startWorkout,
       updateWorkoutSet,
@@ -753,6 +759,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       savePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
+      saveWorkoutPlans,
       deleteWorkoutPlan,
       startWorkout,
       updateWorkoutSet,

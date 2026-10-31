@@ -12,23 +12,26 @@ import { useColors } from '@/hooks/useColors';
 import ExerciseLibraryModal from '@/components/ExerciseLibrary';
 import ExerciseAssistantModal, { ExerciseAssistantEntry } from '@/components/ExerciseAssistant';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
+import WorkoutPlannerModal, { WorkoutPlannerEntry } from '@/components/WorkoutPlanner';
+import {
+  draftsFromPlanExercise, MAX_SETS, parseSetCount, resizeTargets, validateTarget, type TargetDraft,
+} from '@/lib/workout-set-targets';
 import { getLibraryExercise, exerciseMatchesLibrary as matchesLibrary, type LibraryExercise } from '@/lib/exercise-library';
 
 type ExerciseDraft = {
   id: string;
   name: string;
   sets: string;
-  reps: string;
-  weightKg: string;
-  restMinutes: string;
+  targets: TargetDraft[];
   libraryId?: string;
   seatNote: string;
 };
 
 function fromLibrary(ex: LibraryExercise): ExerciseDraft {
   return {
-    id: makeId(), name: ex.name, sets: String(ex.defaults.sets), reps: String(ex.defaults.reps),
-    weightKg: '0', restMinutes: minutesLabel(ex.defaults.restSeconds), libraryId: ex.id, seatNote: '',
+    id: makeId(), name: ex.name, sets: String(ex.defaults.sets),
+    targets: Array.from({ length: ex.defaults.sets }, () => ({ reps: String(ex.defaults.reps), weightKg: '0', restMinutes: minutesLabel(ex.defaults.restSeconds) })),
+    libraryId: ex.id, seatNote: '',
   };
 }
 
@@ -37,7 +40,19 @@ function makeId() {
 }
 
 function makeExerciseDraft(): ExerciseDraft {
-  return { id: makeId(), name: '', sets: '3', reps: '10', weightKg: '0', restMinutes: '2', seatNote: '' };
+  return { id: makeId(), name: '', sets: '3', targets: Array.from({ length: 3 }, () => ({ ...DEFAULT_TARGET })), seatNote: '' };
+}
+
+const DEFAULT_TARGET: TargetDraft = { reps: '10', weightKg: '0', restMinutes: '2' };
+
+function targetSummary(exercise: WorkoutExercisePlan, hold: boolean) {
+  const rows = exercise.setTargets && exercise.setTargets.length === exercise.sets ? exercise.setTargets : null;
+  const unit = hold ? ' ث' : '';
+  if (!rows || rows.every((t) => t.reps === rows[0].reps && t.weightKg === rows[0].weightKg)) {
+    const w = rows?.[0]?.weightKg ?? exercise.weightKg;
+    return `${exercise.sets} × ${rows?.[0]?.reps ?? exercise.reps}${unit} · ${w > 0 ? `${w} كغ` : 'بدون وزن محدد'}`;
+  }
+  return rows.map((t) => `${t.weightKg > 0 ? `${t.weightKg}كغ×` : ''}${t.reps}${unit}`).join(' · ');
 }
 
 function minutesLabel(seconds: number) {
@@ -45,13 +60,6 @@ function minutesLabel(seconds: number) {
   return Number.isInteger(minutes) ? `${minutes}` : minutes.toFixed(1);
 }
 
-function parseNumber(value: string) {
-  const latin = value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/[٫,]/g, '.');
-  return Number(latin);
-}
 
 export default function WorkoutsScreen() {
   const colors = useColors();
@@ -73,6 +81,8 @@ export default function WorkoutsScreen() {
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [plannerOpen, setPlannerOpen] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
   const fail = (title: string, message = '') => {
     setFormError(message ? `${title}: ${message}` : title);
@@ -102,6 +112,7 @@ export default function WorkoutsScreen() {
     setPlanName('');
     setExerciseDrafts([makeExerciseDraft()]);
     setFormError(null);
+    setShowErrors(false);
   };
 
   const beginNewPlan = () => {
@@ -119,14 +130,38 @@ export default function WorkoutsScreen() {
       id: exercise.id,
       name: exercise.name,
       sets: String(exercise.sets),
-      reps: String(exercise.reps),
-      weightKg: String(exercise.weightKg),
-      restMinutes: minutesLabel(exercise.restSeconds),
+      targets: draftsFromPlanExercise(exercise),
       libraryId: exercise.libraryId,
       seatNote: exercise.seatNote ?? '',
     })));
     setFormError(null);
+    setShowErrors(false);
     setEditorVisible(true);
+  };
+
+  const changeSetCount = (id: string, text: string) => {
+    const count = parseSetCount(text);
+    setExerciseDrafts((current) => current.map((exercise) => exercise.id !== id ? exercise : {
+      ...exercise,
+      sets: text,
+      targets: count ? resizeTargets(exercise.targets, count, DEFAULT_TARGET) : exercise.targets,
+    }));
+    setFormError(null);
+  };
+
+  const updateTarget = (id: string, index: number, update: Partial<TargetDraft>) => {
+    setExerciseDrafts((current) => current.map((exercise) => exercise.id !== id ? exercise : {
+      ...exercise,
+      targets: exercise.targets.map((row, i) => i === index ? { ...row, ...update } : row),
+    }));
+    setFormError(null);
+  };
+
+  const copyFirstToAll = (id: string) => {
+    setExerciseDrafts((current) => current.map((exercise) => exercise.id !== id || !exercise.targets[0] ? exercise : {
+      ...exercise,
+      targets: exercise.targets.map(() => ({ ...exercise.targets[0] })),
+    }));
   };
 
   const updateExerciseDraft = (id: string, update: Partial<ExerciseDraft>) => {
@@ -149,31 +184,36 @@ export default function WorkoutsScreen() {
 
     const exercises: WorkoutExercisePlan[] = [];
     for (const [index, exercise] of exerciseDrafts.entries()) {
-      const sets = parseNumber(exercise.sets);
-      const reps = parseNumber(exercise.reps);
-      const weightKg = parseNumber(exercise.weightKg);
-      const restMinutes = parseNumber(exercise.restMinutes);
       if (!exercise.name.trim()) {
         fail('اسم التمرين ناقص', `أكمل اسم التمرين رقم ${index + 1}.`);
         return;
       }
-      if (
-        !exercise.sets.trim() || !exercise.reps.trim() || !exercise.weightKg.trim() || !exercise.restMinutes.trim() ||
-        !Number.isInteger(sets) || sets < 1 ||
-        !Number.isInteger(reps) || reps < 1 ||
-        !Number.isFinite(weightKg) || weightKg < 0 ||
-        !Number.isFinite(restMinutes) || restMinutes < 0
-      ) {
-        fail(`راجع تفاصيل التمرين ${index + 1}`, 'المجموعات والتكرارات (أو الثواني) أعداد صحيحة من 1 فأكثر، والوزن والراحة لا تقل عن صفر ولا تُترك فارغة.');
+      const sets = parseSetCount(exercise.sets);
+      if (!sets || exercise.targets.length !== sets) {
+        setShowErrors(true);
+        fail(`راجع عدد مجموعات التمرين ${index + 1}`, `عدد صحيح من 1 إلى ${MAX_SETS}.`);
         return;
       }
+      const hold = isHoldExercise(matchesLibrary(exercise.name, exercise.libraryId) ? exercise.libraryId : undefined);
+      const setTargets = [];
+      for (const [setIndex, row] of exercise.targets.entries()) {
+        const { value } = validateTarget(row, hold);
+        if (!value) {
+          setShowErrors(true);
+          fail(`راجع التمرين ${index + 1} · المجموعة ${setIndex + 1}`, 'الأخطاء موضحة تحت الحقول باللون الأحمر.');
+          return;
+        }
+        setTargets.push(value);
+      }
+      const first = setTargets[0];
       exercises.push({
         id: exercise.id,
         name: exercise.name.trim(),
         sets,
-        reps,
-        weightKg,
-        restSeconds: Math.round(restMinutes * 60),
+        reps: first.reps,
+        weightKg: first.weightKg,
+        restSeconds: first.restSeconds,
+        setTargets,
         ...(exercise.libraryId && matchesLibrary(exercise.name, exercise.libraryId) ? { libraryId: exercise.libraryId } : {}),
         ...(exercise.seatNote.trim() ? { seatNote: exercise.seatNote.trim() } : {}),
       });
@@ -242,6 +282,7 @@ export default function WorkoutsScreen() {
         </Card>
       ) : null}
 
+      <WorkoutPlannerEntry onPress={() => setPlannerOpen(true)} />
       <ExerciseAssistantEntry onPress={() => setAssistantOpen(true)} />
 
       {!editorVisible ? (
@@ -332,46 +373,67 @@ export default function WorkoutsScreen() {
                   </Text>
                 </Pressable>
               ) : null}
-              <View style={styles.draftColumns}>
-                <View style={styles.draftField}>
+              <View style={styles.setCountRow}>
+                {exercise.targets.length > 1 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`انسخ المجموعة 1 لكل مجموعات التمرين ${index + 1}`}
+                    onPress={() => copyFirstToAll(exercise.id)}
+                    style={[styles.copyBtn, { backgroundColor: colors.secondary }]}
+                  >
+                    <Feather name="copy" size={13} color={colors.secondaryForeground} />
+                    <Text style={[styles.copyText, { color: colors.secondaryForeground }]}>وحّد كالأولى</Text>
+                  </Pressable>
+                ) : <View />}
+                <View style={styles.setCountField}>
                   <Field
-                    label="المجموعات"
+                    label="عدد المجموعات"
                     value={exercise.sets}
-                    onChangeText={(sets) => updateExerciseDraft(exercise.id, { sets })}
+                    onChangeText={(sets) => changeSetCount(exercise.id, sets)}
                     keyboardType="number-pad"
                     style={styles.compactInput}
                     testID={`exercise-sets-${index + 1}`}
                   />
                 </View>
-                <View style={styles.draftField}>
-                  <Field
-                    label={hold ? 'الثواني' : 'التكرارات'}
-                    value={exercise.reps}
-                    onChangeText={(reps) => updateExerciseDraft(exercise.id, { reps })}
-                    keyboardType="number-pad"
-                    style={styles.compactInput}
-                    testID={`exercise-reps-${index + 1}`}
-                  />
-                </View>
-                <View style={styles.draftField}>
-                  <Field
-                    label="الوزن كغ"
-                    value={exercise.weightKg}
-                    onChangeText={(weightKg) => updateExerciseDraft(exercise.id, { weightKg })}
-                    keyboardType="decimal-pad"
-                    style={styles.compactInput}
-                    testID={`exercise-weight-${index + 1}`}
-                  />
-                </View>
               </View>
-              <Field
-                label="الراحة بين المجموعات (دقائق)"
-                value={exercise.restMinutes}
-                onChangeText={(restMinutes) => updateExerciseDraft(exercise.id, { restMinutes })}
-                keyboardType="decimal-pad"
-                placeholder="2"
-                testID={`exercise-rest-${index + 1}`}
-              />
+              {exercise.sets.trim() && !parseSetCount(exercise.sets) ? (
+                <Text style={[styles.inlineError, { color: colors.destructive }]}>عدد صحيح من 1 إلى {MAX_SETS}؛ الصفوف الحالية محفوظة.</Text>
+              ) : null}
+              <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+                هدف كل مجموعة لوحده · مثال: 20كغ×12 ثم 20كغ×10 ثم 15كغ×8
+              </Text>
+              {exercise.targets.map((row, setIndex) => {
+                const allErrors = validateTarget(row, hold).errors;
+                const errors: typeof allErrors = {};
+                for (const k of ['reps', 'weightKg', 'restMinutes'] as const) {
+                  if (allErrors[k] && (showErrors || row[k].trim())) errors[k] = allErrors[k];
+                }
+                return (
+                  <View key={setIndex} style={[styles.targetRow, { borderColor: colors.border }]}>
+                    <View style={[styles.setBadge, { backgroundColor: colors.muted }]}>
+                      <Text style={[styles.setBadgeText, { color: colors.foreground }]}>{setIndex + 1}</Text>
+                    </View>
+                    {([
+                      { key: 'weightKg' as const, label: 'كغ', kb: 'decimal-pad' as const },
+                      { key: 'reps' as const, label: hold ? 'ثوانٍ' : 'تكرار', kb: 'number-pad' as const },
+                      { key: 'restMinutes' as const, label: 'راحة د', kb: 'decimal-pad' as const },
+                    ]).map(({ key, label, kb }) => (
+                      <View key={key} style={styles.draftField}>
+                        <Field
+                          label={label}
+                          value={row[key]}
+                          onChangeText={(text) => updateTarget(exercise.id, setIndex, { [key]: text })}
+                          keyboardType={kb}
+                          accessibilityLabel={`المجموعة ${setIndex + 1} ${label}`}
+                          style={[styles.compactInput, errors[key] ? { borderColor: colors.destructive } : null]}
+                          testID={`exercise-${index + 1}-set-${setIndex + 1}-${key}`}
+                        />
+                        {errors[key] ? <Text style={[styles.inlineError, { color: colors.destructive }]}>{errors[key]}</Text> : null}
+                      </View>
+                    ))}
+                  </View>
+                );
+              })}
               <Field
                 label="ملاحظة ضبط الجهاز (اختياري)"
                 value={exercise.seatNote}
@@ -463,7 +525,7 @@ export default function WorkoutsScreen() {
               {plan.exercises.map((exercise) => (
                 <View key={exercise.id} style={[styles.exerciseSummary, { borderTopColor: colors.border }]}>
                   <Text style={[styles.exerciseSummaryText, { color: colors.mutedForeground }]}>
-                    {exercise.sets} × {exercise.reps}{isHoldExercise(exercise.libraryId) ? ' ث' : ''} · {exercise.weightKg > 0 ? `${exercise.weightKg} كغ` : 'لم يُسجَّل وزن إضافي'} · راحة {minutesLabel(exercise.restSeconds)} د
+                    {targetSummary(exercise, isHoldExercise(exercise.libraryId))}
                   </Text>
                   {getLibraryExercise(exercise.libraryId) ? (
                     <Pressable
@@ -546,6 +608,7 @@ export default function WorkoutsScreen() {
         onAdd={addFromLibrary}
         addLabel={editorVisible ? 'أضف للمسودة' : 'ابدأ جدولًا بها'}
       />
+      <WorkoutPlannerModal visible={plannerOpen} onClose={() => setPlannerOpen(false)} />
       <ExerciseAssistantModal visible={assistantOpen} onClose={() => setAssistantOpen(false)} />
       <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
     </Page>
@@ -572,7 +635,14 @@ const styles = StyleSheet.create({
   editorCard: { gap: 16 },
   exerciseDraftCard: { gap: 14, padding: 14, borderRadius: 18 },
   exerciseDraftTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
-  draftColumns: { flexDirection: 'row-reverse', gap: 8 },
+  setCountRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 },
+  setCountField: { width: 120 },
+  copyBtn: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: 10, minHeight: 40, borderRadius: 12 },
+  copyText: { fontSize: 12, fontWeight: '800' },
+  targetRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 6, borderTopWidth: 1, paddingTop: 10 },
+  setBadge: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginTop: 28 },
+  setBadgeText: { fontSize: 13, fontWeight: '800' },
+  inlineError: { fontSize: 11, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
   draftField: { flex: 1, minWidth: 0 },
   compactInput: { minHeight: 44, paddingHorizontal: 8, fontSize: 14, textAlign: 'center' },
   sectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },

@@ -5,6 +5,123 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type WorkoutPlannerInputGoal = typeof WorkoutPlannerInputGoal[keyof typeof WorkoutPlannerInputGoal];
+
+
+export const WorkoutPlannerInputGoal = {
+  muscle: 'muscle',
+  strength: 'strength',
+  fitness: 'fitness',
+  fat_loss: 'fat_loss',
+} as const;
+
+export type WorkoutPlannerInputLevel = typeof WorkoutPlannerInputLevel[keyof typeof WorkoutPlannerInputLevel];
+
+
+export const WorkoutPlannerInputLevel = {
+  beginner: 'beginner',
+  intermediate: 'intermediate',
+  advanced: 'advanced',
+} as const;
+
+export interface WorkoutPlannerExercise {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  libraryId: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  sets: number;
+  /**
+     * @minimum 1
+     * @maximum 3600
+     */
+  reps: number;
+  /**
+     * @minimum 15
+     * @maximum 300
+     */
+  restSeconds: number;
+  /** @maxLength 500 */
+  note: string;
+}
+
+export interface WorkoutPlannerDay {
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  dayNumber: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 250
+     */
+  focus: string;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  exercises: WorkoutPlannerExercise[];
+}
+
+export interface WorkoutPlannerReply {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500
+     */
+  summary: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  safetyNote: string;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  days: WorkoutPlannerDay[];
+}
+
+export interface WorkoutPlannerInput {
+  /**
+     * @minLength 1
+     * @maxLength 1500
+     */
+  message: string;
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  daysPerWeek: number;
+  /**
+     * @minimum 15
+     * @maximum 120
+     */
+  minutesPerSession: number;
+  goal: WorkoutPlannerInputGoal;
+  level: WorkoutPlannerInputLevel;
+  /**
+     * @minItems 1
+     * @maxItems 12
+     * @items.maxLength 40
+     */
+  equipment: string[];
+  previousPlan?: WorkoutPlannerReply;
+}
+
 export type ExerciseAssistantInputIntent = typeof ExerciseAssistantInputIntent[keyof typeof ExerciseAssistantInputIntent];
 
 

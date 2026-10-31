@@ -8,6 +8,7 @@ import { useMacro, type WorkoutSet, type WorkoutSetUpdate } from '@/context/Macr
 import { useColors } from '@/hooks/useColors';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise } from '@/lib/exercise-library';
+import { validateSessionField } from '@/lib/workout-set-targets';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 
@@ -25,14 +26,6 @@ function numericText(set: WorkoutSet, field: SetField) {
   return String(set[field]);
 }
 
-function parseNumber(value: string) {
-  const latin = value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/[٫,]/g, '.');
-  return Number(latin);
-}
-
 export default function WorkoutSessionScreen() {
   const colors = useColors();
   const {
@@ -47,6 +40,7 @@ export default function WorkoutSessionScreen() {
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
 
   useEffect(() => {
@@ -75,10 +69,14 @@ export default function WorkoutSessionScreen() {
     const key = `${setId}:${field}`;
     setInputDrafts((current) => ({ ...current, [key]: text }));
     const normalized = text.trim();
-    if (!normalized || normalized.endsWith('.')) return;
-    const value = parseNumber(normalized);
-    if (!Number.isFinite(value) || value < 0) return;
-    if (field === 'reps' && !Number.isInteger(value)) return;
+    if (normalized.endsWith('.') || normalized.endsWith('٫')) return;
+    const { error, value } = validateSessionField(field, normalized);
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (error && normalized) next[key] = error; else delete next[key];
+      return next;
+    });
+    if (error || value === null) return;
 
     const update: WorkoutSetUpdate = field === 'restMinutes'
       ? { restSeconds: Math.round(value * 60) }
@@ -90,6 +88,20 @@ export default function WorkoutSessionScreen() {
 
   const clearDraft = (setId: string, field: SetField) => {
     const key = `${setId}:${field}`;
+    const draft = inputDrafts[key];
+    if (draft !== undefined) {
+      const { error } = validateSessionField(field, draft.trim());
+      if (error) {
+        // Keep the typed text visible with an actionable error instead of silently reverting.
+        setFieldErrors((current) => ({ ...current, [key]: draft.trim() ? error : 'الحقل فارغ · اكتب رقمًا' }));
+        return;
+      }
+    }
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
     setInputDrafts((current) => {
       const next = { ...current };
       delete next[key];
@@ -97,10 +109,19 @@ export default function WorkoutSessionScreen() {
     });
   };
 
+  const setHasError = (setId: string) => Object.keys(fieldErrors).some((key) => key.startsWith(`${setId}:`));
+  const invalidCount = activeWorkout
+    ? activeWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => setHasError(set.id)).length, 0)
+    : 0;
+
   const markSetComplete = (exerciseId: string, set: WorkoutSet) => {
     if (set.completed) {
       updateWorkoutSet(exerciseId, set.id, { completed: false });
       setRestEndsAt(null);
+      return;
+    }
+    if (setHasError(set.id)) {
+      Alert.alert('صحّح أرقام المجموعة', 'أحد الحقول فيه رقم غير صالح (موضح بالأحمر). صحّحه قبل الإكمال.');
       return;
     }
     if (!Number.isInteger(set.reps) || set.reps < 1 || set.weightKg < 0 || set.restSeconds < 0) {
@@ -116,6 +137,10 @@ export default function WorkoutSessionScreen() {
   };
 
   const askFinish = () => {
+    if (invalidCount > 0) {
+      Alert.alert('أرقام غير محفوظة', `في ${invalidCount} مجموعة رقم غير صالح ولم يُحفظ بعد. صحّحه (موضح بالأحمر) ثم أنهِ التمرين.`);
+      return;
+    }
     if (completedSets === 0) {
       Alert.alert('سجّل مجموعة أولًا', 'علّم مجموعة واحدة على الأقل كمكتملة قبل حفظ التمرين.');
       return;
@@ -277,7 +302,10 @@ export default function WorkoutSessionScreen() {
           ) : null}
 
           {exercise.sets.map((set, setIndex) => (
-            <View key={set.id} style={[styles.setCard, { borderColor: colors.border }]}>
+            <View key={set.id} style={[styles.setCard, {
+              borderColor: setHasError(set.id) ? colors.destructive : set.completed ? colors.primary : colors.border,
+              backgroundColor: set.completed ? colors.accent : 'transparent',
+            }]}>
               <View style={styles.setHeader}>
                 <Pressable
                   accessibilityRole="button"
@@ -298,7 +326,12 @@ export default function WorkoutSessionScreen() {
                     {set.completed ? 'تمت' : 'إكمال'}
                   </Text>
                 </Pressable>
-                <Text style={[styles.setTitle, { color: colors.foreground }]}>المجموعة {setIndex + 1}</Text>
+                <View style={styles.alignEnd}>
+                  <Text style={[styles.setTitle, { color: set.completed ? colors.accentForeground : colors.foreground }]}>المجموعة {setIndex + 1}</Text>
+                  <Text style={[styles.setHint, { color: set.completed ? colors.accentForeground : colors.mutedForeground }]}>
+                    {set.completed ? 'مسجّلة · عدّل الأرقام إن اختلف أداؤك' : 'عدّل الوزن والتكرار الفعلي ثم اضغط إكمال'}
+                  </Text>
+                </View>
               </View>
               <View style={styles.setFields}>
                 {([
@@ -307,6 +340,7 @@ export default function WorkoutSessionScreen() {
                   { field: 'restMinutes' as const, label: 'راحة د', keyboardType: 'decimal-pad' as const },
                 ]).map(({ field, label, keyboardType }) => {
                   const key = `${set.id}:${field}`;
+                  const error = fieldErrors[key];
                   return (
                     <View key={field} style={styles.setField}>
                       <Field
@@ -315,9 +349,13 @@ export default function WorkoutSessionScreen() {
                         onChangeText={(text) => updateField(exercise.id, set.id, field, text)}
                         onBlur={() => clearDraft(set.id, field)}
                         keyboardType={keyboardType}
-                        style={styles.setInput}
+                        style={[styles.setInput, error ? { borderColor: colors.destructive } : null]}
+                        accessibilityLabel={`المجموعة ${setIndex + 1} ${label}`}
                         testID={`set-${setIndex + 1}-${field}`}
                       />
+                      {error ? (
+                        <Text style={[styles.fieldError, { color: colors.destructive }]} accessibilityLiveRegion="polite">{error}</Text>
+                      ) : null}
                     </View>
                   );
                 })}
@@ -345,6 +383,11 @@ export default function WorkoutSessionScreen() {
         </Card>
       ))}
 
+      {invalidCount > 0 ? (
+        <Text style={[styles.fieldError, { color: colors.destructive, textAlign: 'center' }]}>
+          صحّح {invalidCount} مجموعة فيها أرقام غير صالحة قبل الإنهاء.
+        </Text>
+      ) : null}
       <ActionButton
         title="إنهاء وحفظ التمرين"
         onPress={askFinish}
@@ -398,6 +441,8 @@ const styles = StyleSheet.create({
   setFields: { flexDirection: 'row-reverse', gap: 8 },
   setField: { flex: 1, minWidth: 0 },
   setInput: { minHeight: 43, fontSize: 14, textAlign: 'center', writingDirection: 'ltr', paddingHorizontal: 5 },
+  fieldError: { fontSize: 11, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl', marginTop: 3 },
+  setHint: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
   removeSet: { alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingVertical: 2 },
   removeSetText: { fontSize: 11 },
   discardButton: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 14 },

@@ -23,6 +23,28 @@ tags:
   - name: admin
     description: Protected notification administration
 paths:
+  /openai/workout-plan:
+    post:
+      operationId: generateWorkoutPlan
+      summary: Generate or revise a subscriber weekly workout proposal
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkoutPlannerInput" }
+      responses:
+        "200":
+          description: Validated proposal; no user plans changed until confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkoutPlannerReply" }
+        "400": { description: Invalid planning preferences }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "429": { description: Another AI request is in progress }
+        "502": { description: Model returned an unavailable or invalid proposal }
+        "503": { description: Subscription verification unavailable }
   /openai/exercise-assistant:
     post:
       operationId: askExerciseAssistant
@@ -847,6 +869,54 @@ components:
       type: http
       scheme: bearer
   schemas:
+    WorkoutPlannerInput:
+      type: object
+      required: [message, daysPerWeek, minutesPerSession, goal, level, equipment]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 1500 }
+        daysPerWeek: { type: integer, minimum: 1, maximum: 6 }
+        minutesPerSession: { type: integer, minimum: 15, maximum: 120 }
+        goal: { type: string, enum: [muscle, strength, fitness, fat_loss] }
+        level: { type: string, enum: [beginner, intermediate, advanced] }
+        equipment:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items: { type: string, maxLength: 40 }
+        previousPlan: { $ref: "#/components/schemas/WorkoutPlannerReply" }
+    WorkoutPlannerExercise:
+      type: object
+      required: [libraryId, sets, reps, restSeconds, note]
+      properties:
+        libraryId: { type: string, minLength: 1, maxLength: 200 }
+        sets: { type: integer, minimum: 1, maximum: 5 }
+        reps: { type: integer, minimum: 1, maximum: 3600 }
+        restSeconds: { type: integer, minimum: 15, maximum: 300 }
+        note: { type: string, maxLength: 500 }
+    WorkoutPlannerDay:
+      type: object
+      required: [dayNumber, title, focus, exercises]
+      properties:
+        dayNumber: { type: integer, minimum: 1, maximum: 6 }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        focus: { type: string, minLength: 1, maxLength: 250 }
+        exercises:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items: { $ref: "#/components/schemas/WorkoutPlannerExercise" }
+    WorkoutPlannerReply:
+      type: object
+      required: [title, summary, safetyNote, days]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        summary: { type: string, minLength: 1, maxLength: 1500 }
+        safetyNote: { type: string, minLength: 1, maxLength: 1000 }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items: { $ref: "#/components/schemas/WorkoutPlannerDay" }
     ExerciseAssistantInput:
       type: object
       properties:

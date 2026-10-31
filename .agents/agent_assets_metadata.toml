@@ -728,3 +728,1515 @@ uri = "file://generated-artifacts/exercise-media/audio/dumbbell-split-squat.mp3"
 type = "audio"
 title = "شرح تمرين سكوات انقسام بالدمبل"
 description = "Text-to-speech audio: سكوات انقسام بالدمبل. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: قف بوضع انقسام ثابت مع دمبل بجانب الجسم. أتقن التوازن دون حمل أولًا. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب ا…"
+
+[[outputs]]
+id = "x1Vxvz59SLgQn_Xp_DAwl"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-3-4-sit-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-3-4-sit-up"
+description = "Text-to-speech audio: نهوض البطن حتى ثلاثة أرباع. الاستهداف: عضلات البطن. استلقِ على ظهرك وثبّت القدمين، مع ثني الركبتين ووضع اليدين خلف الرأس أو بجانبيه. ارفع الجذع بثني الوركين والعمود الفقري باتجا…"
+
+[[outputs]]
+id = "o35-tqO6D3PWX6sdj-QBS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-90-90-hamstring.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-90-90-hamstring"
+description = "Text-to-speech audio: إطالة أوتار الركبة بزاوية 90/90. الاستهداف: أوتار الركبة. استلقِ على ظهرك؛ مد ساقًا وثنِ الورك والركبة في الساق الأخرى بزاوية 90 درجة. مد الساق المرفوعة نحو الأعلى مع إبقاء الور…"
+
+[[outputs]]
+id = "uZ0T-6j3hn1QLNugoJGbY"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-ab-crunch-machine.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-ab-crunch-machine"
+description = "Text-to-speech audio: جهاز تمرين البطن. الاستهداف: عضلات البطن. اجلس وثبّت القدمين أسفل الوسادات، وضع الذراعين على الوسادات وأمسك المقابض العلوية. اطوِ الجذع وارفع الساقين معًا بالتحكم، وازفر أثناء ا…"
+
+[[outputs]]
+id = "7VWoCCf3gDg21wkVGhUUc"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-ab-roller.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-ab-roller"
+description = "Text-to-speech audio: عجلة البطن. الاستهداف: عضلات البطن. اركع على الأرض وأمسك العجلة بكلتا اليدين وضعها أمامك بوضعية الارتكاز الرباعي. دحرج العجلة ببطء إلى الأمام مع إطالة الجسم دون ملامسة الأرض. تو…"
+
+[[outputs]]
+id = "LrQKCFRQWMjTitbGZRl1f"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-adductor-groin.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-adductor-groin"
+description = "Text-to-speech audio: إطالة المقربات والأربية بمساعدة شريك. الاستهداف: العضلات المقربة والأربية. استلقِ على ظهرك وارفع القدمين نحو السقف، وليثبت الشريك القدمين أو الكاحلين. افتح الساقين إلى أوسع وضع …"
+
+[[outputs]]
+id = "cTKDs58eq1wASvcT8koM4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-adductor.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-adductor"
+description = "Text-to-speech audio: إرخاء العضلات المقربة بالأسطوانة. الاستهداف: العضلات المقربة للفخذ. استلقِ على بطنك وضع الجزء الداخلي من فخذ ساق واحدة فوق أسطوانة رغوية. انقل وزنًا مناسبًا إلى الأسطوانة مع تدو…"
+
+[[outputs]]
+id = "DWBmfze-dmbfjGFZIqyf4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-air-bike.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-air-bike"
+description = "Text-to-speech audio: ضغط البطن بالدراجة الهوائية. الاستهداف: عضلات البطن. استلقِ على ظهرك واضغط أسفل الظهر بالأرض، وارفع الكتفين والركبتين معًا. مد الساق اليمنى وقرّب الكوع الأيمن من الركبة اليسرى م…"
+
+[[outputs]]
+id = "gZ-TS9mexAJRDtsqRzf97"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-advanced-kettlebell-windmill.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-advanced-kettlebell-windmill"
+description = "Text-to-speech audio: طاحونة الكيتلبيل المتقدمة. الاستهداف: عضلات البطن الجانبية. ارفع الكيتلبيل فوق الرأس بذراع واحدة، وأدر القدمين 45 درجة نحو الذراع الحاملة. ثبّت الذراع الحاملة فوق الرأس وادفع ال…"
+
+[[outputs]]
+id = "NE9kVL4B3JQ1Oz_0F7sJ3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternate-hammer-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternate-hammer-curl"
+description = "Text-to-speech audio: ثني المطرقة بالتبادل. الاستهداف: العضلة ذات الرأسين العضدية. قف منتصبًا مع دمبل في كل يد، واجعل الذراعين بجانب الجسم والكفين مواجهين للجذع. ثبّت العضد وارفع الدمبل الأيمن بثني ا…"
+
+[[outputs]]
+id = "RyVPr83DwKT4CJ0W2tFak"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-all-fours-quad-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-all-fours-quad-stretch"
+description = "Text-to-speech audio: إطالة العضلة الرباعية على أربع. الاستهداف: العضلة الرباعية ومثنيات الورك. ابدأ على اليدين والركبتين، وارفع ساقًا وأمسك القدم أو الكاحل باليد. اثنِ الركبة بالكامل وأمسك القدم أو …"
+
+[[outputs]]
+id = "lWyB7W2-MA_Em2ahkfSXz"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternate-heel-touchers.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternate-heel-touchers"
+description = "Text-to-speech audio: لمس الكعبين بالتبادل. الاستهداف: عضلات البطن الجانبية. استلقِ مع ثني الركبتين والقدمين على الأرض، ومد الذراعين بجانب الجسم. ارفع الجذع قليلًا وانحنِ يمينًا للمس الكعب الأيمن مع …"
+
+[[outputs]]
+id = "4Wnbny5tL5HJNBAryK-GE"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternate-incline-dumbbell-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternate-incline-dumbbell-curl"
+description = "Text-to-speech audio: ثني الدمبل المائل بالتبادل. الاستهداف: العضلة ذات الرأسين العضدية. اجلس على مقعد مائل مع دمبل في كل يد، وأبقِ المرفقين قريبين من الجذع. ثبّت العضد وارفع الدمبل الأيمن مع تدوير ا…"
+
+[[outputs]]
+id = "MHRewv_lECjPGBNbxp60p"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternate-leg-diagonal-bound.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternate-leg-diagonal-bound"
+description = "Text-to-speech audio: وثب قطري بالتبادل بين الساقين. الاستهداف: العضلات الرباعية. قف بوضع مريح، مع وضع قدم أمام الأخرى قليلًا، واستخدم خطًا أرضيًا لتقدير المسافة. ادفع بالقدم الأمامية، وادفع الركبة ا…"
+
+[[outputs]]
+id = "kgEkvZOF0Yle9jbLheW3P"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-cable-shoulder-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-cable-shoulder-press"
+description = "Text-to-speech audio: ضغط كتف بالكابل بالتبادل. الاستهداف: العضلات الدالية. اضبط الكابلين في أسفل البرج واختر مقاومة مناسبة، ثم أمسك المقبضين عند مستوى الكتفين. ارفع الرأس والصدر، واضغط بمقبض واحد مب…"
+
+[[outputs]]
+id = "UHGcNQPBsVa8vyJeJxTFT"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-floor-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-floor-press"
+description = "Text-to-speech audio: ضغط أرضي متبادل بالكيتل بيل. الاستهداف: عضلات الصدر. استلقِ على الأرض وضع الكيتل بيل بجانب الكتفين، ثم ارفعهما إلى وضع البداية فوق الصدر. أنزل كيتل بيلًا نحو الصدر مع تدوير المع…"
+
+[[outputs]]
+id = "NgVApQFdpZCXqVswIc3x4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-deltoid-raise.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-deltoid-raise"
+description = "Text-to-speech audio: رفع دالي بالتبادل. الاستهداف: العضلات الدالية. قف ممسكًا بدمبل في كل يد إلى جانب الجسم، مع ثني بسيط للمرفقين. ارفع دمبلًا أمامك إلى مستوى الكتف دون تأرجح، ثم أعده إلى جانبك. في …"
+
+[[outputs]]
+id = "sYbmj1_79AmyptabEBCxx"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-kettlebell-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-kettlebell-press"
+description = "Text-to-speech audio: ضغط كيتل بيل متبادل. الاستهداف: العضلات الدالية. ارفع الكيتل بيلين إلى الكتفين، مع ثبات المرفقين أسفل الحمل مباشرة. اضغط كيتل بيلًا فوق الرأس بمد المرفق، وأدر الكف ليواجه الأمام…"
+
+[[outputs]]
+id = "ojM5SVMfyMy6g4jemQPfE"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-hang-clean.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-hang-clean"
+description = "Text-to-speech audio: كلين متبادل من وضع التعليق. الاستهداف: أوتار الركبة. ضع الكيتل بيل بين القدمين، وادفع الوركين للخلف مع إبقاء النظر للأمام. ارفع كيتل بيلًا إلى الكتف بمد الساقين والوركين، مع تدو…"
+
+[[outputs]]
+id = "8wS24ocO-7C01TchU4mNh"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-renegade-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-renegade-row"
+description = "Text-to-speech audio: تجديف رينيغيد متبادل. الاستهداف: منتصف الظهر. ضع الكيتل بيل بعرض الكتفين واتخذ وضع الضغط على اليدين والقدمين مع جسم مستقيم. اضغط كيتل بيلًا في الأرض، واسحب الآخر نحو جانبك مع ضم…"
+
+[[outputs]]
+id = "_x690Nls5VI2HqVsgnluV"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-alternating-kettlebell-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-alternating-kettlebell-row"
+description = "Text-to-speech audio: تجديف متبادل بالكيتل بيل. الاستهداف: منتصف الظهر. ضع الكيتل بيل أمام القدمين، واثنِ الركبتين قليلًا وادفع الوركين للخلف. اسحب كيتل بيلًا نحو البطن أو الأضلاع مع سحب لوح الكتف لل…"
+
+[[outputs]]
+id = "xTHHDT7VAvhL7sw3z2Orm"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-ankle-circles.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-ankle-circles"
+description = "Text-to-speech audio: دوائر الكاحل. الاستهداف: حركة مفصل الكاحل. قف قرب جسم ثابت وامسكه للتوازن، وارفع قدمًا قليلًا عن الأرض. ارسم دائرة كبيرة بإبهام القدم المرفوعة مع التنفس بصورة طبيعية. أكمل الدوا…"
+
+[[outputs]]
+id = "qfmex8e90EpHPfCM3ofao"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-ankle-on-the-knee.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-ankle-on-the-knee"
+description = "Text-to-speech audio: الكاحل على الركبة. الاستهداف: عضلات الألوية. استلقِ على ظهرك، اثنِ الركبتين وضع القدمين على الأرض. ضع كاحل قدم فوق الركبة المقابلة لتشكيل وضعية الرقم أربعة. أمسك فخذ الساق السفل…"
+
+[[outputs]]
+id = "XKZkrgvzjmpPhe9k2NqZa"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-anterior-tibialis-smr.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-anterior-tibialis-smr"
+description = "Text-to-speech audio: تحرير ذاتي للعضلة الظنبوبية الأمامية. الاستهداف: العضلة الظنبوبية الأمامية. اجلس على الأرض مع ثني الساقين والقدمين على الأرض، واستخدم أسطوانة أو عصا تدليك. طبّق ضغطًا على عضلات …"
+
+[[outputs]]
+id = "7J4VCb2W3QdFN0bE0T2uF"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-anti-gravity-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-anti-gravity-press"
+description = "Text-to-speech audio: ضغط مضاد للجاذبية. الاستهداف: العضلات الدالية. ضع البار خلف رأس مقعد مائل، واستلقِ على بطنك وارفعه بقبضة علوية. اثنِ المرفقين وارفع البار من الأرض حتى يصبح قريبًا من الصدر. ادفع…"
+
+[[outputs]]
+id = "mkBCmUItYOeXgCPYGhYqE"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-atlas-stone-trainer.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-atlas-stone-trainer"
+description = "Text-to-speech audio: تدريب حجر أطلس. الاستهداف: أسفل الظهر. حمّل الوزن على جهاز التدريب، وقف فوقه ولف ذراعيك حوله مع ثني الوركين. ارفع الوزن متجاوزًا الركبتين بمد الوركين، ثم اسنده على الفخذين. اجلس…"
+
+[[outputs]]
+id = "HwA-WJmmPeAS-oK28dHH-"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-arnold-dumbbell-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-arnold-dumbbell-press"
+description = "Text-to-speech audio: ضغط أرنولد بالدمبل. الاستهداف: الكتف الأمامي. اجلس على مقعد مسنود، واحمل الدمبل أمام أعلى الصدر والكفان مواجهان للجسم. ادفع الدمبل للأعلى مع تدوير الكفين تدريجيًا ليواجها الأمام…"
+
+[[outputs]]
+id = "X_psV1BlYXAV0ct4E6VdL"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-arm-circles.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-arm-circles"
+description = "Text-to-speech audio: دوائر الذراعين. الاستهداف: عضلات الكتف. قف ومد ذراعيك جانبًا بموازاة الأرض، والقدمان ثابتتان بعرض الكتفين. ارسم دوائر صغيرة بذراعيك الممدودتين لمدة نحو 10 ثوانٍ. تنفّس طبيعيًا و…"
+
+[[outputs]]
+id = "sRyraEEHX401uxXuEh089"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-around-the-worlds.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-around-the-worlds"
+description = "Text-to-speech audio: دوائر الدمبل حول الجسم. الاستهداف: عضلات الصدر. استلقِ على مقعد مسطح، واحمل دمبلين فوق الفخذين والكفان للأعلى مع ثني خفيف للمرفقين. حرّك الدمبلين في قوس نصف دائري من الفخذين إلى…"
+
+[[outputs]]
+id = "jeh65K9pSArqEx-wp_Qsy"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-axle-deadlift.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-axle-deadlift"
+description = "Text-to-speech audio: رفعة ميتة بمحور سميك. الاستهداف: أسفل الظهر. وسّط المحور فوق القدمين، واثنِ الوركين لقبضه بعرض الكتفين مع قبضة مختلطة. اخفض الوركين حتى تلامس الساقان المحور، وارفع الصدر واثبت ا…"
+
+[[outputs]]
+id = "cAuk1u92YwLfHiKhjRL4k"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-atlas-stones.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-atlas-stones"
+description = "Text-to-speech audio: أحجار أطلس. الاستهداف: رفع الحجر وتحميله. ضع الحجر بين القدمين وقف قريبًا منه، ثم لف الذراعين حوله وأدخل الأصابع تحته. اسحب الحجر إلى الجذع وادفع بالأرض حتى يتجاوز الركبتين. اجل…"
+
+[[outputs]]
+id = "kfEIqBudTQdzgnIhjbxDN"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-backward-drag.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-backward-drag"
+description = "Text-to-speech audio: سحب الزلاجة للخلف. الاستهداف: العضلات الرباعية. حمّل الزلاجة واربط بها حبلًا أو أحزمة، ثم أمسكها وواجه الاتجاه المعاكس. أمل الجذع للخلف وحافظ على شد الحبل. تحرك للخلف بخطوات قصي…"
+
+[[outputs]]
+id = "YPEft9PkjpQoO51baXi1S"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-back-flyes-with-bands.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-back-flyes-with-bands"
+description = "Text-to-speech audio: فتح الذراعين للخلف بالمطاط. الاستهداف: الكتف الخلفي. ثبّت المطاط في نقطة ثابتة، وامسك المقبضين واقفًا بعيدًا حتى يصبح مشدودًا. مد الذراعين أمامك بموازاة الأرض والقدمان ثابتتان ب…"
+
+[[outputs]]
+id = "RXKtKA9PPSsIi9FsbfCtj"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-band-assisted-pull-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-band-assisted-pull-up"
+description = "Text-to-speech audio: العقلة بمساعدة المطاط. الاستهداف: العضلة الظهرية العريضة. لف المطاط حول منتصف العقلة، وضع ركبة واحدة في الحلقة وثبّت قبضة متوسطة أو واسعة. اسحب جسمك للأعلى بتفعيل الظهر وثني الم…"
+
+[[outputs]]
+id = "MMQYUERzONS9Cyv6TurdH"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-ball-leg-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-ball-leg-curl"
+description = "Text-to-speech audio: ثني الساقين على الكرة. الاستهداف: أوتار الركبة. استلقِ على ظهرك وضع الكعبين فوق الكرة مع مد الساقين. ارفع الوركين مع إبقاء الوزن على لوحي الكتف والقدمين. اثنِ الركبتين واسحب الك…"
+
+[[outputs]]
+id = "4uwBF_JT-ZF4WKi3ZdJnp"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-balance-board.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-balance-board"
+description = "Text-to-speech audio: لوح التوازن. الاستهداف: التوازن والتحكم في ربلة الساق. ضع لوح التوازن على سطح ثابت وقريب من دعم مناسب عند الحاجة. اصعد على اللوح بحذر وضع القدمين بثبات. حافظ على التوازن دون تحر…"
+
+[[outputs]]
+id = "JMKzDXTTvU5PqRiLueHvP"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-backward-medicine-ball-throw.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-backward-medicine-ball-throw"
+description = "Text-to-speech audio: رمي الكرة الطبية للخلف. الاستهداف: القدرة الانفجارية للكتفين. قف أمام شريك على مسافة آمنة، وكلاكما في الاتجاه نفسه، واحمل الكرة بين الساقين. انزل إلى القرفصاء مع إبقاء الكرة بين…"
+
+[[outputs]]
+id = "88vpla0Pv3ARsRSUkOD_R"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-band-good-morning.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-band-good-morning"
+description = "Text-to-speech audio: صباح الخير بالمطاط. الاستهداف: أوتار الركبة. قف على طرف المطاط بقدمين متقاربتين، ثم مرّر الطرف الآخر خلف الرقبة. اثنِ الوركين مع إبقاء الساقين مستقيمتين والظهر محايدًا. ادفع الو…"
+
+[[outputs]]
+id = "nyzMLMxW4_KUExVxATtew"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-band-pull-apart.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-band-pull-apart"
+description = "Text-to-speech audio: فتح المطاط بالذراعين. الاستهداف: الكتف الخلفي. مدّ الذراعين أمامك وأمسك المطاط بكلتا اليدين. افتح الذراعين جانبيًا بحركة عكسية للطيران مع إبقاء المرفقين ممدودين. واصل السحب حتى …"
+
+[[outputs]]
+id = "XZdVk-aWrghEhlcVSimP8"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-band-good-morning-pull-through.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-band-good-morning-pull-through"
+description = "Text-to-speech audio: صباح الخير بالمطاط من الخلف. الاستهداف: أوتار الركبة. ثبّت المطاط في نقطة صلبة، وقف بعيدًا قليلًا، ومرّر الطرف الآخر خلف الرقبة. ادفع الوركين للخلف مع ثني بسيط للركبتين وحافظ عل…"
+
+[[outputs]]
+id = "iMtAFb700YQeL3Lfik0KA"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-band-hip-adductions.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-band-hip-adductions"
+description = "Text-to-speech audio: ضم الورك بالمطاط. الاستهداف: العضلات المقربة للفخذ. ثبّت المطاط في نقطة صلبة واربط الطرف الآخر حول كاحل الرجل البعيدة. قف مستقيمًا وامسك نقطة التثبيت عند الحاجة للتوازن. حرّك ال…"
+
+[[outputs]]
+id = "6stqu5BuKiCvOgHbbToEa"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-ab-rollout.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-ab-rollout"
+description = "Text-to-speech audio: دحرجة البطن بالبار. الاستهداف: عضلات البطن. اتخذ وضع الضغط وامسك البار على الأرض مع تثبيت الأقراص على طرفيه. ارفع الوركين قليلًا ولفّ البار نحو القدمين مع شد البطن. حافظ على الظ…"
+
+[[outputs]]
+id = "Ai7j5xPjg8GAXMcPJj--l"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-bench-press-medium-grip.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-bench-press-medium-grip"
+description = "Text-to-speech audio: ضغط الصدر بالبار بقبضة متوسطة. الاستهداف: عضلات الصدر. استلقِ على مقعد مستوٍ، وارفع البار من الحامل بقبضة متوسطة فوق الصدر. أنزل البار ببطء حتى يلامس منتصف الصدر مع التحكم بالتن…"
+
+[[outputs]]
+id = "nItExz5P-opkXBe_5Gk63"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-band-skull-crusher.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-band-skull-crusher"
+description = "Text-to-speech audio: تمديد الترايسبس بالمطاط. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت المطاط قرب قاعدة الحامل أو المقعد، واستلقِ بحيث يكون خلف الرأس. ارفع المرفقين واجعل الذراعين العلويين عموديين على …"
+
+[[outputs]]
+id = "vq9AFL6iFcxUHl93ZBlO9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-ab-rollout-on-knees.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-ab-rollout-on-knees"
+description = "Text-to-speech audio: دحرجة البطن بالبار من الركوع. الاستهداف: عضلات البطن. ارْكع وامسك البار على الأرض أمامك بوضع يشبه الضغط من الركبتين. دحرج البار للأمام ببطء ومدّ الجسم مع إبقاء البطن مشدودًا. تو…"
+
+[[outputs]]
+id = "XM0QWG9G_rSdy5rW9dj0n"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-full-squat.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-full-squat"
+description = "Text-to-speech audio: القرفصاء الكامل بالبار. الاستهداف: العضلة رباعية الرؤوس. ضع البار على حامل مناسب، واحمله خلف الكتفين ثم ابتعد بوقفة متوسطة. اخفض الجسم بثني الركبتين وإرجاع الوركين مع بقاء الظهر…"
+
+[[outputs]]
+id = "A-Mo6Iyaz9uXNoCMzKcbj"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-curls-lying-against-an-incline.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-curls-lying-against-an-incline"
+description = "Text-to-speech audio: ثني الذراعين بالبار على مقعد مائل. الاستهداف: العضلة ذات الرأسين. استلقِ على مقعد مائل، ودَع الذراعين تتدليان مع إمساك البار. اثنِ المرفقين وارفع البار مع إبقاء الذراعين العلويي…"
+
+[[outputs]]
+id = "Sd1jf2BePlE6thlF1PGMh"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-deadlift.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-deadlift"
+description = "Text-to-speech audio: الرفعة الميتة بالبار. الاستهداف: أسفل الظهر. قف أمام البار، واثنِ الركبتين والوركين مع ظهر ثابت، ثم أمسكه بقبضة متوسطة. ادفع الأرض بالساقين وارفع البار مع مدّ الوركين حتى الوقوف…"
+
+[[outputs]]
+id = "0MnBvmJBuupHbxjA_LXbv"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-curl"
+description = "Text-to-speech audio: ثني الذراعين بالبار. الاستهداف: العضلة ذات الرأسين. قف مستقيمًا وأمسك البار بقبضة بعرض الكتفين وراحة اليدين للأمام. اثنِ المرفقين وارفع البار مع إبقاء الذراعين العلويين ثابتين. …"
+
+[[outputs]]
+id = "GCm1WX9q8RrjbZi-hnwwa"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-glute-bridge.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-glute-bridge"
+description = "Text-to-speech audio: جسر الألوية بالبار. الاستهداف: عضلات الألوية. اجلس على الأرض وضع البار فوق الوركين مع وسادة، ثم استلقِ وثبّت القدمين. ادفع بالكعبين وارفع الوركين عموديًا حتى يستند الوزن على أعل…"
+
+[[outputs]]
+id = "CRpJUbGoMxJ1QtRXuNwNb"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-guillotine-bench-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-guillotine-bench-press"
+description = "Text-to-speech audio: ضغط البار على الرقبة. الاستهداف: عضلات الصدر. استلقِ على مقعد مستوٍ، وامسك البار بقبضة متوسطة فوق الرقبة والذراعان ممدودتان. أنزل البار ببطء حتى يقترب من الرقبة، مع إبقاء المرفق…"
+
+[[outputs]]
+id = "8t_LEb2KE6MlGj1nS6h9I"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-incline-bench-press-medium-grip.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-incline-bench-press-medium-grip"
+description = "Text-to-speech audio: ضغط البار على المقعد المائل بقبضة متوسطة. الاستهداف: الجزء العلوي من عضلات الصدر. استلقِ على مقعد مائل، وارفع البار من الحامل بقبضة متوسطة فوق الصدر. أنزل البار ببطء حتى يقترب م…"
+
+[[outputs]]
+id = "TKTkx6ZZMv_oL5RM4ln6f"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-hack-squat.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-hack-squat"
+description = "Text-to-speech audio: هاك سكوات بالبار. الاستهداف: العضلات الرباعية. قف مستقيمًا والبار خلف الجسم عند طول الذراعين، والقدمان بعرض الكتفين. اثنِ الركبتين واهبط مع ظهر مستقيم ونظر للأمام حتى تتوازى الف…"
+
+[[outputs]]
+id = "nkKT1QzuRAh2uX2A5RKzi"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-rollout-from-bench.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-rollout-from-bench"
+description = "Text-to-speech audio: تمديد البار للبطن من المقعد. الاستهداف: عضلات البطن. ضع البار على الأرض أمام المقعد، واركع بساقيك فوق المقعد وأمسكه بقبضة متوسطة إلى ضيقة. مدّ الوركين ببطء ولفّ البار للأمام مع …"
+
+[[outputs]]
+id = "dSY-isV-fkwM-IeMENIm7"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-lunge.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-lunge"
+description = "Text-to-speech audio: الاندفاع بالبار. الاستهداف: العضلات الرباعية. ضع البار في حامل أسفل مستوى الكتفين، ثم احمله أعلى الظهر وابتعد عن الحامل. تقدم بالساق اليمنى واثنِ الوركين والركبتين مع إبقاء الجذ…"
+
+[[outputs]]
+id = "RloiXB4IO1ZtRrwqCRQ4M"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-incline-shoulder-raise.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-incline-shoulder-raise"
+description = "Text-to-speech audio: رفع الكتفين بالبار على مقعد مائل. الاستهداف: العضلة المنشارية وتثبيت لوح الكتف. استلقِ على مقعد مائل وامسك البار بقبضة أوسع قليلًا من الكتفين فوق الجسم. أبقِ الذراعين مستقيمين و…"
+
+[[outputs]]
+id = "2R0E3iRRVuxxetz3pYAJ3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-rear-delt-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-rear-delt-row"
+description = "Text-to-speech audio: تجديف البار للكتف الخلفي. الاستهداف: الكتف الخلفي. أمسك البار بقبضة علوية واسعة، واثنِ الركبتين وانحنِ حتى يصبح الجذع قريبًا من الموازي للأرض. أبعد المرفقين عن الجسم واجعل الذرا…"
+
+[[outputs]]
+id = "c1f1WweG-N9Ei3MpL64Rv"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-shrug.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-shrug"
+description = "Text-to-speech audio: هز الكتفين بالبار. الاستهداف: العضلات شبه المنحرفة. قف والقدمان بعرض الكتفين، وأمسك البار أمام الفخذين بقبضة علوية أوسع قليلًا من الكتفين. ارفع الكتفين لأعلى مدى ممكن أثناء الزف…"
+
+[[outputs]]
+id = "4X1FNuj7gi7i0ZGkQIUpc"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-shrug-behind-the-back.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-shrug-behind-the-back"
+description = "Text-to-speech audio: هز الكتفين بالبار خلف الظهر. الاستهداف: العضلات شبه المنحرفة. قف والقدمان بعرض الكتفين، وأمسك البار خلف الظهر بقبضة علوية والذراعان ممدودتان. ارفع الكتفين لأعلى مدى ممكن أثناء ا…"
+
+[[outputs]]
+id = "OE24bmtJD7A54t_NQI5g9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-shoulder-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-shoulder-press"
+description = "Text-to-speech audio: ضغط الكتفين بالبار. الاستهداف: الكتف الأمامي والجانبي. اجلس بمقعد ذي مسند داخل حامل القرفصاء، وامسك البار بقبضة علوية فوق مستوى الكتفين. اخفض البار ببطء إلى الكتفين مع الشهيق مع…"
+
+[[outputs]]
+id = "pDyw67O0UBJju-B6rjPLV"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-seated-calf-raise.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-seated-calf-raise"
+description = "Text-to-speech audio: رفع الساقين جالسًا بالبار. الاستهداف: عضلتا الساق الخلفيتان. اجلس على مقعد وضع مشطي القدمين على كتلة، ثم ضع البار فوق الفخذين أسفل الركبتين. ارفع الكعبين لأعلى مدى ممكن مع الضغط…"
+
+[[outputs]]
+id = "8lgQbXSc7VspYY8DbMUpE"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-side-bend.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-side-bend"
+description = "Text-to-speech audio: الميل الجانبي بالبار. الاستهداف: العضلات المائلة للبطن. قف والبار مستند على أعلى الظهر أسفل الرقبة، والقدمان بعرض الكتفين. اثنِ الجذع جانبياً إلى اليمين من الخصر مع إبقاء الظهر …"
+
+[[outputs]]
+id = "MT3ZUdyKIsHRoCvJFRxeC"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-squat.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-squat"
+description = "Text-to-speech audio: القرفصاء بالبار. الاستهداف: العضلات الرباعية. ضع البار على حامل أسفل مستوى الكتفين قليلاً، ثم استقر به على أعلى الظهر وقدمان بعرض الكتفين. ارفع البار من الحامل، ابتعد، وثبّت الق…"
+
+[[outputs]]
+id = "Asc7q_zKoxskFbaKHP5TD"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-squat-to-a-bench.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-squat-to-a-bench"
+description = "Text-to-speech audio: القرفصاء بالبار إلى مقعد. الاستهداف: العضلات الرباعية. ضع مقعدًا خلفك داخل حامل القرفصاء، واضبط البار على أعلى الظهر والقدمين بعرض الكتفين. ارفع البار من الحامل وابتعد مع إبقاء …"
+
+[[outputs]]
+id = "kZezXCcfoTswpYjOX-DdC"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-side-split-squat.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-side-split-squat"
+description = "Text-to-speech audio: القرفصاء الجانبية المنقسمة بالبار. الاستهداف: العضلات الرباعية. ضع البار على أعلى الظهر، واتخذ وقفة واسعة مع توجيه قدم الساق القائدة جانبياً. اخفض الورك نحو القدم المائلة مع ثني…"
+
+[[outputs]]
+id = "4t0JLy0900oDXxiBzVlzn"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bear-crawl-sled-drags.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bear-crawl-sled-drags"
+description = "Text-to-speech audio: زحف الدب مع سحب الزلاجة. الاستهداف: دفع الساقين وسحب الزلاجة. اربط السلسلة بحزام خلفي، ثم اتخذ وضع زحف بيدين على الأرض وظهر مستوٍ. ادفع بالأرجل بالتناوب بين اليمين واليسار لبدء …"
+
+[[outputs]]
+id = "uu-kOkejlaT890g-AWapA"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-walking-lunge.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-walking-lunge"
+description = "Text-to-speech audio: الاندفاع الأمامي المتحرك بالبار. الاستهداف: العضلات الرباعية. ضع البار على أعلى الظهر وقف والقدمان بعرض الكتفين. تقدم بساق واحدة واثنِ الركبتين حتى تقترب ركبة الساق الخلفية من ا…"
+
+[[outputs]]
+id = "17L2L39ljBtfDT6uVKJAI"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-battling-ropes.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-battling-ropes"
+description = "Text-to-speech audio: تموجات الحبال القتالية. الاستهداف: الكتفان. ثبّت منتصف الحبل على بعد مناسب، وامسك طرفًا بكل يد مع الوقوف مواجهًا له. ارفع ذراعًا بسرعة إلى مستوى الكتف مع إبقاء الطرف الآخر منخفض…"
+
+[[outputs]]
+id = "Wtg_AB8jFZ5pzB3hJh_k5"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-barbell-step-ups.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-barbell-step-ups"
+description = "Text-to-speech audio: الصعود على منصة بالبار. الاستهداف: العضلات الرباعية. ضع البار على أعلى الظهر وقف خلف منصة ثابتة مناسبة الارتفاع، والقدمان متوازيتان. ضع القدم اليمنى على المنصة وادفع بالكعب لمد …"
+
+[[outputs]]
+id = "JDkCA5sgB7GnDJV8k1XtA"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bench-dips.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bench-dips"
+description = "Text-to-speech audio: الغطس على المقعد. الاستهداف: العضلات ثلاثية الرؤوس. ضع يديك على حافة مقعد خلفك، ومد الساقين للأمام مع إبقاء الجذع قريبًا من المقعد. اثنِ المرفقين وأنزل الجسم ببطء حتى تقترب الزا…"
+
+[[outputs]]
+id = "2wnU9HJLVScvZljlwOXiG"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bench-jump.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bench-jump"
+description = "Text-to-speech audio: القفز فوق المقعد. الاستهداف: العضلات الرباعية. ضع مقعدًا ثابتًا أمامك بمسافة قصيرة، وقف والقدمان بعرض الكتفين. اثنِ الركبتين قليلًا وأرجع الذراعين استعدادًا للقفز. ادفع بالوركين…"
+
+[[outputs]]
+id = "8n8gqUs6mkUsC5oDU3nCX"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-behind-head-chest-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-behind-head-chest-stretch"
+description = "Text-to-speech audio: تمدد الصدر خلف الرأس. الاستهداف: عضلات الصدر. اجلس منتصبًا على الأرض مع شريك خلفك، وضع يديك خلف الرأس. ادفع المرفقين للخلف، ودع الشريك يثبتهما في الوضع الابتدائي. حاول سحب المرف…"
+
+[[outputs]]
+id = "JMNbo75jLxVM33PS1irq3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bench-press-powerlifting.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bench-press-powerlifting"
+description = "Text-to-speech audio: ضغط الصدر بالبار بأسلوب رفع الأثقال. الاستهداف: العضلات ثلاثية الرؤوس. استلقِ على المقعد، ثبّت القدمين، واجمع لوحي الكتف مع تقويس مضبوط للظهر. اسحب البار من الحامل دون دفع الكتف…"
+
+[[outputs]]
+id = "O6s0uasQqlEOwXm4FmUUW"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bench-press-with-chains.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bench-press-with-chains"
+description = "Text-to-speech audio: ضغط الصدر على المقعد بالسلاسل. الاستهداف: عضلات الترايسبس. ثبّت السلاسل في طرفي البار واضبط طولها، ثم اتخذ وضعية مشدودة على المقعد. اسحب لوحي الكتف للخلف، ثبّت القدمين، وأخرج ال…"
+
+[[outputs]]
+id = "I3YM3kAUuoSOOTc4pXmFG"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bench-press-with-bands.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bench-press-with-bands"
+description = "Text-to-speech audio: ضغط الصدر على المقعد باستخدام الأربطة. الاستهداف: عضلات الصدر. ثبّت الرباط أسفل رجل المقعد القريبة من الرأس، ثم استلقِ على مقعد مستوٍ وأمسك المقبضين. مدّ الذراعين فوق الصدر بعرض…"
+
+[[outputs]]
+id = "r4QP_sC_I8pgSK1TCqovk"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bench-sprint.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bench-sprint"
+description = "Text-to-speech audio: تبديل القدمين على المقعد بسرعة. الاستهداف: عضلات الفخذ الرباعية. قف أمام مقعد ثابت، وضع قدمًا عليه بحيث تكون الكعب قريبة من الحافة. ادفع بالقدم الموضوعة على المقعد ومدّ الورك وا…"
+
+[[outputs]]
+id = "nNfKAwxSqmd8MNk8Y9OfN"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-arm-barbell-pullover.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-arm-barbell-pullover"
+description = "Text-to-speech audio: سحب البار خلف الرأس بذراعين مثنيتين. الاستهداف: العضلة الظهرية العريضة. استلقِ على مقعد مستوٍ، وأمسك البار بعرض الكتفين فوق الصدر مع ثني بسيط للمرفقين. ثبّت زاوية المرفقين، وأنز…"
+
+[[outputs]]
+id = "W2sN59icXy_egU3xusIQt"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-over-low-pulley-side-lateral.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-over-low-pulley-side-lateral"
+description = "Text-to-speech audio: الرفع الجانبي المنحني من البكرة المنخفضة. الاستهداف: الكتف الجانبي. أمسك مقبض البكرة المنخفضة بيد واحدة، وانحنِ حتى يقترب الجذع من التوازي مع الأرض. اترك الذراع متدلية مع ثني خف…"
+
+[[outputs]]
+id = "4zZvjcdaMQSt3XHvelMqL"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-arm-dumbbell-pullover.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-arm-dumbbell-pullover"
+description = "Text-to-speech audio: سحب الدمبل خلف الرأس بذراعين مثنيتين. الاستهداف: عضلات الصدر. ضع الدمبل ثابتًا أعلى المقعد، ثم استلقِ عرضيًا بحيث يستند الكتفان فقط والقدمان على الأرض. أمسك الدمبل بكلتا اليدين …"
+
+[[outputs]]
+id = "aairN2j4CIc1C3iftvttp"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-knee-hip-raise.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-knee-hip-raise"
+description = "Text-to-speech audio: رفع الورك بالركبتين المثنيتين. الاستهداف: عضلات البطن السفلية. استلقِ على الظهر، اثنِ الركبتين نحو 75 درجة وارفع القدمين قليلًا عن الأرض. اسحب الركبتين نحو الصدر باستخدام أسفل ا…"
+
+[[outputs]]
+id = "7a3-OfK_uXeBilfxp1Hrb"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-over-dumbbell-rear-delt-raise-with-head-on-bench.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-over-dumbbell-rear-delt-raise-with-head-on-bench"
+description = "Text-to-speech audio: رفع الدمبل الجانبي للكتف الخلفي مع إسناد الرأس. الاستهداف: الكتف الخلفي. انحنِ للأمام وضع الجبهة على مقعد مائل، واترك الدمبلين أسفل الكتفين مع ثني بسيط للمرفقين. ارفع الدمبلين ج…"
+
+[[outputs]]
+id = "l-3_fKqKi6UHEql1-tGDS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-over-two-arm-long-bar-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-over-two-arm-long-bar-row"
+description = "Text-to-speech audio: التجديف بالبار الطويل بكلتا الذراعين. الاستهداف: منتصف الظهر. ثبّت طرف البار غير المحمّل، ثم انحنِ للأمام مع ثني الركبتين وأمسك البار بكلتا اليدين. اسحب البار نحو أسفل الصدر مع …"
+
+[[outputs]]
+id = "AWAZez9-Fi-bzU7efInJC"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-over-two-dumbbell-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-over-two-dumbbell-row"
+description = "Text-to-speech audio: التجديف المنحني بدمبلين. الاستهداف: منتصف الظهر. أمسك دمبلين، اثنِ الركبتين وانحنِ حتى يقترب الجذع من التوازي مع الأرض. اترك الدمبلين أسفل الكتفين مع توجيه راحتي اليدين نحو الجذ…"
+
+[[outputs]]
+id = "6zcf_BvPbIyXyNiopju9o"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-over-two-dumbbell-row-with-palms-in.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-over-two-dumbbell-row-with-palms-in"
+description = "Text-to-speech audio: التجديف المنحني بدمبلين وراحتي اليدين للداخل. الاستهداف: منتصف الظهر. أمسك دمبلين ووجّه راحتي اليدين لبعضهما، ثم انحنِ مع ثني الركبتين وثبات الظهر. اترك الدمبلين أسفل الكتفين وا…"
+
+[[outputs]]
+id = "eO2f1BN2MT4RDsSAdi-w2"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-over-one-arm-long-bar-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-over-one-arm-long-bar-row"
+description = "Text-to-speech audio: التجديف بذراع واحدة بالبار الطويل. الاستهداف: منتصف الظهر. ثبّت طرف البار غير المحمّل في زاوية أو بوزن يمنع انزلاقه، ثم انحنِ وادعم اليد الأخرى على الركبة. أمسك البار بيد واحدة …"
+
+[[outputs]]
+id = "t45bR1ssXfemhlwp-aGdj"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bicycling.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bicycling"
+description = "Text-to-speech audio: ركوب الدراجة. الاستهداف: القدرة الهوائية. اجلس على الدراجة واضبط المقعد ليتناسب مع طولك. اجلس على الدراجة وثبّت القدمين على الدواسات. اضبط المقعد بما يناسب طولك قبل بدء التمرين.…"
+
+[[outputs]]
+id = "nG5lE0DYk-E44RxpGgq0V"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bicycling-stationary.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bicycling-stationary"
+description = "Text-to-speech audio: ركوب الدراجة الثابتة. الاستهداف: القدرة الهوائية. اجلس على الدراجة واضبط المقعد ليتناسب مع طولك، ثم اختر الإعداد من الشاشة. اجلس واضبط المقعد، ثم ابدأ بتدوير الدواسات لتشغيل الج…"
+
+[[outputs]]
+id = "3TSTNzGMEp-eYbk8YN9VK"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-board-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-board-press"
+description = "Text-to-speech audio: ضغط البنش باستخدام الألواح. الاستهداف: العضلة ثلاثية الرؤوس. استلقِ على المقعد، وثبّت الألواح فوق الصدر بمساعدة شريك تدريب، مع تثبيت القدمين. اسحب لوحي الكتف للخلف وثبّت القدمين…"
+
+[[outputs]]
+id = "Blz2khHSA0tPw9Vh9ms4r"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bent-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bent-press"
+description = "Text-to-speech audio: ضغط مائل بالكتل الحديدية الروسية. الاستهداف: عضلات البطن. قف والكتلة الحديدية الروسية عند كتفك، مع تثبيت القدمين والنظر إليها أثناء الحركة. ارفع الكتلة إلى الكتف، ثم مِل جانبياً…"
+
+[[outputs]]
+id = "KiX7v2IvVHtMBhMwBpOSx"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-body-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-body-up"
+description = "Text-to-speech audio: الانتقال من الساعدين إلى البلانك. الاستهداف: العضلة ثلاثية الرؤوس. ابدأ بوضع البلانك على الساعدين وأطراف القدمين، مع إبقاء الجذع مستقيماً. اضغط بالكفين وامدد المرفقين لرفع الجسم…"
+
+[[outputs]]
+id = "PWaE_4qlNbh0saRrcx3Ed"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bodyweight-flyes.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bodyweight-flyes"
+description = "Text-to-speech audio: تفتيح الصدر بوزن الجسم. الاستهداف: عضلات الصدر. ضع قضيبَي EZ متساويي الحمل على الأرض بحيث يمكنهما التدحرج، ثم اتخذ وضع الضغط. ضع اليدين على القضيبين مع بقاء الذراعين ممدودين وال…"
+
+[[outputs]]
+id = "r4gzIt_VXhotkD8Ey9UnB"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bodyweight-mid-row.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bodyweight-mid-row"
+description = "Text-to-speech audio: سحب أفقي بوزن الجسم. الاستهداف: منتصف الظهر. تعلّق من جهاز العقلة بقبضة متوسطة إلى واسعة والكفان بعيداً عنك، مع ثني الركبتين. من الذراعين الممدودتين، اثنِ المرفقين واسحب لوحي ال…"
+
+[[outputs]]
+id = "h4pD6coLhYazjMrpFmiEf"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-body-tricep-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-body-tricep-press"
+description = "Text-to-speech audio: ضغط الترايسبس بوزن الجسم. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت باراً في حامل بارتفاع الصدر، وقف أمامه وامسكه بعرض الكتفين. ابتعد خطوة أو خطوتين مع القدمين متقاربتين والذراعين م…"
+
+[[outputs]]
+id = "TTX_hR1-Ju_lPezaVToL8"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bottoms-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bottoms-up"
+description = "Text-to-speech audio: رفع الحوض والساقين. الاستهداف: عضلات البطن السفلية. استلقِ على الظهر، ومد الساقين وضع الذراعين بجانب الجسم. اثنِ الوركين والركبتين واسحب الركبتين نحو الصدر. مد الساقين إلى أعلى،…"
+
+[[outputs]]
+id = "CA1eL_HFFg910eugYymkx"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bottoms-up-clean-from-the-hang-position.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bottoms-up-clean-from-the-hang-position"
+description = "Text-to-speech audio: كلين من التعليق والقاعدة إلى أعلى. الاستهداف: عضلات الساعد وقوة القبضة. قف مستقيماً والكتلة الحديدية الروسية في يد واحدة، مع تثبيت الجذع. أرجح الكتلة للخلف بقوة مع الحفاظ على ال…"
+
+[[outputs]]
+id = "5oR833ism2OPZB6igYsh7"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bodyweight-walking-lunge.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bodyweight-walking-lunge"
+description = "Text-to-speech audio: اندفاع أمامي متتابع بوزن الجسم. الاستهداف: عضلات الفخذ الأمامية. قف والقدمان بعرض الكتفين، وضع اليدين على الوركين. تقدم بقدم واحدة واثنِ الركبتين حتى تقترب الركبة الخلفية من الأ…"
+
+[[outputs]]
+id = "AoZE3guBaEnQ1GCzWK5PC"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bosu-ball-cable-crunch-with-side-bends.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bosu-ball-cable-crunch-with-side-bends"
+description = "Text-to-speech audio: كرنش بالكابل على كرة بوسو مع ميل جانبي. الاستهداف: عضلات البطن. ضع مقبضي الكابل في أدنى موضع، وضع كرة بوسو أمام الجهاز واستلقِ عليها. أمسك المقبضين ومد الذراعين أمامك بين الركبت…"
+
+[[outputs]]
+id = "psWS0ovv6nldZ5agGCQ89"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-box-skip.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-box-skip"
+description = "Text-to-speech audio: التخطي بين الصناديق. الاستهداف: أوتار الركبة. رتّب عدة صناديق تفصل بينها نحو 2.4 متر، وقف مواجهًا للصندوق الأول مع قدم خلف الأخرى قليلًا. ادفع بالقدم الخلفية واقفز عاليًا من الو…"
+
+[[outputs]]
+id = "u9z3JzC2HR-ltij5p2As4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-box-squat-with-bands.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-box-squat-with-bands"
+description = "Text-to-speech audio: القرفصاء إلى الصندوق مع الأربطة. الاستهداف: العضلات الرباعية. ثبّت الأربطة بالبار وبنقاط تثبيت آمنة، وضع صندوقًا خلفك؛ يتطلب هذا التمرين إشراف مدرب مؤهل. ثبّت البار على أعلى الظ…"
+
+[[outputs]]
+id = "7tuYmI3NJN3RWv2q_JEEh"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-box-jump-multiple-response.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-box-jump-multiple-response"
+description = "Text-to-speech audio: القفز على الصندوق المتكرر. الاستهداف: أوتار الركبة. قف بمواجهة الصندوق على بُعد يقارب طول الذراعين، والقدمان متباعدتان قليلًا والركبتان مرتخيتان. استخدم الذراعين واقفز للأعلى ول…"
+
+[[outputs]]
+id = "BhrnKhpVPenlWLxh-ZMo4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-box-squat.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-box-squat"
+description = "Text-to-speech audio: القرفصاء إلى الصندوق. الاستهداف: العضلات الرباعية. ضع صندوقًا خلفك بارتفاع مناسب، وثبّت البار على أعلى الظهر داخل الحامل، ثم تراجع إلى وضع البداية. حافظ على شد الظهر والجذع، واد…"
+
+[[outputs]]
+id = "SURpD5SF1NPaRXHBXyeT9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-box-squat-with-chains.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-box-squat-with-chains"
+description = "Text-to-speech audio: القرفصاء إلى الصندوق مع السلاسل. الاستهداف: العضلات الرباعية. ثبّت السلاسل بالبار بحيث تبقى بعض حلقاتها على الأرض عند أعلى الحركة؛ استخدم إشراف مدرب مؤهل. ضع البار على أعلى الظه…"
+
+[[outputs]]
+id = "zOuT6GGgYfZx1RnacAzvS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-bradford-rocky-presses.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-bradford-rocky-presses"
+description = "Text-to-speech audio: ضغط برادفورد/روكي. الاستهداف: العضلات الدالية. اجلس على مقعد ضغط عسكري، واضبط القبضة أوسع من الكتفين والبار عند مستوى الكتفين. اضغط البار فوق الرأس حتى تمد الذراعين، مع إبقاء ال…"
+
+[[outputs]]
+id = "g6swSPV2S3fOHJdRmT5a8"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-brachialis-smr.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-brachialis-smr"
+description = "Text-to-speech audio: تحرير العضدية بالأسطوانة. الاستهداف: العضلة العضدية. استلقِ على جانبك وضع الجزء الخارجي من العضد فوق أسطوانة الرغوة، بمحاذاة الجذع تقريبًا. ارفع الوركين عن الأرض، مستندًا إلى ال…"
+
+[[outputs]]
+id = "USHRzEGDFb4bQkoJKbwfV"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-butt-ups.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-butt-ups"
+description = "Text-to-speech audio: رفع الوركين من الارتكاز على الساعدين. الاستهداف: عضلات البطن. اتخذ وضع البلانك على الساعدين، والمرفقان مثنيان 90 درجة، مع تقويس خفيف للظهر. ارفع الوركين نحو السقف واضغط عضلات ال…"
+
+[[outputs]]
+id = "qCZOPys3oXAHAcNDgA-94"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-crossover.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-crossover"
+description = "Text-to-speech audio: تقاطع الكابل للصدر. الاستهداف: العضلة الصدرية الكبرى. ضع البكرات عاليًا، أمسك المقبضين، وتقدم خطوة مع ميل بسيط للجذع للأمام. أبقِ المرفقين مثنيين قليلًا وافتح الذراعين بقوس واسع…"
+
+[[outputs]]
+id = "zXfg-qF7pVIe2pAd-Ryig"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-butt-lift-bridge.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-butt-lift-bridge"
+description = "Text-to-speech audio: جسر رفع الوركين. الاستهداف: الأرداف. استلقِ على الظهر، اثنِ الركبتين، وضع القدمين بعرض الكتفين والذراعين بجانب الجسم. ادفع بالكعبين وارفع الوركين مع إبقاء الظهر مستقيمًا. اعصر ع…"
+
+[[outputs]]
+id = "lRt-jmBg308N2SgG54QSy"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-chest-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-chest-press"
+description = "Text-to-speech audio: ضغط الصدر بالكابل. الاستهداف: العضلة الصدرية الكبرى. اضبط الكابل واجلس ممسكًا بالمقابض، مع الذراعين بزاوية تقارب 45 درجة والمرفقين عند 90 درجة. مدّ المرفقين واضغط المقابض مستقيم…"
+
+[[outputs]]
+id = "9BLRiSi8Ce59XbaLpvxR3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-butterfly.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-butterfly"
+description = "Text-to-speech audio: الفراشة لتقريب الصدر. الاستهداف: العضلة الصدرية الكبرى. اجلس وظهرك ملاصق للوسادة، واضبط المقابض بحيث يكون العضدان موازيين للأرض. ادفع المقابض ببطء لتقريب الذراعين واعصر عضلات ال…"
+
+[[outputs]]
+id = "mXi0P6ehVqbkiAAi8ykyT"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-hammer-curls-rope-attachment.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-hammer-curls-rope-attachment"
+description = "Text-to-speech audio: بايسبس المطرقة بالكابل والحبل. الاستهداف: العضلة ذات الرأسين العضدية. ثبّت الحبل في البكرة المنخفضة وقف مواجهًا للجهاز مع قبضة محايدة. ثبّت المرفقين بجانب الجسم وأبقِ الذراعين ا…"
+
+[[outputs]]
+id = "6D4NLosGKJI9C6S5almlS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-crunch"
+description = "Text-to-speech audio: كرنش البطن بالكابل. الاستهداف: عضلات البطن. اركب أسفل البكرة العالية، وثبّت الحبل وامسكه بجانب الوجه. ثبّت الوركين واثنِ الجذع، وقرّب المرفقين من منتصف الفخذين مع الزفير. اعصر ع…"
+
+[[outputs]]
+id = "V6Mnq1EPkfqAeg1zdKhHi"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-deadlifts.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-deadlifts"
+description = "Text-to-speech audio: الرفعة الميتة بالكابل. الاستهداف: عضلات الفخذ الأمامية. ضع البكرات في أدنى موضع وقف بين البرجين، ثم أمسك المقبضين. انزل بثني الوركين والركبتين حتى تصل إلى المقبضين. ادفع بالكعبي…"
+
+[[outputs]]
+id = "RPVlznLBbe6mnmbYKC5aW"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-hip-adduction.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-hip-adduction"
+description = "Text-to-speech audio: ضم الورك بالكابل. الاستهداف: عضلات الفخذ الداخلية. ثبّت رباط الكاحل في الساق القريبة من البكرة، وقف ممسكًا بالدعامة. اسمح للساق المربوطة بالابتعاد نحو البكرة مع تثبيت القدم الأخ…"
+
+[[outputs]]
+id = "lh7QR_ntv-aJAFnQgobv9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-iron-cross.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-iron-cross"
+description = "Text-to-speech audio: كروس الحديد بالكابل. الاستهداف: عضلات الصدر. ارفع البكرتين، وامسك مقبضًا بكل يد وقف بينهما بذراعين على شكل حرف T. مع إبقاء المرفقين ممدودين، اسحب الذراعين مباشرة إلى جانبي الجسم…"
+
+[[outputs]]
+id = "vfGJEFYVJi254dTMIxcuA"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-incline-pushdown.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-incline-pushdown"
+description = "Text-to-speech audio: سحب الكابل فوق الرأس على مقعد مائل. الاستهداف: العضلة الظهرية العريضة. استلقِ على مقعد مائل بعيدًا عن البكرة العالية وامسك القضيب فوق الرأس. أبقِ الذراعين العلويين ثابتين وارفع …"
+
+[[outputs]]
+id = "v35oLMrdi8Hha5evsd8aM"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-incline-triceps-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-incline-triceps-extension"
+description = "Text-to-speech audio: تمديد الترايسبس بالكابل على مقعد مائل. الاستهداف: العضلة ثلاثية الرؤوس. استلقِ على مقعد مائل بعيدًا عن البكرة العالية وامسك القضيب بقبضة ضيقة. ثبّت الذراعين العلويين والمرفقين، …"
+
+[[outputs]]
+id = "TeQeBpm3khhEjvTrEO8Qn"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-internal-rotation.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-internal-rotation"
+description = "Text-to-speech audio: الدوران الداخلي للكتف بالكابل. الاستهداف: العضلات المدورة الداخلية للكتف. اجلس جانبياً قرب البكرة المنخفضة وامسك المقبض بالذراع الأقرب إليها. أبقِ الساعد عموديًا على الجذع واسحب…"
+
+[[outputs]]
+id = "FYORqxbI3em9ZiQ6FPxfJ"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-one-arm-tricep-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-one-arm-tricep-extension"
+description = "Text-to-speech audio: تمديد الترايسبس بذراع واحدة بالكابل. الاستهداف: العضلة ثلاثية الرؤوس. قف أمام البكرة العالية وامسك المقبض بقبضة سفلية، مع تثبيت الذراع بجانب الجسم. ثبّت الذراع العلوي والمرفق بج…"
+
+[[outputs]]
+id = "WC9k5ujdwAnpauPpI-uup"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-lying-triceps-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-lying-triceps-extension"
+description = "Text-to-speech audio: تمديد الترايسبس بالكابل مستلقيًا. الاستهداف: العضلة ثلاثية الرؤوس. استلقِ على مقعد مستوٍ وامسك القضيب المتصل بالبكرة المنخفضة بقبضة ضيقة. ثبّت الذراعين العلويين واثنِ المرفقين ح…"
+
+[[outputs]]
+id = "Bu7aFENKKJR0oFbUes3w6"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-preacher-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-preacher-curl"
+description = "Text-to-speech audio: بايسبس على مقعد الواعظ بالكابل. الاستهداف: العضلة ذات الرأسين العضدية. ضع مقعد الواعظ أمام البكرة المنخفضة، وثبّت القضيب ثم اجلس وذراعاك على الوسادة. ابدأ والذراعان ممدودتان فوق…"
+
+[[outputs]]
+id = "fmHRVthYO90VyrUDFgVDo"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-judo-flip.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-judo-flip"
+description = "Text-to-speech audio: قلب الجودو بالكابل. الاستهداف: عضلات البطن. ثبّت الحبل في أدنى بكرة وقف جانبياً بوقفة واسعة وأمسكه بكلتا اليدين. لف الجذع بعيدًا عن البكرة وارفع الحبل فوق الكتف كحركة قلب الجودو…"
+
+[[outputs]]
+id = "TOoRkiRwKe0aXESslxBJf"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-rope-rear-delt-rows.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-rope-rear-delt-rows"
+description = "Text-to-speech audio: سحب الحبل للكتف الخلفي. الاستهداف: العضلة الدالية الخلفية. اجلس أمام البكرة السفلية، وامسك الحبل بقبضة علوية والذراعان ممدودتان أفقياً. اسحب الحبل نحو أعلى الصدر أسفل الرقبة مع …"
+
+[[outputs]]
+id = "k7rTGpqPSd3Xx-aXn4KO-"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-rope-overhead-triceps-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-rope-overhead-triceps-extension"
+description = "Text-to-speech audio: تمديد الترايسبس فوق الرأس بالحبل. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت الحبل بالبكرة السفلية، وامسكه فوق الرأس مع إبقاء المرفقين قريبين من الرأس. اخفض الحبل خلف الرأس مع تثبيت …"
+
+[[outputs]]
+id = "Q0P9NERGqWDPk2m9G-2yD"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-russian-twists.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-russian-twists"
+description = "Text-to-speech audio: لفّ روسي بالكابل على كرة التوازن. الاستهداف: العضلات المائلة للبطن. ثبّت المقبض بالبكرة الوسطى، واستلقِ جانبياً على كرة توازن مع إبقاء الوركين مرفوعين. مد الذراعين فوق الصدر ودو…"
+
+[[outputs]]
+id = "mlitEu-JUwQUaODePajRt"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-reverse-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-reverse-crunch"
+description = "Text-to-speech audio: كرنش عكسي بالكابل. الاستهداف: عضلات البطن السفلية. ثبّت حزام الكاحل بالبكرة السفلية، واستلقِ على حصيرة مع ثني الركبتين بزاوية 90 درجة. قرّب الركبتين نحو الجذع وارفع الوركين عن ا…"
+
+[[outputs]]
+id = "ogxYFDLZWNq0XpgqNlaPR"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-shoulder-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-shoulder-press"
+description = "Text-to-speech audio: ضغط الكتف بالكابل. الاستهداف: العضلات الدالية. اضبط البكرتين في أدنى موضع، وقف بين العمودين وامسك المقبضين عند مستوى الكتفين. اضغط المقبضين مباشرة فوق الرأس مع إبقاء الرأس والصد…"
+
+[[outputs]]
+id = "5QMoyVv9ENA-FkeIZ8WkT"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-shrugs.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-shrugs"
+description = "Text-to-speech audio: هزّ الكتفين بالكابل. الاستهداف: العضلة شبه المنحرفة العلوية. امسك قضيب البكرة السفلية بقبضة علوية، وقف منتصباً والذراعان ممدودتان أمام الجسم. ارفع الكتفين نحو الأذنين مع إبقاء ا…"
+
+[[outputs]]
+id = "1y7ekr5jUua7cgDwe9PIj"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-seated-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-seated-crunch"
+description = "Text-to-speech audio: كرنش جلوس بالكابل. الاستهداف: عضلات البطن. اجلس على مقعد مسطح وظهرك بعيد عن البكرة العالية، وضع الحبل فوق الكتفين. اثنِ الخصر مع إبقاء الوركين ثابتين، وقرّب المرفقين نحو الوركين…"
+
+[[outputs]]
+id = "GNTmO9YxSvsrPxyBUZtm4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-seated-lateral-raise.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-seated-lateral-raise"
+description = "Text-to-speech audio: رفع جانبي جلوساً بالكابل. الاستهداف: العضلة الدالية الوسطى. اجلس على حافة مقعد بين بكرتين منخفضتين، وامسك المقبضين المتقاطعين تحت الركبتين. ارفع الذراعين جانبياً حتى مستوى الكتف…"
+
+[[outputs]]
+id = "3gyDBHkuP6NtTuU3r1gs8"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cable-wrist-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cable-wrist-curl"
+description = "Text-to-speech audio: ثني الرسغ بالكابل. الاستهداف: عضلات مثنيات الرسغ. ضع مقعداً أمام البكرة السفلية، واسند الساعدين على الفخذين مع تعليق الرسغين بعد الركبتين. اثنِ الرسغين إلى الأعلى مع إبقاء الساع…"
+
+[[outputs]]
+id = "5ocAy1tLHt_nSwTUwRobR"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-press"
+description = "Text-to-speech audio: ضغط السمانة على الجهاز. الاستهداف: عضلة السمانة. ضع مشط القدمين على المنصة، واضبط المقعد بحيث تكون الركبتان مثنيتين قليلاً في البداية. مدّ الركبتين قليلاً لرفع الوزن، ثم اضغط بم…"
+
+[[outputs]]
+id = "5fef2k2klNgOdqQr869k0"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-machine-shoulder-shrug.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-machine-shoulder-shrug"
+description = "Text-to-speech audio: هزّ الكتفين على جهاز السمانة. الاستهداف: العضلة شبه المنحرفة العلوية. ضع الكتفين تحت وسادات جهاز السمانة، وحافظ على الجذع مستقيماً والذراعين بجانب الجسم. ارفع الكتفين نحو الأذني…"
+
+[[outputs]]
+id = "eAoRGQ2IKybID5eDbF_Aw"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-press-on-the-leg-press-machine.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-press-on-the-leg-press-machine"
+description = "Text-to-speech audio: ضغط السمانة على جهاز ضغط الساقين. الاستهداف: عضلة السمانة. اجلس على جهاز ضغط الساقين، ومد الساقين دون قفل الركبتين، وضع مشطي القدمين أسفل المنصة. ادفع المنصة بمشطي القدمين وارفع…"
+
+[[outputs]]
+id = "vR6Wj5HsXcFqqnai3_g4w"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-stretch-elbows-against-wall.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-stretch-elbows-against-wall"
+description = "Text-to-speech audio: تمدد الساق بالمرفقين على الحائط. الاستهداف: مرونة عضلة الساق الخلفية. قف مواجهًا للحائط على بُعد مناسب يسمح بإسناد الساعدين عليه. أسند ساعديك على الحائط وانقل وزنك إلى الأمام. ح…"
+
+[[outputs]]
+id = "Fj6aNxN1XHzKH8KSurRq2"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-stretch-hands-against-wall.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-stretch-hands-against-wall"
+description = "Text-to-speech audio: تمدد الساق باليدين على الحائط. الاستهداف: مرونة عضلة الساق الخلفية. قف مواجهًا للحائط، وضع قدمًا أمام الأخرى مع تباعد مناسب. ضع يديك على الحائط ومل للأمام مع إبقاء الكعب والورك …"
+
+[[outputs]]
+id = "VD3jyaxU95bjnfSiwpGOh"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-raise-on-a-dumbbell.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-raise-on-a-dumbbell"
+description = "Text-to-speech audio: رفع الساق على دمبل. الاستهداف: عضلة الساق الخلفية. قف على مقبض دمبل ثابت وامسك بجسم متين للتوازن، مع إبقاء القدم الأخرى خارج المسار. حرّك القدم قليلًا للأمام لتمديد الساق، واجعل…"
+
+[[outputs]]
+id = "V8MzS4uXgIewSAhulAwe9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calf-raises-with-bands.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calf-raises-with-bands"
+description = "Text-to-speech audio: رفع الساق باستخدام الأشرطة. الاستهداف: عضلة الساق الخلفية. قف على منتصف الشريط، وأمسك المقبضين قرب الكتفين مع المرفقين مثنيين والكفين للأمام. حافظ على اليدين قرب الكتفين، واصعد …"
+
+[[outputs]]
+id = "OLg6XOBtUZbFWOfW5DbK9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-car-drivers.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-car-drivers"
+description = "Text-to-speech audio: تدوير القرص كقيادة السيارة. الاستهداف: عضلات الكتف. قف مستقيمًا وامسك قرص البار بكلتا اليدين عند موضعي الساعة 3 و9، والذراعان أمامك. أدر القرص إلى أحد الجانبين بأقصى مدى مريح كم…"
+
+[[outputs]]
+id = "8Gvg1-Si9HBstLdcv1j6P"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-calves-smr.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-calves-smr"
+description = "Text-to-speech audio: التدليك الذاتي للساق بالأسطوانة. الاستهداف: تحرير توتر عضلات الساق. اجلس وضع الأسطوانة أسفل الساق، مع إبقاء الساق الأخرى متقاطعة أو داعمة لبعض الوزن. ضع يديك بجانبك أو خلفك وارف…"
+
+[[outputs]]
+id = "2qzxG7u5iMgIY8HpInmRj"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-carioca-quick-step.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-carioca-quick-step"
+description = "Text-to-speech audio: الخطوات الجانبية المتقاطعة السريعة. الاستهداف: عضلات الفخذ الداخلية. قف والقدمان متقاربتان، وارفع الذراع اليسرى في وضع رياضي مريح. خطُ خلفيًا بسرعة بالقدم اليمنى، ثم ارفع الركبة…"
+
+[[outputs]]
+id = "ETK2VH0lTakt2hssM8nXI"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-car-deadlift.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-car-deadlift"
+description = "Text-to-speech audio: رفعة ميتة لجهاز السيارة. الاستهداف: عضلات الفخذ الأمامية. تمركز بين المقابض بقدمين بعرض الورك، واطلب إشراف مدرب مؤهل قبل أداء هذا الحدث القوي. انحنِ من الورك للإمساك بالمقابض، و…"
+
+[[outputs]]
+id = "dMojcfu3mKbmfjc3LqyUL"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chain-handle-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chain-handle-extension"
+description = "Text-to-speech audio: مد الذراع باستخدام مقابض السلاسل. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت السلاسل بمقبضي الكابل واستلقِ على مقعد مستوٍ مع توجيه المرفقين للأعلى. مد المرفقين مع إبقاء الذراعين العل…"
+
+[[outputs]]
+id = "8SfkCN-JPJ055A2A2SPVY"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cat-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cat-stretch"
+description = "Text-to-speech audio: تمدد القطة. الاستهداف: مرونة أسفل الظهر. اتخذ وضعية الارتكاز على اليدين والركبتين على الأرض. اسحب البطن للداخل ودوّر العمود الفقري من أسفل الظهر إلى الرقبة. اترك الرأس يهبط بلطف…"
+
+[[outputs]]
+id = "CKXjPERp8XOt2WsAchOTX"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chain-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chain-press"
+description = "Text-to-speech audio: ضغط السلاسل. الاستهداف: عضلات الصدر. صِل السلاسل بمقابض الكابل واستلقِ على مقعد مستوٍ، مع الرسغين بوضع الكب والذراعين عموديين. اثنِ المرفقين لخفض السلاسل، مع إنزال جزء منها على …"
+
+[[outputs]]
+id = "AlogCVvm_3niZ0PKOOkir"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-catch-and-overhead-throw.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-catch-and-overhead-throw"
+description = "Text-to-speech audio: التقاط الكرة ورميها فوق الرأس. الاستهداف: العضلات الظهرية العريضة. قف مواجهًا للحائط أو لشريك، وأمسك الكرة الطبية بكلتا اليدين خلف الرأس. مدد الجسم خلف الرأس بقدر مناسب، ثم ارمِ…"
+
+[[outputs]]
+id = "iBaUXrTMnptXHbT0pRiM2"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chair-upper-body-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chair-upper-body-stretch"
+description = "Text-to-speech audio: تمدد الجزء العلوي من الجسم على الكرسي. الاستهداف: عضلات الكتف. اجلس على حافة كرسي وامسك ظهره بكلتا اليدين. مد الذراعين مع إبقاء الظهر مستقيمًا. اسحب الجزء العلوي من الجسم إلى ال…"
+
+[[outputs]]
+id = "iFnif-mCf6X9rkvW-1FvT"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chair-lower-back-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chair-lower-back-stretch"
+description = "Text-to-speech audio: تمدد أسفل الظهر على الكرسي. الاستهداف: العضلة الظهرية العريضة. اجلس مستقيمًا على كرسي مع إبقاء القدمين ثابتتين. مل إلى أحد الجانبين مع رفع الذراع فوق الرأس. أمسك الكرسي باليد ال…"
+
+[[outputs]]
+id = "Rj5ru2IL6NX6Ev4ixhudb"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chair-leg-extended-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chair-leg-extended-stretch"
+description = "Text-to-speech audio: تمدد الساق الممدودة على الكرسي. الاستهداف: أوتار الركبة. اجلس مستقيمًا على كرسي وامسك جانبي المقعد. ارفع ساقًا ومد الركبة مع ثني الكاحل. حرّك الساق ببطء إلى الخارج ثم أعدها للوس…"
+
+[[outputs]]
+id = "PtIlvKQc8sIJgtidw06Nd"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chair-squat.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chair-squat"
+description = "Text-to-speech audio: القرفصاء بالبار. الاستهداف: عضلات الفخذ الأمامية. اضبط البار على ارتفاع مناسب، وضعه خلف الكتفين، ثم ارفعه من الحامل. قدّم القدمين نحو 45 سم، بعرض الكتفين، مع توجيه الأصابع قليلً…"
+
+[[outputs]]
+id = "_tLF-5DOtl6Fupnl1V4BV"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chest-and-front-of-shoulder-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chest-and-front-of-shoulder-stretch"
+description = "Text-to-speech audio: تمدد الصدر والجزء الأمامي من الكتف. الاستهداف: عضلات الصدر والكتف الأمامي. قف والقدمان متقاربتان، وأمسك عصا بقبضة أوسع قليلًا من عرض الكتفين. أمسك العصا أمامك والراحتان متجهتان …"
+
+[[outputs]]
+id = "8Tkef3u44UWKMEkz-2m2W"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chest-push-from-3-point-stance.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chest-push-from-3-point-stance"
+description = "Text-to-speech audio: دفع الكرة الطبية من وضعية ثلاثية الارتكاز. الاستهداف: عضلات الصدر. اتخذ وضعية ثلاثية الارتكاز، وضع الكرة الطبية أمامك مباشرة. اسحب الكرة إلى الصدر أثناء أخذ الخطوة الأولى وثبّت …"
+
+[[outputs]]
+id = "olgq2q-IXblAy7Je6DBbw"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chest-push-single-response.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chest-push-single-response"
+description = "Text-to-speech audio: دفع الكرة الطبية بتكرار واحد. الاستهداف: عضلات الصدر. اركع وأمسك الكرة الطبية بكلتا اليدين ملاصقة للصدر. ادفع الكرة للأمام بقوة مع مد الوركين والذراعين. اتبع الرمية بالسقوط للأم…"
+
+[[outputs]]
+id = "TbRai-ylupjYhRJVuzRCC"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chest-push-multiple-response.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chest-push-multiple-response"
+description = "Text-to-speech audio: دفع الكرة الطبية بتكرارات متتالية. الاستهداف: عضلات الصدر. اركع مواجهًا لجدار أو لشريك، وأمسك الكرة ملاصقة للصدر. ادفع الكرة للأمام بقوة مع مد الوركين والذراعين. اتبع الرمية بال…"
+
+[[outputs]]
+id = "mPwbe0gt8VTVpfgY7QWDV"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chest-stretch-on-stability-ball.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chest-stretch-on-stability-ball"
+description = "Text-to-speech audio: تمدد الصدر على كرة التوازن. الاستهداف: عضلات الصدر. اتخذ وضعية اليدين والركبتين بجانب كرة التوازن. ضع مرفقًا فوق الكرة مع إبقاء الذراع إلى الجانب. اخفض الجذع نحو الأرض مع بقاء ا…"
+
+[[outputs]]
+id = "TP3Zu1TiTr6D8ztLXpjs7"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chest-push-with-run-release.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chest-push-with-run-release"
+description = "Text-to-speech audio: دفع الكرة الطبية مع الانطلاق بالجري. الاستهداف: عضلات الصدر. اتخذ وضعية رياضية والركبتان مثنيتان، وامسك الكرة قرب الساقين. اسحب الكرة إلى الصدر أثناء أخذ الخطوة الأولى. مع الخطو…"
+
+[[outputs]]
+id = "8NmnjS-_Ayt4sYvlTUC6j"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-childs-pose.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-childs-pose"
+description = "Text-to-speech audio: وضعية الطفل. الاستهداف: مرونة العمود الفقري والظهر. ابدأ على اليدين والركبتين، ثم مد اليدين أمامك. حرّك الوركين للخلف حتى تقترب الأرداف من الكعبين. مد الذراعين على الأرض ودَع ال…"
+
+[[outputs]]
+id = "0f9KlGut9xjDTxgpCavP-"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chin-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chin-up"
+description = "Text-to-speech audio: العقلة بقبضة عكسية. الاستهداف: العضلة الظهرية العريضة. أمسك العقلة والراحتان نحوك، بقبضة أضيق قليلًا من عرض الكتفين. ابدأ بذراعين ممدودتين، والصدر مرفوع والجذع ثابتًا. اسحب الجس…"
+
+[[outputs]]
+id = "PdokC2tGKpcxsnHButFmC"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-circus-bell.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-circus-bell"
+description = "Text-to-speech audio: رفع جرس السيرك. الاستهداف: الكتفان. ضع الجرس بين القدمين وامسك المقبض بكلتا اليدين؛ يتطلب إشراف مدرب مؤهل. نظّف الجرس إلى كتف واحد بمد الوركين والركبتين، ثم اترك اليد الأخرى. ثب…"
+
+[[outputs]]
+id = "NlPdtKgbTiLkeOYrIkuPE"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean-deadlift.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean-deadlift"
+description = "Text-to-speech audio: الرفعة الميتة بتحضير الرفع الأولمبي. الاستهداف: أوتار الركبة. ضع القدمين تحت الوركين والبار قرب الساقين، وامسكه بعرض الكتفين مع ظهر ممدود. ادفع الأرض بالكعبين مع الحفاظ على زاوي…"
+
+[[outputs]]
+id = "56KUnK318Ri1QwJjCpZWx"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean"
+description = "Text-to-speech audio: رفع أولمبي من الأرض. الاستهداف: أوتار الركبة. ضع البار قرب الساقين، والقدمان تحت الوركين، والكتفان أمام البار قليلًا. ادفع الأرض بالكعبين ومد الركبتين مع ثبات زاوية الظهر والذرا…"
+
+[[outputs]]
+id = "RXjwKsC9eCAvo_-nEGcan"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-chin-to-chest-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-chin-to-chest-stretch"
+description = "Text-to-speech audio: تمدد الذقن نحو الصدر. الاستهداف: عضلات الرقبة. اجلس على الأرض مع إبقاء الجذع مستقيمًا. شبّك أصابعك خلف الرأس واجعل الإبهامين متجهين للأسفل والمرفقين للأمام. اخفض الرأس ببطء نحو …"
+
+[[outputs]]
+id = "qXcdU4c-lOn6S4bCpL2PE"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean-shrug.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean-shrug"
+description = "Text-to-speech audio: هز الكتفين من وضع الرفع الأولمبي. الاستهداف: الترابيس. امسك البار بعرض الكتفين عند منتصف الفخذ، وابقِ الظهر مستقيمًا ومائلًا قليلًا. ثبّت الجذع والذراعين، ثم ارفع الكتفين باتجاه…"
+
+[[outputs]]
+id = "QYMFkODLYxJRclNK8R46k"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean-pull.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean-pull"
+description = "Text-to-speech audio: سحب الرفع الأولمبي. الاستهداف: العضلات الرباعية. ابدأ بالبار قرب الساقين، والكتفان أمامه، والظهر مستقيمًا والذراعان ممدودتان. ادفع بالكعبين ومد الركبتين مع ثبات زاوية الظهر والب…"
+
+[[outputs]]
+id = "YbsABK0PBUXyJYIIQqhRs"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean-and-jerk.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean-and-jerk"
+description = "Text-to-speech audio: الرفع الأولمبي والخطفة الدفعية. الاستهداف: الجسم كاملًا، خصوصًا الكتفين والساقين. ابدأ بالبار قرب الساقين؛ يتطلب هذا الرفع المتقدم تعليمًا وإشرافًا مؤهلًا. نفّذ السحب والالتقاط …"
+
+[[outputs]]
+id = "Zvr2PQjMd5AAByLRwwK0H"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean-and-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean-and-press"
+description = "Text-to-speech audio: الرفع الأولمبي والضغط. الاستهداف: الكتفان. قف بعرض الكتفين والبار قرب الساقين، ثم ارفعه إلى وضع الرف الأمامي. اسحب البار بمد الركبتين والوركين، ثم ارفعه قريبًا من الجسم إلى الكت…"
+
+[[outputs]]
+id = "HVuA2EHE4dHcLywVYXt92"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-barbell-bench-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-barbell-bench-press"
+description = "Text-to-speech audio: ضغط البار بقبضة ضيقة. الاستهداف: العضلات ثلاثية الرؤوس. استلقِ على مقعد مستوٍ، وامسك البار بعرض الكتفين تقريبًا فوق الصدر. أنزل البار ببطء نحو منتصف الصدر مع إبقاء المرفقين قريب…"
+
+[[outputs]]
+id = "etxUXmjqBh1CeXtbhRIwS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-dumbbell-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-dumbbell-press"
+description = "Text-to-speech audio: ضغط الدمبل بقبضة ضيقة. الاستهداف: العضلات ثلاثية الرؤوس. ضع الدمبل قائمًا على المقعد، واستلقِ عرضيًا مع الكتفين على المقعد والقدمين ثابتتين. أمسك جانبي الدمبل بكلتا اليدين فوق ا…"
+
+[[outputs]]
+id = "v1KLiYeA2ZdvDFUmudc28"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clock-push-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clock-push-up"
+description = "Text-to-speech audio: تمرين الضغط حول الساعة. الاستهداف: عضلات الصدر. اتخذ وضع الضغط على اليدين وأطراف القدمين، مع إبقاء الجسم مستقيمًا. اخفض الصدر بثني المرفقين مع إبقاء الجسم مستقيمًا. ادفع بسرعة ح…"
+
+[[outputs]]
+id = "bpq6fhe3nlhs71zIHn-hr"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-clean-from-blocks.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-clean-from-blocks"
+description = "Text-to-speech audio: الرفع الأولمبي من الحوامل. الاستهداف: العضلات الرباعية. ضع البار على حوامل بالارتفاع المطلوب، وابدأ والكتفان أمامه والظهر مستقيمًا. ادفع بالكعبين ومد الركبتين مع بقاء الظهر والذ…"
+
+[[outputs]]
+id = "HYsO8qX_cxudvn6y8_jd3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-ez-bar-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-ez-bar-curl"
+description = "Text-to-speech audio: ثني الذراع بقبضة ضيقة باستخدام قضيب EZ. الاستهداف: عضلة ذات الرأسين. قف مستقيمًا ممسكًا بالمقبض الداخلي لقضيب EZ، والكفان للأمام والمرفقان قريبان من الجذع. اثنِ المرفقين وارفع ا…"
+
+[[outputs]]
+id = "Ottdnjjj1q4jokXD1lor5"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-front-lat-pulldown.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-front-lat-pulldown"
+description = "Text-to-speech audio: سحب علوي أمامي بقبضة ضيقة. الاستهداف: العضلة الظهرية العريضة. اضبط وسادة تثبيت الفخذين لتناسب طولك، واجلس ممسكًا بالقضيب العلوي بقبضة أضيق من عرض الكتفين. مل ظهرك قليلًا للخلف م…"
+
+[[outputs]]
+id = "uJy_hdMmro-tzMOtRj-uv"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-ez-bar-curl-with-band.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-ez-bar-curl-with-band"
+description = "Text-to-speech audio: ثني الذراع بقبضة ضيقة باستخدام قضيب EZ مع مطاط مقاومة. الاستهداف: عضلة ذات الرأسين. ثبّت طرفي المطاط بالقضيب، وقف على منتصفه بقبضة ضيقة مع توجيه الكفين للأعلى والمرفقين قرب الجذ…"
+
+[[outputs]]
+id = "PXJy7-Kq2bGbmSL0BOtnD"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-ez-bar-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-ez-bar-press"
+description = "Text-to-speech audio: ضغط قضيب EZ بقبضة ضيقة. الاستهداف: العضلة ثلاثية الرؤوس. استلقِ على مقعد مستوٍ، وارفع القضيب فوق الجذع بقبضة ضيقة مع إبقاء المرفقين للداخل. أنزل القضيب نحو أسفل الصدر أثناء الشه…"
+
+[[outputs]]
+id = "DUgnts7WSkt8Ke8kD4npQ"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cocoons.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cocoons"
+description = "Text-to-speech audio: تمرين الشرنقة للبطن. الاستهداف: عضلات البطن. استلقِ على ظهرك، ومد الساقين والذراعين خلف الرأس مع تثبيت الوضعية على الأرض. اسحب الركبتين نحو الصدر مع تدوير الحوض لرفع الأرداف وثن…"
+
+[[outputs]]
+id = "v_BVP8BfLaUq6R2m9SvDy"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-standing-barbell-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-standing-barbell-curl"
+description = "Text-to-speech audio: ثني الذراع بالبار واقفًا بقبضة ضيقة. الاستهداف: عضلة ذات الرأسين. قف والقدمان بعرض الكتفين، وأمسك البار والكفان للأعلى بمسافة ضيقة، مع إبقاء المرفقين قرب الجذع. ارفع البار بقوس …"
+
+[[outputs]]
+id = "WcTJvR0OO88KWweYeKtTG"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-close-grip-push-up-off-of-a-dumbbell.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-close-grip-push-up-off-of-a-dumbbell"
+description = "Text-to-speech audio: ضغط ضيق على دمبل. الاستهداف: العضلة ثلاثية الرؤوس. ضع يديك على دمبل قائم، واتخذ وضع الضغط على اليدين وأطراف القدمين مع إبقاء الجذع مستقيمًا والمرفقين للداخل. اخفض الجسم بثني الم…"
+
+[[outputs]]
+id = "VlQM4HClDhI8hH3Jov437"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-conans-wheel.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-conans-wheel"
+description = "Text-to-speech audio: عجلة كونان. الاستهداف: حمل الوزن والمشي تحت الحمل. يتطلب هذا التمرين إشراف مدرب مؤهل؛ احمل طرف الأداة بوضع زيرشر مع تثبيت المعصم وإبعاد الحمل عن الساعدين قدر الإمكان. ارفع الحمل…"
+
+[[outputs]]
+id = "UJOQn5Jp8qRjMTVl_STMx"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cross-body-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cross-body-crunch"
+description = "Text-to-speech audio: تمرين البطن المتقاطع. الاستهداف: عضلات البطن المائلة. استلقِ على ظهرك مع ثني الركبتين نحو 60 درجة، وثبّت القدمين وضع اليدين بخفة خلف الرأس. ارفع الكتف الأيمن نحو الركبة اليسرى م…"
+
+[[outputs]]
+id = "E3BLJHvd4DukPDtsGgDUz"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-concentration-curls.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-concentration-curls"
+description = "Text-to-speech audio: ثني التركيز بالدمبل. الاستهداف: عضلة ذات الرأسين. اجلس على مقعد، وثبّت خلف العضد على أعلى الفخذ الداخلي مع مد الذراع والكف متجهًا للأمام. اثنِ المرفق وارفع الدمبل مع تثبيت العضد…"
+
+[[outputs]]
+id = "HqoTWfgh4qje2V9VRMp7T"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cross-body-hammer-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cross-body-hammer-curl"
+description = "Text-to-speech audio: ثني المطرقة المتقاطع. الاستهداف: عضلة ذات الرأسين والعضلة العضدية. قف مستقيمًا والدمبلان بجانب الجسم، والكفان متقابلان إلى الداخل دون لف الذراع. ارفع الدمبل الأيمن نحو الكتف الأ…"
+
+[[outputs]]
+id = "RaREEU-zKfe04vWTKRK7F"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cross-over-with-bands.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cross-over-with-bands"
+description = "Text-to-speech audio: ضم الذراعين المتقاطع بالمطاط. الاستهداف: عضلات الصدر. ثبّت المطاط حول عمود ثابت، وابتعد عنه مواجهًا للجهة الأخرى حتى يتولد شد، مع رفع الذراعين جانبيًا. ابدأ والذراعان بمستوى الك…"
+
+[[outputs]]
+id = "2UYZ6r55q7sKIEFfY_hZ4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-crucifix.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-crucifix"
+description = "Text-to-speech audio: الثبات الجانبي كروسيفيكس. الاستهداف: الكتف الجانبي. قف ممسكًا بالأدوات، والذراعان بجانب الجسم. ارفع الذراعين جانبًا حتى يصبحا موازيين للأرض. اثبت على الوضع مع إبقاء الذراعين موا…"
+
+[[outputs]]
+id = "fTAfwmXbJ58WXX21Bgzzp"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-crunch-hands-overhead.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-crunch-hands-overhead"
+description = "Text-to-speech audio: كرنش واليدان فوق الرأس. الاستهداف: عضلات البطن. استلقِ على ظهرك، اثنِ الركبتين، ومد الذراعين فوق الرأس. ارفع لوحي الكتف قليلًا مع إبقاء الذراعين بمحاذاة الرأس والرقبة. ازفر واضغ…"
+
+[[outputs]]
+id = "G-eAMJKH6YQo1dCf_AmLF"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-crunch-legs-on-exercise-ball.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-crunch-legs-on-exercise-ball"
+description = "Text-to-speech audio: كرنش مع الساقين على كرة التمرين. الاستهداف: عضلات البطن. استلقِ وضع القدمين على كرة تمرين مع ثني الركبتين 90 درجة. ثبّت أسفل الظهر على الأرض وضع اليدين بخفة بجانب الرأس. ارفع ال…"
+
+[[outputs]]
+id = "M00cyElj7HRQo7n9VeGAo"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-crossover-reverse-lunge.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-crossover-reverse-lunge"
+description = "Text-to-speech audio: الاندفاع العكسي المتقاطع. الاستهداف: أسفل الظهر. قف والقدمان بعرض الكتفين، والظهر مستقيم. ارجع بإحدى القدمين إلى الخلف في اندفاع، واثنِ الورك والركبة الأمامية. أدر جذعك باتجاه ا…"
+
+[[outputs]]
+id = "9GIB3DwyfrHEgs0imhxrP"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-crunches.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-crunches"
+description = "Text-to-speech audio: كرنش. الاستهداف: عضلات البطن. استلقِ والقدمان ثابتتان والركبتان مثنيتان، أو ضعهما على مقعد. اضغط أسفل الظهر نحو الأرض وارفع لوحي الكتف قليلًا. ازفر واعصر عضلات البطن مع إبقاء أس…"
+
+[[outputs]]
+id = "lU6QTzgSCNLmbAneNPXBF"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-cuban-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-cuban-press"
+description = "Text-to-speech audio: ضغط كوبي. الاستهداف: الكتف والعضلات المدورة. قف ممسكًا بدمبلين، والعضدان موازيان للأرض. أدر الكتفين للخارج حتى تصبح الساعدان عموديين والمعصمان فوق المرفقين. اضغط الدمبلين فوق ال…"
+
+[[outputs]]
+id = "SyflNuBYz-HY6YfQFMJqS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-dancers-stretch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-dancers-stretch"
+description = "Text-to-speech audio: تمدد الراقص. الاستهداف: أسفل الظهر. اجلس على الأرض مع مد الساق اليسرى. اعبر الساق اليمنى فوق اليسرى مع إبقاء الركبة اليمنى مثنية. ضع الذراع اليسرى على الساق اليمنى واليد اليمنى …"
+
+[[outputs]]
+id = "QZqfyMoeHhC4onDJfeyJ8"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-deadlift-with-bands.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-deadlift-with-bands"
+description = "Text-to-speech audio: الرفعة الميتة مع الأربطة. الاستهداف: أسفل الظهر. ثبّت الأربطة بأمان حول القضيب أو بقاعدة ثابتة، ثم قف فوقه. اضبط القدمين والقبضة، خذ نفسًا، واخفض الوركين حتى تلامس الساقان القضي…"
+
+[[outputs]]
+id = "rXIMuMoEMeOhGtF7UPDn9"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-close-grip-bench-to-skull-crusher.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-close-grip-bench-to-skull-crusher"
+description = "Text-to-speech audio: ضغط قبضة ضيقة وانثناء ترايسبس على مقعد مائل للأسفل. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت الساقين واستلقِ على المقعد، ثم ارفع القضيب بقبضة أضيق من الكتفين. أنزل القضيب إلى أسفل …"
+
+[[outputs]]
+id = "Fpbn4FmS9Nte_nHSD7tl5"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-deadlift-with-chains.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-deadlift-with-chains"
+description = "Text-to-speech audio: الرفعة الميتة مع السلاسل. الاستهداف: أسفل الظهر. ثبّت السلاسل بالقضيب أو علّق منتصفها عليه، وقف فوق القضيب. اجعل القدمين بعرض الورك، وامسك القضيب بعرض الكتفين مع ظهر ثابت. ادفع …"
+
+[[outputs]]
+id = "NQqwavQuTGKuNMEmiwe-U"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-barbell-bench-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-barbell-bench-press"
+description = "Text-to-speech audio: ضغط البار على مقعد مائل للأسفل. الاستهداف: عضلات الصدر السفلية. ثبّت الساقين على مقعد الانحدار واستلقِ، ثم ارفع القضيب من الحامل. أنزل القضيب ببطء نحو أسفل الصدر مع الشهيق. توقف…"
+
+[[outputs]]
+id = "LLRTPruFEt9HM0KolBUiR"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-crunch"
+description = "Text-to-speech audio: كرنش على مقعد مائل للأسفل. الاستهداف: عضلات البطن. ثبّت الساقين على المقعد المائل للأسفل واستلقِ على ظهرك. اضغط أسفل الظهر على المقعد وارفع لوحي الكتف قليلًا. ازفر واعصر البطن م…"
+
+[[outputs]]
+id = "SRB21Y3j8a19hsBds3RpW"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-dumbbell-flyes.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-dumbbell-flyes"
+description = "Text-to-speech audio: تفتيح الدمبل على المقعد المائل للأسفل. الاستهداف: عضلات الصدر. ثبّت الساقين في نهاية المقعد المائل للأسفل واستلقِ، وارفع الدمبلين فوق الصدر. أبقِ الذراعين شبه ممدودتين والراحتين…"
+
+[[outputs]]
+id = "QN9DHN_4KCOshLhndcx7i"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-dumbbell-bench-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-dumbbell-bench-press"
+description = "Text-to-speech audio: ضغط الدمبل على المقعد المائل للأسفل. الاستهداف: عضلات الصدر. ثبّت الساقين في نهاية المقعد المائل للأسفل واستلقِ، مع دمبل في كل يد. ارفع الدمبلين فوق الصدر بعرض الكتفين، ووجّه را…"
+
+[[outputs]]
+id = "PWl5ghmXSaK8VWGkDeF6d"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-dumbbell-triceps-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-dumbbell-triceps-extension"
+description = "Text-to-speech audio: تمديد الدمبل للعضلة ثلاثية الرؤوس على المقعد المائل للأسفل. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت الساقين واستلقِ على المقعد المائل للأسفل، وارفع الدمبلين فوق الكتفين. ثبّت الذر…"
+
+[[outputs]]
+id = "wEimMP7xVRiiALMr_f9Y4"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-ez-bar-triceps-extension.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-ez-bar-triceps-extension"
+description = "Text-to-speech audio: تمديد قضيب EZ للعضلة ثلاثية الرؤوس على المقعد المائل للأسفل. الاستهداف: العضلة ثلاثية الرؤوس. ثبّت الساقين واستلقِ على المقعد المائل للأسفل، وارفع قضيب EZ بقبضة أضيق قليلاً من ع…"
+
+[[outputs]]
+id = "z2dLqq4sQ7cVAUODt8cye"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-oblique-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-oblique-crunch"
+description = "Text-to-speech audio: كرنش مائل على المقعد المائل للأسفل. الاستهداف: العضلات المائلة للبطن. ثبّت الساقين على المقعد المائل للأسفل واستلقِ، وضع يداً بجانب الرأس والأخرى على الفخذ. ارفع الجذع جزئياً مع…"
+
+[[outputs]]
+id = "ylOPOZeLXf_BuIxx13aMG"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-smith-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-smith-press"
+description = "Text-to-speech audio: ضغط سميث على المقعد المائل للأسفل. الاستهداف: عضلات الصدر. ضع مقعداً مائلاً للأسفل داخل جهاز سميث واضبط القضيب ليكون في متناول اليدين أثناء الاستلقاء. أمسك القضيب بقبضة أوسع من …"
+
+[[outputs]]
+id = "NzfvDiDOQ2yfBNByLjWtB"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-reverse-crunch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-reverse-crunch"
+description = "Text-to-speech audio: كرنش عكسي على المقعد المائل للأسفل. الاستهداف: عضلات البطن. استلقِ على ظهرك في المقعد المائل للأسفل وتمسّك بأعلاه بكلتا اليدين. مدّ الساقين تقريباً بموازاة الأرض مع إبقاء الركبت…"
+
+[[outputs]]
+id = "Af1-3uRR7D89QnPnryuRD"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-decline-push-up.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-decline-push-up"
+description = "Text-to-speech audio: تمرين الضغط مع رفع القدمين. الاستهداف: عضلات الصدر. ضع القدمين على صندوق أو مقعد، واليدين على الأرض أوسع قليلاً من الكتفين. ثبّت الجسم مستقيماً من الرأس إلى القدمين وابدأ والذرا…"
+
+[[outputs]]
+id = "Wo1tQpt-bkbZiXkSs3rqc"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-dips-chest-version.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-dips-chest-version"
+description = "Text-to-speech audio: تمرين المتوازي للصدر. الاستهداف: عضلات الصدر. تمسّك بالقضيبين المتوازيين وارفع الجسم حتى تستقيم الذراعان فوقهما. مل جسمك للأمام نحو 30 درجة، وأبقِ المرفقين متباعدين قليلاً. أنزل…"
+
+[[outputs]]
+id = "BqkOjPtzexESPK5Mmjvhk"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-depth-jump-leap.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-depth-jump-leap"
+description = "Text-to-speech audio: قفزة العمق ثم القفز إلى الصندوق. الاستهداف: العضلة رباعية الرؤوس. جهّز صندوقين؛ الأول بارتفاع 30–40 سم والثاني 56–66 سم، وبينهما نحو 60–90 سم. قف على الصندوق الأول والقدمان متقا…"
+
+[[outputs]]
+id = "aNFs5QxE2hWfTYZ-Zn-rm"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-deficit-deadlift.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-deficit-deadlift"
+description = "Text-to-speech audio: الرفعة الميتة من منصة مرتفعة. الاستهداف: أسفل الظهر. قف على منصة منخفضة وثبّت القدمين بعرض الورك، واجعل القضيب فوق منتصف القدمين. انحنِ من الورك واقبض القضيب بعرض الكتفين، ثم اخ…"
+
+[[outputs]]
+id = "8FCe6cNMZYsMXU-Azmzrh"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-dip-machine.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-dip-machine"
+description = "Text-to-speech audio: متوازي على الجهاز. الاستهداف: العضلة ثلاثية الرؤوس. اجلس بثبات على جهاز المتوازي، واضبط الوزن ثم أمسك المقابض بإحكام. أبقِ المرفقين قريبين من الجانبين وابدأ والذراعان مثنيتان. م…"
+
+[[outputs]]
+id = "EnDAEJ3da9uuHWj_gMy0y"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-dips-triceps-version.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-dips-triceps-version"
+description = "Text-to-speech audio: الغطس للعضلة ثلاثية الرؤوس. الاستهداف: العضلة ثلاثية الرؤوس. تعلّق بين المتوازيين والذراعان شبه ممدودتين، مع إبقاء الجذع قائمًا. اخفض جسمك ببطء مع إبقاء المرفقين قريبين من الجذع…"
+
+[[outputs]]
+id = "XWWTbcC0y_txTY4kECoF1"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-double-kettlebell-jerk.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-double-kettlebell-jerk"
+description = "Text-to-speech audio: دفع الجرسين فوق الرأس. الاستهداف: الكتفان. نظّف الجرسين إلى الكتفين، والكفان للأمام والجذع قائم. اثنِ الركبتين قليلًا مع إبقاء الجذع قائمًا. ادفع الأرض بالكعبين وادفع الجرسين فو…"
+
+[[outputs]]
+id = "q0KHbpVHX8G6RCuPOq1di"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-donkey-calf-raises.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-donkey-calf-raises"
+description = "Text-to-speech audio: رفع الساقين بحركة الحمار. الاستهداف: عضلتا الساق الخلفيتان. ضع أسفل الظهر والحوض تحت الوسادة، ومقدّمتي القدمين على الحافة مع الكعبين خارجها. ارفع الكعبين بمدّ الكاحلين مع إبقاء …"
+
+[[outputs]]
+id = "EGM4RuOTKe-4jHoLFCfou"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-double-kettlebell-alternating-hang-clean.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-double-kettlebell-alternating-hang-clean"
+description = "Text-to-speech audio: الكلين المعلّق التبادلي بجرسين. الاستهداف: أوتار الركبة. ضع الجرسين بين القدمين، وادفع الوركين للخلف مع إبقاء النظر للأمام. ارفع أحد الجرسين إلى الكتف مع إبقاء الجرس الآخر ممسوك…"
+
+[[outputs]]
+id = "56s4w614g9IAJu10Fpzyr"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-double-kettlebell-windmill.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-double-kettlebell-windmill"
+description = "Text-to-speech audio: طاحونة الهواء بجرسين. الاستهداف: عضلات الجذع الجانبية. ضع جرسًا أمام القدم الأمامية، ونظّف واضغط الجرس الآخر فوق الرأس. ثبّت الجرس العلوي، وأدر القدمين نحو الخارج بزاوية تقارب 4…"
+
+[[outputs]]
+id = "07dAEWsiW_m5CUQdmuK2e"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-double-kettlebell-snatch.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-double-kettlebell-snatch"
+description = "Text-to-speech audio: خطف الجرسين. الاستهداف: الكتفان. ضع الجرسين خلف القدمين، واثنِ الركبتين وادفع الوركين للخلف لالتقاطهما. تأرجح بالجرسين بقوة بين الساقين ثم اعكس اتجاه الحركة. ادفع بالوركين والسا…"
+
+[[outputs]]
+id = "1lH84r8GSnccV-BDxO1pK"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-double-kettlebell-push-press.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-double-kettlebell-push-press"
+description = "Text-to-speech audio: ضغط الجرسين بالدفع. الاستهداف: الكتفان. نظّف الجرسين إلى الكتفين مع إبقاء المرفقين قريبين من الجسم. اثنِ الركبتين بضع سنتيمترات مع الحفاظ على الجذع قائمًا. اعكس الحركة بسرعة واد…"
+
+[[outputs]]
+id = "gdrP5CiTaJewT-sp1PrGS"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-double-leg-butt-kick.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-double-leg-butt-kick"
+description = "Text-to-speech audio: القفز ولمس المؤخرة بالكعبين. الاستهداف: العضلة رباعية الرؤوس. قف والركبتان مثنيتان قليلًا والقدمان ثابتتان. انزل في قرفصاء قصيرة مع ثني الوركين والركبتين. مدّ الساقين بسرعة واقف…"
+
+[[outputs]]
+id = "LuU4gIzjQESToXG7Qhn0U"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-drop-push.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-drop-push"
+description = "Text-to-speech audio: تمرين الدفع مع الانتقال بين المنصات. الاستهداف: عضلات الصدر. ضع منصتين منخفضتين متباعدتين 60–90 سم تقريبًا واتخذ وضع الضغط بينهما. ضع اليدين على المنصتين مع الحفاظ على وضعية ضغط…"
+
+[[outputs]]
+id = "dZMICA7IvT5KYUneMbRP3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-drag-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-drag-curl"
+description = "Text-to-speech audio: سحب البار أثناء ثني الذراع. الاستهداف: العضلة ذات الرأسين العضدية. أمسك البار بقبضة معكوسة، والمرفقان قريبان من الجذع ومتحركان قليلًا للخلف. ازفر وارفع البار ملاصقًا للجذع مع سح…"
+
+[[outputs]]
+id = "Uq-J-N5IwREqv8GD8Sea3"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-downward-facing-balance.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-downward-facing-balance"
+description = "Text-to-speech audio: التوازن المواجه للأسفل على الكرة. الاستهداف: عضلات الأرداف. استلقِ ووجهك للأسفل فوق كرة التمرين مع تثبيت اليدين على الأرض. امشِ باليدين إلى الأمام تدريجيًا مع بقاء البطن فوق الك…"
+
+[[outputs]]
+id = "Ohrh_AqacX50D-OPhSd4i"
+uri = "file://generated-artifacts/exercise-media/audio/catalog-dumbbell-alternate-bicep-curl.mp3"
+type = "audio"
+title = "Arabic exercise technique catalog-dumbbell-alternate-bicep-curl"
+description = "Text-to-speech audio: ثني العضلة ذات الرأسين بالتناوب بالدمبل. الاستهداف: العضلة ذات الرأسين العضدية. قف مستقيمًا وبيديك دمبلان، والمرفقان قريبان من الجذع والكفان نحو الفخذين. اثنِ الذراع اليمنى مع ت…"

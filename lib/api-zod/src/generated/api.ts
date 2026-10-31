@@ -9,6 +9,125 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Generate or revise a subscriber weekly workout proposal
+ */
+export const generateWorkoutPlanBodyMessageMax = 1500;
+
+export const generateWorkoutPlanBodyDaysPerWeekMax = 6;
+
+export const generateWorkoutPlanBodyMinutesPerSessionMin = 15;
+export const generateWorkoutPlanBodyMinutesPerSessionMax = 120;
+
+export const generateWorkoutPlanBodyEquipmentItemMax = 40;
+
+export const generateWorkoutPlanBodyEquipmentMax = 12;
+
+export const generateWorkoutPlanBodyPreviousPlanTitleMax = 120;
+
+export const generateWorkoutPlanBodyPreviousPlanSummaryMax = 1500;
+
+export const generateWorkoutPlanBodyPreviousPlanSafetyNoteMax = 1000;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemDayNumberMax = 6;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemTitleMax = 100;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemFocusMax = 250;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemLibraryIdMax = 200;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemSetsMax = 5;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemRepsMax = 3600;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemRestSecondsMin = 15;
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemRestSecondsMax = 300;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemNoteMax = 500;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesMin = 2;
+export const generateWorkoutPlanBodyPreviousPlanDaysItemExercisesMax = 10;
+
+export const generateWorkoutPlanBodyPreviousPlanDaysMax = 6;
+
+
+
+export const GenerateWorkoutPlanBody = zod.object({
+  "message": zod.string().min(1).max(generateWorkoutPlanBodyMessageMax),
+  "daysPerWeek": zod.number().int().min(1).max(generateWorkoutPlanBodyDaysPerWeekMax),
+  "minutesPerSession": zod.number().int().min(generateWorkoutPlanBodyMinutesPerSessionMin).max(generateWorkoutPlanBodyMinutesPerSessionMax),
+  "goal": zod.enum(['muscle', 'strength', 'fitness', 'fat_loss']),
+  "level": zod.enum(['beginner', 'intermediate', 'advanced']),
+  "equipment": zod.array(zod.string().max(generateWorkoutPlanBodyEquipmentItemMax)).min(1).max(generateWorkoutPlanBodyEquipmentMax),
+  "previousPlan": zod.object({
+  "title": zod.string().min(1).max(generateWorkoutPlanBodyPreviousPlanTitleMax),
+  "summary": zod.string().min(1).max(generateWorkoutPlanBodyPreviousPlanSummaryMax),
+  "safetyNote": zod.string().min(1).max(generateWorkoutPlanBodyPreviousPlanSafetyNoteMax),
+  "days": zod.array(zod.object({
+  "dayNumber": zod.number().int().min(1).max(generateWorkoutPlanBodyPreviousPlanDaysItemDayNumberMax),
+  "title": zod.string().min(1).max(generateWorkoutPlanBodyPreviousPlanDaysItemTitleMax),
+  "focus": zod.string().min(1).max(generateWorkoutPlanBodyPreviousPlanDaysItemFocusMax),
+  "exercises": zod.array(zod.object({
+  "libraryId": zod.string().min(1).max(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemLibraryIdMax),
+  "sets": zod.number().int().min(1).max(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemSetsMax),
+  "reps": zod.number().int().min(1).max(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemRepsMax),
+  "restSeconds": zod.number().int().min(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemRestSecondsMin).max(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemRestSecondsMax),
+  "note": zod.string().max(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesItemNoteMax)
+})).min(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesMin).max(generateWorkoutPlanBodyPreviousPlanDaysItemExercisesMax)
+})).min(1).max(generateWorkoutPlanBodyPreviousPlanDaysMax)
+}).optional()
+})
+
+export const generateWorkoutPlanResponseTitleMax = 120;
+
+export const generateWorkoutPlanResponseSummaryMax = 1500;
+
+export const generateWorkoutPlanResponseSafetyNoteMax = 1000;
+
+export const generateWorkoutPlanResponseDaysItemDayNumberMax = 6;
+
+export const generateWorkoutPlanResponseDaysItemTitleMax = 100;
+
+export const generateWorkoutPlanResponseDaysItemFocusMax = 250;
+
+export const generateWorkoutPlanResponseDaysItemExercisesItemLibraryIdMax = 200;
+
+export const generateWorkoutPlanResponseDaysItemExercisesItemSetsMax = 5;
+
+export const generateWorkoutPlanResponseDaysItemExercisesItemRepsMax = 3600;
+
+export const generateWorkoutPlanResponseDaysItemExercisesItemRestSecondsMin = 15;
+export const generateWorkoutPlanResponseDaysItemExercisesItemRestSecondsMax = 300;
+
+export const generateWorkoutPlanResponseDaysItemExercisesItemNoteMax = 500;
+
+export const generateWorkoutPlanResponseDaysItemExercisesMin = 2;
+export const generateWorkoutPlanResponseDaysItemExercisesMax = 10;
+
+export const generateWorkoutPlanResponseDaysMax = 6;
+
+
+
+export const GenerateWorkoutPlanResponse = zod.object({
+  "title": zod.string().min(1).max(generateWorkoutPlanResponseTitleMax),
+  "summary": zod.string().min(1).max(generateWorkoutPlanResponseSummaryMax),
+  "safetyNote": zod.string().min(1).max(generateWorkoutPlanResponseSafetyNoteMax),
+  "days": zod.array(zod.object({
+  "dayNumber": zod.number().int().min(1).max(generateWorkoutPlanResponseDaysItemDayNumberMax),
+  "title": zod.string().min(1).max(generateWorkoutPlanResponseDaysItemTitleMax),
+  "focus": zod.string().min(1).max(generateWorkoutPlanResponseDaysItemFocusMax),
+  "exercises": zod.array(zod.object({
+  "libraryId": zod.string().min(1).max(generateWorkoutPlanResponseDaysItemExercisesItemLibraryIdMax),
+  "sets": zod.number().int().min(1).max(generateWorkoutPlanResponseDaysItemExercisesItemSetsMax),
+  "reps": zod.number().int().min(1).max(generateWorkoutPlanResponseDaysItemExercisesItemRepsMax),
+  "restSeconds": zod.number().int().min(generateWorkoutPlanResponseDaysItemExercisesItemRestSecondsMin).max(generateWorkoutPlanResponseDaysItemExercisesItemRestSecondsMax),
+  "note": zod.string().max(generateWorkoutPlanResponseDaysItemExercisesItemNoteMax)
+})).min(generateWorkoutPlanResponseDaysItemExercisesMin).max(generateWorkoutPlanResponseDaysItemExercisesMax)
+})).min(1).max(generateWorkoutPlanResponseDaysMax)
+})
+
+
+/**
  * @summary Subscriber exercise guidance from text or a consented still photo
  */
 export const askExerciseAssistantBodyQuestionMax = 1000;

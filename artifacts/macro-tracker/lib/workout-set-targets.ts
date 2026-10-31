@@ -1,0 +1,107 @@
+/** Accepts Latin, Arabic-Indic and Persian digits with . , ٫ separators; null when invalid or negative. */
+export function parseDecimalInput(raw: string): number | null {
+  const t = raw.replace(/[\u200e\u200f\s]/g, '')
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٫,،]/g, '.');
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(t) || t.length > 12) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+export type SetTarget = { reps: number; weightKg: number; restSeconds: number };
+export type TargetDraft = { reps: string; weightKg: string; restMinutes: string };
+export type TargetErrors = { reps?: string; weightKg?: string; restMinutes?: string };
+
+export const MAX_SETS = 20;
+
+export function minutesText(seconds: number) {
+  const m = seconds / 60;
+  return Number.isInteger(m) ? `${m}` : m.toFixed(1);
+}
+
+export function draftFromTarget(t: SetTarget): TargetDraft {
+  return { reps: String(t.reps), weightKg: String(t.weightKg), restMinutes: minutesText(t.restSeconds) };
+}
+
+/** Rows for an existing plan exercise: per-set targets if present & complete, else aggregate repeated. */
+export function draftsFromPlanExercise(ex: { sets: number; reps: number; weightKg: number; restSeconds: number; setTargets?: SetTarget[] }): TargetDraft[] {
+  return Array.from({ length: Math.max(1, ex.sets) }, (_, i) =>
+    draftFromTarget(ex.setTargets?.[i] ?? { reps: ex.reps, weightKg: ex.weightKg, restSeconds: ex.restSeconds }));
+}
+
+/** Copy targets into new actual log rows; never share completion or target objects. */
+export function buildWorkoutSets(
+  ex: { sets: number; reps: number; weightKg: number; restSeconds: number; setTargets?: SetTarget[] },
+  makeId: () => string,
+) {
+  return Array.from({ length: ex.sets }, (_, i) => ({
+    id: makeId(),
+    reps: ex.setTargets?.[i]?.reps ?? ex.reps,
+    weightKg: ex.setTargets?.[i]?.weightKg ?? ex.weightKg,
+    restSeconds: ex.setTargets?.[i]?.restSeconds ?? ex.restSeconds,
+    completed: false,
+  }));
+}
+
+/** Parse a set count; null when not an integer 1..MAX_SETS. */
+export function parseSetCount(text: string): number | null {
+  const n = parseDecimalInput(text);
+  return n !== null && Number.isInteger(n) && n >= 1 && n <= MAX_SETS ? n : null;
+}
+
+/** Resize keeping existing rows; new rows copy the last row (or fallback). */
+export function resizeTargets(rows: TargetDraft[], count: number, fallback: TargetDraft): TargetDraft[] {
+  if (count <= rows.length) return rows.slice(0, count);
+  const seed = rows[rows.length - 1] ?? fallback;
+  return [...rows, ...Array.from({ length: count - rows.length }, () => ({ ...seed }))];
+}
+
+export function validateTarget(row: TargetDraft, hold = false): { errors: TargetErrors; value: SetTarget | null } {
+  const errors: TargetErrors = {};
+  const reps = parseDecimalInput(row.reps);
+  const weight = parseDecimalInput(row.weightKg);
+  const rest = parseDecimalInput(row.restMinutes);
+  if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 600) errors.reps = hold ? 'ثوانٍ صحيحة من 1' : 'عدد صحيح من 1';
+  if (weight === null || weight > 1000) errors.weightKg = 'رقم من 0 فأكثر';
+  if (rest === null || rest > 30) errors.restMinutes = 'من 0 إلى 30 د';
+  if (Object.keys(errors).length) return { errors, value: null };
+  return { errors, value: { reps: reps!, weightKg: weight!, restSeconds: Math.round(rest! * 60) } };
+}
+
+/** Session field validation; returns Arabic error or null and parsed value. */
+export function validateSessionField(field: 'reps' | 'weightKg' | 'restMinutes', text: string): { error: string | null; value: number | null } {
+  const v = parseDecimalInput(text);
+  if (v === null) return { error: 'أدخل رقمًا صالحًا', value: null };
+  if (field === 'reps' && !Number.isInteger(v)) return { error: 'عدد صحيح بدون كسور', value: null };
+  if (field === 'restMinutes' && v > 30) return { error: 'الراحة حتى 30 دقيقة', value: null };
+  if (field === 'weightKg' && v > 1000) return { error: 'وزن غير منطقي', value: null };
+  return { error: null, value: v };
+}
+
+export type ProposalReply = {
+  title: string;
+  days: { dayNumber: number; title: string; exercises: { libraryId: string; sets: number; reps: number; restSeconds: number; note: string }[] }[];
+};
+
+/** Convert approved proposal into new plans. Unknown library IDs are skipped; empty days dropped. */
+export function plansFromProposal(
+  reply: ProposalReply,
+  resolve: (id: string) => { id: string; name: string } | undefined,
+  makeId: () => string,
+  nowIso: string,
+) {
+  return reply.days.map((day) => {
+    const exercises = day.exercises.flatMap((ex) => {
+      const lib = resolve(ex.libraryId);
+      if (!lib) return [];
+      const target: SetTarget = { reps: ex.reps, weightKg: 0, restSeconds: ex.restSeconds };
+      return [{
+        id: makeId(), name: lib.name, libraryId: lib.id,
+        sets: ex.sets, reps: ex.reps, weightKg: 0, restSeconds: ex.restSeconds,
+        setTargets: Array.from({ length: ex.sets }, () => ({ ...target })),
+      }];
+    });
+    return { id: makeId(), name: `اليوم ${day.dayNumber} · ${day.title}`.slice(0, 60), createdAt: nowIso, exercises };
+  }).filter((p) => p.exercises.length > 0);
+}

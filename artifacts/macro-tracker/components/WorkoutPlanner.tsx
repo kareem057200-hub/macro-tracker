@@ -1,0 +1,464 @@
+import { Feather } from '@/components/SafeFeather';
+import { useAuth } from '@clerk/expo';
+import {
+  generateWorkoutPlan,
+  useGenerateWorkoutPlan,
+  type WorkoutPlannerInput,
+  type WorkoutPlannerReply,
+} from '@workspace/api-client-react';
+import { router } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccessGate } from '@/components/ExerciseAssistantViews';
+import { useMacro } from '@/context/MacroContext';
+import { useColors } from '@/hooks/useColors';
+import { EQUIPMENT, getLibraryExercise, type Equipment } from '@/lib/exercise-library';
+import { useSubscription } from '@/lib/subscriptions';
+import { minutesText, plansFromProposal } from '@/lib/workout-set-targets';
+
+type Goal = WorkoutPlannerInput['goal'];
+type Level = WorkoutPlannerInput['level'];
+
+const GOALS: { id: Goal; label: string }[] = [
+  { id: 'muscle', label: 'بناء عضل' }, { id: 'strength', label: 'قوة' },
+  { id: 'fitness', label: 'لياقة عامة' }, { id: 'fat_loss', label: 'نزول دهون' },
+];
+const LEVELS: { id: Level; label: string }[] = [
+  { id: 'beginner', label: 'مبتدئ' }, { id: 'intermediate', label: 'متوسط' }, { id: 'advanced', label: 'متقدم' },
+];
+const MINUTES = [30, 45, 60, 75, 90];
+const DEADLINE_MS = 60_000;
+const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+function statusOf(e: unknown) {
+  if (e && typeof e === 'object' && 'status' in e) {
+    const s = (e as { status?: unknown }).status;
+    return typeof s === 'number' ? s : undefined;
+  }
+  return undefined;
+}
+function describe(e: unknown, timedOut: boolean): { message: string; action?: 'signin' | 'subscribe' } {
+  if (timedOut) return { message: 'تجاوز الطلب 60 ثانية. اختياراتك محفوظة، أعد المحاولة.' };
+  switch (statusOf(e)) {
+    case 400: return { message: 'لم يقبل الخادم الطلب. اختصر ملاحظتك أو غيّر الاختيارات.' };
+    case 401: return { message: 'انتهت جلستك. سجّل الدخول مجددًا.', action: 'signin' };
+    case 402: return { message: 'المخطط الأسبوعي للمشتركين فقط.', action: 'subscribe' };
+    case 429: return { message: 'هناك طلب ذكاء اصطناعي آخر قيد المعالجة. انتظر قليلًا ثم أعد المحاولة.' };
+    case 502: case 503: return { message: 'المخطط غير متاح مؤقتًا. حاول بعد قليل.' };
+    case undefined: return { message: 'تعذر الاتصال. تحقق من الإنترنت.' };
+    default: return { message: `خطأ غير متوقع (${statusOf(e)}).` };
+  }
+}
+
+function Chip({ label, on, onPress, disabled, testID }: { label: string; on: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on, disabled }}
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      style={[s.chip, { backgroundColor: on ? colors.foreground : colors.muted, opacity: disabled ? 0.5 : 1 }]}
+    >
+      <Text style={[s.chipText, { color: on ? colors.background : colors.mutedForeground }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function WorkoutPlannerEntry({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="خطط أسبوعك بالذكاء الاصطناعي"
+      onPress={onPress}
+      testID="open-workout-planner"
+      style={({ pressed }) => [s.entry, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]}
+    >
+      <View style={[s.entryIcon, { backgroundColor: colors.primaryForeground }]}>
+        <Feather name="calendar" size={19} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1, alignItems: 'flex-end', gap: 3 }}>
+        <Text style={[s.entryTitle, { color: colors.primaryForeground }]}>كم يوم تقدر تتمرن؟</Text>
+        <Text style={[s.entrySub, { color: colors.primaryForeground }]}>اقتراح أسبوعي من المكتبة · تراجعه وتعدّله قبل الحفظ</Text>
+      </View>
+      <Feather name="chevron-left" size={18} color={colors.primaryForeground} />
+    </Pressable>
+  );
+}
+
+export default function WorkoutPlannerModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { isSignedIn, userId } = useAuth();
+  const { server } = useSubscription();
+  const { saveWorkoutPlans } = useMacro();
+  const allowed = !!isSignedIn && server.kind === 'ok' && server.status.configured && server.status.active;
+  const revoked = !isSignedIn || server.kind === 'signedOut' || (server.kind === 'ok' && (!server.status.active || !server.status.configured));
+
+  const [days, setDays] = useState(3);
+  const [minutes, setMinutes] = useState(60);
+  const [goal, setGoal] = useState<Goal>('muscle');
+  const [level, setLevel] = useState<Level>('beginner');
+  const [equipment, setEquipment] = useState<Equipment[]>(['machine', 'dumbbell', 'cable']);
+  const [message, setMessage] = useState('');
+  const [proposal, setProposal] = useState<WorkoutPlannerReply | null>(null);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<{ message: string; action?: 'signin' | 'subscribe' } | null>(null);
+  const [applied, setApplied] = useState<number | null>(null);
+
+  const genRef = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
+  const appliedRef = useRef(false);
+  const proposalOwnerRef = useRef<string | null | undefined>(null);
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+
+  const mutation = useGenerateWorkoutPlan({
+    mutation: {
+      gcTime: 0,
+      mutationFn: ({ data }) => {
+        const signal = controllerRef.current?.signal;
+        return new Promise<WorkoutPlannerReply>((resolve, reject) => {
+          if (!signal || signal.aborted) { reject(new Error('aborted')); return; }
+          const onAbort = () => reject(new Error('aborted'));
+          signal.addEventListener('abort', onAbort, { once: true });
+          generateWorkoutPlan(data, { signal }).then(
+            (r) => { signal.removeEventListener('abort', onAbort); resolve(r); },
+            (e) => { signal.removeEventListener('abort', onAbort); reject(e); },
+          );
+        });
+      },
+    },
+  });
+  const mutateRef = useRef(mutation.mutateAsync);
+  mutateRef.current = mutation.mutateAsync;
+  const resetMutationRef = useRef(mutation.reset);
+  resetMutationRef.current = mutation.reset;
+
+  const resetAll = useCallback(() => {
+    genRef.current += 1;
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    inFlightRef.current = false;
+    appliedRef.current = false;
+    proposalOwnerRef.current = null;
+    resetMutationRef.current();
+    setProposal(null);
+    setMessage('');
+    setPending(false);
+    setProblem(null);
+    setApplied(null);
+  }, []);
+
+  const close = useCallback(() => { resetAll(); onClose(); }, [resetAll, onClose]);
+
+  const ownerRef = useRef(userId);
+  useEffect(() => {
+    if (ownerRef.current !== userId) { ownerRef.current = userId; resetAll(); }
+  }, [userId, resetAll]);
+  useEffect(() => { if (revoked) resetAll(); }, [revoked, resetAll]);
+  useEffect(() => { if (!visible) resetAll(); }, [visible, resetAll]);
+  useEffect(() => () => { genRef.current += 1; controllerRef.current?.abort(); }, []);
+
+  const toggleEquipment = (id: Equipment) => {
+    setEquipment((cur) => cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  };
+
+  const canSend = allowed && !pending && equipment.length > 0 && applied === null;
+
+  const send = async () => {
+    if (!canSend || inFlightRef.current) return;
+    inFlightRef.current = true;
+    const gen = genRef.current;
+    const owner = userIdRef.current;
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, DEADLINE_MS);
+    const text = message.trim().slice(0, 1500) || (proposal ? 'عدّل الاقتراح حسب الاختيارات الجديدة.' : `أبغى جدول أسبوعي ${days} أيام.`);
+    const data: WorkoutPlannerInput = {
+      message: text, daysPerWeek: days, minutesPerSession: minutes, goal, level, equipment,
+      ...(proposal ? { previousPlan: proposal } : {}),
+    };
+    setPending(true);
+    setProblem(null);
+    try {
+      const reply = await mutateRef.current({ data });
+      if (gen !== genRef.current || controllerRef.current !== controller || owner !== userIdRef.current) return;
+      proposalOwnerRef.current = owner;
+      setProposal(reply);
+      setMessage('');
+    } catch (e) {
+      if (gen !== genRef.current || controllerRef.current !== controller) return;
+      if (controller.signal.aborted && !timedOut) return;
+      setProblem(describe(e, timedOut));
+    } finally {
+      clearTimeout(timer);
+      resetMutationRef.current();
+      if (gen === genRef.current && controllerRef.current === controller) {
+        controllerRef.current = null;
+        inFlightRef.current = false;
+        setPending(false);
+      }
+    }
+  };
+
+  const cancel = () => {
+    genRef.current += 1;
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    inFlightRef.current = false;
+    setPending(false);
+    resetMutationRef.current();
+    setProblem({ message: 'أُلغي الطلب. اختياراتك ما زالت هنا.' });
+  };
+
+  const plans = proposal ? plansFromProposal(proposal, (id) => getLibraryExercise(id), makeId, new Date().toISOString()) : [];
+
+  const apply = () => {
+    if (!proposal || appliedRef.current || pending || !allowed) return;
+    if (proposalOwnerRef.current !== userIdRef.current) {
+      setProblem({ message: 'تغيّر الحساب. اطلب اقتراحًا جديدًا.' });
+      setProposal(null);
+      return;
+    }
+    if (plans.length === 0) { setProblem({ message: 'لا يحتوي الاقتراح على تمارين صالحة من المكتبة. اطلب تعديلًا.' }); return; }
+    const snapshot = proposal;
+    Alert.alert(
+      'إضافة الجدول الأسبوعي؟',
+      `ستُضاف ${plans.length} جداول جديدة إلى «جداولك». لن يُحذف أو يُعدّل أي جدول أو سجل موجود. الأوزان تبدأ صفرًا لتعدّلها لكل مجموعة.`,
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'أضف الجداول',
+          onPress: () => {
+            if (appliedRef.current || proposalOwnerRef.current !== userIdRef.current) return;
+            const fresh = plansFromProposal(snapshot, (id) => getLibraryExercise(id), makeId, new Date().toISOString());
+            if (!fresh.length) return;
+            appliedRef.current = true;
+            saveWorkoutPlans(fresh);
+            setApplied(fresh.length);
+          },
+        },
+      ],
+    );
+  };
+
+  const topPad = Platform.OS === 'web' ? 24 : insets.top;
+  const bottomPad = Platform.OS === 'web' ? 34 : insets.bottom;
+  const locked = pending || applied !== null;
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={close}>
+      <View style={[s.modal, { backgroundColor: colors.background, paddingTop: topPad }]}>
+        <View style={[s.header, { borderBottomColor: colors.border }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="إغلاق المخطط" onPress={close} hitSlop={8} testID="planner-close"
+            style={[s.closeBtn, { backgroundColor: colors.muted }]}>
+            <Feather name="x" size={19} color={colors.foreground} />
+          </Pressable>
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <Text style={[s.headerTitle, { color: colors.foreground }]}>مخطط الأسبوع</Text>
+            <Text style={[s.small, { color: colors.mutedForeground }]}>لا شيء يُحفظ قبل موافقتك</Text>
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: bottomPad + 24 }]} keyboardShouldPersistTaps="handled">
+          {!allowed ? <AccessGate onClose={close} /> : (
+            <>
+              <View style={[s.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[s.label, { color: colors.foreground }]}>أيام التمرين في الأسبوع</Text>
+                <View style={s.dayRow} accessibilityRole="radiogroup">
+                  {[1, 2, 3, 4, 5, 6].map((d) => {
+                    const on = d === days;
+                    return (
+                      <Pressable key={d} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: locked }}
+                        accessibilityLabel={`${d} أيام`} disabled={locked} onPress={() => setDays(d)} testID={`planner-days-${d}`}
+                        style={[s.dayBtn, { backgroundColor: on ? colors.primary : colors.muted }]}>
+                        <Text style={[s.dayNum, { color: on ? colors.primaryForeground : colors.foreground }]}>{d}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <Text style={[s.label, { color: colors.foreground }]}>مدة الجلسة</Text>
+                <View style={s.wrap}>{MINUTES.map((m) => <Chip key={m} label={`${m} د`} on={m === minutes} disabled={locked} onPress={() => setMinutes(m)} />)}</View>
+                <Text style={[s.label, { color: colors.foreground }]}>هدفك</Text>
+                <View style={s.wrap}>{GOALS.map((g) => <Chip key={g.id} label={g.label} on={g.id === goal} disabled={locked} onPress={() => setGoal(g.id)} />)}</View>
+                <Text style={[s.label, { color: colors.foreground }]}>مستواك</Text>
+                <View style={s.wrap}>{LEVELS.map((l) => <Chip key={l.id} label={l.label} on={l.id === level} disabled={locked} onPress={() => setLevel(l.id)} />)}</View>
+                <Text style={[s.label, { color: colors.foreground }]}>المتوفر في ناديك</Text>
+                <View style={s.wrap}>{EQUIPMENT.map((e) => <Chip key={e.id} label={e.label} on={equipment.includes(e.id)} disabled={locked} onPress={() => toggleEquipment(e.id)} testID={`planner-eq-${e.id}`} />)}</View>
+                {equipment.length === 0 ? <Text style={[s.small, { color: colors.destructive }]}>اختر نوع معدات واحدًا على الأقل.</Text> : null}
+              </View>
+
+              {proposal ? (
+                <View style={{ gap: 12 }}>
+                  <View style={[s.panel, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
+                    <Text style={[s.proposalTitle, { color: colors.accentForeground }]}>{proposal.title}</Text>
+                    <Text style={[s.body, { color: colors.accentForeground }]}>{proposal.summary}</Text>
+                  </View>
+                  {proposal.days.map((day) => (
+                    <View key={`${day.dayNumber}-${day.title}`} style={[s.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <View style={s.dayHead}>
+                        <View style={[s.badge, { backgroundColor: colors.primary }]}>
+                          <Text style={[s.badgeText, { color: colors.primaryForeground }]}>{day.dayNumber}</Text>
+                        </View>
+                        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                          <Text style={[s.dayTitle, { color: colors.foreground }]}>{day.title}</Text>
+                          <Text style={[s.small, { color: colors.mutedForeground }]}>{day.focus}</Text>
+                        </View>
+                      </View>
+                      {day.exercises.map((ex, i) => {
+                        const lib = getLibraryExercise(ex.libraryId);
+                        return (
+                          <View key={`${ex.libraryId}-${i}`} style={[s.exRow, { borderTopColor: colors.border }]}>
+                            <Text style={[s.exName, { color: lib ? colors.foreground : colors.mutedForeground }]}>
+                              {lib ? lib.name : 'تمرين غير موجود في المكتبة · لن يُضاف'}
+                            </Text>
+                            <Text style={[s.small, { color: colors.mutedForeground }]}>
+                              {ex.sets} × {ex.reps} · راحة {minutesText(ex.restSeconds)} د{lib ? ` · ${lib.target}` : ''}
+                            </Text>
+                            {ex.note ? <Text style={[s.small, { color: colors.mutedForeground }]}>{ex.note}</Text> : null}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  ))}
+                  <View style={[s.note, { backgroundColor: colors.muted }]}>
+                    <Feather name="shield" size={14} color={colors.foreground} />
+                    <Text style={[s.small, { color: colors.foreground, flex: 1 }]}>{proposal.safetyNote}</Text>
+                  </View>
+                </View>
+              ) : !pending ? (
+                <Text style={[s.body, { color: colors.mutedForeground, textAlign: 'center' }]}>
+                  اختر أيامك ثم اطلب الاقتراح. تقدر تعدّله بالكلام بعدها: «خفّف الأرجل»، «بدون بار»…
+                </Text>
+              ) : null}
+
+              {pending ? (
+                <View style={[s.pending, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityLiveRegion="polite">
+                  <ActivityIndicator color={colors.primary} />
+                  <Text style={[s.small, { color: colors.mutedForeground, flex: 1 }]}>{proposal ? 'نعدّل الاقتراح…' : 'نبني أسبوعك من المكتبة…'}</Text>
+                  <Pressable accessibilityRole="button" onPress={cancel} testID="planner-cancel" style={{ padding: 8 }}>
+                    <Text style={{ color: colors.destructive, fontWeight: '800', fontSize: 13 }}>إلغاء</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              {problem ? (
+                <View style={[s.problem, { borderColor: colors.destructive, backgroundColor: colors.card }]} accessibilityLiveRegion="assertive">
+                  <Feather name="alert-circle" size={16} color={colors.destructive} />
+                  <Text style={[s.body, { color: colors.foreground, flex: 1 }]}>{problem.message}</Text>
+                  {problem.action ? (
+                    <Pressable accessibilityRole="button" onPress={() => { close(); router.push(problem.action === 'signin' ? '/sign-in' : '/subscription'); }}
+                      style={[s.smallBtn, { backgroundColor: colors.secondary }]}>
+                      <Text style={[s.smallBtnText, { color: colors.secondaryForeground }]}>{problem.action === 'signin' ? 'تسجيل الدخول' : 'الاشتراك'}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {applied !== null ? (
+                <View style={[s.panel, { backgroundColor: colors.accent, borderColor: colors.accent, alignItems: 'center' }]} accessibilityLiveRegion="polite">
+                  <Feather name="check-circle" size={22} color={colors.accentForeground} />
+                  <Text style={[s.proposalTitle, { color: colors.accentForeground, textAlign: 'center' }]}>أُضيفت {applied} جداول</Text>
+                  <Text style={[s.small, { color: colors.accentForeground, textAlign: 'center' }]}>عدّل وزن كل مجموعة من زر التعديل في كل جدول.</Text>
+                  <Pressable accessibilityRole="button" onPress={close} testID="planner-done" style={[s.smallBtn, { backgroundColor: colors.primary }]}>
+                    <Text style={[s.smallBtnText, { color: colors.primaryForeground }]}>تم</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {proposal ? (
+                    <TextInput
+                      value={message}
+                      onChangeText={setMessage}
+                      editable={!pending}
+                      maxLength={1500}
+                      multiline
+                      placeholder="اطلب تعديلًا: مثلًا «أبغى يوم أرجل واحد بس» (اختياري)"
+                      placeholderTextColor={colors.mutedForeground}
+                      accessibilityLabel="طلب تعديل على الاقتراح"
+                      testID="planner-revise-input"
+                      style={[s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                    />
+                  ) : (
+                    <TextInput
+                      value={message}
+                      onChangeText={setMessage}
+                      editable={!pending}
+                      maxLength={1500}
+                      multiline
+                      placeholder="ملاحظات (اختياري): إصابة بالكتف، أفضّل الأجهزة…"
+                      placeholderTextColor={colors.mutedForeground}
+                      accessibilityLabel="ملاحظات للمخطط"
+                      testID="planner-message"
+                      style={[s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                    />
+                  )}
+                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canSend }} disabled={!canSend}
+                    onPress={() => { void send(); }} testID="planner-generate"
+                    style={[s.bigBtn, { backgroundColor: proposal ? colors.secondary : colors.primary, opacity: canSend ? 1 : 0.5 }]}>
+                    <Feather name={proposal ? 'refresh-cw' : 'zap'} size={17} color={proposal ? colors.secondaryForeground : colors.primaryForeground} />
+                    <Text style={[s.bigBtnText, { color: proposal ? colors.secondaryForeground : colors.primaryForeground }]}>
+                      {proposal ? 'عدّل الاقتراح' : 'اقترح أسبوعي'}
+                    </Text>
+                  </Pressable>
+                  {proposal ? (
+                    <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending }} disabled={pending}
+                      onPress={apply} testID="planner-apply"
+                      style={[s.bigBtn, { backgroundColor: colors.primary, opacity: pending ? 0.5 : 1 }]}>
+                      <Feather name="check" size={17} color={colors.primaryForeground} />
+                      <Text style={[s.bigBtnText, { color: colors.primaryForeground }]}>اعتمد وأضف {plans.length} جداول</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  entry: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, minHeight: 68 },
+  entryIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  entryTitle: { fontSize: 16, fontWeight: '800', textAlign: 'right' },
+  entrySub: { fontSize: 12, textAlign: 'right', writingDirection: 'rtl', opacity: 0.9 },
+  modal: { flex: 1 },
+  header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1 },
+  closeBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '800', textAlign: 'right' },
+  scroll: { padding: 18, gap: 16 },
+  panel: { borderWidth: 1, borderRadius: 20, padding: 14, gap: 10 },
+  label: { fontSize: 13, fontWeight: '800', textAlign: 'right', marginTop: 4 },
+  dayRow: { flexDirection: 'row-reverse', gap: 8 },
+  dayBtn: { flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  dayNum: { fontSize: 18, fontWeight: '800' },
+  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center' },
+  chipText: { fontSize: 13, fontWeight: '700' },
+  proposalTitle: { fontSize: 17, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  body: { fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
+  small: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
+  dayHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  badge: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 15, fontWeight: '800' },
+  dayTitle: { fontSize: 15, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  exRow: { borderTopWidth: 1, paddingTop: 8, gap: 2, alignItems: 'flex-end' },
+  exName: { fontSize: 14, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  note: { flexDirection: 'row-reverse', gap: 8, padding: 12, borderRadius: 14, alignItems: 'flex-start' },
+  pending: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 16, padding: 12 },
+  problem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, padding: 12, flexWrap: 'wrap' },
+  smallBtn: { paddingHorizontal: 14, minHeight: 38, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  smallBtnText: { fontSize: 13, fontWeight: '800' },
+  input: { minHeight: 64, borderWidth: 1, borderRadius: 16, padding: 12, fontSize: 14, textAlign: 'right', writingDirection: 'rtl', textAlignVertical: 'top' },
+  bigBtn: { minHeight: 52, borderRadius: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bigBtnText: { fontSize: 15, fontWeight: '800' },
+});

@@ -6,6 +6,21 @@ const empty = () => ({
   waterGoal:2000,mealCountGoal:4,goals:{calories:2000,protein:130,carbs:220,fat:65},
   personalProfile:null,workoutPlans:[],workoutSessions:[],activeWorkout:null,
 });
+test('independent per-set targets survive sync; malformed or incomplete targets rejected', () => {
+  const plan = { id: 'plan', name: 'صدر', createdAt: '2026-10-31', exercises: [{
+    id: 'exercise', name: 'ضغط', sets: 3, reps: 12, weightKg: 20, restSeconds: 90,
+    setTargets: [{ reps: 12, weightKg: 20, restSeconds: 90 }, { reps: 10, weightKg: 20, restSeconds: 90 }, { reps: 8, weightKg: 15, restSeconds: 120 }],
+  }] };
+  const payload = { ...empty(), workoutPlans: [plan] };
+  assert.equal(validDiary(payload), true);
+  const roundtrip = JSON.parse(JSON.stringify(payload));
+  assert.equal(roundtrip.workoutPlans[0].exercises[0].setTargets[1].reps, 10);
+  plan.exercises[0].setTargets.pop();
+  assert.equal(validDiary(payload), false);
+  // Legacy plans remain valid without optional targets.
+  delete (plan.exercises[0] as any).setTargets;
+  assert.equal(validDiary(payload), true);
+});
 test('valid snapshot and rejection of malformed nested records', () => {
   assert.equal(validDiary(empty()),true);
   for (const field of ['entries','customFoods','weightLogs','bodyLogs','workoutPlans','workoutSessions']) {

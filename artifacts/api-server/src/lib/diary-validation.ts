@@ -16,6 +16,10 @@ const measurements = (x: unknown) => object(x) && Object.keys(x).every(k =>
 const exerciseMetadata = (x: RecordValue) =>
   (x.libraryId === undefined || text(x.libraryId)) &&
   (x.seatNote === undefined || text(x.seatNote));
+const setTargets = (x: RecordValue) => x.setTargets === undefined ||
+  (Array.isArray(x.setTargets) && x.setTargets.length === x.sets &&
+    x.setTargets.every((s: unknown) => object(s) &&
+      ['reps', 'weightKg', 'restSeconds'].every(k => number(s[k]))));
 const exercise = (x: unknown): boolean => object(x) && id(x.id) && text(x.name) &&
   exerciseMetadata(x) && array(x.sets, s => object(s) && id(s.id) && number(s.reps) && number(s.weightKg) && number(s.restSeconds) && typeof s.completed === 'boolean');
 const session = (x: unknown): boolean => object(x) && id(x.id) && id(x.planId) && text(x.planName) &&
@@ -36,7 +40,7 @@ export function validDiary(x: unknown): x is RecordValue {
         ['age', 'heightCm', 'currentWeightKg'].every(k => number(x.personalProfile[k])))) &&
       array(x.workoutPlans, p => object(p) && id(p.id) && text(p.name) && text(p.createdAt) &&
         array(p.exercises, e => object(e) && id(e.id) && text(e.name) &&
-          exerciseMetadata(e) && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => number(e[k])))) &&
+          exerciseMetadata(e) && setTargets(e) && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => number(e[k])))) &&
       array(x.workoutSessions, session) && (x.activeWorkout === null || session(x.activeWorkout));
   } catch { return false; }
 }

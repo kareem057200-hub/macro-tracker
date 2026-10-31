@@ -57,6 +57,8 @@ import type {
   SubscriptionStatus,
   UpdateAdminAccessCouponInput,
   WorkoutFrameInput,
+  WorkoutPlannerInput,
+  WorkoutPlannerReply,
   WorkoutTechniqueAnalysis,
   WorkoutVoiceInput,
   WorkoutVoiceResponse
@@ -88,6 +90,94 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGenerateWorkoutPlanUrl = () => {
+
+
+
+
+  return `/api/openai/workout-plan`
+}
+
+/**
+ * @summary Generate or revise a subscriber weekly workout proposal
+ */
+export const generateWorkoutPlan = async (workoutPlannerInput: WorkoutPlannerInput, options?: Parameters<typeof customFetch>[1]): Promise<WorkoutPlannerReply> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WorkoutPlannerReply>(getGenerateWorkoutPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(workoutPlannerInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateWorkoutPlanMutationKey = () => ['generateWorkoutPlan'] as const;
+
+export const getGenerateWorkoutPlanMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateWorkoutPlan>>, TError,GenerateWorkoutPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateWorkoutPlan>>, TError,GenerateWorkoutPlanMutationVariables, TContext> => {
+
+const mutationKey = getGenerateWorkoutPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateWorkoutPlan>>, GenerateWorkoutPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateWorkoutPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateWorkoutPlanMutationResult = NonNullable<Awaited<ReturnType<typeof generateWorkoutPlan>>>
+    export type GenerateWorkoutPlanMutationBody = BodyType<WorkoutPlannerInput>
+    export type GenerateWorkoutPlanMutationError = ErrorType<void>
+    export type GenerateWorkoutPlanMutationVariables = {data: BodyType<WorkoutPlannerInput>}
+
+    /**
+ * @summary Generate or revise a subscriber weekly workout proposal
+ */
+export const useGenerateWorkoutPlan = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateWorkoutPlan>>, TError,GenerateWorkoutPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateWorkoutPlan>>,
+        TError,
+        GenerateWorkoutPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGenerateWorkoutPlanMutationOptions(options));
+    }
 
 export const getAskExerciseAssistantUrl = () => {
 
