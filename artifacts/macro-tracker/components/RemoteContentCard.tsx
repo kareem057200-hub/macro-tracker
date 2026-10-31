@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { getGetAppContentQueryKey, useGetAppContent } from '@workspace/api-client-react';
 import { router, useFocusEffect } from 'expo-router';
@@ -39,30 +39,30 @@ export function RemoteContentCard() {
   const code = content.playPromoCode.trim();
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: colors.accent }]}>
+    <Card style={logicalStyle(styles.card)}>
+      <View style={logicalStyle(styles.header)}>
+        <View style={logicalStyle([styles.icon, { backgroundColor: colors.accent }])}>
           <Feather name="bell" size={18} color={colors.accentForeground} />
         </View>
-        <Text style={[styles.title, { color: colors.foreground }]} testID="remote-content-title">{content.title}</Text>
+        <Text style={logicalStyle([styles.title, { color: colors.foreground }])} testID="remote-content-title">{content.title}</Text>
       </View>
-      <Text style={[styles.body, { color: colors.foreground }]}>{content.message}</Text>
+      <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{content.message}</Text>
       {code ? (
-        <View style={[styles.codeBox, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-          <Text style={[styles.codeLabel, { color: colors.mutedForeground }]}>{tx('رمز Google Play (اضغط مطولًا للنسخ)')}</Text>
-          <Text selectable style={[styles.code, { color: colors.secondaryForeground }]} testID="remote-content-code">{code}</Text>
-          <Text style={[styles.note, { color: colors.mutedForeground }]}>
+        <View style={logicalStyle([styles.codeBox, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+          <Text style={logicalStyle([styles.codeLabel, { color: colors.mutedForeground }])}>{tx('رمز Google Play (اضغط مطولًا للنسخ)')}</Text>
+          <Text selectable style={logicalStyle([styles.code, { color: colors.secondaryForeground }])} testID="remote-content-code">{code}</Text>
+          <Text style={logicalStyle([styles.note, { color: colors.mutedForeground }])}>
             {tx('يُستخدم الرمز عبر Google Play عند الاشتراك أو من خيار استرداد الرموز في متجر Play. تحدد Google Play أهلية حسابك والسعر النهائي، وقد لا ينطبق الرمز على كل حساب.')}</Text>
         </View>
       ) : null}
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/subscription')}
-        style={({ pressed }) => [styles.action, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
+        style={logicalStyle(({ pressed }) => [styles.action, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }])}
         testID="remote-content-subscription"
       >
         <Feather name="award" size={15} color={colors.primaryForeground} />
-        <Text style={[styles.actionText, { color: colors.primaryForeground }]}>{tx('عرض خيارات الاشتراك')}</Text>
+        <Text style={logicalStyle([styles.actionText, { color: colors.primaryForeground }])}>{tx('عرض خيارات الاشتراك')}</Text>
       </Pressable>
     </Card>
   );

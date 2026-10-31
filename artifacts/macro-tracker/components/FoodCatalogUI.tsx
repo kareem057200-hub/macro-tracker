@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -66,9 +66,9 @@ export function ConfidenceBadge({ food, compact = false }: { food: FoodSearchPro
   const colors = useColors();
   const meta = confidenceMeta(food, colors);
   return (
-    <View style={[styles.badge, { backgroundColor: colors.muted }]}>
+    <View style={logicalStyle([styles.badge, { backgroundColor: colors.muted }])}>
       <Feather name={meta.icon} size={11} color={meta.tint} />
-      <Text numberOfLines={1} style={[styles.badgeText, { color: meta.tint }]}>
+      <Text numberOfLines={1} style={logicalStyle([styles.badgeText, { color: meta.tint }])}>
         {compact ? meta.label.split(' · ')[0] : meta.label}
       </Text>
     </View>
@@ -82,9 +82,9 @@ export function ProductImage({ uri, size, radius = 14 }: { uri?: string; size: n
   const box = { width: size, height: size === '100%' ? undefined : size, aspectRatio: size === '100%' ? 1.25 : undefined, borderRadius: radius };
   if (!uri || failed) {
     return (
-      <View style={[box, styles.placeholder, { backgroundColor: colors.secondary }]} accessibilityLabel={tx('لا توجد صورة للمنتج')}>
+      <View style={logicalStyle([box, styles.placeholder, { backgroundColor: colors.secondary }])} accessibilityLabel={tx('لا توجد صورة للمنتج')}>
         <Feather name="package" size={22} color={colors.secondaryForeground} />
-        <Text style={[styles.placeholderText, { color: colors.secondaryForeground }]}>{tx('بدون صورة')}</Text>
+        <Text style={logicalStyle([styles.placeholderText, { color: colors.secondaryForeground }])}>{tx('بدون صورة')}</Text>
       </View>
     );
   }
@@ -92,7 +92,7 @@ export function ProductImage({ uri, size, radius = 14 }: { uri?: string; size: n
     <Image
       source={{ uri }}
       onError={() => setFailed(true)}
-      style={[box, { backgroundColor: colors.muted }]}
+      style={logicalStyle([box, { backgroundColor: colors.muted }])}
       resizeMode="cover"
     />
   );
@@ -119,10 +119,10 @@ export function FavoriteButton({
       hitSlop={8}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.favButton,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border, opacity: pressed ? 0.7 : 1 },
-      ]}
+      ])}
     >
       <Feather name="heart" size={size * 0.45} color={active ? colors.primaryForeground : colors.mutedForeground} />
     </Pressable>
@@ -146,40 +146,40 @@ export function ProductTile({
   const colors = useColors();
   const incomplete = food.nutritionComplete === false;
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={logicalStyle([styles.tile, { backgroundColor: colors.card, borderColor: colors.border }])}>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={tx('تفاصيل {0}', food.name)}
       onPress={onPress}
       testID={`food-result-${food.id}`}
-      style={({ pressed }) => [{ gap: 8, opacity: pressed ? 0.85 : 1 }]}
+      style={logicalStyle(({ pressed }) => [{ gap: 8, opacity: pressed ? 0.85 : 1 }])}
     >
       <View>
         <ProductImage uri={food.image} size="100%" radius={14} />
       </View>
-      <View style={styles.tileBody}>
-        <Text numberOfLines={2} style={[styles.tileName, { color: colors.foreground }]}>{food.name}</Text>
-        <Text numberOfLines={1} style={[styles.tileBrand, { color: colors.mutedForeground }]}>{food.brand || tx('علامة غير مذكورة')}</Text>
+      <View style={logicalStyle(styles.tileBody)}>
+        <Text numberOfLines={2} style={logicalStyle([styles.tileName, { color: colors.foreground }])}>{food.name}</Text>
+        <Text numberOfLines={1} style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>{food.brand || tx('علامة غير مذكورة')}</Text>
         {incomplete ? (
-          <Text numberOfLines={2} style={[styles.tileMissing, { color: colors.destructive }]}>{tx('قيم ناقصة · أكملها من الملصق')}</Text>
+          <Text numberOfLines={2} style={logicalStyle([styles.tileMissing, { color: colors.destructive }])}>{tx('قيم ناقصة · أكملها من الملصق')}</Text>
         ) : (
-          <View style={styles.tileKcalRow}>
-            <Text style={[styles.tileKcal, { color: colors.primary }]}>
+          <View style={logicalStyle(styles.tileKcalRow)}>
+            <Text style={logicalStyle([styles.tileKcal, { color: colors.primary }])}>
               {food.nutritionIsApproximate ? '≈' : ''}{food.calories}
             </Text>
-            <Text style={[styles.tileUnit, { color: colors.mutedForeground }]}>{tx('سعرة / ')}{basisLabel(food)}</Text>
+            <Text style={logicalStyle([styles.tileUnit, { color: colors.mutedForeground }])}>{tx('سعرة / ')}{basisLabel(food)}</Text>
           </View>
         )}
         <ConfidenceBadge food={food} compact />
         {!incomplete ? (
-          <Text style={[styles.tileBrand, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>
             {tx('ب ')}{food.protein} {tx(' · ك ')}{food.carbs} {tx(' · د ')}{food.fat} {tx(' غ')}</Text>
         ) : null}
-        <Text style={[styles.tileBrand, { color: colors.mutedForeground }]}>{foodSourceLabel(food)}</Text>
-        {caption ? <Text numberOfLines={1} style={[styles.tileCaption, { color: colors.mutedForeground }]}>{caption}</Text> : null}
+        <Text style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>{foodSourceLabel(food)}</Text>
+        {caption ? <Text numberOfLines={1} style={logicalStyle([styles.tileCaption, { color: colors.mutedForeground }])}>{caption}</Text> : null}
       </View>
     </Pressable>
-      <View style={styles.tileFav}>
+      <View style={logicalStyle(styles.tileFav)}>
         <FavoriteButton active={favorite} onPress={onToggleFavorite} size={34} testID={`favorite-toggle-${food.id}`} />
       </View>
     </View>
@@ -190,12 +190,12 @@ export function TileSkeleton() {
   useUiLanguage();
   const colors = useColors();
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={{ width: '100%', aspectRatio: 1.25, borderRadius: 14, backgroundColor: colors.muted }} />
-      <View style={styles.tileBody}>
-        <View style={[styles.skelLine, { width: '85%', backgroundColor: colors.muted }]} />
-        <View style={[styles.skelLine, { width: '55%', backgroundColor: colors.muted }]} />
-        <View style={[styles.skelLine, { width: '40%', height: 14, backgroundColor: colors.muted }]} />
+    <View style={logicalStyle([styles.tile, { backgroundColor: colors.card, borderColor: colors.border }])}>
+      <View style={logicalStyle({ width: '100%', aspectRatio: 1.25, borderRadius: 14, backgroundColor: colors.muted })} />
+      <View style={logicalStyle(styles.tileBody)}>
+        <View style={logicalStyle([styles.skelLine, { width: '85%', backgroundColor: colors.muted }])} />
+        <View style={logicalStyle([styles.skelLine, { width: '55%', backgroundColor: colors.muted }])} />
+        <View style={logicalStyle([styles.skelLine, { width: '40%', height: 14, backgroundColor: colors.muted }])} />
       </View>
     </View>
   );

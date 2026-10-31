@@ -1,3 +1,5 @@
+import { displayTranslation } from './translation-runtime';
+
 export type FoodCatalog = 'saudi' | 'global';
 
 export type FoodProduct = {
@@ -42,8 +44,8 @@ export type IncompleteFoodProduct = {
 };
 export type FoodSearchProduct = FoodProduct | IncompleteFoodProduct;
 
-export function foodAmountUnit(food: { nutritionBasis?: '100g' | '100ml' }): 'غ' | 'مل' {
-  return food.nutritionBasis === '100ml' ? 'مل' : 'غ';
+export function foodAmountUnit(food: { nutritionBasis?: '100g' | '100ml' }): 'غ' | 'مل' | 'g' | 'ml' {
+  return displayTranslation(food.nutritionBasis === '100ml' ? 'مل' : 'غ') as 'غ' | 'مل' | 'g' | 'ml';
 }
 
 type Nutriments = Record<string, number | string | undefined>;
@@ -231,9 +233,9 @@ async function fetchJson(url: string): Promise<unknown> {
   });
   if (!response.ok) {
     if (response.status === 429 || response.status === 503) {
-      throw new Error('قاعدة المنتجات مشغولة مؤقتًا. حاول مرة أخرى بعد قليل.');
+      throw new Error(displayTranslation('قاعدة المنتجات مشغولة مؤقتًا. حاول مرة أخرى بعد قليل.'));
     }
-    throw new Error('تعذر الاتصال بقاعدة المنتجات.');
+    throw new Error(displayTranslation('تعذر الاتصال بقاعدة المنتجات.'));
   }
   return response.json();
 }

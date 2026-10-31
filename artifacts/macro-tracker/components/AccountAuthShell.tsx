@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { type ReactNode } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,26 +16,26 @@ export function AccountAuthShell({
 }) {
   useUiLanguage();
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={logicalStyle(styles.safe)}>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.brand}>
-          <View style={styles.logo}>
+        <View style={logicalStyle(styles.brand)}>
+          <View style={logicalStyle(styles.logo)}>
             <Feather name="activity" size={22} color="#FFFFFF" />
           </View>
-          <Text style={styles.brandName}>{tx('ماكروز')}</Text>
-          <Text style={styles.brandTag}>{tx('صحتك، بمتابعتك')}</Text>
+          <Text style={logicalStyle(styles.brandName)}>{tx('ماكروز')}</Text>
+          <Text style={logicalStyle(styles.brandTag)}>{tx('صحتك، بمتابعتك')}</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+        <View style={logicalStyle(styles.card)}>
+          <Text style={logicalStyle(styles.title)}>{title}</Text>
+          <Text style={logicalStyle(styles.subtitle)}>{subtitle}</Text>
           {children}
         </View>
 
-        <Text style={styles.privacy}>
+        <Text style={logicalStyle(styles.privacy)}>
           {tx('حسابك يحفظ بيانات التتبع لتستعيدها عند تغيير جهازك.')}</Text>
       </ScrollView>
     </SafeAreaView>

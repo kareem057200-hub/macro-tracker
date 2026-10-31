@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage, mealLabel } from '@/lib/i18n';
+import { tx, useUiLanguage, mealLabel , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
@@ -428,7 +428,7 @@ export default function QuickFoodScreen() {
         : analysis?.status === 'ready' ? tx('قراءة بمساعدة AI · راجع القيم') : tx('يحتاج تفاصيل إضافية');
 
   const mealPicker = (
-    <View style={styles.mealPicker}>
+    <View style={logicalStyle(styles.mealPicker)}>
       {MEALS.map((option) => (
         <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: meal === option }} onPress={() => setMeal(option)} testID={`quick-food-meal-${option}`}>
           <SmallTag label={mealLabel(option)} active={meal === option} />
@@ -438,22 +438,22 @@ export default function QuickFoodScreen() {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View style={[styles.modalHeader, { paddingTop: topInset + 8 }]}>
-        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel={tx('إغلاق')}>
+    <View style={logicalStyle([styles.screen, { backgroundColor: colors.background }])}>
+      <View style={logicalStyle([styles.modalHeader, { paddingTop: topInset + 8 }])}>
+        <Pressable onPress={() => router.back()} style={logicalStyle(styles.close)} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={21} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>{tx('إضافة سريعة')}</Text>
+        <Text style={logicalStyle([styles.headerTitle, { color: colors.foreground }])}>{tx('إضافة سريعة')}</Text>
       </View>
       <KeyboardAwareScrollViewCompat
-        style={styles.screen}
+        style={logicalStyle(styles.screen)}
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 30 }]}
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
       >
         <Heading title={tx('وش أكلت؟')} subtitle={tx('اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة.')} />
 
-        <View style={[styles.segment, { backgroundColor: colors.muted }]} accessibilityRole="tablist">
+        <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])} accessibilityRole="tablist">
           {MODES.map((m) => {
             const active = mode === m.key;
             return (
@@ -462,17 +462,17 @@ export default function QuickFoodScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active, disabled: busy || transcribing }}
                 onPress={() => switchMode(m.key)}
-                style={[styles.segmentItem, active && { backgroundColor: colors.card }]}
+                style={logicalStyle([styles.segmentItem, active && { backgroundColor: colors.card }])}
                 testID={`quick-food-mode-${m.key}`}
               >
                 <Feather name={m.icon} size={15} color={active ? colors.primary : colors.mutedForeground} />
-                <Text style={[styles.segmentText, { color: active ? colors.foreground : colors.mutedForeground }]}>{m.label}</Text>
+                <Text style={logicalStyle([styles.segmentText, { color: active ? colors.foreground : colors.mutedForeground }])}>{m.label}</Text>
               </Pressable>
             );
           })}
         </View>
 
-        <Card style={styles.inputCard}>
+        <Card style={logicalStyle(styles.inputCard)}>
           {mode === 'text' ? (
             <Field
               label={tx('الوجبة ومكوناتها')}
@@ -482,7 +482,7 @@ export default function QuickFoodScreen() {
               multiline
               maxLength={1200}
               returnKeyType="default"
-              style={styles.descriptionInput}
+              style={logicalStyle(styles.descriptionInput)}
               testID="quick-food-description"
             />
           ) : null}
@@ -490,36 +490,36 @@ export default function QuickFoodScreen() {
           {mode === 'photo' ? (
             <>
               {photoUri ? (
-                <View style={styles.photoWrap}>
-                  <Image source={{ uri: photoUri }} style={[styles.photo, { backgroundColor: colors.muted }]} contentFit="cover" />
+                <View style={logicalStyle(styles.photoWrap)}>
+                  <Image source={{ uri: photoUri }} style={logicalStyle([styles.photo, { backgroundColor: colors.muted }])} contentFit="cover" />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={tx('إزالة الصورة')}
                     onPress={() => { resetAnalysis(); setOwnPhoto('', ''); }}
-                    style={[styles.removePhoto, { backgroundColor: colors.card }]}
+                    style={logicalStyle([styles.removePhoto, { backgroundColor: colors.card }])}
                     testID="quick-food-photo-remove"
                   >
                     <Feather name="x" size={16} color={colors.destructive} />
                   </Pressable>
                 </View>
               ) : (
-                <View style={[styles.photoEmpty, { borderColor: colors.border }]}>
+                <View style={logicalStyle([styles.photoEmpty, { borderColor: colors.border }])}>
                   <Feather name="aperture" size={22} color={colors.mutedForeground} />
-                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tx('صوّر الطبق من الأعلى ليظهر حجمه كاملًا.')}</Text>
+                  <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>{tx('صوّر الطبق من الأعلى ليظهر حجمه كاملًا.')}</Text>
                 </View>
               )}
-              <View style={styles.photoActions}>
+              <View style={logicalStyle(styles.photoActions)}>
                 {(['camera', 'library'] as const).map((src) => (
                   <Pressable
                     key={src}
                     accessibilityRole="button"
                     disabled={pickingPhoto || busy}
                     onPress={() => void choosePhoto(src)}
-                    style={[styles.photoButton, { backgroundColor: colors.muted, opacity: pickingPhoto || busy ? 0.55 : 1 }]}
+                    style={logicalStyle([styles.photoButton, { backgroundColor: colors.muted, opacity: pickingPhoto || busy ? 0.55 : 1 }])}
                     testID={`quick-food-photo-${src}`}
                   >
                     <Feather name={src === 'camera' ? 'camera' : 'image'} size={16} color={colors.primary} />
-                    <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{src === 'camera' ? tx('صوّر الوجبة') : tx('من المعرض')}</Text>
+                    <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>{src === 'camera' ? tx('صوّر الوجبة') : tx('من المعرض')}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -542,23 +542,23 @@ export default function QuickFoodScreen() {
                 accessibilityLabel={voice.recording ? tx('إيقاف التسجيل') : tx('بدء التسجيل')}
                 disabled={transcribing || busy}
                 onPress={() => void toggleRecording()}
-                style={[styles.voiceButton, {
+                style={logicalStyle([styles.voiceButton, {
                   backgroundColor: voice.recording ? colors.destructive : colors.primary,
                   opacity: transcribing || busy ? 0.55 : 1,
-                }]}
+                }])}
                 testID="quick-food-voice"
               >
                 {transcribing ? <ActivityIndicator color={colors.primaryForeground} /> : (
                   <Feather name={voice.recording ? 'square' : 'mic'} size={18} color={colors.primaryForeground} />
                 )}
-                <Text style={[styles.voiceText, { color: colors.primaryForeground }]}>
+                <Text style={logicalStyle([styles.voiceText, { color: colors.primaryForeground }])}>
                   {transcribing ? tx('نحوّل كلامك إلى نص…') : voice.recording ? tx('أوقف التسجيل · {0} ث', remaining) : transcript ? tx('سجّل من جديد') : tx('اضغط وقل وش أكلت')}
                 </Text>
               </Pressable>
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
                 {voice.recording ? tx('نسجّل على جهازك الآن؛ الإرسال يحتاج موافقتك.') : hasLocalAudio ? tx('التسجيل جاهز على جهازك مؤقتًا. وافق أدناه ثم حوّله إلى نص.') : tx('اضغط لتسجيل وصفك محليًا. لا نرسله قبل موافقتك.')}
               </Text>
-              {problem && !voice.recording ? <Text accessibilityLiveRegion="polite" style={[styles.warning, { color: colors.destructive }]}>{problem.message}</Text> : null}
+              {problem && !voice.recording ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.warning, { color: colors.destructive }])}>{problem.message}</Text> : null}
               {hasLocalAudio && !voice.recording ? (
                 <ActionButton title={transcribing ? tx('جارٍ تحويل التسجيل…') : tx('حوّل التسجيل إلى نص')}
                   disabled={!aiConsent || transcribing} onPress={() => void transcribe(pendingAudio.current, recordSessionRef.current, ownerRef.current)}
@@ -571,7 +571,7 @@ export default function QuickFoodScreen() {
                   onChangeText={(v) => { setTranscript(v); resetAnalysis(); }}
                   multiline
                   maxLength={1200}
-                  style={styles.descriptionInput}
+                  style={logicalStyle(styles.descriptionInput)}
                   testID="quick-food-transcript"
                 />
               ) : null}
@@ -589,13 +589,13 @@ export default function QuickFoodScreen() {
               setAiConsent((v) => !v);
               setProblem(null);
             }}
-            style={styles.consentRow}
+            style={logicalStyle(styles.consentRow)}
             testID="quick-food-ai-consent"
           >
-            <View style={[styles.checkbox, { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : colors.card }]}>
+            <View style={logicalStyle([styles.checkbox, { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : colors.card }])}>
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
-            <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
               {mode === 'photo' ? tx('أوافق على إرسال الصورة والملاحظة') : mode === 'voice' ? tx('أوافق على إرسال التسجيل ثم النص') : tx('أوافق على إرسال الوصف')} {tx(' إلى OpenAI عبر Replit لهذه الجلسة فقط. لا يحفظ التطبيق الصور أو التسجيلات، وتلغى الموافقة عند الخروج من التطبيق.')}</Text>
           </Pressable>
 
@@ -609,17 +609,17 @@ export default function QuickFoodScreen() {
           />
 
           {problem ? (
-            <View style={[styles.problem, { backgroundColor: colors.muted }]} accessibilityRole="alert">
+            <View style={logicalStyle([styles.problem, { backgroundColor: colors.muted }])} accessibilityRole="alert">
               <Feather name="alert-circle" size={15} color={colors.destructive} />
-              <View style={styles.problemBody}>
-                <Text style={[styles.problemText, { color: colors.foreground }]}>{problem.message}</Text>
+              <View style={logicalStyle(styles.problemBody)}>
+                <Text style={logicalStyle([styles.problemText, { color: colors.foreground }])}>{problem.message}</Text>
                 {problem.action ? (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => router.push(problem.action === 'subscribe' ? '/subscription' : '/sign-in')}
                     testID="quick-food-problem-action"
                   >
-                    <Text style={[styles.problemLink, { color: colors.primary }]}>
+                    <Text style={logicalStyle([styles.problemLink, { color: colors.primary }])}>
                       {problem.action === 'subscribe' ? tx('اطّلع على الاشتراك') : tx('تسجيل الدخول')}
                     </Text>
                   </Pressable>
@@ -630,37 +630,37 @@ export default function QuickFoodScreen() {
         </Card>
 
         {busy ? (
-          <Card style={styles.resultCard}>
-            <View style={[styles.skeleton, { width: '55%', backgroundColor: colors.muted }]} />
-            <View style={[styles.skeleton, { width: '80%', backgroundColor: colors.muted }]} />
-            <View style={styles.portionGrid}>
-              {[0, 1, 2, 3].map((i) => <View key={i} style={[styles.portionTile, { backgroundColor: colors.muted }]} />)}
+          <Card style={logicalStyle(styles.resultCard)}>
+            <View style={logicalStyle([styles.skeleton, { width: '55%', backgroundColor: colors.muted }])} />
+            <View style={logicalStyle([styles.skeleton, { width: '80%', backgroundColor: colors.muted }])} />
+            <View style={logicalStyle(styles.portionGrid)}>
+              {[0, 1, 2, 3].map((i) => <View key={i} style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])} />)}
             </View>
           </Card>
         ) : null}
 
         {analysis ? (
           <>
-            <Card style={styles.resultCard}>
-              <View style={styles.resultHeading}>
-                <View style={[styles.resultIcon, { backgroundColor: colors.accent }]}>
+            <Card style={logicalStyle(styles.resultCard)}>
+              <View style={logicalStyle(styles.resultHeading)}>
+                <View style={logicalStyle([styles.resultIcon, { backgroundColor: colors.accent }])}>
                   <Feather name={analysis.sourceType === 'catalog' ? 'check-circle' : 'activity'} size={18} color={colors.accentForeground} />
                 </View>
-                <View style={styles.resultHeadingText}>
-                  <Text style={[styles.foodName, { color: colors.foreground }]}>{name || tx('نتيجة التحليل')}</Text>
-                  <Text style={[styles.basisText, { color: colors.mutedForeground }]}>
+                <View style={logicalStyle(styles.resultHeadingText)}>
+                  <Text style={logicalStyle([styles.foodName, { color: colors.foreground }])}>{name || tx('نتيجة التحليل')}</Text>
+                  <Text style={logicalStyle([styles.basisText, { color: colors.mutedForeground }])}>
                     {analysis.portionDescription ? tx('الحصة المقدّرة: {0}', analysis.portionDescription) : tx('القيم الأساسية لكل 100 {0}', unit)}
                   </Text>
                 </View>
               </View>
               <SmallTag label={sourceLabel} active={!edited && analysis.status === 'ready' && analysis.confidence !== 'low'} />
-              {analysis.notes ? <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>{analysis.notes}</Text> : null}
+              {analysis.notes ? <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{analysis.notes}</Text> : null}
               {analysis.missingDetails.length > 0 ? (
-                <Text style={[styles.warning, { color: colors.destructive }]}>{analysis.missingDetails.join(tx('، '))}</Text>
+                <Text style={logicalStyle([styles.warning, { color: colors.destructive }])}>{analysis.missingDetails.join(tx('، '))}</Text>
               ) : null}
 
-              <View style={[styles.massRow, { borderColor: colors.border }]}>
-                <View style={styles.massField}>
+              <View style={logicalStyle([styles.massRow, { borderColor: colors.border }])}>
+                <View style={logicalStyle(styles.massField)}>
                   <Field
                     label={tx('الكمية التي أكلتها ({0})', unit)}
                     value={amount}
@@ -670,7 +670,7 @@ export default function QuickFoodScreen() {
                     testID="quick-food-amount"
                   />
                 </View>
-                <Text style={[styles.massHint, { color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([styles.massHint, { color: colors.mutedForeground }])}>
                   {portionFromServer
                     ? amountEdited ? tx('عدّلت الكمية · التقدير كان {0} {1}', portionFromServer, unit) : tx('كمية تقريبية من التحليل · عدّلها إن عرفت الوزن')
                     : tx('لم نقدّر الحصة. أدخل الكمية بوحدة {0}.', unit)}
@@ -678,34 +678,34 @@ export default function QuickFoodScreen() {
               </View>
 
               {validAmount && hasNutrition ? (
-                <View style={styles.portionGrid}>
-                  <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
-                    <Text style={[styles.portionValue, { color: colors.foreground }]}>{Math.round(totals.calories)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('سعرة')}</Text>
+                <View style={logicalStyle(styles.portionGrid)}>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.foreground }])}>{Math.round(totals.calories)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('سعرة')}</Text>
                   </View>
-                  <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
-                    <Text style={[styles.portionValue, { color: colors.protein }]}>{displayMacro(totals.protein)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('بروتين غ')}</Text>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.protein }])}>{displayMacro(totals.protein)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('بروتين غ')}</Text>
                   </View>
-                  <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
-                    <Text style={[styles.portionValue, { color: colors.carbs }]}>{displayMacro(totals.carbs)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('كارب غ')}</Text>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.carbs }])}>{displayMacro(totals.carbs)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('كارب غ')}</Text>
                   </View>
-                  <View style={[styles.portionTile, { backgroundColor: colors.muted }]}>
-                    <Text style={[styles.portionValue, { color: colors.fat }]}>{displayMacro(totals.fat)}</Text>
-                    <Text style={[styles.portionLabel, { color: colors.mutedForeground }]}>{tx('دهون غ')}</Text>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.fat }])}>{displayMacro(totals.fat)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('دهون غ')}</Text>
                   </View>
                 </View>
               ) : (
-                <Text style={[styles.warning, { color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([styles.warning, { color: colors.mutedForeground }])}>
                   {validAmount ? tx('القيم غير مكتملة بعد. افتح التعديل وأكمل الماكروز لكل 100.') : tx('أدخل الكمية لعرض ماكروز الوجبة.')}
                 </Text>
               )}
-              <Text style={[styles.basisText, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.basisText, { color: colors.mutedForeground }])}>
                 {tx('لكل 100 ')}{unit}: {hasNutrition ? Math.round(nutrientValues[0]) : '—'} {tx(' سعرة · بروتين ')}{hasNutrition ? displayMacro(nutrientValues[1]) : '—'} {tx(' · كارب ')}{hasNutrition ? displayMacro(nutrientValues[2]) : '—'} {tx(' · دهون ')}{hasNutrition ? displayMacro(nutrientValues[3]) : '—'}
               </Text>
 
-              <View style={styles.resultActions}>
+              <View style={logicalStyle(styles.resultActions)}>
                 {analysis.status !== 'ready' ? (
                   <ActionButton title={tx('ابحث في مكتبة المنتجات')} secondary onPress={() => router.push('/(tabs)/search')} />
                 ) : null}
@@ -720,7 +720,7 @@ export default function QuickFoodScreen() {
             </Card>
 
             {editMode ? (
-              <Card style={styles.editCard}>
+              <Card style={logicalStyle(styles.editCard)}>
                 <Heading title={tx('راجع أو عدّل')} subtitle={tx('اكتب القيم للكمية التي تعرفها، وسنحوّلها تلقائيًا.')} />
                 <Field label={tx('اسم الوجبة')} value={name} onChangeText={(v) => { setName(v); setEdited(true); }} placeholder={tx('مثال: كبسة دجاج')} maxLength={120} testID="quick-food-name" />
                 <Field label={tx('هذه القيم تخص كمية ({0})', unit)} value={labelAmount} onChangeText={(v) => { setLabelAmount(v); setEdited(true); }}
@@ -729,15 +729,15 @@ export default function QuickFoodScreen() {
                 <Field label={tx('البروتين (غ) للكمية المحددة')} value={protein} onChangeText={(v) => { setProtein(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-protein" />
                 <Field label={tx('الكربوهيدرات (غ) للكمية المحددة')} value={carbs} onChangeText={(v) => { setCarbs(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-carbs" />
                 <Field label={tx('الدهون (غ) للكمية المحددة')} value={fat} onChangeText={(v) => { setFat(v); setEdited(true); }} keyboardType="decimal-pad" placeholder="0" testID="quick-food-fat" />
-                {labelError ? <Text style={[styles.warning, { color: colors.destructive }]}>{labelError}</Text> : null}
-                <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
+                {labelError ? <Text style={logicalStyle([styles.warning, { color: colors.destructive }])}>{labelError}</Text> : null}
+                <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
                   {analysis.sourceType === 'estimate' ? tx('تقدير من الذكاء الاصطناعي وليس قيمة مؤكدة.') : tx('تأكد من القيم قبل الإضافة.')}
                 </Text>
               </Card>
             ) : null}
 
-            <Card style={styles.mealCard}>
-              <Text style={[styles.mealLabel, { color: colors.foreground }]}>{tx('إلى أي وجبة أضيفها؟')}</Text>
+            <Card style={logicalStyle(styles.mealCard)}>
+              <Text style={logicalStyle([styles.mealLabel, { color: colors.foreground }])}>{tx('إلى أي وجبة أضيفها؟')}</Text>
               {mealPicker}
               <ActionButton
                 title={canAdd ? tx('أضفها إلى يومي') : tx('أكمل البيانات للإضافة')}

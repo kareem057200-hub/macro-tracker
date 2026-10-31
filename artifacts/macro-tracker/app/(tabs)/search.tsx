@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -262,16 +262,16 @@ export default function CatalogScreen() {
           : results.map((food) => ({ food }));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
       <Page>
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.foreground }]}>{tx('مكتبة الأغذية')}</Text>
-          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <View style={logicalStyle(styles.header)}>
+          <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('مكتبة الأغذية')}</Text>
+          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
             {tx('منتجات البقالة بقيمها لكل 100 غ أو 100 مل · ابحث بالعربي أو English')}</Text>
         </View>
 
-        <View style={styles.searchRow}>
-          <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={logicalStyle(styles.searchRow)}>
+          <View style={logicalStyle([styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }])}>
             <Feather name="search" size={18} color={colors.mutedForeground} />
             <TextInput
               value={term}
@@ -282,7 +282,7 @@ export default function CatalogScreen() {
               onSubmitEditing={() => void runSearch(term)}
               autoCapitalize="none"
               testID="food-search-input"
-              style={[styles.searchInput, { color: colors.foreground }]}
+              style={logicalStyle([styles.searchInput, { color: colors.foreground }])}
             />
             {term || searchedTerm ? (
               <Pressable onPress={clearSearch} hitSlop={8} accessibilityLabel={tx('مسح البحث')} testID="clear-search">
@@ -296,7 +296,7 @@ export default function CatalogScreen() {
             onPress={() => void runSearch(term)}
             disabled={!term.trim()}
             testID="search-foods"
-            style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.primary, opacity: !term.trim() ? 0.5 : pressed ? 0.8 : 1 }]}
+            style={logicalStyle(({ pressed }) => [styles.iconBtn, { backgroundColor: colors.primary, opacity: !term.trim() ? 0.5 : pressed ? 0.8 : 1 }])}
           >
             <Feather name="arrow-left" size={20} color={colors.primaryForeground} />
           </Pressable>
@@ -305,13 +305,13 @@ export default function CatalogScreen() {
             accessibilityLabel={tx('مسح باركود')}
             onPress={() => router.push('/scan')}
             testID="open-scanner"
-            style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}
+            style={logicalStyle(({ pressed }) => [styles.iconBtn, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }])}
           >
             <Feather name="camera" size={20} color={colors.accentForeground} />
           </Pressable>
         </View>
 
-        <View style={[styles.segment, { backgroundColor: colors.muted }]}>
+        <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])}>
           {([
             ['catalog', tx('الكتالوج'), 'book-open'],
             ['favorites', tx('المفضلة{0}', favorites.length ? ` ${favorites.length}` : ''), 'heart'],
@@ -324,35 +324,35 @@ export default function CatalogScreen() {
                 onPress={() => setView(key)}
                 testID={`catalog-view-${key}`}
                 accessibilityState={{ selected: active }}
-                style={[styles.segmentItem, active && { backgroundColor: colors.card }]}
+                style={logicalStyle([styles.segmentItem, active && { backgroundColor: colors.card }])}
               >
                 <Feather name={icon} size={14} color={active ? colors.primary : colors.mutedForeground} />
-                <Text style={[styles.segmentText, { color: active ? colors.foreground : colors.mutedForeground }]}>{label}</Text>
+                <Text style={logicalStyle([styles.segmentText, { color: active ? colors.foreground : colors.mutedForeground }])}>{label}</Text>
               </Pressable>
             );
           })}
         </View>
 
         {view === 'catalog' ? (
-          <View style={styles.scopeRow}>
-            <Text style={[styles.scopeLabel, { color: colors.mutedForeground }]}>{tx('سوق البيع:')}</Text>
+          <View style={logicalStyle(styles.scopeRow)}>
+            <Text style={logicalStyle([styles.scopeLabel, { color: colors.mutedForeground }])}>{tx('سوق البيع:')}</Text>
             {([['saudi', tx('السعودية')], ['global', tx('عالمي')]] as const).map(([key, label]) => (
               <Pressable
                 key={key}
                 onPress={() => switchScope(key)}
                 testID={`catalog-scope-${key}`}
-                style={[styles.scopeChip, { borderColor: scope === key ? colors.primary : colors.border, backgroundColor: scope === key ? colors.primary : 'transparent' }]}
+                style={logicalStyle([styles.scopeChip, { borderColor: scope === key ? colors.primary : colors.border, backgroundColor: scope === key ? colors.primary : 'transparent' }])}
               >
-                <Text style={[styles.scopeText, { color: scope === key ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+                <Text style={logicalStyle([styles.scopeText, { color: scope === key ? colors.primaryForeground : colors.foreground }])}>{label}</Text>
               </Pressable>
             ))}
           </View>
         ) : null}
 
         {showCatalogHome ? (
-          <View style={styles.shortcutWrap}>
-            <Text style={[styles.sectionLabel, { color: colors.foreground }]}>{tx('اختصارات بحث سريعة')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutRow} style={{ transform: [{ scaleX: -1 }] }}>
+          <View style={logicalStyle(styles.shortcutWrap)}>
+            <Text style={logicalStyle([styles.sectionLabel, { color: colors.foreground }])}>{tx('اختصارات بحث سريعة')}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutRow} style={logicalStyle({ transform: [{ scaleX: -1 }] })}>
               {KEYWORD_SHORTCUTS.map((item, index) => (
                 <Pressable
                   key={item.label}
@@ -361,18 +361,18 @@ export default function CatalogScreen() {
                     void runSearch(item.query);
                   }}
                   testID={`food-category-${index}`}
-                  style={({ pressed }) => [styles.shortcut, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1, transform: [{ scaleX: -1 }] }]}
+                  style={logicalStyle(({ pressed }) => [styles.shortcut, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1, transform: [{ scaleX: -1 }] }])}
                 >
-                  <View style={[styles.shortcutIcon, { backgroundColor: colors.secondary }]}>
+                  <View style={logicalStyle([styles.shortcutIcon, { backgroundColor: colors.secondary }])}>
                     <Feather name={item.icon} size={16} color={colors.secondaryForeground} />
                   </View>
-                  <Text style={[styles.shortcutText, { color: colors.foreground }]}>{item.label}</Text>
+                  <Text style={logicalStyle([styles.shortcutText, { color: colors.foreground }])}>{item.label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
               {tx('الاختصارات كلمات بحث وليست تصنيفات رسمية.')}</Text>
-            <View style={styles.linkRow}>
+            <View style={logicalStyle(styles.linkRow)}>
               <LinkChip icon="edit-3" label={tx('منتج يدوي')} onPress={() => router.push('/manual-food')} testID="analyze-product-photo-link" />
               <LinkChip icon="zap" label={tx('اكتب وش أكلت')} onPress={() => router.push('/quick-food')} testID="quick-food-link" />
               <LinkChip icon="book" label={tx('وصفاتي')} onPress={() => router.push('/recipes')} testID="search-open-recipes" />
@@ -381,21 +381,21 @@ export default function CatalogScreen() {
         ) : null}
 
         {view === 'catalog' && searchedTerm ? (
-          <View style={styles.resultHead}>
-            <Text style={[styles.sectionLabel, { color: colors.foreground }]}>{tx('نتائج «')}{searchedTerm}»</Text>
+          <View style={logicalStyle(styles.resultHead)}>
+            <Text style={logicalStyle([styles.sectionLabel, { color: colors.foreground }])}>{tx('نتائج «')}{searchedTerm}»</Text>
             {!loading && total > 0 ? (
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
                 {countExact ? tx('{0} نتيجة في المصدر', total.toLocaleString('ar')) : tx('أكثر من 10,000 نتيجة محتملة')} · {scope === 'saudi' ? tx('السوق السعودي') : tx('عالمي')}
               </Text>
             ) : null}
           </View>
         ) : null}
         {showCatalogHome && library.length > 0 ? (
-          <Text style={[styles.sectionLabel, { color: colors.foreground }]}>{tx('محفوظ على جهازك · ')}{library.length}</Text>
+          <Text style={logicalStyle([styles.sectionLabel, { color: colors.foreground }])}>{tx('محفوظ على جهازك · ')}{library.length}</Text>
         ) : null}
         {view === 'favorites' ? (
           <>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
             {!userSignedIn ? tx('مفضلة الزائر محفوظة على هذا الجهاز فقط ولا تنتقل إلى الحساب.')
               : favoritesSyncStatus === 'synced' ? tx('تمت مزامنة المفضلة مع حسابك ويمكن استرجاعها على جهاز آخر.')
               : favoritesSyncStatus === 'error' ? tx('المفضلة محفوظة على الجهاز. تعذّرت المزامنة وسنعيد المحاولة عند الاتصال.')
@@ -403,20 +403,20 @@ export default function CatalogScreen() {
           </Text>
           {userSignedIn && favoritesSyncStatus === 'error' && (
             <Pressable onPress={retryFavoritesSync} accessibilityRole="button">
-              <Text style={{ color: colors.primary, textAlign: 'center' }}>{tx('إعادة المزامنة')}</Text>
+              <Text style={logicalStyle({ color: colors.primary, textAlign: 'center' })}>{tx('إعادة المزامنة')}</Text>
             </Pressable>
           )}
           </>
         ) : null}
 
         {error ? (
-          <Card style={styles.stateCard}>
+          <Card style={logicalStyle(styles.stateCard)}>
             <Feather name="wifi-off" size={22} color={colors.destructive} />
-            <Text style={[styles.stateText, { color: colors.foreground }]}>{error}</Text>
+            <Text style={logicalStyle([styles.stateText, { color: colors.foreground }])}>{error}</Text>
             <ActionButton title={tx('إعادة المحاولة')} secondary onPress={() => void runSearch(searchedTerm)} testID="retry-search" />
           </Card>
         ) : null}
-        {notice ? <Text style={[styles.notice, { color: colors.mutedForeground }]}>{notice}</Text> : null}
+        {notice ? <Text style={logicalStyle([styles.notice, { color: colors.mutedForeground }])}>{notice}</Text> : null}
 
         {view === 'catalog' && searchedTerm && scope === 'saudi' && !loading && page >= pageCount ? (
           <ActionButton
@@ -428,7 +428,7 @@ export default function CatalogScreen() {
           />
         ) : null}
 
-        <View style={styles.grid}>
+        <View style={logicalStyle(styles.grid)}>
           {gridItems.map(({ food, caption, grams }) => (
             <ProductTile
               key={`${view}-${food.barcode || food.id}`}
@@ -445,12 +445,12 @@ export default function CatalogScreen() {
         </View>
 
         {!loading && gridItems.length === 0 && !error ? (
-          <Card style={styles.stateCard}>
+          <Card style={logicalStyle(styles.stateCard)}>
             <Feather name={view === 'favorites' ? 'heart' : view === 'recent' ? 'clock' : 'search'} size={24} color={colors.primary} />
-            <Text style={[styles.stateTitle, { color: colors.foreground }]}>
+            <Text style={logicalStyle([styles.stateTitle, { color: colors.foreground }])}>
               {view === 'favorites' ? tx('لا مفضلة بعد') : view === 'recent' ? tx('لا منتجات مستخدمة بعد') : searchedTerm ? tx('لا نتائج') : tx('ابدأ ببحث أو اختصار')}
             </Text>
-            <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.stateText, { color: colors.mutedForeground }])}>
               {view === 'favorites'
                 ? tx('اضغط القلب على أي منتج لتجده هنا بسرعة.')
                 : view === 'recent'
@@ -471,24 +471,24 @@ export default function CatalogScreen() {
           />
         ) : null}
 
-        <View style={styles.legend}>
-          <Text style={[styles.legendText, { color: colors.mutedForeground }]}>
+        <View style={logicalStyle(styles.legend)}>
+          <Text style={logicalStyle([styles.legendText, { color: colors.mutedForeground }])}>
             {tx('الأخضر: ثقة عالية من مصدر الشركة · الأصفر: راجع الملصق أو قيم تقريبية · الأحمر: ثقة منخفضة أو قيم ناقصة. القيم المجهولة لا تُعرض كصفر. البيانات من مجتمع Open Food Facts وليست اعتمادًا رسميًا.')}</Text>
-          <View style={styles.linkRow}>
+          <View style={logicalStyle(styles.linkRow)}>
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(ODBL_URL)}>
-              <Text style={[styles.legendLink, { color: colors.primary }]}>{tx('ترخيص ODbL')}</Text>
+              <Text style={logicalStyle([styles.legendLink, { color: colors.primary }])}>{tx('ترخيص ODbL')}</Text>
             </Pressable>
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(OPEN_FOOD_FACTS_URL)}>
-              <Text style={[styles.legendLink, { color: colors.primary }]}>{tx('مصدر البيانات: Open Food Facts')}</Text>
+              <Text style={logicalStyle([styles.legendLink, { color: colors.primary }])}>{tx('مصدر البيانات: Open Food Facts')}</Text>
             </Pressable>
           </View>
         </View>
-        {draft.length > 0 ? <View style={{ height: 70 }} /> : null}
+        {draft.length > 0 ? <View style={logicalStyle({ height: 70 })} /> : null}
       </Page>
 
       {toast ? (
-        <View pointerEvents="none" style={[styles.toast, { backgroundColor: colors.foreground, bottom: (draft.length > 0 ? 170 : 110) + insets.bottom }]}>
-          <Text style={[styles.toastText, { color: colors.background }]}>{toast}</Text>
+        <View pointerEvents="none" style={logicalStyle([styles.toast, { backgroundColor: colors.foreground, bottom: (draft.length > 0 ? 170 : 110) + insets.bottom }])}>
+          <Text style={logicalStyle([styles.toastText, { color: colors.background }])}>{toast}</Text>
         </View>
       ) : null}
 
@@ -496,14 +496,14 @@ export default function CatalogScreen() {
         <Pressable
           onPress={() => setDraftOpen(true)}
           testID="open-meal-draft"
-          style={({ pressed }) => [styles.draftBar, { backgroundColor: colors.primary, bottom: 96 + insets.bottom, opacity: pressed ? 0.9 : 1 }]}
+          style={logicalStyle(({ pressed }) => [styles.draftBar, { backgroundColor: colors.primary, bottom: 96 + insets.bottom, opacity: pressed ? 0.9 : 1 }])}
         >
-          <View style={[styles.draftCount, { backgroundColor: colors.primaryForeground }]}>
-            <Text style={[styles.draftCountText, { color: colors.primary }]}>{draft.length}</Text>
+          <View style={logicalStyle([styles.draftCount, { backgroundColor: colors.primaryForeground }])}>
+            <Text style={logicalStyle([styles.draftCountText, { color: colors.primary }])}>{draft.length}</Text>
           </View>
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[styles.draftTitle, { color: colors.primaryForeground }]}>{tx('مراجعة الوجبة وحفظها')}</Text>
-            <Text style={[styles.draftSub, { color: colors.primaryForeground }]}>{draftTotals.calories} {tx(' سعرة · ')}{formatDateKey(draftDate)}</Text>
+          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.draftTitle, { color: colors.primaryForeground }])}>{tx('مراجعة الوجبة وحفظها')}</Text>
+            <Text style={logicalStyle([styles.draftSub, { color: colors.primaryForeground }])}>{draftTotals.calories} {tx(' سعرة · ')}{formatDateKey(draftDate)}</Text>
           </View>
           <Feather name="chevron-up" size={20} color={colors.primaryForeground} />
         </Pressable>
@@ -526,15 +526,15 @@ export default function CatalogScreen() {
       />
 
       <Modal visible={draftOpen} animationType="slide" transparent onRequestClose={() => setDraftOpen(false)}>
-        <View style={styles.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDraftOpen(false)} />
-          <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 12 }]}>
-            <View style={styles.sheetHead}>
-              <Pressable onPress={() => setDraftOpen(false)} hitSlop={8} testID="close-meal-draft" style={[styles.closeBtn, { backgroundColor: colors.muted }]}>
+        <View style={logicalStyle(styles.backdrop)}>
+          <Pressable style={logicalStyle(StyleSheet.absoluteFill)} onPress={() => setDraftOpen(false)} />
+          <View style={logicalStyle([styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 12 }])}>
+            <View style={logicalStyle(styles.sheetHead)}>
+              <Pressable onPress={() => setDraftOpen(false)} hitSlop={8} testID="close-meal-draft" style={logicalStyle([styles.closeBtn, { backgroundColor: colors.muted }])}>
                 <Feather name="x" size={18} color={colors.foreground} />
               </Pressable>
               <Pressable onPress={() => setDraftOpen(false)} testID="draft-add-more">
-                <Text style={[styles.addMore, { color: colors.primary }]}>{tx('أضف صنفًا آخر')}</Text>
+                <Text style={logicalStyle([styles.addMore, { color: colors.primary }])}>{tx('أضف صنفًا آخر')}</Text>
               </Pressable>
             </View>
             <KeyboardAwareScrollViewCompat contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
@@ -565,9 +565,9 @@ function LinkChip({ icon, label, onPress, testID }: { icon: React.ComponentProps
   useUiLanguage();
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} testID={testID} style={({ pressed }) => [styles.linkChip, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }]}>
+    <Pressable onPress={onPress} testID={testID} style={logicalStyle(({ pressed }) => [styles.linkChip, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }])}>
       <Feather name={icon} size={14} color={colors.secondaryForeground} />
-      <Text style={[styles.linkChipText, { color: colors.secondaryForeground }]}>{label}</Text>
+      <Text style={logicalStyle([styles.linkChipText, { color: colors.secondaryForeground }])}>{label}</Text>
     </Pressable>
   );
 }

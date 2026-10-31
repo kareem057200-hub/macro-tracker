@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
@@ -69,15 +69,15 @@ export function IngredientPicker({
   const list = tab === 'saved' ? savedFiltered : results;
 
   return (
-    <Card style={styles.picker}>
-      <View style={styles.sectionHead}>
-        <Text style={[styles.label, { color: colors.foreground }]}>{tx('اختر مكونًا')}</Text>
+    <Card style={logicalStyle(styles.picker)}>
+      <View style={logicalStyle(styles.sectionHead)}>
+        <Text style={logicalStyle([styles.label, { color: colors.foreground }])}>{tx('اختر مكونًا')}</Text>
         {onClose ? <IconBtn icon="x" label={tx('إغلاق')} onPress={onClose} testID="close-ingredient-picker" /> : null}
       </View>
-      <View style={[styles.segment, { backgroundColor: colors.muted }]}>
+      <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])}>
         {([['saved', tx('محفوظاتي')], ['catalog', tx('الكتالوج')], ['manual', tx('يدوي')]] as const).map(([k, l]) => (
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} testID={`picker-tab-${k}`} style={[styles.segItem, tab === k && { backgroundColor: colors.card }]}>
-            <Text style={[styles.segText, { color: tab === k ? colors.foreground : colors.mutedForeground }]}>{l}</Text>
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} testID={`picker-tab-${k}`} style={logicalStyle([styles.segItem, tab === k && { backgroundColor: colors.card }])}>
+            <Text style={logicalStyle([styles.segText, { color: tab === k ? colors.foreground : colors.mutedForeground }])}>{l}</Text>
           </Pressable>
         ))}
       </View>
@@ -86,8 +86,8 @@ export function IngredientPicker({
         <ManualIngredient onPick={onPick} />
       ) : (
         <>
-          <View style={styles.row}>
-            <View style={[styles.searchBox, { backgroundColor: colors.background, borderColor: colors.input }]}>
+          <View style={logicalStyle(styles.row)}>
+            <View style={logicalStyle([styles.searchBox, { backgroundColor: colors.background, borderColor: colors.input }])}>
               <Feather name="search" size={17} color={colors.mutedForeground} />
               <TextInput
                 value={term}
@@ -97,24 +97,24 @@ export function IngredientPicker({
                 returnKeyType="search"
                 onSubmitEditing={() => tab === 'catalog' && void runCatalog()}
                 testID="ingredient-search"
-                style={[styles.searchInput, { color: colors.foreground }]}
+                style={logicalStyle([styles.searchInput, { color: colors.foreground }])}
               />
             </View>
             {tab === 'catalog' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={tx('ابحث')} disabled={!term.trim() || loading} onPress={() => void runCatalog()} testID="ingredient-catalog-search" style={[styles.roundBtn, { backgroundColor: colors.primary, opacity: term.trim() ? 1 : 0.5 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={tx('ابحث')} disabled={!term.trim() || loading} onPress={() => void runCatalog()} testID="ingredient-catalog-search" style={logicalStyle([styles.roundBtn, { backgroundColor: colors.primary, opacity: term.trim() ? 1 : 0.5 }])}>
                 {loading ? <ActivityIndicator color={colors.primaryForeground} /> : <Feather name="arrow-left" size={19} color={colors.primaryForeground} />}
               </Pressable>
             ) : null}
           </View>
 
           {tab === 'catalog' && error ? (
-            <View style={{ gap: 8 }}>
-              <Text style={[styles.err, { color: colors.destructive }]}>{error}</Text>
+            <View style={logicalStyle({ gap: 8 })}>
+              <Text style={logicalStyle([styles.err, { color: colors.destructive }])}>{error}</Text>
               <ActionButton title={tx('إعادة المحاولة')} secondary onPress={() => void runCatalog()} testID="retry-ingredient-search" />
             </View>
           ) : null}
           {tab === 'catalog' && loading
-            ? [0, 1, 2].map((i) => <View key={i} style={[styles.skeleton, { backgroundColor: colors.muted }]} />)
+            ? [0, 1, 2].map((i) => <View key={i} style={logicalStyle([styles.skeleton, { backgroundColor: colors.muted }])} />)
             : list.map((food) => (
               <Pressable
                 key={food.barcode || food.id}
@@ -122,19 +122,19 @@ export function IngredientPicker({
                 accessibilityLabel={tx('أضف {0}', food.name)}
                 onPress={() => onPick(food)}
                 testID={`pick-ingredient-${food.barcode || food.id}`}
-                style={({ pressed }) => [styles.pickRow, { borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 }]}
+                style={logicalStyle(({ pressed }) => [styles.pickRow, { borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 }])}
               >
                 <Feather name="plus-circle" size={20} color={colors.primary} />
-                <View style={{ flex: 1, alignItems: 'flex-end', gap: 2 }}>
-                  <Text numberOfLines={1} style={[styles.ingName, { color: colors.foreground }]}>{food.name}</Text>
-                  <Text numberOfLines={1} style={[styles.meta, { color: colors.mutedForeground }]}>
+                <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
+                  <Text numberOfLines={1} style={logicalStyle([styles.ingName, { color: colors.foreground }])}>{food.name}</Text>
+                  <Text numberOfLines={1} style={logicalStyle([styles.meta, { color: colors.mutedForeground }])}>
                     {food.brand ? `${food.brand} · ` : ''}{food.calories} {tx(' سعرة / 100 ')}{foodAmountUnit(food)}
                   </Text>
                 </View>
               </Pressable>
             ))}
           {!loading && list.length === 0 && !error ? (
-            <Text style={[styles.body, { color: colors.mutedForeground, textAlign: 'center' }]}>
+            <Text style={logicalStyle([styles.body, { color: colors.mutedForeground, textAlign: 'center' }])}>
               {tab === 'saved'
                 ? tx('لا منتجات محفوظة مطابقة. جرّب الكتالوج أو الإدخال اليدوي.')
                 : searched ? tx('لا نتائج كاملة القيم لـ «{0}». جرّب كلمة أخرى أو أدخله يدويًا.', searched) : tx('ابحث في Open Food Facts بالعربي أو English.')}
@@ -198,28 +198,28 @@ function ManualIngredient({ onPick }: { onPick: (food: FoodProduct) => void }) {
   };
 
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={[styles.meta, { color: colors.mutedForeground }]}>{tx('انقل القيم كما في الملصق لأي كمية مكتوبة عليه. لا نقترح أرقامًا من عندنا.')}</Text>
+    <View style={logicalStyle({ gap: 12 })}>
+      <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground }])}>{tx('انقل القيم كما في الملصق لأي كمية مكتوبة عليه. لا نقترح أرقامًا من عندنا.')}</Text>
       <Field label={tx('اسم المكون')} value={name} onChangeText={setName} testID="manual-ingredient-name" error={nameErr} />
-      <View style={styles.chips}>
+      <View style={logicalStyle(styles.chips)}>
         <Chip label={tx('بالغرام')} active={basis === '100g'} onPress={() => setBasis('100g')} testID="manual-basis-g" />
         <Chip label={tx('بالملليلتر')} active={basis === '100ml'} onPress={() => setBasis('100ml')} testID="manual-basis-ml" />
       </View>
       <Field label={tx('هذه القيم تخص كمية ({0})', unit)} value={refText} onChangeText={setRefText} keyboardType="decimal-pad" testID="manual-reference-amount" error={refErr} />
-      <Text style={[styles.label, { color: colors.foreground }]}>{tx('القيم للكمية المحددة')}</Text>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}><Field label={tx('سعرات')} value={vals.calories} onChangeText={(t) => setVals({ ...vals, calories: t })} keyboardType="decimal-pad" testID="manual-calories" error={err('calories')} /></View>
-        <View style={{ flex: 1 }}><Field label={tx('بروتين (غ)')} value={vals.protein} onChangeText={(t) => setVals({ ...vals, protein: t })} keyboardType="decimal-pad" testID="manual-protein" error={err('protein')} /></View>
+      <Text style={logicalStyle([styles.label, { color: colors.foreground }])}>{tx('القيم للكمية المحددة')}</Text>
+      <View style={logicalStyle(styles.row)}>
+        <View style={logicalStyle({ flex: 1 })}><Field label={tx('سعرات')} value={vals.calories} onChangeText={(t) => setVals({ ...vals, calories: t })} keyboardType="decimal-pad" testID="manual-calories" error={err('calories')} /></View>
+        <View style={logicalStyle({ flex: 1 })}><Field label={tx('بروتين (غ)')} value={vals.protein} onChangeText={(t) => setVals({ ...vals, protein: t })} keyboardType="decimal-pad" testID="manual-protein" error={err('protein')} /></View>
       </View>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}><Field label={tx('كارب (غ)')} value={vals.carbs} onChangeText={(t) => setVals({ ...vals, carbs: t })} keyboardType="decimal-pad" testID="manual-carbs" error={err('carbs')} /></View>
-        <View style={{ flex: 1 }}><Field label={tx('دهون (غ)')} value={vals.fat} onChangeText={(t) => setVals({ ...vals, fat: t })} keyboardType="decimal-pad" testID="manual-fat" error={err('fat')} /></View>
+      <View style={logicalStyle(styles.row)}>
+        <View style={logicalStyle({ flex: 1 })}><Field label={tx('كارب (غ)')} value={vals.carbs} onChangeText={(t) => setVals({ ...vals, carbs: t })} keyboardType="decimal-pad" testID="manual-carbs" error={err('carbs')} /></View>
+        <View style={logicalStyle({ flex: 1 })}><Field label={tx('دهون (غ)')} value={vals.fat} onChangeText={(t) => setVals({ ...vals, fat: t })} keyboardType="decimal-pad" testID="manual-fat" error={err('fat')} /></View>
       </View>
       {normalized ? (
-        <Text testID="manual-ingredient-preview" style={[styles.meta, { color: colors.primary }]}>
+        <Text testID="manual-ingredient-preview" style={logicalStyle([styles.meta, { color: colors.primary }])}>
           {tx('لكل 100 ')}{unit}: {r1(normalized.calories)} {tx(' سعرة · بروتين ')}{r1(normalized.protein)}{tx('غ · كارب ')}{r1(normalized.carbs)}{tx('غ · دهون ')}{r1(normalized.fat)}{tx('غ')}</Text>
       ) : normErr ? (
-        <Text style={[styles.err, { color: colors.destructive }]}>{normErr}</Text>
+        <Text style={logicalStyle([styles.err, { color: colors.destructive }])}>{normErr}</Text>
       ) : null}
       <ActionButton title={tx('أضف المكون')} onPress={submit} testID="manual-ingredient-add" />
     </View>

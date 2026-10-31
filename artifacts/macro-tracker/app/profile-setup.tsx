@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage, uiLocale } from '@/lib/i18n';
+import { tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -39,15 +39,15 @@ function ChoiceChip<T extends string>({ label, value, selected, onSelect }: Choi
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={() => onSelect(value)}
-      style={[
+      style={logicalStyle([
         styles.choiceChip,
         {
           backgroundColor: active ? colors.accent : colors.card,
           borderColor: active ? colors.accentForeground : colors.border,
         },
-      ]}
+      ])}
     >
-      <Text style={[styles.choiceText, { color: active ? colors.accentForeground : colors.foreground }]}>
+      <Text style={logicalStyle([styles.choiceText, { color: active ? colors.accentForeground : colors.foreground }])}>
         {label}
       </Text>
     </Pressable>
@@ -187,18 +187,18 @@ export default function ProfileSetupScreen() {
 
   return (
     <Page keyboardAware>
-      <View style={styles.headerRow}>
+      <View style={logicalStyle(styles.headerRow)}>
         {personalProfile ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('رجوع')}
             onPress={() => router.back()}
-            style={styles.backButton}
+            style={logicalStyle(styles.backButton)}
           >
             <Feather name="arrow-right" size={20} color={colors.foreground} />
           </Pressable>
         ) : null}
-        <View style={styles.headingWrap}>
+        <View style={logicalStyle(styles.headingWrap)}>
           <Heading
             title={personalProfile ? tx('ملفك الصحي') : tx('خلّنا نضبط أهدافك')}
             subtitle={tx('أدخل بياناتك لحساب السعرات والماكروز ومؤشر كتلة الجسم')}
@@ -206,16 +206,16 @@ export default function ProfileSetupScreen() {
         </View>
       </View>
 
-      <Card style={styles.privacyCard}>
+      <Card style={logicalStyle(styles.privacyCard)}>
         <Feather name="lock" size={16} color={colors.accentForeground} />
-        <Text style={[styles.privacyText, { color: colors.accentForeground }]}>
+        <Text style={logicalStyle([styles.privacyText, { color: colors.accentForeground }])}>
           {tx('بياناتك الصحية تُحفظ على هذا الجهاز، وتقدر تعدّلها لاحقًا.')}</Text>
       </Card>
 
-      <Card style={styles.formCard}>
+      <Card style={logicalStyle(styles.formCard)}>
         <SectionTitle>{tx('بياناتك الأساسية')}</SectionTitle>
-        <View style={styles.fieldGrid}>
-          <View style={styles.halfField}>
+        <View style={logicalStyle(styles.fieldGrid)}>
+          <View style={logicalStyle(styles.halfField)}>
             <Field
               label={tx('العمر (سنة)')}
               value={age}
@@ -225,7 +225,7 @@ export default function ProfileSetupScreen() {
               testID="profile-age"
             />
           </View>
-          <View style={styles.halfField}>
+          <View style={logicalStyle(styles.halfField)}>
             <Field
               label={tx('الطول (سم)')}
               value={heightCm}
@@ -235,7 +235,7 @@ export default function ProfileSetupScreen() {
               testID="profile-height"
             />
           </View>
-          <View style={styles.halfField}>
+          <View style={logicalStyle(styles.halfField)}>
             <Field
               label={tx('الوزن الحالي (كغ)')}
               value={currentWeightKg}
@@ -245,7 +245,7 @@ export default function ProfileSetupScreen() {
               testID="profile-current-weight"
             />
           </View>
-          <View style={styles.halfField}>
+          <View style={logicalStyle(styles.halfField)}>
             <Field
               label={tx('الوزن المستهدف (اختياري)')}
               value={targetWeightKg}
@@ -257,51 +257,51 @@ export default function ProfileSetupScreen() {
           </View>
         </View>
 
-        <View style={styles.choiceSection}>
-          <View style={styles.choiceHeading}>
-            <Text style={[styles.choiceTitle, { color: colors.foreground }]}>{tx('الجنس المستخدم للمعادلة')}</Text>
-            <Text style={[styles.choiceHint, { color: colors.mutedForeground }]}>{tx('للحساب فقط؛ اختر «يدوي» إذا تفضّل تحديد الأهداف بنفسك')}</Text>
+        <View style={logicalStyle(styles.choiceSection)}>
+          <View style={logicalStyle(styles.choiceHeading)}>
+            <Text style={logicalStyle([styles.choiceTitle, { color: colors.foreground }])}>{tx('الجنس المستخدم للمعادلة')}</Text>
+            <Text style={logicalStyle([styles.choiceHint, { color: colors.mutedForeground }])}>{tx('للحساب فقط؛ اختر «يدوي» إذا تفضّل تحديد الأهداف بنفسك')}</Text>
           </View>
-          <View style={styles.choiceRow}>
+          <View style={logicalStyle(styles.choiceRow)}>
             <ChoiceChip label={tx('ذكر')} value="male" selected={sexForFormula} onSelect={setSexForFormula} />
             <ChoiceChip label={tx('أنثى')} value="female" selected={sexForFormula} onSelect={setSexForFormula} />
             <ChoiceChip label={tx('يدوي')} value="manual" selected={sexForFormula} onSelect={setSexForFormula} />
           </View>
         </View>
 
-        <View style={styles.choiceSection}>
-          <View style={styles.choiceHeading}>
-            <Text style={[styles.choiceTitle, { color: colors.foreground }]}>{tx('نشاطك اليومي')}</Text>
+        <View style={logicalStyle(styles.choiceSection)}>
+          <View style={logicalStyle(styles.choiceHeading)}>
+            <Text style={logicalStyle([styles.choiceTitle, { color: colors.foreground }])}>{tx('نشاطك اليومي')}</Text>
           </View>
-          <View style={styles.activityGrid}>
+          <View style={logicalStyle(styles.activityGrid)}>
             {ACTIVITY_OPTIONS.map((option) => (
               <Pressable
                 key={option.value}
                 accessibilityRole="button"
                 accessibilityState={{ selected: activityLevel === option.value }}
                 onPress={() => setActivityLevel(option.value)}
-                style={[
+                style={logicalStyle([
                   styles.activityOption,
                   {
                     backgroundColor: activityLevel === option.value ? colors.accent : colors.card,
                     borderColor: activityLevel === option.value ? colors.accentForeground : colors.border,
                   },
-                ]}
+                ])}
               >
-                <Text style={[styles.activityLabel, { color: activityLevel === option.value ? colors.accentForeground : colors.foreground }]}>
+                <Text style={logicalStyle([styles.activityLabel, { color: activityLevel === option.value ? colors.accentForeground : colors.foreground }])}>
                   {option.label}
                 </Text>
-                <Text style={[styles.activityDetail, { color: colors.mutedForeground }]}>{option.detail}</Text>
+                <Text style={logicalStyle([styles.activityDetail, { color: colors.mutedForeground }])}>{option.detail}</Text>
               </Pressable>
             ))}
           </View>
         </View>
 
-        <View style={styles.choiceSection}>
-          <View style={styles.choiceHeading}>
-            <Text style={[styles.choiceTitle, { color: colors.foreground }]}>{tx('هدفك')}</Text>
+        <View style={logicalStyle(styles.choiceSection)}>
+          <View style={logicalStyle(styles.choiceHeading)}>
+            <Text style={logicalStyle([styles.choiceTitle, { color: colors.foreground }])}>{tx('هدفك')}</Text>
           </View>
-          <View style={styles.choiceRow}>
+          <View style={logicalStyle(styles.choiceRow)}>
             <ChoiceChip label={tx('نزول وزن')} value="lose" selected={goal} onSelect={setGoal} />
             <ChoiceChip label={tx('المحافظة')} value="maintain" selected={goal} onSelect={setGoal} />
             <ChoiceChip label={tx('زيادة وزن')} value="gain" selected={goal} onSelect={setGoal} />
@@ -309,81 +309,81 @@ export default function ProfileSetupScreen() {
         </View>
       </Card>
 
-      <Card style={styles.metricsCard}>
-        <View style={styles.cardHeadingRow}>
-          <Text style={[styles.metricCaption, { color: colors.mutedForeground }]}>{tx('تقدير أولي وليس تشخيصًا طبيًا')}</Text>
+      <Card style={logicalStyle(styles.metricsCard)}>
+        <View style={logicalStyle(styles.cardHeadingRow)}>
+          <Text style={logicalStyle([styles.metricCaption, { color: colors.mutedForeground }])}>{tx('تقدير أولي وليس تشخيصًا طبيًا')}</Text>
           <SectionTitle>{tx('مؤشراتك اليومية')}</SectionTitle>
         </View>
-        <View style={styles.metricGrid}>
-          <View style={[styles.metricTile, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.metricValue, { color: colors.secondaryForeground }]}>{bmi === null ? '—' : bmi.toFixed(1)}</Text>
-            <Text style={[styles.metricName, { color: colors.mutedForeground }]}>BMI</Text>
+        <View style={logicalStyle(styles.metricGrid)}>
+          <View style={logicalStyle([styles.metricTile, { backgroundColor: colors.secondary }])}>
+            <Text style={logicalStyle([styles.metricValue, { color: colors.secondaryForeground }])}>{bmi === null ? '—' : bmi.toFixed(1)}</Text>
+            <Text style={logicalStyle([styles.metricName, { color: colors.mutedForeground }])}>BMI</Text>
             {bmi !== null && numericAge >= 13 && numericAge <= 100 ? (
-              <Text style={[styles.metricCategory, { color: colors.secondaryForeground }]}>
+              <Text style={logicalStyle([styles.metricCategory, { color: colors.secondaryForeground }])}>
                 {bmiCategory(bmi, numericAge)}
               </Text>
             ) : null}
           </View>
-          <View style={[styles.metricTile, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.metricValue, { color: colors.accentForeground }]}>
+          <View style={logicalStyle([styles.metricTile, { backgroundColor: colors.accent }])}>
+            <Text style={logicalStyle([styles.metricValue, { color: colors.accentForeground }])}>
               {estimate ? `${Math.round(estimate.bmr).toLocaleString(uiLocale())}` : '—'}
             </Text>
-            <Text style={[styles.metricName, { color: colors.mutedForeground }]}>{tx('BMR · الأيض الأساسي')}</Text>
+            <Text style={logicalStyle([styles.metricName, { color: colors.mutedForeground }])}>{tx('BMR · الأيض الأساسي')}</Text>
           </View>
-          <View style={[styles.metricTile, { backgroundColor: colors.muted }]}>
-            <Text style={[styles.metricValue, { color: colors.foreground }]}>
+          <View style={logicalStyle([styles.metricTile, { backgroundColor: colors.muted }])}>
+            <Text style={logicalStyle([styles.metricValue, { color: colors.foreground }])}>
               {estimate ? `${Math.round(estimate.maintenanceCalories).toLocaleString(uiLocale())}` : '—'}
             </Text>
-            <Text style={[styles.metricName, { color: colors.mutedForeground }]}>{tx('سعرات المحافظة')}</Text>
+            <Text style={logicalStyle([styles.metricName, { color: colors.mutedForeground }])}>{tx('سعرات المحافظة')}</Text>
           </View>
         </View>
         {numericAge > 0 && numericAge < 18 ? (
-          <Text style={[styles.explainText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.explainText, { color: colors.mutedForeground }])}>
             {tx('للذين أعمارهم أقل من 18 سنة، لا نستخدم معادلة السعرات للبالغين؛ أدخل أهدافك يدويًا بمساعدة مختص.')}</Text>
         ) : !estimate ? (
-          <Text style={[styles.explainText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.explainText, { color: colors.mutedForeground }])}>
             {tx('أكمل بياناتك واختر نشاطك وهدفك. اختر ذكرًا أو أنثى لحساب BMR، أو «يدوي» لتحديد الأهداف بنفسك.')}</Text>
         ) : (
-          <Text style={[styles.explainText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.explainText, { color: colors.mutedForeground }])}>
             {tx('تقدير السعرات يتغير حسب نشاطك وهدفك؛ يمكنك تعديل كل رقم قبل الحفظ.')}</Text>
         )}
       </Card>
 
-      <Card style={styles.goalsCard}>
-        <View style={styles.cardHeadingRow}>
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <View style={logicalStyle(styles.cardHeadingRow)}>
           {estimate ? (
             <Pressable
               accessibilityRole="button"
               onPress={useEstimatedTargets}
-              style={[styles.estimateButton, { backgroundColor: colors.secondary }]}
+              style={logicalStyle([styles.estimateButton, { backgroundColor: colors.secondary }])}
               testID="use-estimated-goals"
             >
               <Feather name="refresh-cw" size={13} color={colors.secondaryForeground} />
-              <Text style={[styles.estimateButtonText, { color: colors.secondaryForeground }]}>{tx('استخدم التقدير')}</Text>
+              <Text style={logicalStyle([styles.estimateButtonText, { color: colors.secondaryForeground }])}>{tx('استخدم التقدير')}</Text>
             </Pressable>
           ) : <SmallTag label={tx('تقدر تعدّلها')} />}
-          <View style={styles.alignEnd}>
+          <View style={logicalStyle(styles.alignEnd)}>
             <SectionTitle>{tx('أهداف السعرات والماكروز')}</SectionTitle>
-            <Text style={[styles.choiceHint, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.choiceHint, { color: colors.mutedForeground }])}>
               {targetsEdited ? tx('قيمك اليدوية') : tx('تقديرات قابلة للتعديل')}
             </Text>
           </View>
         </View>
-        <View style={styles.goalGrid}>
-          <View style={styles.goalField}>
+        <View style={logicalStyle(styles.goalGrid)}>
+          <View style={logicalStyle(styles.goalField)}>
             <Field label={tx('السعرات (kcal)')} value={calories} onChangeText={(value) => { setCalories(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-calories" />
           </View>
-          <View style={styles.goalField}>
+          <View style={logicalStyle(styles.goalField)}>
             <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => { setProtein(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-protein" />
           </View>
-          <View style={styles.goalField}>
+          <View style={logicalStyle(styles.goalField)}>
             <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => { setCarbs(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-carbs" />
           </View>
-          <View style={styles.goalField}>
+          <View style={logicalStyle(styles.goalField)}>
             <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => { setFat(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-fat" />
           </View>
         </View>
-        <Text style={[styles.explainText, { color: colors.mutedForeground }]}>
+        <Text style={logicalStyle([styles.explainText, { color: colors.mutedForeground }])}>
           {targetsEdited
             ? tx('هذه أهدافك الحالية ويمكنك تغييرها متى ما أردت.')
             : tx('اقترحنا الأرقام من بياناتك؛ غيّر أي قيمة لتناسبك.')}
@@ -397,7 +397,7 @@ export default function ProfileSetupScreen() {
         disabled={!ready}
         testID="save-profile-setup"
       />
-      <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
         {tx('تقديرات السعرات وBMI عامة وقد لا تناسب الحالات الصحية الخاصة أو الحمل أو الرياضيين. استشر مختصًا عند الحاجة.')}</Text>
     </Page>
   );

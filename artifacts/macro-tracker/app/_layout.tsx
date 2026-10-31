@@ -25,7 +25,7 @@ import { MacroProvider } from '@/context/MacroContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
-import { LanguageProvider, getCurrentLanguage, translate, useI18n } from '@/lib/i18n';
+import { LanguageProvider, getCurrentLanguage, translate, useI18n , logicalStyle} from '@/lib/i18n';
 import { AppUpdateProvider } from '@/lib/app-updates';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.

@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -35,9 +35,9 @@ export function Stat({ label, value, unit }: { label: string; value: number; uni
   useUiLanguage();
   const colors = useColors();
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: colors.foreground }]}>{Math.round(value)}<Text style={[styles.statUnit, { color: colors.mutedForeground }]}> {unit}</Text></Text>
-      <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{label}</Text>
+    <View style={logicalStyle(styles.stat)}>
+      <Text style={logicalStyle([styles.statValue, { color: colors.foreground }])}>{Math.round(value)}<Text style={logicalStyle([styles.statUnit, { color: colors.mutedForeground }])}> {unit}</Text></Text>
+      <Text style={logicalStyle([styles.statLabel, { color: colors.mutedForeground }])}>{label}</Text>
     </View>
   );
 }
@@ -46,9 +46,9 @@ export function NutritionRow({ title, n }: { title: string; n: { calories: numbe
   useUiLanguage();
   const colors = useColors();
   return (
-    <View style={[styles.nutRow, { borderTopColor: colors.border }]}>
-      <Text style={[styles.nutTitle, { color: colors.foreground }]}>{title}</Text>
-      <View style={styles.nutVals}>
+    <View style={logicalStyle([styles.nutRow, { borderTopColor: colors.border }])}>
+      <Text style={logicalStyle([styles.nutTitle, { color: colors.foreground }])}>{title}</Text>
+      <View style={logicalStyle(styles.nutVals)}>
         <Stat label={tx('سعرة')} value={n.calories} unit="" />
         <Stat label={tx('بروتين')} value={n.protein} unit={tx('غ')} />
         <Stat label={tx('كارب')} value={n.carbs} unit={tx('غ')} />
@@ -67,9 +67,9 @@ export function Chip({ label, active, onPress, testID }: { label: string; active
       accessibilityState={{ selected: active }}
       onPress={onPress}
       testID={testID}
-      style={[styles.chip, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border }]}
+      style={logicalStyle([styles.chip, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border }])}
     >
-      <Text style={[styles.chipText, { color: active ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+      <Text style={logicalStyle([styles.chipText, { color: active ? colors.primaryForeground : colors.foreground }])}>{label}</Text>
     </Pressable>
   );
 }
@@ -84,7 +84,7 @@ export function IconBtn({ icon, label, onPress, testID, danger }: { icon: 'edit-
       onPress={onPress}
       testID={testID}
       hitSlop={4}
-      style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }]}
+      style={logicalStyle(({ pressed }) => [styles.iconBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }])}
     >
       <Feather name={icon} size={18} color={danger ? colors.destructive : colors.foreground} />
     </Pressable>

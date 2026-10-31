@@ -9,7 +9,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { SymbolView } from 'expo-symbols';
 import { useMacro } from '@/context/MacroContext';
-import { useI18n } from '@/lib/i18n';
+import { useI18n , logicalStyle} from '@/lib/i18n';
 
 // IMPORTANT: iOS 26 uses NativeTabs for native tabs with liquid glass support.
 // NativeTabs intentionally does NOT use custom design tokens — liquid glass
@@ -80,14 +80,14 @@ function ClassicTabLayout() {
             <BlurView
               intensity={100}
               tint={isDark ? 'dark' : 'light'}
-              style={StyleSheet.absoluteFill}
+              style={logicalStyle(StyleSheet.absoluteFill)}
             />
           ) : isWeb ? (
             <View
-              style={[
+              style={logicalStyle([
                 StyleSheet.absoluteFill,
                 { backgroundColor: colors.background },
-              ]}
+              ])}
             />
           ) : null,
       }}
@@ -146,7 +146,7 @@ export default function TabLayout() {
   useEffect(() => { if (ready && personalProfile) startupMark('interactive'); }, [ready, personalProfile]);
   if (!ready) {
     return (
-      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+      <View style={logicalStyle([styles.loading, { backgroundColor: colors.background }])}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );

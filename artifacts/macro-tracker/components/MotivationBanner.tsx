@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, txArray, useUiLanguage } from '@/lib/i18n';
+import { tx, txArray, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useRef, useState } from 'react';
@@ -61,13 +61,13 @@ export function MotivationBanner() {
   }, []);
 
   return (
-    <Card style={[styles.card, { backgroundColor: colors.accent }]}>
-      <View style={[styles.icon, { backgroundColor: colors.card }]}>
+    <Card style={logicalStyle([styles.card, { backgroundColor: colors.accent }])}>
+      <View style={logicalStyle([styles.icon, { backgroundColor: colors.card }])}>
         <Feather name="sun" size={17} color={colors.accentForeground} />
       </View>
-      <View style={styles.copy}>
-        <Text style={[styles.eyebrow, { color: colors.accentForeground }]}>{tx('رسالة اليوم')}</Text>
-        <Text style={[styles.message, { color: colors.foreground }]}>{message}</Text>
+      <View style={logicalStyle(styles.copy)}>
+        <Text style={logicalStyle([styles.eyebrow, { color: colors.accentForeground }])}>{tx('رسالة اليوم')}</Text>
+        <Text style={logicalStyle([styles.message, { color: colors.foreground }])}>{message}</Text>
       </View>
     </Card>
   );

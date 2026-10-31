@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage, mealLabel } from '@/lib/i18n';
+import { tx, useUiLanguage, mealLabel , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
@@ -325,15 +325,15 @@ export default function ManualFoodScreen() {
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View style={[styles.modalHeader, { paddingTop: topInset + 8 }]}>
-        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel={tx('إغلاق')}>
+    <View style={logicalStyle([styles.screen, { backgroundColor: colors.background }])}>
+      <View style={logicalStyle([styles.modalHeader, { paddingTop: topInset + 8 }])}>
+        <Pressable onPress={() => router.back()} style={logicalStyle(styles.close)} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={21} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>{tx('منتج جديد')}</Text>
+        <Text style={logicalStyle([styles.headerTitle, { color: colors.foreground }])}>{tx('منتج جديد')}</Text>
       </View>
       <KeyboardAwareScrollViewCompat
-        style={styles.screen}
+        style={logicalStyle(styles.screen)}
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 30 }]}
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
@@ -345,26 +345,26 @@ export default function ManualFoodScreen() {
             : tx('انقل القيم كما في الملصق لأي كمية (30 غ، حصة 200 مل...) أو استخدم المساعدة الذكية.')}
         />
         {params.barcode ? (
-          <Card style={styles.barcodeCard}>
+          <Card style={logicalStyle(styles.barcodeCard)}>
             <Feather name="maximize" size={17} color={colors.accentForeground} />
-            <Text style={[styles.barcodeText, { color: colors.foreground }]}>{params.barcode}</Text>
+            <Text style={logicalStyle([styles.barcodeText, { color: colors.foreground }])}>{params.barcode}</Text>
             <SmallTag label={tx('باركود')} active />
           </Card>
         ) : null}
-        <Card style={styles.aiCard}>
-          <View style={styles.aiHeading}>
-            <View style={[styles.aiIcon, { backgroundColor: colors.muted }]}>
+        <Card style={logicalStyle(styles.aiCard)}>
+          <View style={logicalStyle(styles.aiHeading)}>
+            <View style={logicalStyle([styles.aiIcon, { backgroundColor: colors.muted }])}>
               <Feather name="zap" size={17} color={colors.primary} />
             </View>
-            <View style={styles.aiHeadingText}>
-              <Text style={[styles.aiTitle, { color: colors.foreground }]}>{tx('استخراج الماكروز بالذكاء الاصطناعي')}</Text>
-              <Text style={[styles.aiHint, { color: colors.mutedForeground }]}>
+            <View style={logicalStyle(styles.aiHeadingText)}>
+              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{tx('استخراج الماكروز بالذكاء الاصطناعي')}</Text>
+              <Text style={logicalStyle([styles.aiHint, { color: colors.mutedForeground }])}>
                 {tx('صوّر المنتج من جهة جدول التغذية؛ نقرأ الملصق ونبحث عن مطابقات في المكتبة. راجع الاسم والقيم قبل الإضافة.')}</Text>
             </View>
           </View>
           {photoUri ? (
-            <View style={styles.photoPreviewWrap}>
-              <Image source={{ uri: photoUri }} style={styles.photoPreview} contentFit="cover" />
+            <View style={logicalStyle(styles.photoPreviewWrap)}>
+              <Image source={{ uri: photoUri }} style={logicalStyle(styles.photoPreview)} contentFit="cover" />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={tx('إزالة الصورة')}
@@ -374,30 +374,30 @@ export default function ManualFoodScreen() {
                   setPhotoBase64('');
                   setAnalysis(null);
                 }}
-                style={[styles.removePhoto, { backgroundColor: colors.card }]}
+                style={logicalStyle([styles.removePhoto, { backgroundColor: colors.card }])}
               >
                 <Feather name="x" size={17} color={colors.destructive} />
               </Pressable>
             </View>
           ) : null}
-          <View style={styles.photoActions}>
+          <View style={logicalStyle(styles.photoActions)}>
             <Pressable
               accessibilityRole="button"
               onPress={() => void choosePhoto('camera')}
-              style={[styles.photoButton, { backgroundColor: colors.muted }]}
+              style={logicalStyle([styles.photoButton, { backgroundColor: colors.muted }])}
               testID="food-photo-camera"
             >
               <Feather name="camera" size={16} color={colors.primary} />
-              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{tx('صوّر ملصق المنتج')}</Text>
+              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>{tx('صوّر ملصق المنتج')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => void choosePhoto('library')}
-              style={[styles.photoButton, { backgroundColor: colors.muted }]}
+              style={logicalStyle([styles.photoButton, { backgroundColor: colors.muted }])}
               testID="food-photo-library"
             >
               <Feather name="image" size={16} color={colors.primary} />
-              <Text style={[styles.photoButtonText, { color: colors.foreground }]}>{tx('أرفق صورة المنتج')}</Text>
+              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>{tx('أرفق صورة المنتج')}</Text>
             </Pressable>
           </View>
           <Field
@@ -413,16 +413,16 @@ export default function ManualFoodScreen() {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: aiConsent }}
             onPress={() => setAiConsent((value) => !value)}
-            style={styles.consentRow}
+            style={logicalStyle(styles.consentRow)}
             testID="food-ai-consent"
           >
-            <View style={[
+            <View style={logicalStyle([
               styles.checkbox,
               { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : colors.card },
-            ]}>
+            ])}>
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
-            <Text style={[styles.consentText, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
               {tx('أوافق على إرسال الصورة والوصف إلى OpenAI عبر Replit للتحليل. يستهلك ذلك رصيد Replit، ولا يحفظ التطبيق الصورة.')}</Text>
           </Pressable>
           <ActionButton
@@ -434,8 +434,8 @@ export default function ManualFoodScreen() {
             testID="analyze-food-nutrition"
           />
           {analysis ? (
-            <View style={[styles.analysisResult, { backgroundColor: colors.muted }]}>
-              <View style={styles.analysisStatusRow}>
+            <View style={logicalStyle([styles.analysisResult, { backgroundColor: colors.muted }])}>
+              <View style={logicalStyle(styles.analysisStatusRow)}>
                 <SmallTag
                   label={
                     analysis.status === 'unreadable'
@@ -450,37 +450,37 @@ export default function ManualFoodScreen() {
                   }
                   active={analysis.status === 'ready' && analysis.confidence === 'medium'}
                 />
-                <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>{tx('لكل 100 ')}{foodAmountUnit({ nutritionBasis: analysis.basis })}</Text>
+                <Text style={logicalStyle([styles.analysisBasis, { color: colors.mutedForeground }])}>{tx('لكل 100 ')}{foodAmountUnit({ nutritionBasis: analysis.basis })}</Text>
               </View>
-              <Text style={[styles.analysisNote, { color: colors.foreground }]}>{analysis.notes}</Text>
+              <Text style={logicalStyle([styles.analysisNote, { color: colors.foreground }])}>{analysis.notes}</Text>
               {analysis.missingDetails.length > 0 ? (
-                <Text style={[styles.analysisNote, { color: colors.destructive }]}>
+                <Text style={logicalStyle([styles.analysisNote, { color: colors.destructive }])}>
                   {tx('المطلوب: ')}{analysis.missingDetails.join(tx('، '))}
                 </Text>
               ) : null}
               {analysis.status !== 'unreadable' && editedAfterAnalysis && !selectedCatalogFood ? (
-                <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
                   {tx('عدّلت القيم يدويًا؛ لن تُنسب ثقة التحليل لهذه القيم.')}</Text>
               ) : null}
               {hasAiValues ? (
-                <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
                   {tx('تمت تعبئة الحقول أدناه للمراجعة فقط؛ لم تُحفظ بعد.')}</Text>
               ) : null}
             </View>
           ) : null}
           {catalogSearching ? (
-            <View style={styles.catalogStatus}>
+            <View style={logicalStyle(styles.catalogStatus)}>
               <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
                 {tx('نبحث عن المنتج في المكتبتين السعودية والعالمية…')}</Text>
             </View>
           ) : null}
           {catalogMessage ? (
-            <Text style={[styles.analysisNote, { color: colors.mutedForeground }]}>{catalogMessage}</Text>
+            <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{catalogMessage}</Text>
           ) : null}
           {catalogMatches.length > 0 ? (
-            <View style={styles.catalogMatches}>
-              <Text style={[styles.catalogHeading, { color: colors.foreground }]}>{tx('مطابقات محتملة من Open Food Facts')}</Text>
+            <View style={logicalStyle(styles.catalogMatches)}>
+              <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>{tx('مطابقات محتملة من Open Food Facts')}</Text>
               {catalogMatches.map((food, index) => {
                 const isSelected = selectedCatalogFood?.id === food.id;
                 const confidenceLabel = food.nutritionConfidence === 'high'
@@ -499,38 +499,38 @@ export default function ManualFoodScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={tx('اختيار {0}، {1}', food.name, confidenceLabel)}
                     onPress={() => chooseCatalogFood(food)}
-                    style={({ pressed }) => [
+                    style={logicalStyle(({ pressed }) => [
                       styles.catalogMatch,
                       {
                         backgroundColor: colors.card,
                         borderColor: isSelected ? colors.primary : colors.border,
                         opacity: pressed ? 0.75 : 1,
                       },
-                    ]}
+                    ])}
                     testID={`catalog-photo-match-${index + 1}`}
                   >
-                    <View style={styles.catalogMatchTop}>
+                    <View style={logicalStyle(styles.catalogMatchTop)}>
                       <Feather
                         name={isSelected ? 'check-circle' : 'plus-circle'}
                         size={18}
                         color={isSelected ? colors.primary : colors.mutedForeground}
                       />
-                      <View style={styles.catalogMatchName}>
-                        <Text style={[styles.catalogProductName, { color: colors.foreground }]}>{food.name}</Text>
-                        <Text style={[styles.analysisBasis, { color: colors.mutedForeground }]}>
+                      <View style={logicalStyle(styles.catalogMatchName)}>
+                        <Text style={logicalStyle([styles.catalogProductName, { color: colors.foreground }])}>{food.name}</Text>
+                        <Text style={logicalStyle([styles.analysisBasis, { color: colors.mutedForeground }])}>
                           {food.brand || tx('علامة غير محددة')} {tx(' · لكل 100 ')}{foodAmountUnit(food)}
                         </Text>
                       </View>
                     </View>
-                    <Text style={[styles.catalogMacros, { color: colors.mutedForeground }]}>
+                    <Text style={logicalStyle([styles.catalogMacros, { color: colors.mutedForeground }])}>
                       {food.calories} {tx(' سعرة · بروتين ')}{food.protein}{tx('غ · كربوهيدرات ')}{food.carbs}{tx('غ · دهون ')}{food.fat}{tx('غ')}</Text>
-                    <View style={[styles.catalogConfidence, { backgroundColor: colors.muted }]}>
+                    <View style={logicalStyle([styles.catalogConfidence, { backgroundColor: colors.muted }])}>
                       <Feather
                         name={food.nutritionConfidence === 'high' ? 'check-circle' : 'alert-triangle'}
                         size={12}
                         color={confidenceColor}
                       />
-                      <Text style={[styles.catalogConfidenceText, { color: confidenceColor }]}>{confidenceLabel}</Text>
+                      <Text style={logicalStyle([styles.catalogConfidenceText, { color: confidenceColor }])}>{confidenceLabel}</Text>
                     </View>
                   </Pressable>
                 );
@@ -538,16 +538,16 @@ export default function ManualFoodScreen() {
             </View>
           ) : null}
           {selectedCatalogFood ? (
-            <Text style={[styles.analysisNote, { color: colors.primary }]}>
+            <Text style={logicalStyle([styles.analysisNote, { color: colors.primary }])}>
               {tx('تم اختيار بيانات المكتبة. أكمل الكمية والوجبة ثم احفظ لإضافتها.')}</Text>
           ) : null}
         </Card>
-        <Card style={styles.form}>
+        <Card style={logicalStyle(styles.form)}>
           <Field label={tx('اسم المنتج')} value={name} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setName(value); }} placeholder={tx('مثال: زبادي يوناني')} maxLength={120} testID="manual-name" />
           <Field label={tx('العلامة التجارية (اختياري)')} value={brand} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setBrand(value); }} placeholder={tx('اسم الشركة')} maxLength={120} testID="manual-brand" />
-          <View style={styles.basisRow}>
-            <Text style={[styles.basisLabel, { color: colors.foreground }]}>{tx('وحدة القياس')}</Text>
-            <View style={styles.basisOptions} accessibilityRole="radiogroup">
+          <View style={logicalStyle(styles.basisRow)}>
+            <Text style={logicalStyle([styles.basisLabel, { color: colors.foreground }])}>{tx('وحدة القياس')}</Text>
+            <View style={logicalStyle(styles.basisOptions)} accessibilityRole="radiogroup">
               {(['100g', '100ml'] as const).map((option) => (
                 <Pressable
                   key={option}
@@ -573,25 +573,25 @@ export default function ManualFoodScreen() {
             hint={tx('مثال: إذا كتب الملصق 100 سعرة لكل 30 غ، اكتب 30 هنا. ليست الكمية التي أكلتها.')}
             testID="manual-reference-amount"
           />
-          <Text style={[styles.basisLabel, { color: colors.foreground }]}>{tx('القيم للكمية المحددة')}</Text>
-          <View style={styles.nutrients}>
+          <Text style={logicalStyle([styles.basisLabel, { color: colors.foreground }])}>{tx('القيم للكمية المحددة')}</Text>
+          <View style={logicalStyle(styles.nutrients)}>
             <Field label={tx('السعرات')} value={calories} onChangeText={(value) => { markNumbersEdited(); setCalories(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
             <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => { markNumbersEdited(); setProtein(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
             <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => { markNumbersEdited(); setCarbs(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
             <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => { markNumbersEdited(); setFat(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
           </View>
-          <View style={[styles.analysisResult, { backgroundColor: colors.muted }]} testID="manual-normalized-preview">
+          <View style={logicalStyle([styles.analysisResult, { backgroundColor: colors.muted }])} testID="manual-normalized-preview">
             {labelPreview.ok ? (
               <>
-                <Text style={[styles.analysisNote, { color: colors.foreground }]}>
+                <Text style={logicalStyle([styles.analysisNote, { color: colors.foreground }])}>
                   {tx('ما سنحفظه لكل 100 ')}{unit}: {fmt(labelPreview.values.calories)} {tx(' سعرة · بروتين ')}{fmt(labelPreview.values.protein)}{tx('غ · كربوهيدرات ')}{fmt(labelPreview.values.carbs)}{tx('غ · دهون ')}{fmt(labelPreview.values.fat)}{tx('غ')}</Text>
                 {consumedPreview ? (
-                  <Text style={[styles.analysisNote, { color: colors.primary }]}>
+                  <Text style={logicalStyle([styles.analysisNote, { color: colors.primary }])}>
                     {tx('ستُسجَّل لكميتك (')}{amount.trim()} {unit}): {fmt(consumedPreview.calories)} {tx(' سعرة · بروتين ')}{fmt(consumedPreview.protein)}{tx('غ · كربوهيدرات ')}{fmt(consumedPreview.carbs)}{tx('غ · دهون ')}{fmt(consumedPreview.fat)}{tx('غ')}</Text>
                 ) : null}
               </>
             ) : (
-              <Text style={[styles.analysisNote, { color: labelPreview.error ? colors.destructive : colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.analysisNote, { color: labelPreview.error ? colors.destructive : colors.mutedForeground }])}>
                 {labelPreview.error || tx('أدخل القيم والكمية التي تخصها لنعرض القيم المحسوبة لكل 100.')}
               </Text>
             )}
@@ -605,7 +605,7 @@ export default function ManualFoodScreen() {
             maxLength={32}
             testID="manual-meal-name"
           />
-          <View style={styles.mealPicker}>
+          <View style={logicalStyle(styles.mealPicker)}>
             {MEALS.map((option) => (
               <Pressable key={option} onPress={() => setMeal(option)} testID={`manual-meal-${option}`}>
                 <SmallTag label={mealLabel(option)} active={meal === option} />
@@ -614,7 +614,7 @@ export default function ManualFoodScreen() {
           </View>
           <ActionButton title={isAnalyzing ? tx('انتظر انتهاء التحليل') : tx('احفظ وأضف إلى يومي')} onPress={save} disabled={isAnalyzing} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
         </Card>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tx('راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من الكمية التي تخصها القيم ووحدتها (غ أو مل) قبل الحفظ.')}</Text>
+          <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>{tx('راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من الكمية التي تخصها القيم ووحدتها (غ أو مل) قبل الحفظ.')}</Text>
       </KeyboardAwareScrollViewCompat>
     </View>
   );

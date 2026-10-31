@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, txArray, useUiLanguage, mealLabel, uiLocale } from '@/lib/i18n';
+import { tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React from 'react';
@@ -21,12 +21,12 @@ export default function HistoryScreen() {
     <Page>
       <Heading title={tx('سجلّك')} subtitle={tx('تابع وجباتك وأيامك السابقة')} />
       {dayKeys.length === 0 ? (
-        <Card style={styles.empty}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+        <Card style={logicalStyle(styles.empty)}>
+          <View style={logicalStyle([styles.emptyIcon, { backgroundColor: colors.accent }])}>
             <Feather name="calendar" size={23} color={colors.accentForeground} />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{tx('سجلك يبدأ من هنا')}</Text>
-          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{tx('أضف أول وجبة، وستجد ملخص أيامك السابقة في هذه الصفحة.')}</Text>
+          <Text style={logicalStyle([styles.emptyTitle, { color: colors.foreground }])}>{tx('سجلك يبدأ من هنا')}</Text>
+          <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>{tx('أضف أول وجبة، وستجد ملخص أيامك السابقة في هذه الصفحة.')}</Text>
         </Card>
       ) : (
         dayKeys.map((date) => {
@@ -47,42 +47,42 @@ export default function HistoryScreen() {
             }))
             .filter((meal) => meal.items.length > 0);
           return (
-            <Card key={date} style={styles.dayCard}>
-              <View style={styles.dayHeader}>
-                <Text style={[styles.dayDate, { color: colors.foreground }]}>{dateLabel}</Text>
-                <View style={[styles.dayIcon, { backgroundColor: colors.accent }]}>
+            <Card key={date} style={logicalStyle(styles.dayCard)}>
+              <View style={logicalStyle(styles.dayHeader)}>
+                <Text style={logicalStyle([styles.dayDate, { color: colors.foreground }])}>{dateLabel}</Text>
+                <View style={logicalStyle([styles.dayIcon, { backgroundColor: colors.accent }])}>
                   <Feather name="check" size={16} color={colors.accentForeground} />
                 </View>
               </View>
-              <View style={[styles.summaryRow, { borderBottomColor: colors.border }]}>
-                <Text style={[styles.summaryValue, { color: colors.primary }]}>{Math.round(sum.calories)} {tx(' سعرة')}</Text>
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{tx('السعرات')}</Text>
+              <View style={logicalStyle([styles.summaryRow, { borderBottomColor: colors.border }])}>
+                <Text style={logicalStyle([styles.summaryValue, { color: colors.primary }])}>{Math.round(sum.calories)} {tx(' سعرة')}</Text>
+                <Text style={logicalStyle([styles.summaryLabel, { color: colors.mutedForeground }])}>{tx('السعرات')}</Text>
               </View>
-              <View style={styles.macroRow}>
-                <Text style={[styles.macroStat, { color: colors.foreground }]}>{tx('دهون ')}{Math.round(sum.fat)}{tx('غ')}</Text>
-                <Text style={[styles.macroStat, { color: colors.foreground }]}>{tx('كربوهيدرات ')}{Math.round(sum.carbs)}{tx('غ')}</Text>
-                <Text style={[styles.macroStat, { color: colors.foreground }]}>{tx('بروتين ')}{Math.round(sum.protein)}{tx('غ')}</Text>
+              <View style={logicalStyle(styles.macroRow)}>
+                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('دهون ')}{Math.round(sum.fat)}{tx('غ')}</Text>
+                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('كربوهيدرات ')}{Math.round(sum.carbs)}{tx('غ')}</Text>
+                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('بروتين ')}{Math.round(sum.protein)}{tx('غ')}</Text>
               </View>
-              <Text style={[styles.itemCount, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.itemCount, { color: colors.mutedForeground }])}>
                 {dayEntries.length} {dayEntries.length === 1 ? tx('منتج مسجل') : tx('منتجات مسجلة')}
               </Text>
-              <View style={styles.mealList}>
+              <View style={logicalStyle(styles.mealList)}>
                 {meals.map((meal) => (
-                  <View key={meal.name} style={[styles.mealGroup, { borderTopColor: colors.border }]}>
-                    <View style={styles.mealHeading}>
+                  <View key={meal.name} style={logicalStyle([styles.mealGroup, { borderTopColor: colors.border }])}>
+                    <View style={logicalStyle(styles.mealHeading)}>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={tx('كرر {0}', mealLabel(meal.name))}
                         onPress={() => router.push({ pathname: '/repeat-meal', params: { date, meal: meal.name } })}
                         testID={`repeat-meal-${date}-${meal.name}`}
-                        style={({ pressed }) => [styles.repeatBtn, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }]}
+                        style={logicalStyle(({ pressed }) => [styles.repeatBtn, { backgroundColor: colors.secondary, opacity: pressed ? 0.7 : 1 }])}
                       >
                         <Feather name="repeat" size={13} color={colors.secondaryForeground} />
-                        <Text style={[styles.repeatText, { color: colors.secondaryForeground }]}>{tx('كرر')}</Text>
+                        <Text style={logicalStyle([styles.repeatText, { color: colors.secondaryForeground }])}>{tx('كرر')}</Text>
                       </Pressable>
-                      <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>
+                      <Text style={logicalStyle([styles.mealCalories, { color: colors.mutedForeground }])}>
                         {meal.items.reduce((total, entry) => total + entry.calories, 0)} {tx(' سعرة')}</Text>
-                      <Text style={[styles.mealName, { color: colors.foreground, flex: 1 }]}>{mealLabel(meal.name)}</Text>
+                      <Text style={logicalStyle([styles.mealName, { color: colors.foreground, flex: 1 }])}>{mealLabel(meal.name)}</Text>
                     </View>
                     {meal.items.map((entry) => (
                       <HistoryFoodRow key={entry.id} entry={entry} />
@@ -102,22 +102,22 @@ function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
   useUiLanguage();
   const colors = useColors();
   return (
-    <View style={styles.foodRow}>
-      <View style={[styles.foodIcon, { backgroundColor: colors.accent }]}>
+    <View style={logicalStyle(styles.foodRow)}>
+      <View style={logicalStyle([styles.foodIcon, { backgroundColor: colors.accent }])}>
         <Feather name="check" size={14} color={colors.accentForeground} />
       </View>
-      <View style={styles.foodDetails}>
-        <Text numberOfLines={2} style={[styles.foodName, { color: colors.foreground }]}>
+      <View style={logicalStyle(styles.foodDetails)}>
+        <Text numberOfLines={2} style={logicalStyle([styles.foodName, { color: colors.foreground }])}>
           {entry.food.name}
         </Text>
         {entry.food.brand ? (
-          <Text style={[styles.foodBrand, { color: colors.mutedForeground }]}>{entry.food.brand}</Text>
+          <Text style={logicalStyle([styles.foodBrand, { color: colors.mutedForeground }])}>{entry.food.brand}</Text>
         ) : null}
-        <Text style={[styles.foodMacros, { color: colors.mutedForeground }]}>
+        <Text style={logicalStyle([styles.foodMacros, { color: colors.mutedForeground }])}>
           {entry.grams} {foodAmountUnit(entry.food)} {tx(' · بروتين ')}{Math.round(entry.protein)} {tx(' · كربوهيدرات ')}{Math.round(entry.carbs)} {tx(' · دهون ')}{Math.round(entry.fat)}
         </Text>
       </View>
-      <Text style={[styles.foodCalories, { color: colors.primary }]}>{entry.calories} {tx(' سعرة')}</Text>
+      <Text style={logicalStyle([styles.foodCalories, { color: colors.primary }])}>{entry.calories} {tx(' سعرة')}</Text>
     </View>
   );
 }

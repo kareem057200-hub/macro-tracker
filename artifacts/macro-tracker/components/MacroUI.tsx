@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
-import { useI18n } from '@/lib/i18n';
+import { useI18n , logicalStyle} from '@/lib/i18n';
 
 export function Page({
   children,
@@ -37,7 +37,7 @@ export function Page({
   ];
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.background }]}>
+    <View style={logicalStyle([styles.page, { backgroundColor: colors.background }])}>
       {scroll ? (
         keyboardAware ? (
           <KeyboardAwareScrollViewCompat
@@ -46,7 +46,7 @@ export function Page({
             contentContainerStyle={contentContainerStyle}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            style={styles.page}
+            style={logicalStyle(styles.page)}
           >
             {children}
           </KeyboardAwareScrollViewCompat>
@@ -57,13 +57,13 @@ export function Page({
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            style={styles.page}
+            style={logicalStyle(styles.page)}
           >
             {children}
           </ScrollView>
         )
       ) : (
-        <View style={contentContainerStyle}>{children}</View>
+        <View style={logicalStyle(contentContainerStyle)}>{children}</View>
       )}
     </View>
   );
@@ -80,10 +80,10 @@ export function Heading({
   const d = useI18n();
   const dir = { textAlign: d.textAlign, writingDirection: d.writingDirection } as const;
   return (
-    <View style={[styles.heading, { alignItems: d.start }]}>
-      <Text style={[styles.title, dir, { color: colors.foreground }]}>{title}</Text>
+    <View style={logicalStyle([styles.heading, { alignItems: d.start }])}>
+      <Text style={logicalStyle([styles.title, dir, { color: colors.foreground }])}>{title}</Text>
       {subtitle ? (
-        <Text style={[styles.subtitle, dir, { color: colors.mutedForeground }]}>{subtitle}</Text>
+        <Text style={logicalStyle([styles.subtitle, dir, { color: colors.mutedForeground }])}>{subtitle}</Text>
       ) : null}
     </View>
   );
@@ -93,11 +93,11 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
   const colors = useColors();
   return (
     <View
-      style={[
+      style={logicalStyle([
         styles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
         style,
-      ]}
+      ])}
     >
       {children}
     </View>
@@ -131,14 +131,14 @@ export function ActionButton({
       disabled={disabled || loading}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.actionButton,
         { flexDirection: row },
         { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 },
-      ]}
+      ])}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon}
-      <Text style={[styles.actionText, { color: fg }]}>{title}</Text>
+      <Text style={logicalStyle([styles.actionText, { color: fg }])}>{title}</Text>
     </Pressable>
   );
 }
@@ -153,22 +153,22 @@ export function Field({
   const d = useI18n();
   const dir = { textAlign: d.textAlign, writingDirection: d.writingDirection } as const;
   return (
-    <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, dir, { color: colors.foreground }]}>{label}</Text>
+    <View style={logicalStyle(styles.fieldWrap)}>
+      <Text style={logicalStyle([styles.fieldLabel, dir, { color: colors.foreground }])}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.mutedForeground}
         {...props}
-        style={[
+        style={logicalStyle([
           styles.input,
           dir,
           { backgroundColor: colors.card, borderColor: error ? colors.destructive : colors.input, color: colors.foreground },
           props.style,
-        ]}
+        ])}
       />
       {error ? (
-        <Text style={[styles.fieldNote, dir, { color: colors.destructive }]}>{error}</Text>
+        <Text style={logicalStyle([styles.fieldNote, dir, { color: colors.destructive }])}>{error}</Text>
       ) : hint ? (
-        <Text style={[styles.fieldNote, dir, { color: colors.mutedForeground }]}>{hint}</Text>
+        <Text style={logicalStyle([styles.fieldNote, dir, { color: colors.mutedForeground }])}>{hint}</Text>
       ) : null}
     </View>
   );
@@ -192,15 +192,15 @@ export function MacroBar({
   const shownUnit = unit ?? d.t('common.gram');
   const progress = goal > 0 ? Math.min(value / goal, 1) : 0;
   return (
-    <View style={styles.macroBarWrap}>
-      <View style={[styles.macroLabelLine, { flexDirection: d.row }]}>
-        <Text style={[styles.macroLabel, { color: colors.foreground }]}>{label}</Text>
-        <Text style={[styles.macroValue, { color: colors.mutedForeground }]}>
+    <View style={logicalStyle(styles.macroBarWrap)}>
+      <View style={logicalStyle([styles.macroLabelLine, { flexDirection: d.row }])}>
+        <Text style={logicalStyle([styles.macroLabel, { color: colors.foreground }])}>{label}</Text>
+        <Text style={logicalStyle([styles.macroValue, { color: colors.mutedForeground }])}>
           {Math.round(value)} / {goal} {shownUnit}
         </Text>
       </View>
-      <View style={[styles.track, { flexDirection: d.row, backgroundColor: colors.muted }]}>
-        <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: tint }]} />
+      <View style={logicalStyle([styles.track, { flexDirection: d.row, backgroundColor: colors.muted }])}>
+        <View style={logicalStyle([styles.fill, { width: `${progress * 100}%`, backgroundColor: tint }])} />
       </View>
     </View>
   );
@@ -210,15 +210,15 @@ export function SmallTag({ label, active = false }: { label: string; active?: bo
   const colors = useColors();
   return (
     <View
-      style={[
+      style={logicalStyle([
         styles.tag,
         {
           backgroundColor: active ? colors.accent : colors.muted,
           borderColor: active ? colors.accent : colors.border,
         },
-      ]}
+      ])}
     >
-      <Text style={{ color: active ? colors.accentForeground : colors.mutedForeground, fontSize: 12.5, fontWeight: '600' }}>
+      <Text style={logicalStyle({ color: active ? colors.accentForeground : colors.mutedForeground, fontSize: 12.5, fontWeight: '600' })}>
         {label}
       </Text>
     </View>
@@ -228,7 +228,7 @@ export function SmallTag({ label, active = false }: { label: string; active?: bo
 export function SectionTitle({ children }: { children: ReactNode }) {
   const colors = useColors();
   const d = useI18n();
-  return <Text style={[styles.sectionTitle, { textAlign: d.textAlign, writingDirection: d.writingDirection, color: colors.foreground }]}>{children}</Text>;
+  return <Text style={logicalStyle([styles.sectionTitle, { textAlign: d.textAlign, writingDirection: d.writingDirection, color: colors.foreground }])}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({

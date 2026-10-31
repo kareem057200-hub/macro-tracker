@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { useAuth, useSignIn } from '@clerk/expo';
 import { Link, useRouter } from 'expo-router';
@@ -176,14 +176,14 @@ export default function ForgotPasswordScreen() {
   const primaryAction = step === 'email' ? sendCode : step === 'code' ? verifyCode : submitPassword;
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={logicalStyle(styles.flex)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <AccountAuthShell title={titles[step][0]} subtitle={titles[step][1]}>
         {step === 'email' ? (
-          <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>{tx('البريد الإلكتروني')}</Text>
+          <View style={logicalStyle(authStyles.fieldGroup)}>
+            <Text style={logicalStyle(authStyles.label)}>{tx('البريد الإلكتروني')}</Text>
             <TextInput
               accessibilityLabel={tx('البريد الإلكتروني')}
-              style={[authStyles.input, styles.ltr]}
+              style={logicalStyle([authStyles.input, styles.ltr])}
               value={emailAddress}
               onChangeText={setEmailAddress}
               autoCapitalize="none"
@@ -198,11 +198,11 @@ export default function ForgotPasswordScreen() {
         ) : null}
 
         {step === 'code' ? (
-          <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>{tx('رمز إعادة التعيين')}</Text>
+          <View style={logicalStyle(authStyles.fieldGroup)}>
+            <Text style={logicalStyle(authStyles.label)}>{tx('رمز إعادة التعيين')}</Text>
             <TextInput
               accessibilityLabel={tx('رمز إعادة التعيين')}
-              style={[authStyles.input, styles.codeInput]}
+              style={logicalStyle([authStyles.input, styles.codeInput])}
               value={code}
               onChangeText={(value) => setCode(value.replace(/\s/g, ''))}
               keyboardType="number-pad"
@@ -218,11 +218,11 @@ export default function ForgotPasswordScreen() {
 
         {step === 'password' ? (
           <>
-            <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>{tx('كلمة المرور الجديدة')}</Text>
+            <View style={logicalStyle(authStyles.fieldGroup)}>
+              <Text style={logicalStyle(authStyles.label)}>{tx('كلمة المرور الجديدة')}</Text>
               <TextInput
                 accessibilityLabel={tx('كلمة المرور الجديدة')}
-                style={authStyles.input}
+                style={logicalStyle(authStyles.input)}
                 value={password}
                 onChangeText={setPassword}
                 autoCapitalize="none"
@@ -233,11 +233,11 @@ export default function ForgotPasswordScreen() {
                 testID="reset-password"
               />
             </View>
-            <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>{tx('تأكيد كلمة المرور')}</Text>
+            <View style={logicalStyle(authStyles.fieldGroup)}>
+              <Text style={logicalStyle(authStyles.label)}>{tx('تأكيد كلمة المرور')}</Text>
               <TextInput
                 accessibilityLabel={tx('تأكيد كلمة المرور')}
-                style={authStyles.input}
+                style={logicalStyle(authStyles.input)}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 autoCapitalize="none"
@@ -251,43 +251,43 @@ export default function ForgotPasswordScreen() {
           </>
         ) : null}
 
-        {notice ? <Text style={authStyles.helper}>{notice}</Text> : null}
-        {message ? <Text style={authStyles.error}>{message}</Text> : null}
+        {notice ? <Text style={logicalStyle(authStyles.helper)}>{notice}</Text> : null}
+        {message ? <Text style={logicalStyle(authStyles.error)}>{message}</Text> : null}
 
         <Pressable
           accessibilityRole="button"
           onPress={() => void primaryAction()}
           disabled={primaryDisabled}
-          style={({ pressed }) => [authStyles.button, primaryDisabled && styles.disabled, pressed && styles.pressed]}
+          style={logicalStyle(({ pressed }) => [authStyles.button, primaryDisabled && styles.disabled, pressed && styles.pressed])}
           testID="reset-primary"
         >
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={authStyles.buttonText}>{primaryLabel}</Text>}
+          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={logicalStyle(authStyles.buttonText)}>{primaryLabel}</Text>}
         </Pressable>
 
         {step === 'code' ? (
-          <View style={styles.row}>
+          <View style={logicalStyle(styles.row)}>
             <Pressable
               accessibilityRole="button"
               onPress={() => void resendCode()}
               disabled={busy || cooldown > 0}
-              style={[styles.inline, (busy || cooldown > 0) && styles.disabled]}
+              style={logicalStyle([styles.inline, (busy || cooldown > 0) && styles.disabled])}
               testID="reset-resend"
             >
-              <Text style={authStyles.linkAction}>
+              <Text style={logicalStyle(authStyles.linkAction)}>
                 {cooldown > 0 ? tx('إعادة الإرسال بعد {0} ث', cooldown) : tx('إعادة إرسال الرمز')}
               </Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={startOver} disabled={busy} style={styles.inline}>
-              <Text style={authStyles.linkText}>{tx('تغيير البريد')}</Text>
+            <Pressable accessibilityRole="button" onPress={startOver} disabled={busy} style={logicalStyle(styles.inline)}>
+              <Text style={logicalStyle(authStyles.linkText)}>{tx('تغيير البريد')}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkText}>{tx('تذكرت كلمة المرور؟')}</Text>
+        <View style={logicalStyle(authStyles.linkRow)}>
+          <Text style={logicalStyle(authStyles.linkText)}>{tx('تذكرت كلمة المرور؟')}</Text>
           <Link href="/sign-in" asChild>
             <Pressable>
-              <Text style={authStyles.linkAction}>{tx('سجّل الدخول')}</Text>
+              <Text style={logicalStyle(authStyles.linkAction)}>{tx('سجّل الدخول')}</Text>
             </Pressable>
           </Link>
         </View>

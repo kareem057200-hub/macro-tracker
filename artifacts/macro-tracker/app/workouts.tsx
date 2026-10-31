@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage, uiLocale } from '@/lib/i18n';
+import { tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
@@ -254,28 +254,28 @@ export default function WorkoutsScreen() {
 
   return (
     <Page keyboardAware>
-      <View style={styles.topBar}>
+      <View style={logicalStyle(styles.topBar)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tx('رجوع')}
           onPress={() => router.back()}
-          style={styles.iconButton}
+          style={logicalStyle(styles.iconButton)}
         >
           <Feather name="arrow-right" size={20} color={colors.foreground} />
         </Pressable>
-        <View style={styles.topBarTitle}>
-          <Text style={[styles.kicker, { color: colors.mutedForeground }]}>{tx('تدريبك بطريقتك')}</Text>
+        <View style={logicalStyle(styles.topBarTitle)}>
+          <Text style={logicalStyle([styles.kicker, { color: colors.mutedForeground }])}>{tx('تدريبك بطريقتك')}</Text>
           <Heading title={tx('تماريني')} subtitle={tx('أنشئ جداولك وسجّل كل مجموعة.')} />
         </View>
       </View>
 
       {activeWorkout ? (
-        <Card style={[styles.activeCard, { borderColor: colors.primary }]}>
-          <View style={styles.rowBetween}>
+        <Card style={logicalStyle([styles.activeCard, { borderColor: colors.primary }])}>
+          <View style={logicalStyle(styles.rowBetween)}>
             <SmallTag label={tx('{0} مجموعة مكتملة', completedSets)} active />
-            <View style={styles.alignEnd}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>{activeWorkout.planName}</Text>
-              <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>{tx('لديك تمرين غير منتهٍ')}</Text>
+            <View style={logicalStyle(styles.alignEnd)}>
+              <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{activeWorkout.planName}</Text>
+              <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('لديك تمرين غير منتهٍ')}</Text>
             </View>
           </View>
           <ActionButton
@@ -302,27 +302,27 @@ export default function WorkoutsScreen() {
             accessibilityRole="button"
             accessibilityLabel={tx('استكشف مكتبة التمارين')}
             onPress={() => setLibraryOpen(true)}
-            style={({ pressed }) => [styles.libraryEntry, { backgroundColor: colors.secondary, opacity: pressed ? 0.85 : 1 }]}
+            style={logicalStyle(({ pressed }) => [styles.libraryEntry, { backgroundColor: colors.secondary, opacity: pressed ? 0.85 : 1 }])}
             testID="open-exercise-library"
           >
-            <View style={[styles.libraryIcon, { backgroundColor: colors.card }]}>
+            <View style={logicalStyle([styles.libraryIcon, { backgroundColor: colors.card }])}>
               <Feather name="book-open" size={19} color={colors.primary} />
             </View>
-            <View style={styles.alignEnd}>
-              <Text style={[styles.cardTitle, { color: colors.secondaryForeground }]}>{tx('مكتبة التمارين')}</Text>
-              <Text style={[styles.cardSubtitle, { color: colors.secondaryForeground }]}>{tx('صدر، ظهر، باي، تراي وأرجل · ضبط الجهاز وطريقة الأداء')}</Text>
+            <View style={logicalStyle(styles.alignEnd)}>
+              <Text style={logicalStyle([styles.cardTitle, { color: colors.secondaryForeground }])}>{tx('مكتبة التمارين')}</Text>
+              <Text style={logicalStyle([styles.cardSubtitle, { color: colors.secondaryForeground }])}>{tx('صدر، ظهر، باي، تراي وأرجل · ضبط الجهاز وطريقة الأداء')}</Text>
             </View>
             <Feather name="chevron-left" size={18} color={colors.secondaryForeground} />
           </Pressable>
         </>
       ) : (
-        <Card style={styles.editorCard}>
-          <View style={styles.rowBetween}>
+        <Card style={logicalStyle(styles.editorCard)}>
+          <View style={logicalStyle(styles.rowBetween)}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tx('إغلاق محرر الجدول')}
               onPress={resetEditor}
-              style={styles.iconButton}
+              style={logicalStyle(styles.iconButton)}
             >
               <Feather name="x" size={19} color={colors.mutedForeground} />
             </Pressable>
@@ -340,19 +340,19 @@ export default function WorkoutsScreen() {
             const linked = matchesLibrary(exercise.name, exercise.libraryId) ? getLibraryExercise(exercise.libraryId) : undefined;
             const hold = isHoldExercise(linked?.id);
             return (
-            <Card key={exercise.id} style={styles.exerciseDraftCard}>
-              <View style={styles.rowBetween}>
+            <Card key={exercise.id} style={logicalStyle(styles.exerciseDraftCard)}>
+              <View style={logicalStyle(styles.rowBetween)}>
                 {exerciseDrafts.length > 1 ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={tx('حذف التمرين {0}', index + 1)}
                     onPress={() => setExerciseDrafts((current) => current.filter((item) => item.id !== exercise.id))}
-                    style={styles.iconButton}
+                    style={logicalStyle(styles.iconButton)}
                   >
                     <Feather name="trash-2" size={16} color={colors.destructive} />
                   </Pressable>
                 ) : <View />}
-                <Text style={[styles.exerciseDraftTitle, { color: colors.foreground }]}>{tx('تمرين ')}{index + 1}</Text>
+                <Text style={logicalStyle([styles.exerciseDraftTitle, { color: colors.foreground }])}>{tx('تمرين ')}{index + 1}</Text>
               </View>
               <Field
                 label={tx('اسم التمرين')}
@@ -370,40 +370,40 @@ export default function WorkoutsScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={tx('دليل {0}', linked.name)}
                   onPress={() => setGuide({ id: linked.id, seatNote: exercise.seatNote.trim() || undefined })}
-                  style={[styles.linkedRow, { backgroundColor: colors.accent }]}
+                  style={logicalStyle([styles.linkedRow, { backgroundColor: colors.accent }])}
                 >
                   <Feather name="info" size={15} color={colors.accentForeground} />
-                  <Text style={[styles.linkedText, { color: colors.accentForeground }]}>
+                  <Text style={logicalStyle([styles.linkedText, { color: colors.accentForeground }])}>
                     {tx('من المكتبة · ')}{linked.target} {tx(' · الأرقام أمثلة قابلة للتعديل')}</Text>
                 </Pressable>
               ) : null}
-              <View style={styles.setCountRow}>
+              <View style={logicalStyle(styles.setCountRow)}>
                 {exercise.targets.length > 1 ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={tx('انسخ المجموعة 1 لكل مجموعات التمرين {0}', index + 1)}
                     onPress={() => copyFirstToAll(exercise.id)}
-                    style={[styles.copyBtn, { backgroundColor: colors.secondary }]}
+                    style={logicalStyle([styles.copyBtn, { backgroundColor: colors.secondary }])}
                   >
                     <Feather name="copy" size={13} color={colors.secondaryForeground} />
-                    <Text style={[styles.copyText, { color: colors.secondaryForeground }]}>{tx('وحّد كالأولى')}</Text>
+                    <Text style={logicalStyle([styles.copyText, { color: colors.secondaryForeground }])}>{tx('وحّد كالأولى')}</Text>
                   </Pressable>
                 ) : <View />}
-                <View style={styles.setCountField}>
+                <View style={logicalStyle(styles.setCountField)}>
                   <Field
                     label={tx('عدد المجموعات')}
                     value={exercise.sets}
                     onChangeText={(sets) => changeSetCount(exercise.id, sets)}
                     keyboardType="number-pad"
-                    style={styles.compactInput}
+                    style={logicalStyle(styles.compactInput)}
                     testID={`exercise-sets-${index + 1}`}
                   />
                 </View>
               </View>
               {exercise.sets.trim() && !parseSetCount(exercise.sets) ? (
-                <Text style={[styles.inlineError, { color: colors.destructive }]}>{tx('عدد صحيح من 1 إلى ')}{MAX_SETS}{tx('؛ الصفوف الحالية محفوظة.')}</Text>
+                <Text style={logicalStyle([styles.inlineError, { color: colors.destructive }])}>{tx('عدد صحيح من 1 إلى ')}{MAX_SETS}{tx('؛ الصفوف الحالية محفوظة.')}</Text>
               ) : null}
-              <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
                 {tx('هدف كل مجموعة لوحده · مثال: 20كغ×12 ثم 20كغ×10 ثم 15كغ×8')}</Text>
               {exercise.targets.map((row, setIndex) => {
                 const allErrors = validateTarget(row, hold).errors;
@@ -412,26 +412,26 @@ export default function WorkoutsScreen() {
                   if (allErrors[k] && (showErrors || row[k].trim())) errors[k] = allErrors[k];
                 }
                 return (
-                  <View key={setIndex} style={[styles.targetRow, { borderColor: colors.border }]}>
-                    <View style={[styles.setBadge, { backgroundColor: colors.muted }]}>
-                      <Text style={[styles.setBadgeText, { color: colors.foreground }]}>{setIndex + 1}</Text>
+                  <View key={setIndex} style={logicalStyle([styles.targetRow, { borderColor: colors.border }])}>
+                    <View style={logicalStyle([styles.setBadge, { backgroundColor: colors.muted }])}>
+                      <Text style={logicalStyle([styles.setBadgeText, { color: colors.foreground }])}>{setIndex + 1}</Text>
                     </View>
                     {([
                       { key: 'weightKg' as const, label: tx('كغ'), kb: 'decimal-pad' as const },
                       { key: 'reps' as const, label: hold ? tx('ثوانٍ') : tx('تكرار'), kb: 'number-pad' as const },
                       { key: 'restMinutes' as const, label: tx('راحة د'), kb: 'decimal-pad' as const },
                     ]).map(({ key, label, kb }) => (
-                      <View key={key} style={styles.draftField}>
+                      <View key={key} style={logicalStyle(styles.draftField)}>
                         <Field
                           label={label}
                           value={row[key]}
                           onChangeText={(text) => updateTarget(exercise.id, setIndex, { [key]: text })}
                           keyboardType={kb}
                           accessibilityLabel={tx('المجموعة {0} {1}', setIndex + 1, label)}
-                          style={[styles.compactInput, errors[key] ? { borderColor: colors.destructive } : null]}
+                          style={logicalStyle([styles.compactInput, errors[key] ? { borderColor: colors.destructive } : null])}
                           testID={`exercise-${index + 1}-set-${setIndex + 1}-${key}`}
                         />
-                        {errors[key] ? <Text style={[styles.inlineError, { color: colors.destructive }]}>{errors[key]}</Text> : null}
+                        {errors[key] ? <Text style={logicalStyle([styles.inlineError, { color: colors.destructive }])}>{errors[key]}</Text> : null}
                       </View>
                     ))}
                   </View>
@@ -463,9 +463,9 @@ export default function WorkoutsScreen() {
             testID="add-exercise-to-plan"
           />
           {formError ? (
-            <View style={[styles.errorBox, { borderColor: colors.destructive }]} accessibilityLiveRegion="polite">
+            <View style={logicalStyle([styles.errorBox, { borderColor: colors.destructive }])} accessibilityLiveRegion="polite">
               <Feather name="alert-circle" size={15} color={colors.destructive} />
-              <Text style={[styles.errorText, { color: colors.destructive }]}>{formError}</Text>
+              <Text style={logicalStyle([styles.errorText, { color: colors.destructive }])}>{formError}</Text>
             </View>
           ) : null}
           <ActionButton
@@ -477,31 +477,31 @@ export default function WorkoutsScreen() {
         </Card>
       )}
 
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>{workoutPlans.length} {tx(' جداول')}</Text>
+      <View style={logicalStyle(styles.sectionHeader)}>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{workoutPlans.length} {tx(' جداول')}</Text>
         <SectionTitle>{tx('جداولك')}</SectionTitle>
       </View>
       {!ready ? (
-        <Card><Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{tx('يتم تحميل جداولك…')}</Text></Card>
+        <Card><Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>{tx('يتم تحميل جداولك…')}</Text></Card>
       ) : workoutPlans.length === 0 ? (
-        <Card style={styles.emptyCard}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+        <Card style={logicalStyle(styles.emptyCard)}>
+          <View style={logicalStyle([styles.emptyIcon, { backgroundColor: colors.accent }])}>
             <Feather name="activity" size={22} color={colors.accentForeground} />
           </View>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>{tx('ابدأ بجدول يناسبك')}</Text>
-          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('ابدأ بجدول يناسبك')}</Text>
+          <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
             {tx('أضف التمارين وعدد المجموعات والتكرارات والوزن والراحة التي تريدها.')}</Text>
         </Card>
       ) : (
         workoutPlans.map((plan) => (
-          <Card key={plan.id} style={styles.planCard}>
-            <View style={styles.rowBetween}>
-              <View style={styles.planActions}>
+          <Card key={plan.id} style={logicalStyle(styles.planCard)}>
+            <View style={logicalStyle(styles.rowBetween)}>
+              <View style={logicalStyle(styles.planActions)}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={tx('تعديل {0}', plan.name)}
                   onPress={() => editPlan(plan)}
-                  style={styles.iconButton}
+                  style={logicalStyle(styles.iconButton)}
                   testID={`edit-plan-${plan.id}`}
                 >
                   <Feather name="edit-2" size={17} color={colors.mutedForeground} />
@@ -510,22 +510,22 @@ export default function WorkoutsScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={tx('حذف {0}', plan.name)}
                   onPress={() => askDeletePlan(plan)}
-                  style={styles.iconButton}
+                  style={logicalStyle(styles.iconButton)}
                   testID={`delete-plan-${plan.id}`}
                 >
                   <Feather name="trash-2" size={17} color={colors.destructive} />
                 </Pressable>
               </View>
-              <View style={styles.alignEnd}>
-                <Text style={[styles.cardTitle, { color: colors.foreground }]}>{plan.name}</Text>
-                <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+              <View style={logicalStyle(styles.alignEnd)}>
+                <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{plan.name}</Text>
+                <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
                   {plan.exercises.length} {tx(' تمارين')}</Text>
               </View>
             </View>
-            <View style={styles.exerciseSummaryList}>
+            <View style={logicalStyle(styles.exerciseSummaryList)}>
               {plan.exercises.map((exercise) => (
-                <View key={exercise.id} style={[styles.exerciseSummary, { borderTopColor: colors.border }]}>
-                  <Text style={[styles.exerciseSummaryText, { color: colors.mutedForeground }]}>
+                <View key={exercise.id} style={logicalStyle([styles.exerciseSummary, { borderTopColor: colors.border }])}>
+                  <Text style={logicalStyle([styles.exerciseSummaryText, { color: colors.mutedForeground }])}>
                     {targetSummary(exercise, isHoldExercise(exercise.libraryId))}
                   </Text>
                   {getLibraryExercise(exercise.libraryId) ? (
@@ -533,13 +533,13 @@ export default function WorkoutsScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={tx('دليل {0}', exercise.name)}
                       onPress={() => setGuide({ id: exercise.libraryId!, seatNote: exercise.seatNote })}
-                      style={styles.summaryNameBtn}
+                      style={logicalStyle(styles.summaryNameBtn)}
                     >
                       <Feather name="info" size={13} color={colors.primary} />
-                      <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
+                      <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground }])}>{exercise.name}</Text>
                     </Pressable>
                   ) : (
-                    <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
+                    <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground }])}>{exercise.name}</Text>
                   )}
                 </View>
               ))}
@@ -557,8 +557,8 @@ export default function WorkoutsScreen() {
 
       {workoutSessions.length > 0 ? (
         <>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>{workoutSessions.length} {tx(' محفوظ')}</Text>
+          <View style={logicalStyle(styles.sectionHeader)}>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{workoutSessions.length} {tx(' محفوظ')}</Text>
             <SectionTitle>{tx('آخر التمارين')}</SectionTitle>
           </View>
           {workoutSessions.map((session) => {
@@ -568,28 +568,28 @@ export default function WorkoutsScreen() {
             );
             const expanded = expandedSessionId === session.id;
             return (
-              <Card key={session.id} style={styles.historyCard}>
+              <Card key={session.id} style={logicalStyle(styles.historyCard)}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={tx('{0} تفاصيل {1}', expanded ? tx('إخفاء') : tx('عرض'), session.planName)}
                   onPress={() => setExpandedSessionId(expanded ? null : session.id)}
-                  style={styles.rowBetween}
+                  style={logicalStyle(styles.rowBetween)}
                   testID={`toggle-session-${session.id}`}
                 >
                   <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-                  <View style={styles.alignEnd}>
-                    <Text style={[styles.historyTitle, { color: colors.foreground }]}>{session.planName}</Text>
-                    <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
+                  <View style={logicalStyle(styles.alignEnd)}>
+                    <Text style={logicalStyle([styles.historyTitle, { color: colors.foreground }])}>{session.planName}</Text>
+                    <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
                       {new Date(session.startedAt).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })} · {done} {tx(' مجموعة مكتملة · ')}{session.exercises.length} {tx(' تمارين')}</Text>
                   </View>
                 </Pressable>
                 {expanded ? (
-                  <View style={styles.historyDetails}>
+                  <View style={logicalStyle(styles.historyDetails)}>
                     {session.exercises.map((exercise) => (
-                      <View key={exercise.id} style={[styles.historyExercise, { borderTopColor: colors.border }]}>
-                        <Text style={[styles.exerciseName, { color: colors.foreground }]}>{exercise.name}</Text>
+                      <View key={exercise.id} style={logicalStyle([styles.historyExercise, { borderTopColor: colors.border }])}>
+                        <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground }])}>{exercise.name}</Text>
                         {exercise.sets.map((set, setIndex) => (
-                          <Text key={set.id} style={[styles.historySet, { color: colors.mutedForeground }]}>
+                          <Text key={set.id} style={logicalStyle([styles.historySet, { color: colors.mutedForeground }])}>
                             {tx('مجموعة ')}{setIndex + 1} · {set.reps} {isHoldExercise(exercise.libraryId) ? tx('ثانية') : tx('عدة')} · {set.weightKg > 0 ? tx('{0} كغ', set.weightKg) : tx('لم يُسجَّل وزن إضافي')} {tx(' · راحة ')}{minutesLabel(set.restSeconds)} {tx(' د · ')}{set.completed ? tx('مكتملة') : tx('غير مكتملة')}
                           </Text>
                         ))}

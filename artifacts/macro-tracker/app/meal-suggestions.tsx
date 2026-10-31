@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, txArray, useUiLanguage, uiLocale, mealLabel } from '@/lib/i18n';
+import { tx, txArray, useUiLanguage, uiLocale, mealLabel , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -116,15 +116,15 @@ function MacroNumbers({
     { label: tx('دهون'), key: 'fat', tint: colors.fat },
   ];
   return (
-    <View style={styles.macroNumbers}>
+    <View style={logicalStyle(styles.macroNumbers)}>
       {metrics.map(({ label, key, tint }) => (
-        <View key={key} style={[styles.metricCell, compact && styles.metricCellCompact]}>
-          <View style={[styles.metricDot, { backgroundColor: tint }]} />
-          <Text style={[styles.metricValue, compact && styles.metricValueCompact, { color: colors.foreground }]}>
+        <View key={key} style={logicalStyle([styles.metricCell, compact && styles.metricCellCompact])}>
+          <View style={logicalStyle([styles.metricDot, { backgroundColor: tint }])} />
+          <Text style={logicalStyle([styles.metricValue, compact && styles.metricValueCompact, { color: colors.foreground }])}>
             {amount(Math.round(totals[key] * 10) / 10)}
             {target ? ` / ${amount(Math.round(target[key] * 10) / 10)}` : ''}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{label}</Text>
+          <Text style={logicalStyle([styles.metricLabel, { color: colors.mutedForeground }])}>{label}</Text>
         </View>
       ))}
     </View>
@@ -268,45 +268,45 @@ export default function MealSuggestionsScreen() {
 
   return (
     <Page>
-      <View style={styles.topBar}>
+      <View style={logicalStyle(styles.topBar)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tx('رجوع')}
           onPress={() => router.back()}
-          style={styles.backButton}
+          style={logicalStyle(styles.backButton)}
         >
           <Feather name="arrow-right" size={20} color={colors.foreground} />
         </Pressable>
-        <View style={styles.headingWrap}>
+        <View style={logicalStyle(styles.headingWrap)}>
           <Heading title={tx('اقتراحات وجباتك')} subtitle={tx('قارن وجباتك وخطط لما تبقّى من اليوم')} />
         </View>
       </View>
 
-      <Card style={styles.mealCountCard}>
-        <View style={styles.mealCountInfo}>
-          <Text style={[styles.mealCountTitle, { color: colors.foreground }]}>{tx('كم وجبة تخطط لها اليوم؟')}</Text>
-          <Text style={[styles.mealCountCaption, { color: colors.mutedForeground }]}>
+      <Card style={logicalStyle(styles.mealCountCard)}>
+        <View style={logicalStyle(styles.mealCountInfo)}>
+          <Text style={logicalStyle([styles.mealCountTitle, { color: colors.foreground }])}>{tx('كم وجبة تخطط لها اليوم؟')}</Text>
+          <Text style={logicalStyle([styles.mealCountCaption, { color: colors.mutedForeground }])}>
             {tx('سجّلت ')}{selectedMealNames.length} {tx(' من ')}{mealCountGoal} {tx(' · متبقي ')}{remainingMeals}
           </Text>
         </View>
-        <View style={styles.stepper}>
+        <View style={logicalStyle(styles.stepper)}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('تقليل عدد الوجبات المستهدف')}
             onPress={() => setMealCountGoal(mealCountGoal - 1)}
             disabled={mealCountGoal <= 1}
-            style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal <= 1 ? 0.45 : 1 }]}
+            style={logicalStyle([styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal <= 1 ? 0.45 : 1 }])}
             testID="decrease-meal-goal"
           >
             <Feather name="minus" size={16} color={colors.secondaryForeground} />
           </Pressable>
-          <Text style={[styles.mealCountNumber, { color: colors.foreground }]}>{mealCountGoal}</Text>
+          <Text style={logicalStyle([styles.mealCountNumber, { color: colors.foreground }])}>{mealCountGoal}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('زيادة عدد الوجبات المستهدف')}
             onPress={() => setMealCountGoal(mealCountGoal + 1)}
             disabled={mealCountGoal >= 8}
-            style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal >= 8 ? 0.45 : 1 }]}
+            style={logicalStyle([styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal >= 8 ? 0.45 : 1 }])}
             testID="increase-meal-goal"
           >
             <Feather name="plus" size={16} color={colors.secondaryForeground} />
@@ -314,12 +314,12 @@ export default function MealSuggestionsScreen() {
         </View>
       </Card>
 
-      <Card style={styles.budgetCard}>
-        <View style={styles.sectionHeading}>
+      <Card style={logicalStyle(styles.budgetCard)}>
+        <View style={logicalStyle(styles.sectionHeading)}>
           <SmallTag label={remainingMeals > 0 ? tx('{0} وجبات متبقية', remainingMeals) : tx('وجبة إضافية اختيارية')} active />
-          <View style={styles.alignEnd}>
+          <View style={logicalStyle(styles.alignEnd)}>
             <SectionTitle>{tx('ميزانية الوجبة القادمة')}</SectionTitle>
-            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
               {remainingMeals > 0
                 ? tx('تقسيم المتبقي على {0} وجبات', remainingMeals)
                 : tx('تقسيم المتبقي على وجبة إضافية واحدة')}
@@ -328,28 +328,28 @@ export default function MealSuggestionsScreen() {
         </View>
         <MacroNumbers totals={mealBudget} />
         {Object.values(overGoals).some((value) => value > 0) ? (
-          <Text style={[styles.overGoalNote, { color: colors.destructive }]}>
+          <Text style={logicalStyle([styles.overGoalNote, { color: colors.destructive }])}>
             {tx('تجاوزت بعض أهداف هذا اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.')}</Text>
         ) : null}
         {noRemainingMacros ? (
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
             {tx('وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.')}</Text>
         ) : null}
       </Card>
 
       {selectedDateMealGroups.length > 0 ? (
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>{tx('مقارنة كل وجبة بميزانية الوجبة القادمة')}</Text>
+        <View style={logicalStyle(styles.section)}>
+          <View style={logicalStyle(styles.sectionTitleRow)}>
+            <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('مقارنة كل وجبة بميزانية الوجبة القادمة')}</Text>
             <SectionTitle>{tx('وجبات اليوم المحدد')}</SectionTitle>
           </View>
           {selectedDateMealGroups.map((meal) => (
-            <Card key={meal.id} style={styles.mealOptionCard}>
-              <View style={styles.mealOptionHeader}>
-                <Text style={[styles.mealCalories, { color: colors.foreground }]}>{Math.round(meal.totals.calories)} {tx(' سعرة')}</Text>
-                <View style={styles.mealOptionName}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{mealLabel(meal.name)}</Text>
-                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+            <Card key={meal.id} style={logicalStyle(styles.mealOptionCard)}>
+              <View style={logicalStyle(styles.mealOptionHeader)}>
+                <Text style={logicalStyle([styles.mealCalories, { color: colors.foreground }])}>{Math.round(meal.totals.calories)} {tx(' سعرة')}</Text>
+                <View style={logicalStyle(styles.mealOptionName)}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{mealLabel(meal.name)}</Text>
+                  <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
                     {meal.entries.length} {tx(' أصناف · ')}{qualityLabel(meal.quality)}
                   </Text>
                 </View>
@@ -360,33 +360,33 @@ export default function MealSuggestionsScreen() {
         </View>
       ) : null}
 
-      <View style={styles.section}>
-        <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>{tx('وجبات فعلية من آخر 30 يومًا')}</Text>
+      <View style={logicalStyle(styles.section)}>
+        <View style={logicalStyle(styles.sectionTitleRow)}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('وجبات فعلية من آخر 30 يومًا')}</Text>
           <SectionTitle>{tx('اقتراحات من سجلّك')}</SectionTitle>
         </View>
         {mealSuggestions.length > 0 ? mealSuggestions.map((meal, index) => {
           const alreadyAdded = addedOptionIds.includes(meal.id);
           return (
-            <Card key={meal.id} style={styles.suggestionCard}>
-              <View style={styles.suggestionHeader}>
-                <View style={[styles.rankBadge, { backgroundColor: colors.accent }]}>
-                  <Text style={[styles.rankText, { color: colors.accentForeground }]}>{index + 1}</Text>
+            <Card key={meal.id} style={logicalStyle(styles.suggestionCard)}>
+              <View style={logicalStyle(styles.suggestionHeader)}>
+                <View style={logicalStyle([styles.rankBadge, { backgroundColor: colors.accent }])}>
+                  <Text style={logicalStyle([styles.rankText, { color: colors.accentForeground }])}>{index + 1}</Text>
                 </View>
-                <View style={styles.suggestionInfo}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{mealLabel(meal.name)}</Text>
-                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+                <View style={logicalStyle(styles.suggestionInfo)}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{mealLabel(meal.name)}</Text>
+                  <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
                     {meal.date === currentDate ? tx('من سجل اليوم المحدد') : tx('سجل {0}', formatDate(meal.date))}
                     {' · '}
                     {meal.entries.length} {tx(' أصناف')}</Text>
                 </View>
                 <QualityPill quality={meal.quality} />
               </View>
-              <Text style={[styles.foodNames, { color: colors.mutedForeground }]} numberOfLines={2}>
+              <Text style={logicalStyle([styles.foodNames, { color: colors.mutedForeground }])} numberOfLines={2}>
                 {meal.entries.map((entry) => entry.food.name).join(' · ')}
               </Text>
               <MacroNumbers totals={meal.totals} target={mealBudget} compact />
-              <Text style={[styles.fitCaption, { color: meal.score <= 0.55 ? colors.protein : colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.fitCaption, { color: meal.score <= 0.55 ? colors.protein : colors.mutedForeground }])}>
                 {meal.score <= 0.55 ? tx('قريبة من مستهدف الوجبة') : tx('قارن الكميات مع المتبقي قبل الإضافة')}
               </Text>
               <ActionButton
@@ -400,12 +400,12 @@ export default function MealSuggestionsScreen() {
             </Card>
           );
         }) : (
-          <Card style={styles.emptyCard}>
+          <Card style={logicalStyle(styles.emptyCard)}>
             <Feather name="archive" size={22} color={colors.mutedForeground} />
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+            <Text style={logicalStyle([styles.emptyTitle, { color: colors.foreground }])}>
               {excludedLowConfidenceMeals > 0 ? tx('ما فيه اقتراح موثوق كفاية') : tx('لا توجد وجبات سابقة للمقارنة')}
             </Text>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
               {excludedLowConfidenceMeals > 0
                 ? tx('استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.')
                 : tx('سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة لهذا التاريخ لتبدأ المقارنة.')}
@@ -419,30 +419,30 @@ export default function MealSuggestionsScreen() {
           </Card>
         )}
         {excludedLowConfidenceMeals > 0 ? (
-          <Text style={[styles.cautionText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
             {tx('لم نضع ')}{excludedLowConfidenceMeals} {tx(' وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة عند مقارنة سجل هذا اليوم.')}</Text>
         ) : null}
       </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>{tx('من أطعمة أضفتها أو سجلتها فقط')}</Text>
+      <View style={logicalStyle(styles.section)}>
+        <View style={logicalStyle(styles.sectionTitleRow)}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('من أطعمة أضفتها أو سجلتها فقط')}</Text>
           <SectionTitle>{tx('أصناف قد تناسب المتبقي')}</SectionTitle>
         </View>
         {foodSuggestions.length > 0 ? foodSuggestions.map((option, index) => {
           const optionKey = `food:${option.id}`;
           const alreadyAdded = addedOptionIds.includes(optionKey);
           return (
-            <Card key={option.id} style={styles.foodOptionCard}>
-              <View style={styles.suggestionHeader}>
-                <View style={styles.suggestionInfo}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]} numberOfLines={2}>{option.food.name}</Text>
-                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+            <Card key={option.id} style={logicalStyle(styles.foodOptionCard)}>
+              <View style={logicalStyle(styles.suggestionHeader)}>
+                <View style={logicalStyle(styles.suggestionInfo)}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])} numberOfLines={2}>{option.food.name}</Text>
+                  <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
                     {tx('كمية مقترحة ')}{option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
                   </Text>
                 </View>
-                <View style={[styles.rankBadge, { backgroundColor: colors.secondary }]}>
-                  <Text style={[styles.rankText, { color: colors.secondaryForeground }]}>{index + 1}</Text>
+                <View style={logicalStyle([styles.rankBadge, { backgroundColor: colors.secondary }])}>
+                  <Text style={logicalStyle([styles.rankText, { color: colors.secondaryForeground }])}>{index + 1}</Text>
                 </View>
               </View>
               <MacroNumbers totals={option.totals} target={mealBudget} compact />
@@ -457,8 +457,8 @@ export default function MealSuggestionsScreen() {
             </Card>
           );
         }) : (
-          <Card style={styles.emptyCard}>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+          <Card style={logicalStyle(styles.emptyCard)}>
+            <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
               {tx('أضف منتجات ببيانات مكتملة إلى سجلّك لتظهر هنا اقتراحات محسوبة من قيمها.')}</Text>
             <ActionButton
               title={tx('افتح مكتبة المنتجات')}
@@ -471,11 +471,11 @@ export default function MealSuggestionsScreen() {
       </View>
 
       {addedMessage ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.addedMessage, { color: colors.protein }]}>
+        <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.addedMessage, { color: colors.protein }])}>
           {addedMessage}
         </Text>
       ) : null}
-      <Text style={[styles.footerNote, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.footerNote, { color: colors.mutedForeground }])}>
         {tx('الاقتراحات حسابية من بيانات وجباتك ومنتجاتك، وليست خطة طبية. أوزان الأطعمة مبنية على طريقة تسجيل المنتج في المكتبة.')}</Text>
     </Page>
   );
@@ -490,9 +490,9 @@ function QualityPill({ quality }: { quality: NutritionQuality }) {
       ? colors.destructive
       : colors.carbs;
   return (
-    <View style={styles.qualityPill}>
-      <View style={[styles.qualityDot, { backgroundColor: dotColor }]} />
-      <Text style={[styles.qualityText, { color: colors.mutedForeground }]}>{qualityLabel(quality)}</Text>
+    <View style={logicalStyle(styles.qualityPill)}>
+      <View style={logicalStyle([styles.qualityDot, { backgroundColor: dotColor }])} />
+      <Text style={logicalStyle([styles.qualityText, { color: colors.mutedForeground }])}>{qualityLabel(quality)}</Text>
     </View>
   );
 }

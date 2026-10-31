@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { startupDiagnostic } from '@/lib/startup-diagnostic';
@@ -15,12 +15,12 @@ export function DiagnosticFallback({ error, resetError }: {
   useUiLanguage();
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{tx('تعذّر بدء التطبيق')}</Text>
-      <Text style={styles.text}>{tx('نسخة تشخيصية للاختبار فقط. أرسل صورة هذه الشاشة لتحديد نوع الخطأ.')}</Text>
-      <Text selectable style={styles.code}>{startupDiagnostic(error)}</Text>
-      <Text style={styles.text}>{tx('لا تعرض هذه الشاشة نص الخطأ الخام أو بيانات حسابك.')}</Text>
-      <Pressable accessibilityRole="button" onPress={resetError} style={styles.button}>
-        <Text style={styles.label}>{tx('إعادة المحاولة')}</Text>
+      <Text style={logicalStyle(styles.title)}>{tx('تعذّر بدء التطبيق')}</Text>
+      <Text style={logicalStyle(styles.text)}>{tx('نسخة تشخيصية للاختبار فقط. أرسل صورة هذه الشاشة لتحديد نوع الخطأ.')}</Text>
+      <Text selectable style={logicalStyle(styles.code)}>{startupDiagnostic(error)}</Text>
+      <Text style={logicalStyle(styles.text)}>{tx('لا تعرض هذه الشاشة نص الخطأ الخام أو بيانات حسابك.')}</Text>
+      <Pressable accessibilityRole="button" onPress={resetError} style={logicalStyle(styles.button)}>
+        <Text style={logicalStyle(styles.label)}>{tx('إعادة المحاولة')}</Text>
       </Pressable>
     </ScrollView>
   );

@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { referenceFoodDisplayName } from './reference-nutrition';
+import type { AppLanguage } from './request-language';
 import { normalizeFoodText, referenceFoods } from './reference-nutrition';
 
 type Unit = 'portion' | 'g' | 'spoon' | 'cup' | 'plate';
@@ -78,7 +80,7 @@ export function parseMealText(description: string): MealPart[] | null {
   return parts;
 }
 
-export function calculateMeal(parts: MealPart[], visual = false) {
+export function calculateMeal(parts: MealPart[], visual = false, language: AppLanguage = 'ar') {
   if (!parts.length || parts.length > 12) throw new Error('Invalid component count');
   const resolved = parts.map(part => {
     const food = mealReferences.find(food => food.id === part.id);
@@ -94,25 +96,28 @@ export function calculateMeal(parts: MealPart[], visual = false) {
   if (grams > 10000) throw new Error('Meal too large');
   const weighted = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     Math.round(resolved.reduce((sum, part) => sum + part.food[key] * part.grams, 0) / grams * 10000) / 10000;
-  const label = resolved.map(({ food, grams }) => `${food.name}: ${Math.round(grams * 10) / 10} غ`).join(' + ');
+  const label = resolved.map(({ food, grams }) => `${referenceFoodDisplayName(food, language)}: ${Math.round(grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`).join(' + ');
+  const firstName = referenceFoodDisplayName(resolved[0].food, language);
   return {
-    status: 'ready' as const, productName: resolved.length === 1 ? resolved[0].food.name : 'وجبة متعددة المكونات',
+    status: 'ready' as const, productName: resolved.length === 1 ? firstName : language === 'en' ? 'Meal with multiple ingredients' : 'وجبة متعددة المكونات',
     brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
     carbs: weighted('carbs'), fat: weighted('fat'),
     confidence: 'low' as const, sourceType: 'estimate' as const,
     sourceId: resolved.map(({ food }) => `USDA-FDC-${food.id}`).join(','),
     sourceUrl: `https://fdc.nal.usda.gov/food-details/${resolved[0].food.id}/nutrients`,
     portionGrams: Math.round(grams * 10) / 10, portionDescription: label.slice(0, 300),
-    notes: `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل؛ الأرز مطبوخ والدجاج دون جلد والزيت غير محسوب ما لم يُذكر أو يُقدّر ضمن المكونات.`.slice(0, 500),
+    notes: language === 'en'
+      ? `${visual ? 'Visual estimate of ingredients and portion weight. ' : ''}Values use fixed USDA references (${resolved.map(({ food }) => food.id).join(', ')}). ${label}. Serving weights are approximate and adjustable; rice is cooked, chicken is skinless, and oil is excluded unless stated or estimated.`
+      : `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل؛ الأرز مطبوخ والدجاج دون جلد والزيت غير محسوب ما لم يُذكر أو يُقدّر ضمن المكونات.`.slice(0, 500),
     missingDetails: [],
   };
 }
 
 // Only normalized text results, no photos/audio or identities; bounded and volatile.
 const textCache = new Map<string, ReturnType<typeof calculateMeal>>();
-const cacheKey = (description: string) => createHash('sha256').update(normal(description)).digest('hex');
-export function cachedMeal(description: string) { return textCache.get(cacheKey(description)); }
-export function rememberMeal(description: string, result: ReturnType<typeof calculateMeal>) {
+const cacheKey = (description: string, language: AppLanguage) => createHash('sha256').update(`${language}\0${normal(description)}`).digest('hex');
+export function cachedMeal(description: string, language: AppLanguage = 'ar') { return textCache.get(cacheKey(description, language)); }
+export function rememberMeal(description: string, result: ReturnType<typeof calculateMeal>, language: AppLanguage = 'ar') {
   if (textCache.size >= 512) textCache.delete(textCache.keys().next().value!);
-  textCache.set(cacheKey(description), result);
+  textCache.set(cacheKey(description, language), result);
 }

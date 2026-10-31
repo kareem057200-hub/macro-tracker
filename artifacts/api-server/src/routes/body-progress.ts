@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { languageInstruction } from '../lib/request-language';
+import { languageInstruction, localizeJsonResponses } from '../lib/request-language';
 import {
   AnalyzeBodyProgressBody,
   AnalyzeBodyProgressResponse,
@@ -8,6 +8,7 @@ import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from '../lib/subscriptions';
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 
 const BODY_PROGRESS_INSTRUCTIONS = `أنت مساعد داعم لمقارنة التقدم البدني للبالغين فقط. قارن الصورتين والقياسات والأوزان التي أرسلها المستخدم، بلغة عربية واضحة ومحايدة. لا تتعرف على هوية الأشخاص ولا تستنتج العمر أو الجنس أو نسبة الدهون أو الحالة الصحية، ولا تشخّص أو تقدّر قياسات غير مذكورة. لا تستخدم عبارات مخجلة ولا تجعل فقدان الوزن هدفًا بحد ذاته، ولا تقترح حمية قاسية أو سلوكًا مؤذيًا. إذا اختلفت الإضاءة أو الوقفة أو الملابس، اذكر أن المقارنة البصرية محدودة. احسب تغير الوزن والقياسات من الأرقام المرسلة فقط. أعطِ ملاحظة واقعية واحدة إلى خمس ملاحظات، ثم نقطة تركيز عملية ومستدامة للأسبوع القادم. لا تقدم نصيحة طبية. أعد JSON صالحًا فقط بالمفاتيح: summary (ملخص قصير)، observations (مصفوفة نصوص)، focus (نقطة تركيز واحدة)، disclaimer (تنبيه مختصر أن الصور والأرقام تقديرية وليست تشخيصًا).`;
 

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@/components/SafeFeather';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { useColors } from '@/hooks/useColors';
-import { useI18n } from '@/lib/i18n';
+import { useI18n , logicalStyle} from '@/lib/i18n';
 import { GUIDE, type GuideTask } from '@/lib/guide-content';
 import { normalizeExerciseSearch } from '@/lib/exercise-library';
 
@@ -31,26 +31,26 @@ export default function GuideScreen() {
   const count = groups.reduce((n, g) => n + g.tasks.length, 0);
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 67 : insets.top }]}>
-      <View style={[styles.header, { flexDirection: row, borderBottomColor: colors.border }]}>
+    <View style={logicalStyle([styles.page, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 67 : insets.top }])}>
+      <View style={logicalStyle([styles.header, { flexDirection: row, borderBottomColor: colors.border }])}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           hitSlop={8}
-          style={[styles.iconBtn, { backgroundColor: colors.muted }]}
+          style={logicalStyle([styles.iconBtn, { backgroundColor: colors.muted }])}
         >
           <Feather name={i.backIcon} size={19} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.headerTitle, text, { color: colors.foreground }]}>{t('guide.title')}</Text>
+        <Text style={logicalStyle([styles.headerTitle, text, { color: colors.foreground }])}>{t('guide.title')}</Text>
         <LanguageToggle />
       </View>
       <ScrollView
         contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: (Platform.OS === 'web' ? 34 : insets.bottom) + 40 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={[styles.lede, text, { color: colors.mutedForeground }]}>{t('guide.subtitle')}</Text>
-        <View style={[styles.search, { flexDirection: row, backgroundColor: colors.card, borderColor: colors.input }]}>
+        <Text style={logicalStyle([styles.lede, text, { color: colors.mutedForeground }])}>{t('guide.subtitle')}</Text>
+        <View style={logicalStyle([styles.search, { flexDirection: row, backgroundColor: colors.card, borderColor: colors.input }])}>
           <Feather name="search" size={17} color={colors.mutedForeground} />
           <TextInput
             value={query}
@@ -58,7 +58,7 @@ export default function GuideScreen() {
             placeholder={t('guide.search')}
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel={t('guide.searchA11y')}
-            style={[styles.searchInput, text, { color: colors.foreground }]}
+            style={logicalStyle([styles.searchInput, text, { color: colors.foreground }])}
             returnKeyType="search"
             testID="guide-search"
           />
@@ -68,19 +68,19 @@ export default function GuideScreen() {
             </Pressable>
           ) : null}
         </View>
-        {query ? <Text style={[styles.meta, text, { color: colors.mutedForeground }]}>{t('guide.results', { count })}</Text> : null}
+        {query ? <Text style={logicalStyle([styles.meta, text, { color: colors.mutedForeground }])}>{t('guide.results', { count })}</Text> : null}
 
         {count === 0 ? (
-          <View style={[styles.empty, { borderColor: colors.border }]}>
+          <View style={logicalStyle([styles.empty, { borderColor: colors.border }])}>
             <Feather name="compass" size={22} color={colors.mutedForeground} />
-            <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: 'center' }]}>{t('guide.empty')}</Text>
+            <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground, textAlign: 'center' }])}>{t('guide.empty')}</Text>
           </View>
         ) : null}
 
         {groups.map((group) => (
-          <View key={group.id} style={{ gap: 10 }}>
-            <Text style={[styles.groupTitle, text, { color: colors.primary }]}>{group.title[language]}</Text>
-            <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View key={group.id} style={logicalStyle({ gap: 10 })}>
+            <Text style={logicalStyle([styles.groupTitle, text, { color: colors.primary }])}>{group.title[language]}</Text>
+            <View style={logicalStyle([styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }])}>
               {group.tasks.map((task, index) => (
                 <TaskRow
                   key={task.id}
@@ -94,10 +94,10 @@ export default function GuideScreen() {
           </View>
         ))}
 
-        <View style={{ gap: 10 }}>
-          <Text style={[styles.groupTitle, text, { color: colors.primary }]}>{t('guide.updatesSection')}</Text>
+        <View style={logicalStyle({ gap: 10 })}>
+          <Text style={logicalStyle([styles.groupTitle, text, { color: colors.primary }])}>{t('guide.updatesSection')}</Text>
           <UpdateBanner alwaysShow />
-          <Text style={[styles.meta, text, { color: colors.mutedForeground }]}>{t('guide.privacyNote')}</Text>
+          <Text style={logicalStyle([styles.meta, text, { color: colors.mutedForeground }])}>{t('guide.privacyNote')}</Text>
         </View>
       </ScrollView>
     </View>
@@ -109,40 +109,40 @@ function TaskRow({ task, first, open, onToggle }: { task: GuideTask; first: bool
   const { t, language, row, textAlign, writingDirection } = useI18n();
   const text = { textAlign, writingDirection } as const;
   return (
-    <View style={[styles.task, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+    <View style={logicalStyle([styles.task, !first && { borderTopWidth: 1, borderTopColor: colors.border }])}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={onToggle}
-        style={({ pressed }) => [styles.taskHead, { flexDirection: row, opacity: pressed ? 0.75 : 1 }]}
+        style={logicalStyle(({ pressed }) => [styles.taskHead, { flexDirection: row, opacity: pressed ? 0.75 : 1 }])}
         testID={`guide-task-${task.id}`}
       >
-        <View style={[styles.taskIcon, { backgroundColor: colors.accent }]}>
+        <View style={logicalStyle([styles.taskIcon, { backgroundColor: colors.accent }])}>
           <Feather name={task.icon as React.ComponentProps<typeof Feather>['name']} size={17} color={colors.accentForeground} />
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.taskTitle, text, { color: colors.foreground }]}>{task.title[language]}</Text>
-          <Text style={[styles.meta, text, { color: colors.mutedForeground }]}>{task.summary[language]}</Text>
+        <View style={logicalStyle({ flex: 1, gap: 2 })}>
+          <Text style={logicalStyle([styles.taskTitle, text, { color: colors.foreground }])}>{task.title[language]}</Text>
+          <Text style={logicalStyle([styles.meta, text, { color: colors.mutedForeground }])}>{task.summary[language]}</Text>
         </View>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
       </Pressable>
       {open ? (
-        <View style={styles.taskBody}>
+        <View style={logicalStyle(styles.taskBody)}>
           {task.steps.map((step, i) => (
-            <View key={step.en} style={[styles.step, { flexDirection: row }]}>
-              <View style={[styles.stepNum, { backgroundColor: colors.secondary }]}>
-                <Text style={{ color: colors.secondaryForeground, fontWeight: '800', fontSize: 11.5 }}>{i + 1}</Text>
+            <View key={step.en} style={logicalStyle([styles.step, { flexDirection: row }])}>
+              <View style={logicalStyle([styles.stepNum, { backgroundColor: colors.secondary }])}>
+                <Text style={logicalStyle({ color: colors.secondaryForeground, fontWeight: '800', fontSize: 11.5 })}>{i + 1}</Text>
               </View>
-              <Text style={[styles.stepText, text, { color: colors.foreground }]}>{step[language]}</Text>
+              <Text style={logicalStyle([styles.stepText, text, { color: colors.foreground }])}>{step[language]}</Text>
             </View>
           ))}
           {task.href ? (
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push(task.href as Href)}
-              style={({ pressed }) => [styles.openBtn, { flexDirection: row, backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 }]}
+              style={logicalStyle(({ pressed }) => [styles.openBtn, { flexDirection: row, backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 }])}
             >
-              <Text style={{ color: colors.primaryForeground, fontWeight: '800', fontSize: 14 }}>{t('common.open')}</Text>
+              <Text style={logicalStyle({ color: colors.primaryForeground, fontWeight: '800', fontSize: 14 })}>{t('common.open')}</Text>
               <Feather name={language === 'ar' ? 'arrow-left' : 'arrow-right'} size={15} color={colors.primaryForeground} />
             </Pressable>
           ) : null}

@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { GenerateWorkoutPlanBody } from '@workspace/api-zod';
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
-import { languageInstruction } from '../lib/request-language';
+import { languageInstruction, localizeJsonResponses } from '../lib/request-language';
 import plannerCatalog from '../lib/workout-planner-catalog.json' with { type: 'json' };
 import { selectWorkoutCatalog, validateWorkoutProposal, WORKOUT_PLANNER_INSTRUCTIONS } from '../lib/workout-planner';
 
 const router = Router();
+localizeJsonResponses(router);
 const EXERCISE_LIBRARY = plannerCatalog.exercises;
 const EQUIPMENT = plannerCatalog.equipment;
 router.post('/openai/workout-plan', requirePaidAi, async (req, res): Promise<void> => {

@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from "@/components/SafeFeather";
 import { useColors } from "@/hooks/useColors";
 import React, { useEffect, useState } from "react";
@@ -145,11 +145,11 @@ export function MeasurementGuide() {
         accessibilityRole="button"
         accessibilityLabel={tx('شاهد الدليل المتحرك لمواضع قياس الجسم')}
         onPress={open}
-        style={[styles.openButton, { backgroundColor: colors.secondary }]}
+        style={logicalStyle([styles.openButton, { backgroundColor: colors.secondary }])}
         testID="open-measurement-guide"
       >
         <Feather name="play-circle" size={18} color={colors.secondaryForeground} />
-        <Text style={[styles.openButtonText, { color: colors.secondaryForeground }]}>
+        <Text style={logicalStyle([styles.openButtonText, { color: colors.secondaryForeground }])}>
           {tx('شاهد شرح أماكن القياس')}</Text>
       </Pressable>
 
@@ -160,75 +160,75 @@ export function MeasurementGuide() {
         statusBarTranslucent
         onRequestClose={() => setVisible(false)}
       >
-        <SafeAreaView style={[styles.overlay, { backgroundColor: colors.background }]} edges={["top", "bottom"]}>
-          <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.header}>
+        <SafeAreaView style={logicalStyle([styles.overlay, { backgroundColor: colors.background }])} edges={["top", "bottom"]}>
+          <View style={logicalStyle([styles.panel, { backgroundColor: colors.card, borderColor: colors.border }])}>
+            <View style={logicalStyle(styles.header)}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={tx('إغلاق دليل القياس')}
                 onPress={() => setVisible(false)}
                 hitSlop={10}
-                style={[styles.closeButton, { backgroundColor: colors.secondary }]}
+                style={logicalStyle([styles.closeButton, { backgroundColor: colors.secondary }])}
               >
                 <Feather name="x" size={20} color={colors.foreground} />
               </Pressable>
-              <View style={styles.headerCopy}>
-                <Text style={[styles.title, { color: colors.foreground }]}>{tx('دليل قياس الجسم')}</Text>
-                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              <View style={logicalStyle(styles.headerCopy)}>
+                <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('دليل قياس الجسم')}</Text>
+                <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
                   {tx('مواضع الشريط خطوة بخطوة')}</Text>
               </View>
             </View>
 
-            <View style={[styles.figure, { backgroundColor: colors.secondary }]}>
+            <View style={logicalStyle([styles.figure, { backgroundColor: colors.secondary }])}>
               <MeasurementFigure
                 step={step}
                 muted={colors.mutedForeground}
                 accent={colors.primary}
                 fill={colors.card}
               />
-              <View style={styles.stepPills}>
+              <View style={logicalStyle(styles.stepPills)}>
                 {steps.map((item, index) => (
                   <View
                     key={item.key}
-                    style={[
+                    style={logicalStyle([
                       styles.stepPill,
                       { backgroundColor: index === step ? colors.primary : colors.border },
-                    ]}
+                    ])}
                   />
                 ))}
               </View>
             </View>
 
-            <Text style={[styles.stepLabel, { color: colors.primary }]}>{selected.label}</Text>
-            <Text style={[styles.description, { color: colors.foreground }]}>
+            <Text style={logicalStyle([styles.stepLabel, { color: colors.primary }])}>{selected.label}</Text>
+            <Text style={logicalStyle([styles.description, { color: colors.foreground }])}>
               {selected.description}
             </Text>
-            <Text style={[styles.tip, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.tip, { color: colors.mutedForeground }])}>
               {tx('قِس بالشريط بمحاذاة الجسم دون ضغط، وسجّل بالسنتيمتر بالطريقة نفسها كل مرة.')}</Text>
 
-            <View style={styles.controls}>
+            <View style={logicalStyle(styles.controls)}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setStep((step + steps.length - 1) % steps.length)}
-                style={[styles.controlButton, { borderColor: colors.border }]}
+                style={logicalStyle([styles.controlButton, { borderColor: colors.border }])}
               >
                 <Feather name="chevron-right" size={17} color={colors.foreground} />
-                <Text style={[styles.controlText, { color: colors.foreground }]}>{tx('السابق')}</Text>
+                <Text style={logicalStyle([styles.controlText, { color: colors.foreground }])}>{tx('السابق')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={playing ? tx('إيقاف العرض') : tx('تشغيل العرض')}
                 onPress={() => setPlaying((value) => !value)}
-                style={[styles.playButton, { backgroundColor: colors.secondary }]}
+                style={logicalStyle([styles.playButton, { backgroundColor: colors.secondary }])}
               >
                 <Feather name={playing ? "pause" : "play"} size={16} color={colors.secondaryForeground} />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setStep((step + 1) % steps.length)}
-                style={[styles.controlButton, { borderColor: colors.border }]}
+                style={logicalStyle([styles.controlButton, { borderColor: colors.border }])}
               >
-                <Text style={[styles.controlText, { color: colors.foreground }]}>{tx('التالي')}</Text>
+                <Text style={logicalStyle([styles.controlText, { color: colors.foreground }])}>{tx('التالي')}</Text>
                 <Feather name="chevron-left" size={17} color={colors.foreground} />
               </Pressable>
             </View>

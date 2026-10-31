@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
@@ -83,33 +83,33 @@ export function RecipeEditor({
 
   return (
     <>
-      <Card style={styles.formCard}>
+      <Card style={logicalStyle(styles.formCard)}>
         <Field label={tx('اسم الوصفة')} value={form.name} onChangeText={(name) => onChange({ ...form, name })} placeholder={tx('مثال: كبسة البيت')} testID="recipe-name" maxLength={120} error={show('name')} />
-        <Field label={tx('ملاحظات (اختياري)')} value={form.notes} onChangeText={(notes) => onChange({ ...form, notes })} multiline maxLength={2000} testID="recipe-notes" style={{ minHeight: 76, paddingTop: 12, textAlignVertical: 'top' }} />
+        <Field label={tx('ملاحظات (اختياري)')} value={form.notes} onChangeText={(notes) => onChange({ ...form, notes })} multiline maxLength={2000} testID="recipe-notes" style={logicalStyle({ minHeight: 76, paddingTop: 12, textAlignVertical: 'top' })} />
       </Card>
 
-      <View style={styles.sectionHead}>
+      <View style={logicalStyle(styles.sectionHead)}>
         <SectionTitle>{tx('المكونات')}</SectionTitle>
-        <Text style={[styles.meta, { color: colors.mutedForeground }]}>{form.ingredients.length}</Text>
+        <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground }])}>{form.ingredients.length}</Text>
       </View>
-      {submitted && errors.ingredients ? <Text style={[styles.err, { color: colors.destructive }]}>{errors.ingredients}</Text> : null}
+      {submitted && errors.ingredients ? <Text style={logicalStyle([styles.err, { color: colors.destructive }])}>{errors.ingredients}</Text> : null}
 
       {parsedIngredients.map((ing) => {
         const unit = foodAmountUnit(ing.food);
         const bad = (submitted || ing.amountText !== '') && ing.amount === null;
         return (
-          <Card key={ing.id} style={styles.ingCard}>
-            <View style={styles.ingHead}>
-              <View style={{ flex: 1, alignItems: 'flex-end', gap: 2 }}>
-                <Text numberOfLines={2} style={[styles.ingName, { color: colors.foreground }]}>{ing.food.name}</Text>
-                <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+          <Card key={ing.id} style={logicalStyle(styles.ingCard)}>
+            <View style={logicalStyle(styles.ingHead)}>
+              <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
+                <Text numberOfLines={2} style={logicalStyle([styles.ingName, { color: colors.foreground }])}>{ing.food.name}</Text>
+                <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground }])}>
                   {ing.food.calories} {tx(' سعرة لكل 100 ')}{unit} · {ing.food.source === 'manual' ? tx('إدخال يدوي') : 'Open Food Facts'}
                   {ing.food.nutritionIsApproximate ? tx(' · تقريبي') : ''}
                 </Text>
               </View>
               <IconBtn icon="x" label={tx('إزالة {0}', ing.food.name)} onPress={() => removeIngredient(ing.id)} testID={`remove-ingredient-${ing.id}`} />
             </View>
-            <View style={styles.amountRow}>
+            <View style={logicalStyle(styles.amountRow)}>
               <TextInput
                 value={ing.amountText}
                 onChangeText={(t) => setIngredient(ing.id, t)}
@@ -117,14 +117,14 @@ export function RecipeEditor({
                 placeholder={tx('الكمية')}
                 placeholderTextColor={colors.mutedForeground}
                 testID={`ingredient-amount-${ing.id}`}
-                style={[styles.amountInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: bad ? colors.destructive : colors.input }]}
+                style={logicalStyle([styles.amountInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: bad ? colors.destructive : colors.input }])}
               />
-              <Text style={[styles.unit, { color: colors.foreground }]}>{unit}</Text>
+              <Text style={logicalStyle([styles.unit, { color: colors.foreground }])}>{unit}</Text>
               {ing.amount !== null ? (
-                <Text style={[styles.meta, { color: colors.mutedForeground, flex: 1, textAlign: 'left' }]}>{Math.round((ing.food.calories * ing.amount) / 100)} {tx(' سعرة')}</Text>
-              ) : <View style={{ flex: 1 }} />}
+                <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground, flex: 1, textAlign: 'left' }])}>{Math.round((ing.food.calories * ing.amount) / 100)} {tx(' سعرة')}</Text>
+              ) : <View style={logicalStyle({ flex: 1 })} />}
             </View>
-            {bad ? <Text style={[styles.err, { color: colors.destructive }]}>{tx('أدخل كمية بال')}{unit === 'مل' ? tx('مليلتر') : tx('جرام')} {tx(' من 0.1 إلى 100000.')}</Text> : null}
+            {bad ? <Text style={logicalStyle([styles.err, { color: colors.destructive }])}>{tx('أدخل كمية بال')}{unit === 'مل' ? tx('مليلتر') : tx('جرام')} {tx(' من 0.1 إلى 100000.')}</Text> : null}
           </Card>
         );
       })}
@@ -135,21 +135,21 @@ export function RecipeEditor({
         <ActionButton title={tx('أضف مكونًا')} secondary icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />} onPress={() => setPickerOpen(true)} testID="open-ingredient-picker" />
       )}
 
-      <Card style={styles.formCard}>
+      <Card style={logicalStyle(styles.formCard)}>
         <SectionTitle>{tx('الحصص والوزن النهائي')}</SectionTitle>
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
+        <View style={logicalStyle(styles.row)}>
+          <View style={logicalStyle({ flex: 1 })}>
             <Field label={tx('عدد الحصص')} value={form.servingsText} onChangeText={(servingsText) => onChange({ ...form, servingsText })} keyboardType="number-pad" testID="recipe-servings" error={show('servings')} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={logicalStyle({ flex: 1 })}>
             <Field label={tx('وزن الطبخة بعد الطبخ (غ)')} value={form.yieldText} onChangeText={(yieldText) => onChange({ ...form, yieldText })} keyboardType="decimal-pad" testID="recipe-yield" error={show('yield')} />
           </View>
         </View>
-        <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+        <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground }])}>
           {tx('الوزن النهائي مطلوب: زن الطبخة بعد الطبخ بدون القدر. الطبخ يغيّر الوزن بالتبخر أو امتصاص الماء، والمكونات قد تكون بالغرام والمليلتر معًا، لذا لا نجمعها تلقائيًا. نقسم هذا الوزن على عدد الحصص لنعرف وزن الحصة الواحدة.')}</Text>
       </Card>
 
-      <Card style={styles.formCard}>
+      <Card style={logicalStyle(styles.formCard)}>
         <SectionTitle>{tx('القيم الغذائية')}</SectionTitle>
         {preview ? (
           <>
@@ -158,14 +158,14 @@ export function RecipeEditor({
             <NutritionRow title={tx('لكل 100 غ')} n={preview.per100} />
           </>
         ) : (
-          <Text style={[styles.body, { color: colors.mutedForeground }]}>{tx('أكمل المكونات وكمياتها وعدد الحصص والوزن النهائي لتظهر الحسبة.')}</Text>
+          <Text style={logicalStyle([styles.body, { color: colors.mutedForeground }])}>{tx('أكمل المكونات وكمياتها وعدد الحصص والوزن النهائي لتظهر الحسبة.')}</Text>
         )}
       </Card>
 
-      {domainError ? <Text testID="recipe-domain-error" style={[styles.err, { color: colors.destructive }]}>{domainError}</Text> : null}
+      {domainError ? <Text testID="recipe-domain-error" style={logicalStyle([styles.err, { color: colors.destructive }])}>{domainError}</Text> : null}
       <ActionButton title={form.editingId ? tx('احفظ التعديلات') : tx('احفظ الوصفة')} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} onPress={save} testID="save-recipe" />
       <ActionButton title={tx('إلغاء')} secondary onPress={onCancel} testID="cancel-recipe" />
-      <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: 'center' }]}>{tx('حفظ الوصفة لا يضيف شيئًا ليومياتك.')}</Text>
+      <Text style={logicalStyle([styles.meta, { color: colors.mutedForeground, textAlign: 'center' }])}>{tx('حفظ الوصفة لا يضيف شيئًا ليومياتك.')}</Text>
     </>
   );
 }

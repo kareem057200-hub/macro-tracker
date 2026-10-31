@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { referenceNutrition, referenceFoods, normalizeFoodText } from '../src/lib/reference-nutrition';
+import { localizeApiResponse, requestLanguage } from '../src/lib/request-language';
 import { validSubscriptions } from '../src/lib/subscriptions';
 import { macrosFor } from '../../macro-tracker/lib/meal-draft';
 import { fieldsFromAnalysis, nutritionMetaForSave } from '../../macro-tracker/lib/manual-food-analysis';
@@ -34,6 +35,25 @@ test('every Arabic and English alias resolves uniquely to its documented referen
     }
     assert.equal(referenceNutrition(food.name)?.sourceId, `USDA-FDC-${food.id}`);
   }
+});
+
+test('English food presentation changes names and notes without changing sourced nutrition or diary identifiers', () => {
+  const arabic = referenceNutrition('banana', 'ar')!;
+  const english = referenceNutrition('banana', 'en')!;
+  assert.equal(english.productName, 'Banana');
+  assert.equal(english.sourceId, arabic.sourceId);
+  assert.equal(english.sourceUrl, arabic.sourceUrl);
+  assert.equal(english.calories, arabic.calories);
+  assert.equal(english.protein, arabic.protein);
+  assert.equal(english.carbs, arabic.carbs);
+  assert.equal(english.fat, arabic.fat);
+  assert.match(english.notes, /fixed USDA.*100 g edible portion/i);
+  assert.doesNotMatch(english.notes, /[\u0600-\u06ff]/);
+  assert.equal(localizeApiResponse({ error: 'تعذر إكمال الرد. حاول مرة أخرى.', productName: 'تمر هندي خاص' }, 'en').error, 'The response could not be completed. Try again.');
+  assert.equal(localizeApiResponse({ error: 'تعذر إكمال الرد. حاول مرة أخرى.', productName: 'تمر هندي خاص' }, 'en').productName, 'تمر هندي خاص');
+  assert.equal(requestLanguage({ get: () => 'en-GB,en;q=0.9' }), 'en');
+  assert.equal(requestLanguage({ get: () => 'ar-SA,ar;q=0.9' }), 'ar');
+  assert.equal(requestLanguage({ get: () => undefined }), 'ar');
 });
 
 test('preparation, skin and enrichment never silently collapse to another food', () => {

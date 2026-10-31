@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { languageInstruction } from '../lib/request-language';
+import { languageInstruction, localizeJsonResponses } from '../lib/request-language';
 import {
   AnalyzeWorkoutFrameBody,
   AnalyzeWorkoutFrameResponse,
@@ -11,6 +11,7 @@ import { requirePaidAi } from '../lib/subscriptions';
 import { ensureCompatibleFormat, voiceChat } from "@workspace/integrations-openai-ai-server/audio";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 
 const TECHNIQUE_INSTRUCTIONS = `أنت مدرب لياقة مساعد داخل تطبيق ماكروز. حلّل لقطة ثابتة واحدة فقط ولا تدّعِ أنك شاهدت الحركة كاملة أو تستطيع تأكيد السلامة. لا تستنتج العمر أو الجنس أو الحالة الصحية. إذا لم يظهر الجسم أو زاوية التصوير غير مناسبة، أعد status=unclear واطلب تعديل الكاميرا. أعطِ ملاحظة واحدة واضحة ولطيفة، ولا تشجع على زيادة الوزن أو التكرارات. عند ظهور وضعية قد تكون خطرة استخدم status=adjust، واقترح التوقف أو تخفيف الحمل دون تشخيص. اذكر دائمًا أن التحليل تقديري من لقطة واحدة. أجب بالعربية، وأعد JSON صالحًا فقط بالمفاتيح: status (looks_ok أو adjust أو unclear)، feedback (ملاحظة قصيرة)، cue (توجيه واحد فوري)، confidence (low أو medium)، safetyNote (تنبيه مختصر).`;
 

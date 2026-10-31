@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAuth, useClerk } from '@clerk/expo';
@@ -26,14 +26,14 @@ export function StartupGate({ children, onRetry }: { children: React.ReactNode; 
   }, [resolved]);
   // Never interpret unresolved/offline auth as a guest, or mount private stores.
   if (resolved) return children;
-  return <View testID="startup-wait" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 28, backgroundColor: colors.background }}>
+  return <View testID="startup-wait" style={logicalStyle({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 28, backgroundColor: colors.background })}>
     <ActivityIndicator color={colors.primary} />
-    <Text style={{ color: colors.foreground, textAlign: 'center' }}>
+    <Text style={logicalStyle({ color: colors.foreground, textAlign: 'center' })}>
       {slow ? tx('تأخر التحقق من الحساب. تحقق من الاتصال وأعد المحاولة؛ بياناتك لم تتغير.') : tx('جارٍ فتح ماكروز والتحقق من الحساب…')}
     </Text>
     {slow && <Pressable accessibilityRole="button" testID="startup-retry" onPress={onRetry}
-      style={{ padding: 16, backgroundColor: colors.primary, borderRadius: 12 }}>
-      <Text style={{ color: colors.primaryForeground }}>{tx('إعادة المحاولة')}</Text>
+      style={logicalStyle({ padding: 16, backgroundColor: colors.primary, borderRadius: 12 })}>
+      <Text style={logicalStyle({ color: colors.primaryForeground })}>{tx('إعادة المحاولة')}</Text>
     </Pressable>}
   </View>;
 }

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert } from 'react-native';
+import { Alert, type PressableStateCallbackType } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DICTIONARY, type DictKey } from '@/lib/i18n-dictionary';
 import EN_STRINGS from '@/lib/i18n-en.json';
@@ -15,6 +15,8 @@ export function getCurrentLanguage(): AppLanguage { return currentLanguage; }
  * Make an existing React Native style follow the active text direction. This is
  * display-only: it never mutates the caller's StyleSheet object or stored data.
  */
+export function logicalStyle<T>(style: (state: PressableStateCallbackType) => T, lang?: AppLanguage): (state: PressableStateCallbackType) => T;
+export function logicalStyle(style: any, lang?: AppLanguage): any;
 export function logicalStyle(style: any, lang: AppLanguage = currentLanguage): any {
   if (typeof style === 'function') return (...args: any[]) => logicalStyle(style(...args), lang);
   if (Array.isArray(style)) return style.map((part) => logicalStyle(part, lang));
@@ -22,10 +24,12 @@ export function logicalStyle(style: any, lang: AppLanguage = currentLanguage): a
   const result = { ...style };
   if (lang !== 'en') return result;
   if (result.textAlign === 'right') result.textAlign = 'left';
-  if (result.textAlign === 'left') result.textAlign = 'left';
+  if (result.writingDirection === 'rtl') result.writingDirection = 'ltr';
+  if (result.direction === 'rtl') result.direction = 'ltr';
   if (result.flexDirection === 'row-reverse') result.flexDirection = 'row';
   const pairedEdges = [
     ['paddingLeft', 'paddingRight'], ['marginLeft', 'marginRight'],
+    ['left', 'right'],
     ['borderLeftWidth', 'borderRightWidth'], ['borderTopLeftRadius', 'borderTopRightRadius'],
     ['borderBottomLeftRadius', 'borderBottomRightRadius'],
   ];

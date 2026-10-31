@@ -3,7 +3,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@/components/SafeFeather';
 import { useColors } from '@/hooks/useColors';
-import { useI18n } from '@/lib/i18n';
+import { useI18n , logicalStyle} from '@/lib/i18n';
 import { useAppUpdates } from '@/lib/app-updates';
 
 /** Compact top switch. Shows the language you will switch TO, like the store reference. */
@@ -17,10 +17,10 @@ export function LanguageToggle({ testID = 'language-toggle' }: { testID?: string
       testID={testID}
       hitSlop={6}
       onPress={toggleLanguage}
-      style={({ pressed }) => [styles.toggle, { borderColor: colors.primary, backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 }]}
+      style={logicalStyle(({ pressed }) => [styles.toggle, { borderColor: colors.primary, backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 }])}
     >
       <Feather name="globe" size={13} color={colors.primary} />
-      <Text style={[styles.toggleText, { color: colors.primary }]}>{language === 'ar' ? 'EN' : 'ع'}</Text>
+      <Text style={logicalStyle([styles.toggleText, { color: colors.primary }])}>{language === 'ar' ? 'EN' : 'ع'}</Text>
     </Pressable>
   );
 }
@@ -50,15 +50,15 @@ export function UpdateBanner({ alwaysShow = false }: { alwaysShow?: boolean }) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.banner, { backgroundColor: prominent ? colors.accent : colors.card, borderColor: prominent ? tint : colors.border }]}
+      style={logicalStyle([styles.banner, { backgroundColor: prominent ? colors.accent : colors.card, borderColor: prominent ? tint : colors.border }])}
     >
-      <View style={[styles.bannerHead, { flexDirection: row }]}>
+      <View style={logicalStyle([styles.bannerHead, { flexDirection: row }])}>
         {phase === 'checking' || phase === 'downloading'
           ? <ActivityIndicator size="small" color={tint} />
           : <Feather name={icon} size={18} color={tint} />}
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[styles.bannerTitle, text, { color: colors.foreground }]}>{title}</Text>
-          {body ? <Text style={[styles.bannerBody, text, { color: colors.mutedForeground }]}>{body}</Text> : null}
+        <View style={logicalStyle({ flex: 1, gap: 3 })}>
+          <Text style={logicalStyle([styles.bannerTitle, text, { color: colors.foreground }])}>{title}</Text>
+          {body ? <Text style={logicalStyle([styles.bannerBody, text, { color: colors.mutedForeground }])}>{body}</Text> : null}
         </View>
         {phase === 'available' && !alwaysShow ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('upd.a11yDismiss')} hitSlop={8} onPress={defer}>
@@ -66,7 +66,7 @@ export function UpdateBanner({ alwaysShow = false }: { alwaysShow?: boolean }) {
           </Pressable>
         ) : null}
       </View>
-      <View style={[styles.actions, { flexDirection: row }]}>
+      <View style={logicalStyle([styles.actions, { flexDirection: row }])}>
         {phase === 'available' ? (
           <>
             <Btn label={t('upd.download')} onPress={() => { void download(); }} primary testID="update-download" />
@@ -94,9 +94,9 @@ function Btn({ label, onPress, primary, testID }: { label: string; onPress: () =
       accessibilityRole="button"
       testID={testID}
       onPress={onPress}
-      style={({ pressed }) => [styles.btn, { backgroundColor: primary ? colors.primary : colors.muted, opacity: pressed ? 0.8 : 1 }]}
+      style={logicalStyle(({ pressed }) => [styles.btn, { backgroundColor: primary ? colors.primary : colors.muted, opacity: pressed ? 0.8 : 1 }])}
     >
-      <Text style={{ color: primary ? colors.primaryForeground : colors.foreground, fontWeight: '800', fontSize: 13.5 }}>{label}</Text>
+      <Text style={logicalStyle({ color: primary ? colors.primaryForeground : colors.foreground, fontWeight: '800', fontSize: 13.5 })}>{label}</Text>
     </Pressable>
   );
 }

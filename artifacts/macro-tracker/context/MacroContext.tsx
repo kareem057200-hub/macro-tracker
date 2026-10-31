@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, {
   createContext,
@@ -822,19 +822,19 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     finally { setImportBusy(false); }
   };
   return <MacroContext.Provider value={value}>
-    <View style={{ flex: 1 }}>
+    <View style={logicalStyle({ flex: 1 })}>
       {Boolean(!ready || store.status === 'error' || slowSave || store.notice) && <View
         testID="diary-save-status"
-        style={{ position: 'absolute', top: (Platform.OS === 'web' ? 67 : insets.top) + 8,
+        style={logicalStyle({ position: 'absolute', top: (Platform.OS === 'web' ? 67 : insets.top) + 8,
           left: 16, right: 16, zIndex: 100, elevation: 8, padding: 12,
-          borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary }}>
-        <Text style={{ textAlign: 'right', color: colors.secondaryForeground }}>{store.status === 'error'
+          borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary })}>
+        <Text style={logicalStyle({ textAlign: 'right', color: colors.secondaryForeground })}>{store.status === 'error'
           ? tx('تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.')
           : !ready ? tx('جارٍ فتح سجلك…') : store.status === 'saving' ? tx('جارٍ حفظ التغييرات على الجهاز…') : store.notice}</Text>
         {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>{tx('إعادة المحاولة')}</Text></Pressable>}
         {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>{tx('فهمت')}</Text></Pressable>}
       </View>}
-      {ready && guestAvailable && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
+      {ready && guestAvailable && <View style={logicalStyle({ padding: 12, backgroundColor: colors.secondary })}>
         <Text>{tx('توجد يوميات زائر على هذا الجهاز. هل تخصك وتريد نسخ السجلات غير الموجودة إلى حسابك؟ سنُبقي بيانات الحساب عند تطابق التاريخ أو السجل، ولن نغيّر أهدافك أو ملفك.')}</Text>
         <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>{tx('نعم، استورد يومياتي')}</Text></Pressable>
         <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>{tx('لا، أبقها منفصلة')}</Text></Pressable>

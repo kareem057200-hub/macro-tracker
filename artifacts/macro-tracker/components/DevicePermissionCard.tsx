@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -88,13 +88,13 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
     (notifications && !notifications.granted && !notifications.canAskAgain);
   return (
     <View testID="device-permissions-card"><Card>
-      <Text style={[s.title, { color: colors.foreground }]}>{tx('أذونات التطبيق')}</Text>
-      <Text style={[s.body, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([s.title, { color: colors.foreground }])}>{tx('أذونات التطبيق')}</Text>
+      <Text style={logicalStyle([s.body, { color: colors.mutedForeground }])}>
         {cameraOnly ? tx('اسمح بالكاميرا لتصوير الوجبات ومسح الباركود. لن تُفتح إلا باختيارك.')
           : tx('فعّل الإشعارات لتصلك التنبيهات، واسمح بالكاميرا لتصوير الوجبات ومسح الباركود. الاختيار لك، ويمكنك استخدام التطبيق دون هذه الأذونات.')}
       </Text>
-      {Platform.OS === 'web' ? <Text style={[s.body, { color: colors.mutedForeground }]}>{tx('طلبات السماح تظهر في نسخة الهاتف المثبتة. معاينة الويب لا تفعّل إشعارات الهاتف.')}</Text> : (
-        <View style={s.actions}>
+      {Platform.OS === 'web' ? <Text style={logicalStyle([s.body, { color: colors.mutedForeground }])}>{tx('طلبات السماح تظهر في نسخة الهاتف المثبتة. معاينة الويب لا تفعّل إشعارات الهاتف.')}</Text> : (
+        <View style={logicalStyle(s.actions)}>
           {!cameraOnly ? <ActionButton title={notifications?.granted && registered ? tx('الإشعارات مفعّلة') : tx('السماح بالإشعارات')}
             onPress={() => void request('notifications')} disabled={!!busy || !!(notifications?.granted && registered)}
             loading={busy === 'notifications'} testID="allow-notifications" /> : null}
@@ -103,7 +103,7 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
             loading={busy === 'camera'} testID="allow-camera" secondary />
         </View>
       )}
-      {message ? <Text accessibilityLiveRegion="polite" style={[s.body, { color: colors.foreground }]}>{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={logicalStyle([s.body, { color: colors.foreground }])}>{message}</Text> : null}
       {blocked ? <ActionButton title={tx('إعدادات الهاتف')} secondary disabled={!!busy}
         onPress={() => void Linking.openSettings().catch(() => setMessage(tx('افتح إعدادات الهاتف ثم التطبيقات ثم ماكروز ثم الأذونات.')))} /> : null}
       {!alwaysVisible ? <ActionButton title={tx('لاحقًا')} secondary disabled={!!busy} onPress={() => void dismiss()} testID="permissions-later" /> : null}

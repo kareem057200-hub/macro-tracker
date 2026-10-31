@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -146,24 +146,24 @@ export default function RecipesScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
       <Page keyboardAware>
-        <View style={styles.topBar}>
+        <View style={logicalStyle(styles.topBar)}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={mode === 'edit' ? tx('العودة إلى قائمة الوصفات') : tx('رجوع')}
             testID="recipes-back"
             hitSlop={6}
             onPress={() => (mode === 'edit' ? setMode('list') : router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
-            style={({ pressed }) => [styles.roundBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }]}
+            style={logicalStyle(({ pressed }) => [styles.roundBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }])}
           >
             <Feather name="arrow-right" size={20} color={colors.foreground} />
           </Pressable>
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[styles.title, { color: colors.foreground }]}>
+          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>
               {mode === 'list' ? tx('وصفاتي') : form.editingId ? tx('تعديل الوصفة') : tx('وصفة جديدة')}
             </Text>
-            <Text style={[styles.sub, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.sub, { color: colors.mutedForeground }])}>
               {mode === 'list' ? tx('أكلك البيتي محسوب مرة واحدة، وتسجّله بلمسة') : tx('المكونات بقيمها الأصلية، والوزن النهائي بعد الطبخ')}
             </Text>
           </View>
@@ -172,25 +172,25 @@ export default function RecipesScreen() {
         {mode === 'list' ? (
           <>
             {dirty ? (
-              <Card style={[styles.draftNote, { backgroundColor: colors.secondary, borderColor: colors.secondary }]}>
-                <Text style={[styles.body, { color: colors.secondaryForeground }]}>
+              <Card style={logicalStyle([styles.draftNote, { backgroundColor: colors.secondary, borderColor: colors.secondary }])}>
+                <Text style={logicalStyle([styles.body, { color: colors.secondaryForeground }])}>
                   {pending
                     ? tx('لديك تعديلات غير محفوظة على «{0}». تجاهلها وفتح {1}؟', form.name.trim() || tx('وصفة جديدة'), pending.kind === 'new' ? tx('وصفة جديدة') : `«${pending.recipe.name}»`)
                     : tx('لديك {0} «{1}».', form.editingId ? tx('تعديلات غير محفوظة على') : tx('وصفة غير محفوظة:'), form.name.trim() || tx('بدون اسم'))}
                 </Text>
-                <View style={styles.row}>
-                  <View style={{ flex: 1 }}>
+                <View style={logicalStyle(styles.row)}>
+                  <View style={logicalStyle({ flex: 1 })}>
                     <ActionButton title={tx('متابعة التحرير')} onPress={() => openForm(null)} testID="resume-recipe-draft" />
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={logicalStyle({ flex: 1 })}>
                     <ActionButton title={pending ? tx('تجاهل وافتح') : tx('تجاهل')} secondary onPress={pending ? confirmSwitch : discard} testID="discard-recipe-draft" />
                   </View>
                 </View>
               </Card>
             ) : null}
 
-            <View style={styles.row}>
-              <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.input }]}>
+            <View style={logicalStyle(styles.row)}>
+              <View style={logicalStyle([styles.searchBox, { backgroundColor: colors.card, borderColor: colors.input }])}>
                 <Feather name="search" size={18} color={colors.mutedForeground} />
                 <TextInput
                   value={query}
@@ -198,7 +198,7 @@ export default function RecipesScreen() {
                   placeholder={tx('ابحث في وصفاتك')}
                   placeholderTextColor={colors.mutedForeground}
                   testID="recipes-search"
-                  style={[styles.searchInput, { color: colors.foreground }]}
+                  style={logicalStyle([styles.searchInput, { color: colors.foreground }])}
                 />
               </View>
               <Pressable
@@ -206,27 +206,27 @@ export default function RecipesScreen() {
                 accessibilityLabel={tx('وصفة جديدة')}
                 testID="new-recipe"
                 onPress={startNew}
-                style={({ pressed }) => [styles.newBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
+                style={logicalStyle(({ pressed }) => [styles.newBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }])}
               >
                 <Feather name="plus" size={18} color={colors.primaryForeground} />
-                <Text style={[styles.newBtnText, { color: colors.primaryForeground }]}>{tx('جديدة')}</Text>
+                <Text style={logicalStyle([styles.newBtnText, { color: colors.primaryForeground }])}>{tx('جديدة')}</Text>
               </Pressable>
             </View>
 
             <RecipeSharing recipes={recipes} />
 
             {recipes.length === 0 ? (
-              <Card style={styles.empty}>
-                <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+              <Card style={logicalStyle(styles.empty)}>
+                <View style={logicalStyle([styles.emptyIcon, { backgroundColor: colors.accent }])}>
                   <Feather name="book-open" size={22} color={colors.accentForeground} />
                 </View>
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{tx('لا وصفات بعد')}</Text>
-                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([styles.emptyTitle, { color: colors.foreground }])}>{tx('لا وصفات بعد')}</Text>
+                <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
                   {tx('أضف مكونات طبختك، وعدد الحصص، ووزن القدر بعد الطبخ. نحسب لك الحصة ولكل 100 غ.')}</Text>
                 <ActionButton title={tx('أنشئ أول وصفة')} onPress={startNew} testID="empty-new-recipe" />
               </Card>
             ) : filtered.length === 0 ? (
-              <Text style={[styles.body, { color: colors.mutedForeground, textAlign: 'center' }]}>{tx('لا وصفة تطابق «')}{query.trim()}».</Text>
+              <Text style={logicalStyle([styles.body, { color: colors.mutedForeground, textAlign: 'center' }])}>{tx('لا وصفة تطابق «')}{query.trim()}».</Text>
             ) : (
               filtered.map((recipe) => (
                 <RecipeCard
@@ -259,8 +259,8 @@ export default function RecipesScreen() {
         )}
       </Page>
       {toast ? (
-        <View pointerEvents="none" style={[styles.toast, { backgroundColor: colors.foreground }]}>
-          <Text style={[styles.toastText, { color: colors.background }]}>{toast}</Text>
+        <View pointerEvents="none" style={logicalStyle([styles.toast, { backgroundColor: colors.foreground }])}>
+          <Text style={logicalStyle([styles.toastText, { color: colors.background }])}>{toast}</Text>
         </View>
       ) : null}
     </View>

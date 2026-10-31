@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import {
   requestRecordingPermissionsAsync,
@@ -354,28 +354,28 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       : colors.mutedForeground;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
+    <Card style={logicalStyle(styles.card)}>
+      <View style={logicalStyle(styles.header)}>
         <SmallTag label={tx('مدرب AI')} active={liveEnabled} />
-        <View style={styles.headerText}>
-          <Text style={[styles.title, { color: colors.foreground }]}>{tx('مدرب التكنيك المباشر')}</Text>
-          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <View style={logicalStyle(styles.headerText)}>
+          <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('مدرب التكنيك المباشر')}</Text>
+          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
             {exerciseName} {tx(' · المجموعة ')}{setNumber}
           </Text>
         </View>
         <Feather name="activity" size={20} color={colors.primary} />
       </View>
 
-      <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
         {tx('يراجع صورًا ثابتة كل 8 ثوانٍ، وليس فيديو الحركة كاملًا. ثبّت الجوال بحيث يظهر جسمك والتمرين. إذا شعرت بألم أو دوخة، أوقف التمرين.')}</Text>
 
       {liveEnabled ? (
         <>
-          <View style={[styles.cameraWrap, { backgroundColor: colors.muted }]}>
+          <View style={logicalStyle([styles.cameraWrap, { backgroundColor: colors.muted }])}>
             <CameraView
               key={cameraFacing}
               ref={cameraRef}
-              style={styles.cameraPreview}
+              style={logicalStyle(styles.cameraPreview)}
               facing={cameraFacing}
               onCameraReady={() => {
                 setCameraReady(true);
@@ -393,86 +393,86 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
                 setCameraReady(false);
                 setCameraFacing((current) => current === 'back' ? 'front' : 'back');
               }}
-              style={[styles.flipButton, { backgroundColor: colors.card }]}
+              style={logicalStyle([styles.flipButton, { backgroundColor: colors.card }])}
             >
               <Feather name="refresh-cw" size={16} color={colors.foreground} />
-              <Text style={[styles.flipText, { color: colors.foreground }]}>{tx('تبديل الكاميرا')}</Text>
+              <Text style={logicalStyle([styles.flipText, { color: colors.foreground }])}>{tx('تبديل الكاميرا')}</Text>
             </Pressable>
           </View>
 
-          <View style={styles.cameraStatusRow}>
+          <View style={logicalStyle(styles.cameraStatusRow)}>
         {isFrameAnalyzing ? <ActivityIndicator size="small" color={colors.primary} /> : null}
-            <Text style={[styles.cameraStatus, { color: colors.mutedForeground }]}>{cameraStatus}</Text>
+            <Text style={logicalStyle([styles.cameraStatus, { color: colors.mutedForeground }])}>{cameraStatus}</Text>
           </View>
 
           {feedback ? (
-            <View style={[styles.feedbackBox, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-              <Text style={[styles.feedbackStatus, { color: statusColor }]}>{statusLabel[feedback.status]}</Text>
-              <Text style={[styles.feedbackText, { color: colors.foreground }]}>{feedback.feedback}</Text>
-              <Text style={[styles.cue, { color: colors.primary }]}>{tx('جرّب الآن: ')}{feedback.cue}</Text>
-              <Text style={[styles.safetyNote, { color: colors.mutedForeground }]}>
+            <View style={logicalStyle([styles.feedbackBox, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+              <Text style={logicalStyle([styles.feedbackStatus, { color: statusColor }])}>{statusLabel[feedback.status]}</Text>
+              <Text style={logicalStyle([styles.feedbackText, { color: colors.foreground }])}>{feedback.feedback}</Text>
+              <Text style={logicalStyle([styles.cue, { color: colors.primary }])}>{tx('جرّب الآن: ')}{feedback.cue}</Text>
+              <Text style={logicalStyle([styles.safetyNote, { color: colors.mutedForeground }])}>
                 {feedback.safetyNote} {tx(' · ثقة التحليل ')}{feedback.confidence === 'medium' ? tx('متوسطة') : tx('منخفضة')}
               </Text>
             </View>
           ) : null}
 
-          <View style={styles.voiceArea}>
+          <View style={logicalStyle(styles.voiceArea)}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={recording ? tx('إرسال السؤال الصوتي') : tx('التحدث مع المدرب')}
               disabled={voiceBusy || isSpeaking}
               onPress={handleVoiceButton}
-              style={[
+              style={logicalStyle([
                 styles.voiceButton,
                 {
                   backgroundColor: recording ? colors.destructive : colors.primary,
                   opacity: voiceBusy || isSpeaking ? 0.55 : 1,
                 },
-              ]}
+              ])}
             >
               {voiceBusy ? (
                 <ActivityIndicator color={colors.primaryForeground} />
               ) : (
                 <Feather name={recording ? 'square' : 'mic'} size={18} color={colors.primaryForeground} />
               )}
-              <Text style={[styles.voiceButtonText, { color: colors.primaryForeground }]}>
+              <Text style={logicalStyle([styles.voiceButtonText, { color: colors.primaryForeground }])}>
                 {recording ? tx('إرسال سؤالي') : voiceBusy ? tx('جاري تجهيز الرد') : isSpeaking ? tx('المدرب يتحدث') : tx('اضغط للتحدث')}
               </Text>
             </Pressable>
-            <Text style={[styles.voiceHint, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.voiceHint, { color: colors.mutedForeground }])}>
               {recording ? tx('التسجيل يتوقف تلقائيًا بعد 8 ثوانٍ.') : tx('الميكروفون لا يعمل إلا بعد ضغطك، اضغط ثانية لإرسال السؤال.')}
             </Text>
           </View>
 
           {voiceReply ? (
-            <View style={[styles.replyBox, { backgroundColor: colors.accent }]}>
-              <Text style={[styles.replyLabel, { color: colors.accentForeground }]}>{tx('رد المدرب')}</Text>
-              <Text style={[styles.replyText, { color: colors.accentForeground }]}>{voiceReply}</Text>
+            <View style={logicalStyle([styles.replyBox, { backgroundColor: colors.accent }])}>
+              <Text style={logicalStyle([styles.replyLabel, { color: colors.accentForeground }])}>{tx('رد المدرب')}</Text>
+              <Text style={logicalStyle([styles.replyText, { color: colors.accentForeground }])}>{voiceReply}</Text>
             </View>
           ) : null}
 
           <Pressable
             accessibilityRole="button"
             onPress={endSession}
-            style={[styles.stopButton, { borderColor: colors.destructive }]}
+            style={logicalStyle([styles.stopButton, { borderColor: colors.destructive }])}
           >
             <Feather name="square" size={15} color={colors.destructive} />
-            <Text style={[styles.stopText, { color: colors.destructive }]}>{tx('إيقاف الكاميرا والمدرب')}</Text>
+            <Text style={logicalStyle([styles.stopText, { color: colors.destructive }])}>{tx('إيقاف الكاميرا والمدرب')}</Text>
           </Pressable>
         </>
       ) : (
         <Pressable
           accessibilityRole="button"
           onPress={askToEnableSession}
-          style={[styles.startButton, { backgroundColor: colors.primary }]}
+          style={logicalStyle([styles.startButton, { backgroundColor: colors.primary }])}
         >
           <Feather name="video" size={18} color={colors.primaryForeground} />
-          <Text style={[styles.startButtonText, { color: colors.primaryForeground }]}>{tx('تشغيل الكاميرا والمدرب')}</Text>
+          <Text style={logicalStyle([styles.startButtonText, { color: colors.primaryForeground }])}>{tx('تشغيل الكاميرا والمدرب')}</Text>
         </Pressable>
       )}
 
       {errorMessage ? (
-        <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.destructive }]}>
+        <Text accessibilityRole="alert" style={logicalStyle([styles.errorText, { color: colors.destructive }])}>
           {errorMessage}
         </Text>
       ) : null}

@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getLibraryExercise, type LibraryExercise } from '@/lib/exercise-library';
 import { localizeExercise, resolveExerciseMedia } from '@/lib/exercise-i18n';
-import { getCurrentLanguage, translate, useI18n, type AppLanguage, tx, useUiLanguage } from '@/lib/i18n';
+import { getCurrentLanguage, translate, useI18n, type AppLanguage, tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n-dictionary';
 import { useColors } from '@/hooks/useColors';
 
@@ -43,32 +43,32 @@ function GuideVideo({ uri, poster, onAudioFallback }: { uri: string; poster?: st
   useEffect(() => () => { try { player.pause(); } catch { /* released */ } }, [player]);
   void poster;
   return (
-    <View style={[styles.videoFrame, { backgroundColor: colors.foreground }]}>
+    <View style={logicalStyle([styles.videoFrame, { backgroundColor: colors.foreground }])}>
       <VideoView
         player={player}
-        style={StyleSheet.absoluteFill}
+        style={logicalStyle(StyleSheet.absoluteFill)}
         nativeControls
         contentFit="contain"
         fullscreenOptions={{ enable: true }}
       />
       {status === 'loading' ? (
-        <View style={styles.videoOverlay} pointerEvents="none">
+        <View style={logicalStyle(styles.videoOverlay)} pointerEvents="none">
           <ActivityIndicator color={colors.background} />
-          <Text style={[styles.overlayText, { color: colors.background }]}>{t('ex.videoLoading')}</Text>
+          <Text style={logicalStyle([styles.overlayText, { color: colors.background }])}>{t('ex.videoLoading')}</Text>
         </View>
       ) : null}
       {status === 'error' ? (
-        <View style={styles.videoOverlay}>
-          <Text style={[styles.overlayText, { color: colors.background }]}>{t('ex.videoError')}</Text>
+        <View style={logicalStyle(styles.videoOverlay)}>
+          <Text style={logicalStyle([styles.overlayText, { color: colors.background }])}>{t('ex.videoError')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => { player.replace(uri); }}
-            style={[styles.retry, { backgroundColor: colors.primary }]}
+            style={logicalStyle([styles.retry, { backgroundColor: colors.primary }])}
           >
-            <Text style={{ color: colors.primaryForeground, fontWeight: '800' }}>{t('common.retry')}</Text>
+            <Text style={logicalStyle({ color: colors.primaryForeground, fontWeight: '800' })}>{t('common.retry')}</Text>
           </Pressable>
-          {onAudioFallback ? <Pressable accessibilityRole="button" onPress={onAudioFallback} style={styles.retry}>
-            <Text style={{ color: colors.background, fontWeight: '800' }}>{t('ex.audioInstead')}</Text>
+          {onAudioFallback ? <Pressable accessibilityRole="button" onPress={onAudioFallback} style={logicalStyle(styles.retry)}>
+            <Text style={logicalStyle({ color: colors.background, fontWeight: '800' })}>{t('ex.audioInstead')}</Text>
           </Pressable> : null}
         </View>
       ) : null}
@@ -97,34 +97,34 @@ function GuideAudio({ uri }: { uri: string }) {
   };
   const progress = status.duration > 0 ? Math.min(1, status.currentTime / status.duration) : 0;
   if (status.error || timedOut) return (
-    <View style={[styles.noMedia, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-      <Text style={[styles.noMediaText, { color: colors.mutedForeground }]}>{t('ex.audioError')}</Text>
+    <View style={logicalStyle([styles.noMedia, { backgroundColor: colors.muted, borderColor: colors.border }])}>
+      <Text style={logicalStyle([styles.noMediaText, { color: colors.mutedForeground }])}>{t('ex.audioError')}</Text>
       <Pressable accessibilityRole="button" onPress={() => {
         setTimedOut(false);
         setAttempt(value => value + 1);
         try { player.replace(uri); } catch { setTimedOut(true); }
-      }} style={styles.retry}>
-        <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('common.retry')}</Text>
+      }} style={logicalStyle(styles.retry)}>
+        <Text style={logicalStyle({ color: colors.primary, fontWeight: '700' })}>{t('common.retry')}</Text>
       </Pressable>
     </View>
   );
   return (
-    <View style={[styles.audioRow, { flexDirection: row, backgroundColor: colors.accent }]}>
+    <View style={logicalStyle([styles.audioRow, { flexDirection: row, backgroundColor: colors.accent }])}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={status.playing ? t('ex.audioPause') : t('ex.audioPlay')}
         onPress={toggle}
         disabled={!status.isLoaded}
-        style={[styles.audioButton, { backgroundColor: colors.primary, opacity: status.isLoaded ? 1 : 0.5 }]}
+        style={logicalStyle([styles.audioButton, { backgroundColor: colors.primary, opacity: status.isLoaded ? 1 : 0.5 }])}
       >
         {status.isLoaded
           ? <Feather name={status.playing ? 'pause' : 'play'} size={18} color={colors.primaryForeground} />
           : <ActivityIndicator color={colors.primaryForeground} size="small" />}
       </Pressable>
-      <View style={{ flex: 1, gap: 6 }}>
-        <Text style={[styles.audioTitle, { textAlign, color: colors.accentForeground }]}>{t('ex.audioTitle')}</Text>
-        <View style={[styles.track, { flexDirection: row, backgroundColor: colors.card }]}>
-          <View style={[styles.trackFill, { width: `${progress * 100}%`, backgroundColor: colors.primary }]} />
+      <View style={logicalStyle({ flex: 1, gap: 6 })}>
+        <Text style={logicalStyle([styles.audioTitle, { textAlign, color: colors.accentForeground }])}>{t('ex.audioTitle')}</Text>
+        <View style={logicalStyle([styles.track, { flexDirection: row, backgroundColor: colors.card }])}>
+          <View style={logicalStyle([styles.trackFill, { width: `${progress * 100}%`, backgroundColor: colors.primary }])} />
         </View>
       </View>
     </View>
@@ -136,10 +136,10 @@ function Section({ icon, title, children }: { icon: React.ComponentProps<typeof 
   const colors = useColors();
   const { row, textAlign } = useI18n();
   return (
-    <View style={[styles.section, { borderTopColor: colors.border }]}>
-      <View style={[styles.sectionHead, { flexDirection: row }]}>
+    <View style={logicalStyle([styles.section, { borderTopColor: colors.border }])}>
+      <View style={logicalStyle([styles.sectionHead, { flexDirection: row }])}>
         <Feather name={icon} size={15} color={colors.primary} />
-        <Text style={[styles.sectionTitle, { textAlign, color: colors.foreground }]}>{title}</Text>
+        <Text style={logicalStyle([styles.sectionTitle, { textAlign, color: colors.foreground }])}>{title}</Text>
       </View>
       {children}
     </View>
@@ -167,11 +167,11 @@ export function ExerciseGuideContent({ exercise: source, seatNote }: { exercise:
   const sep = language === 'ar' ? tx('، ') : ', ';
 
   return (
-    <View style={styles.content}>
-      <View style={[styles.hero, { alignItems: start }]}>
-        {language === 'ar' ? <Text style={[styles.english, { color: colors.mutedForeground }]}>{source.englishName}</Text> : null}
-        <Text style={[styles.title, uiDir, { color: colors.foreground }]}>{exercise.name}</Text>
-        <View style={[styles.chips, { flexDirection: row }]}>
+    <View style={logicalStyle(styles.content)}>
+      <View style={logicalStyle([styles.hero, { alignItems: start }])}>
+        {language === 'ar' ? <Text style={logicalStyle([styles.english, { color: colors.mutedForeground }])}>{source.englishName}</Text> : null}
+        <Text style={logicalStyle([styles.title, uiDir, { color: colors.foreground }])}>{exercise.name}</Text>
+        <View style={logicalStyle([styles.chips, { flexDirection: row }])}>
           <Chip label={muscleLabel(source, language)} strong />
           <Chip label={exercise.target} strong />
           <Chip label={equipmentLabel(source, language)} />
@@ -180,9 +180,9 @@ export function ExerciseGuideContent({ exercise: source, seatNote }: { exercise:
       </View>
 
       {language === 'en' && exercise.textLanguage === 'ar' ? (
-        <View style={[styles.noMedia, { flexDirection: row, borderColor: colors.border, backgroundColor: colors.muted }]}>
+        <View style={logicalStyle([styles.noMedia, { flexDirection: row, borderColor: colors.border, backgroundColor: colors.muted }])}>
           <Feather name="info" size={16} color={colors.mutedForeground} />
-          <Text style={[styles.noMediaText, uiDir, { color: colors.mutedForeground }]}>{t('ex.noEnglishText')}</Text>
+          <Text style={logicalStyle([styles.noMediaText, uiDir, { color: colors.mutedForeground }])}>{t('ex.noEnglishText')}</Text>
         </View>
       ) : null}
 
@@ -191,71 +191,71 @@ export function ExerciseGuideContent({ exercise: source, seatNote }: { exercise:
       ) : audioUri ? (
         <GuideAudio key={`a-${audioUri}`} uri={audioUri} />
       ) : (
-        <View style={[styles.noMedia, { flexDirection: row, borderColor: colors.border, backgroundColor: colors.muted }]}>
+        <View style={logicalStyle([styles.noMedia, { flexDirection: row, borderColor: colors.border, backgroundColor: colors.muted }])}>
           <Feather name={media.missingForLanguage ? 'volume-x' : 'file-text'} size={16} color={colors.mutedForeground} />
-          <Text style={[styles.noMediaText, uiDir, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.noMediaText, uiDir, { color: colors.mutedForeground }])}>
             {media.missingForLanguage ? t('ex.noEnglishMedia') : t('ex.noMedia')}
           </Text>
         </View>
       )}
       {videoUri || audioUri ? (
-        <Text style={[styles.disclosure, uiDir, { color: colors.mutedForeground }]}>
+        <Text style={logicalStyle([styles.disclosure, uiDir, { color: colors.mutedForeground }])}>
           {videoUri ? (media.kind === 'steps' ? t('ex.discSteps') : t('ex.discMotion')) : t('ex.discAudio')} {t('ex.discTail')}
         </Text>
       ) : null}
 
       {seatNote ? (
-        <View style={[styles.note, { flexDirection: row, backgroundColor: colors.accent }]}>
+        <View style={logicalStyle([styles.note, { flexDirection: row, backgroundColor: colors.accent }])}>
           <Feather name="bookmark" size={16} color={colors.accentForeground} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.noteLabel, uiDir, { color: colors.accentForeground }]}>{t('ex.yourSetting')}</Text>
+          <View style={logicalStyle({ flex: 1 })}>
+            <Text style={logicalStyle([styles.noteLabel, uiDir, { color: colors.accentForeground }])}>{t('ex.yourSetting')}</Text>
             {/* user-authored: never translated */}
-            <Text style={[styles.noteText, { textAlign: 'auto' as const, color: colors.accentForeground }]}>{seatNote}</Text>
+            <Text style={logicalStyle([styles.noteText, { textAlign: 'auto' as const, color: colors.accentForeground }])}>{seatNote}</Text>
           </View>
         </View>
       ) : null}
 
       <Section icon="crosshair" title={t('ex.target')}>
-        <Text style={text}>{t('ex.primary', { v: exercise.target })}</Text>
-        {exercise.secondary.length ? <Text style={text}>{t('ex.secondary', { v: exercise.secondary.join(sep) })}</Text> : null}
+        <Text style={logicalStyle(text)}>{t('ex.primary', { v: exercise.target })}</Text>
+        {exercise.secondary.length ? <Text style={logicalStyle(text)}>{t('ex.secondary', { v: exercise.secondary.join(sep) })}</Text> : null}
       </Section>
       <Section icon="tool" title={t('ex.setup')}>
-        <Text style={text}>{exercise.setup}</Text>
+        <Text style={logicalStyle(text)}>{exercise.setup}</Text>
       </Section>
       <Section icon="sliders" title={t('ex.seat')}>
-        <Text style={text}>{exercise.seat}</Text>
-        <Text style={[styles.small, uiDir, { color: colors.mutedForeground }]}>{t('ex.seatGuidance')}</Text>
+        <Text style={logicalStyle(text)}>{exercise.seat}</Text>
+        <Text style={logicalStyle([styles.small, uiDir, { color: colors.mutedForeground }])}>{t('ex.seatGuidance')}</Text>
       </Section>
       <Section icon="list" title={t('ex.steps')}>
         {exercise.steps.map((step, i) => (
-          <View key={`${i}-${step}`} style={rowStyle}>
-            <View style={[styles.stepNum, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.stepNumText, { color: colors.secondaryForeground }]}>{i + 1}</Text>
+          <View key={`${i}-${step}`} style={logicalStyle(rowStyle)}>
+            <View style={logicalStyle([styles.stepNum, { backgroundColor: colors.secondary }])}>
+              <Text style={logicalStyle([styles.stepNumText, { color: colors.secondaryForeground }])}>{i + 1}</Text>
             </View>
-            <Text style={[text, { flex: 1 }]}>{step}</Text>
+            <Text style={logicalStyle([text, { flex: 1 }])}>{step}</Text>
           </View>
         ))}
-        {hold ? <Text style={[styles.small, uiDir, { color: colors.primary }]}>{t('ex.hold')}</Text> : null}
+        {hold ? <Text style={logicalStyle([styles.small, uiDir, { color: colors.primary }])}>{t('ex.hold')}</Text> : null}
       </Section>
       <Section icon="alert-triangle" title={t('ex.mistakes')}>
         {exercise.mistakes.map((m, i) => (
-          <View key={`${i}-${m}`} style={rowStyle}>
-            <Feather name="x" size={14} color={colors.destructive} style={{ marginTop: 4 }} />
-            <Text style={[text, { flex: 1 }]}>{m}</Text>
+          <View key={`${i}-${m}`} style={logicalStyle(rowStyle)}>
+            <Feather name="x" size={14} color={colors.destructive} style={logicalStyle({ marginTop: 4 })} />
+            <Text style={logicalStyle([text, { flex: 1 }])}>{m}</Text>
           </View>
         ))}
       </Section>
-      <View style={[styles.safety, { flexDirection: row, borderColor: colors.carbs }]}>
+      <View style={logicalStyle([styles.safety, { flexDirection: row, borderColor: colors.carbs }])}>
         <Feather name="shield" size={15} color={colors.carbs} />
-        <Text style={[styles.small, uiDir, { color: colors.foreground, flex: 1 }]}>{t('ex.safety')}</Text>
+        <Text style={logicalStyle([styles.small, uiDir, { color: colors.foreground, flex: 1 }])}>{t('ex.safety')}</Text>
       </View>
       <Pressable
         accessibilityRole="link"
         onPress={() => { void Linking.openURL(source.sourceUrl); }}
-        style={[styles.source, { flexDirection: row }]}
+        style={logicalStyle([styles.source, { flexDirection: row }])}
       >
         <Feather name="external-link" size={13} color={colors.mutedForeground} />
-        <Text style={[styles.small, uiDir, { color: colors.mutedForeground, textDecorationLine: 'underline' }]}>
+        <Text style={logicalStyle([styles.small, uiDir, { color: colors.mutedForeground, textDecorationLine: 'underline' }])}>
           {t('ex.source')}
         </Text>
       </Pressable>
@@ -268,8 +268,8 @@ function Chip({ label, strong }: { label: string; strong?: boolean }) {
   const colors = useColors();
   if (!label) return null;
   return (
-    <View style={[styles.chip, { backgroundColor: strong ? colors.secondary : colors.muted }]}>
-      <Text style={{ fontSize: 12, fontWeight: '700', color: strong ? colors.secondaryForeground : colors.mutedForeground }}>{label}</Text>
+    <View style={logicalStyle([styles.chip, { backgroundColor: strong ? colors.secondary : colors.muted }])}>
+      <Text style={logicalStyle({ fontSize: 12, fontWeight: '700', color: strong ? colors.secondaryForeground : colors.mutedForeground })}>{label}</Text>
     </View>
   );
 }
@@ -279,17 +279,17 @@ export function GuideHeader({ title, onClose, backIcon = false }: { title: strin
   const colors = useColors();
   const i = useI18n();
   return (
-    <View style={[styles.header, { flexDirection: i.row, borderBottomColor: colors.border }]}>
+    <View style={logicalStyle([styles.header, { flexDirection: i.row, borderBottomColor: colors.border }])}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={backIcon ? i.t('common.back') : i.t('common.close')}
         onPress={onClose}
         hitSlop={8}
-        style={[styles.closeBtn, { backgroundColor: colors.muted }]}
+        style={logicalStyle([styles.closeBtn, { backgroundColor: colors.muted }])}
       >
         <Feather name={backIcon ? i.backIcon : 'x'} size={19} color={colors.foreground} />
       </Pressable>
-      <Text style={[styles.headerTitle, { textAlign: i.textAlign, color: colors.foreground }]} numberOfLines={1}>{title}</Text>
+      <Text style={logicalStyle([styles.headerTitle, { textAlign: i.textAlign, color: colors.foreground }])} numberOfLines={1}>{title}</Text>
     </View>
   );
 }
@@ -312,7 +312,7 @@ export default function ExerciseGuideModal({
   useEffect(() => { setMounted(!!exercise); }, [exercise]);
   return (
     <Modal visible={!!exercise} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={[styles.modal, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }]}>
+      <View style={logicalStyle([styles.modal, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }])}>
         <GuideHeader title={t('ex.guideTitle')} onClose={onClose} />
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
           {exercise && mounted ? <ExerciseGuideContent exercise={exercise} seatNote={seatNote} /> : null}

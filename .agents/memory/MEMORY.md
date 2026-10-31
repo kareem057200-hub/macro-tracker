@@ -1,5 +1,6 @@
 - [Food database licensing](food-database-licensing.md) — Confirm reuse and compatibility terms before combining another food catalog with Open Food Facts.
 - [Nutrition recommendations](nutrition-recommendations.md) — Use sourced or user-recorded nutrition only; keep confidence visible and don't invent macros.
+- [Locale-safe nutrition responses](locale-safe-nutrition.md) — Localize authored nutrition text only; preserve food names, source IDs and numeric values, and partition text caches by locale.
 - [Native media permissions](native-media-permissions.md) — Media plugins share Android microphone permission; disabling it in the image picker can block voice recording.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.

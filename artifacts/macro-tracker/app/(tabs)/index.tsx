@@ -11,7 +11,7 @@ import { MotivationBanner } from '@/components/MotivationBanner';
 import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
-import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale } from '@/lib/i18n';
+import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
@@ -74,38 +74,38 @@ function WeekdayCalendar({
   });
 
   return (
-    <Card style={styles.calendarCard}>
-      <View style={styles.calendarHeader}>
+    <Card style={logicalStyle(styles.calendarCard)}>
+      <View style={logicalStyle(styles.calendarHeader)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tx('الأسبوع السابق')}
           onPress={() => onSelectDate(shiftDate(selectedDate, -7))}
-          style={({ pressed }) => [styles.calendarArrow, { backgroundColor: colors.muted, opacity: pressed ? 0.65 : 1 }]}
+          style={logicalStyle(({ pressed }) => [styles.calendarArrow, { backgroundColor: colors.muted, opacity: pressed ? 0.65 : 1 }])}
           testID="previous-week"
         >
           <Feather name="chevron-right" size={17} color={colors.foreground} />
         </Pressable>
-        <View style={styles.calendarHeading}>
-          <Text style={[styles.calendarMonth, { color: colors.foreground }]}>{monthLabel}</Text>
-          <Text style={[styles.calendarHint, { color: colors.mutedForeground }]}>{tx('اختر يومًا لعرض وتعديل سجله')}</Text>
+        <View style={logicalStyle(styles.calendarHeading)}>
+          <Text style={logicalStyle([styles.calendarMonth, { color: colors.foreground }])}>{monthLabel}</Text>
+          <Text style={logicalStyle([styles.calendarHint, { color: colors.mutedForeground }])}>{tx('اختر يومًا لعرض وتعديل سجله')}</Text>
         </View>
-        <View style={styles.calendarHeaderActions}>
+        <View style={logicalStyle(styles.calendarHeaderActions)}>
           {selectedDate !== today ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tx('العودة إلى اليوم')}
               onPress={() => onSelectDate(today)}
-              style={styles.todayShortcut}
+              style={logicalStyle(styles.todayShortcut)}
               testID="jump-to-today"
             >
-              <Text style={[styles.todayShortcutText, { color: colors.primary }]}>{tx('اليوم')}</Text>
+              <Text style={logicalStyle([styles.todayShortcutText, { color: colors.primary }])}>{tx('اليوم')}</Text>
             </Pressable>
           ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('الأسبوع التالي')}
             onPress={() => onSelectDate(shiftDate(selectedDate, 7))}
-            style={({ pressed }) => [styles.calendarArrow, { backgroundColor: colors.muted, opacity: pressed ? 0.65 : 1 }]}
+            style={logicalStyle(({ pressed }) => [styles.calendarArrow, { backgroundColor: colors.muted, opacity: pressed ? 0.65 : 1 }])}
             testID="next-week"
           >
             <Feather name="chevron-left" size={17} color={colors.foreground} />
@@ -113,7 +113,7 @@ function WeekdayCalendar({
         </View>
       </View>
 
-      <View style={styles.weekRow}>
+      <View style={logicalStyle(styles.weekRow)}>
         {days.map((dateKey) => {
           const date = dateFromKey(dateKey);
           const isSelected = dateKey === selectedDate;
@@ -131,38 +131,38 @@ function WeekdayCalendar({
               accessibilityLabel={`${label}${isSelected ? tx('، محدد') : ''}`}
               accessibilityState={{ selected: isSelected }}
               onPress={() => onSelectDate(dateKey)}
-              style={({ pressed }) => [styles.dayButton, pressed && styles.dayPressed]}
+              style={logicalStyle(({ pressed }) => [styles.dayButton, pressed && styles.dayPressed])}
               testID={`select-day-${dateKey}`}
             >
               <Text
                 numberOfLines={1}
-                style={[
+                style={logicalStyle([
                   styles.dayName,
                   { color: isSelected || isToday ? colors.primary : colors.mutedForeground },
                   isSelected && styles.dayNameSelected,
-                ]}
+                ])}
               >
                 {WEEKDAY_NAMES[date.getDay()]}
               </Text>
               <View
-                style={[
+                style={logicalStyle([
                   styles.dayCircle,
                   {
                     backgroundColor: isSelected ? colors.primary : colors.card,
                     borderColor: isSelected ? colors.primary : hasEntries ? colors.primary : colors.border,
                   },
                   hasEntries && !isSelected && styles.dayCircleLogged,
-                ]}
+                ])}
               >
-                <Text style={[styles.dayNumber, { color: isSelected ? colors.primaryForeground : colors.foreground }]}>
+                <Text style={logicalStyle([styles.dayNumber, { color: isSelected ? colors.primaryForeground : colors.foreground }])}>
                   {date.getDate()}
                 </Text>
               </View>
               <View
-                style={[
+                style={logicalStyle([
                   styles.dayIndicator,
                   { backgroundColor: hasEntries ? (isSelected ? colors.primaryForeground : colors.primary) : 'transparent' },
-                ]}
+                ])}
               />
             </Pressable>
           );
@@ -196,20 +196,20 @@ function QuickTile({
       accessibilityLabel={label}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.quickTile,
         {
           backgroundColor: strong ? colors.primary : colors.card,
           borderColor: strong ? colors.primary : colors.border,
           opacity: pressed ? 0.82 : 1,
         },
-      ]}
+      ])}
     >
-      <View style={[styles.quickIcon, { backgroundColor: strong ? 'rgba(255,255,255,0.18)' : colors.secondary }]}>
+      <View style={logicalStyle([styles.quickIcon, { backgroundColor: strong ? 'rgba(255,255,255,0.18)' : colors.secondary }])}>
         <Feather name={icon} size={18} color={strong ? colors.primaryForeground : colors.secondaryForeground} />
       </View>
-      <Text numberOfLines={1} style={[styles.quickLabel, { color: fg }]}>{label}</Text>
-      {sub ? <Text numberOfLines={1} style={[styles.quickSub, { color: strong ? colors.primaryForeground : colors.mutedForeground }]}>{sub}</Text> : null}
+      <Text numberOfLines={1} style={logicalStyle([styles.quickLabel, { color: fg }])}>{label}</Text>
+      {sub ? <Text numberOfLines={1} style={logicalStyle([styles.quickSub, { color: strong ? colors.primaryForeground : colors.mutedForeground }])}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -274,11 +274,11 @@ export default function TodayScreen() {
 
   return (
     <Page>
-      <View style={styles.topline}>
-        <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
+      <View style={logicalStyle(styles.topline)}>
+        <View style={logicalStyle([styles.brandMark, { backgroundColor: colors.accent }])}>
           <Feather name="activity" size={19} color={colors.accentForeground} />
         </View>
-        <Text style={[styles.brand, { color: colors.foreground }]}>{t('home.brand')}</Text>
+        <Text style={logicalStyle([styles.brand, { color: colors.foreground }])}>{t('home.brand')}</Text>
         <SubscriptionEntry variant="circle" />
         <LanguageToggle />
         <Pressable
@@ -286,20 +286,20 @@ export default function TodayScreen() {
           accessibilityLabel={t('home.guideA11y')}
           testID="open-guide"
           onPress={() => router.push('/guide')}
-          style={({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.muted, opacity: pressed ? 0.75 : 1 }]}
+          style={logicalStyle(({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.muted, opacity: pressed ? 0.75 : 1 }])}
         >
           <Feather name="help-circle" size={14} color={colors.foreground} />
-          <Text style={[styles.workoutTopShortcutText, { color: colors.foreground }]}>{t('home.guide')}</Text>
+          <Text style={logicalStyle([styles.workoutTopShortcutText, { color: colors.foreground }])}>{t('home.guide')}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('home.workoutsA11y')}
           testID="open-workouts"
           onPress={() => router.push('/workouts')}
-          style={({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}
+          style={logicalStyle(({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }])}
         >
           <Feather name="activity" size={14} color={colors.accentForeground} />
-          <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>{t('home.workouts')}</Text>
+          <Text style={logicalStyle([styles.workoutTopShortcutText, { color: colors.accentForeground }])}>{t('home.workouts')}</Text>
         </Pressable>
       </View>
       <UpdateBanner />
@@ -307,44 +307,44 @@ export default function TodayScreen() {
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
 
-      <Card style={styles.heroCard}>
-        <View style={styles.heroTop}>
-          <Text style={[styles.heroDate, { color: colors.mutedForeground }]}>{isToday ? `${t('home.today')} · ${dateLabel}` : dateLabel}</Text>
+      <Card style={logicalStyle(styles.heroCard)}>
+        <View style={logicalStyle(styles.heroTop)}>
+          <Text style={logicalStyle([styles.heroDate, { color: colors.mutedForeground }])}>{isToday ? `${t('home.today')} · ${dateLabel}` : dateLabel}</Text>
           {!isToday ? (
-            <View style={[styles.pastPill, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.pastPillText, { color: colors.secondaryForeground }]}>{isFuture ? t('home.upcomingDay') : t('home.pastDay')}</Text>
+            <View style={logicalStyle([styles.pastPill, { backgroundColor: colors.secondary }])}>
+              <Text style={logicalStyle([styles.pastPillText, { color: colors.secondaryForeground }])}>{isFuture ? t('home.upcomingDay') : t('home.pastDay')}</Text>
             </View>
           ) : null}
         </View>
-        <View style={styles.heroNumbers}>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.heroBig, { color: over > 0 ? colors.destructive : colors.foreground }]}>
+        <View style={logicalStyle(styles.heroNumbers)}>
+          <View style={logicalStyle({ alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.heroBig, { color: over > 0 ? colors.destructive : colors.foreground }])}>
               {ready ? (over > 0 ? `+${over}` : remaining) : '—'}
             </Text>
-            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>
               {over > 0 ? t('home.overGoal') : t('home.remaining')}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-start' }}>
-            <Text style={[styles.heroSmall, { color: colors.foreground }]}>{total.calories} / {goals.calories}</Text>
-            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>{t('home.eatenOfGoal')}</Text>
+          <View style={logicalStyle({ alignItems: 'flex-start' })}>
+            <Text style={logicalStyle([styles.heroSmall, { color: colors.foreground }])}>{total.calories} / {goals.calories}</Text>
+            <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>{t('home.eatenOfGoal')}</Text>
           </View>
         </View>
-        <View style={[styles.calorieTrack, { backgroundColor: colors.muted }]}>
-          <View style={[styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? colors.destructive : colors.primary }]} />
+        <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted }])}>
+          <View style={logicalStyle([styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? colors.destructive : colors.primary }])} />
         </View>
-        <View style={styles.macroLeftRow}>
+        <View style={logicalStyle(styles.macroLeftRow)}>
           {macroRows.map((row) => {
             const left = Math.round(row.goal - row.value);
             return (
-              <View key={row.key} style={styles.macroLeft}>
-                <View style={[styles.macroMiniTrack, { backgroundColor: colors.muted }]}>
-                  <View style={[styles.macroMiniFill, { width: `${Math.min(row.value / Math.max(row.goal, 1), 1) * 100}%`, backgroundColor: row.tint }]} />
+              <View key={row.key} style={logicalStyle(styles.macroLeft)}>
+                <View style={logicalStyle([styles.macroMiniTrack, { backgroundColor: colors.muted }])}>
+                  <View style={logicalStyle([styles.macroMiniFill, { width: `${Math.min(row.value / Math.max(row.goal, 1), 1) * 100}%`, backgroundColor: row.tint }])} />
                 </View>
-                <Text style={[styles.macroLeftValue, { color: colors.foreground }]}>
+                <Text style={logicalStyle([styles.macroLeftValue, { color: colors.foreground }])}>
                   {left >= 0 ? tx('{0} غ', left) : tx('+{0} غ', -left)}
                 </Text>
-                <Text style={[styles.macroLeftLabel, { color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([styles.macroLeftLabel, { color: colors.mutedForeground }])}>
                   {row.label} {left >= 0 ? tx('متبقي') : tx('زيادة')}
                 </Text>
               </View>
@@ -353,7 +353,7 @@ export default function TodayScreen() {
         </View>
       </Card>
 
-      <View style={styles.quickGrid}>
+      <View style={logicalStyle(styles.quickGrid)}>
         <QuickTile strong icon="plus" label={tx('أضف أكل')} sub={tx('من مكتبة الأغذية')} onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
         <QuickTile icon="zap" label={tx('اكتب وش أكلت')} sub={tx('وصف سريع')} onPress={() => router.push('/quick-food')} testID="quick-add-food" />
         <QuickTile icon="camera" label={tx('امسح باركود')} sub={tx('منتج معبأ')} onPress={() => router.push('/scan')} testID="scan-barcode" />
@@ -366,26 +366,26 @@ export default function TodayScreen() {
         testID="open-recipes"
         onPress={() => router.push('/recipes')}
       >
-        <Card style={styles.suggestionCard}>
-          <View style={[styles.suggestionIcon, { backgroundColor: colors.secondary }]}>
+        <Card style={logicalStyle(styles.suggestionCard)}>
+          <View style={logicalStyle([styles.suggestionIcon, { backgroundColor: colors.secondary }])}>
             <Feather name="book" size={18} color={colors.secondaryForeground} />
           </View>
-          <View style={styles.suggestionContent}>
-            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>{tx('وصفاتي')}</Text>
-            <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>{tx('احفظ طبخك البيتي وسجّله بالحصة أو بالجرام')}</Text>
+          <View style={logicalStyle(styles.suggestionContent)}>
+            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('وصفاتي')}</Text>
+            <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>{tx('احفظ طبخك البيتي وسجّله بالحصة أو بالجرام')}</Text>
           </View>
           <Feather name="arrow-left" size={17} color={colors.primary} />
         </Card>
       </Pressable>
 
-      <Card style={styles.waterCard}>
-        <View style={styles.waterHead}>
-          <View style={[styles.waterIcon, { backgroundColor: colors.secondary }]}>
+      <Card style={logicalStyle(styles.waterCard)}>
+        <View style={logicalStyle(styles.waterHead)}>
+          <View style={logicalStyle([styles.waterIcon, { backgroundColor: colors.secondary }])}>
             <Feather name="droplet" size={17} color={colors.secondaryForeground} />
           </View>
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[styles.waterTitle, { color: colors.foreground }]}>{tx('الماء ')}{isToday ? tx('اليوم') : `· ${dateLabel}`}</Text>
-            <Text style={[styles.waterSub, { color: colors.mutedForeground }]}>{water} / {waterGoal} {tx(' مل')}</Text>
+          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.waterTitle, { color: colors.foreground }])}>{tx('الماء ')}{isToday ? tx('اليوم') : `· ${dateLabel}`}</Text>
+            <Text style={logicalStyle([styles.waterSub, { color: colors.mutedForeground }])}>{water} / {waterGoal} {tx(' مل')}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -393,7 +393,7 @@ export default function TodayScreen() {
             disabled={isFuture || water <= 0}
             onPress={() => logWater(-250)}
             testID="water-minus"
-            style={[styles.waterBtn, { backgroundColor: colors.muted, opacity: isFuture || water <= 0 ? 0.4 : 1 }]}
+            style={logicalStyle([styles.waterBtn, { backgroundColor: colors.muted, opacity: isFuture || water <= 0 ? 0.4 : 1 }])}
           >
             <Feather name="minus" size={16} color={colors.foreground} />
           </Pressable>
@@ -403,14 +403,14 @@ export default function TodayScreen() {
             disabled={isFuture}
             onPress={() => logWater(250)}
             testID="water-add"
-            style={[styles.waterAdd, { backgroundColor: colors.primary, opacity: isFuture ? 0.4 : 1 }]}
+            style={logicalStyle([styles.waterAdd, { backgroundColor: colors.primary, opacity: isFuture ? 0.4 : 1 }])}
           >
             <Feather name="plus" size={15} color={colors.primaryForeground} />
-            <Text style={[styles.waterAddText, { color: colors.primaryForeground }]}>250</Text>
+            <Text style={logicalStyle([styles.waterAddText, { color: colors.primaryForeground }])}>250</Text>
           </Pressable>
         </View>
-        <View style={[styles.calorieTrack, { backgroundColor: colors.muted, height: 8 }]}>
-          <View style={[styles.calorieProgress, { height: 8, width: `${Math.min(water / Math.max(waterGoal, 1), 1) * 100}%`, backgroundColor: colors.protein }]} />
+        <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted, height: 8 }])}>
+          <View style={logicalStyle([styles.calorieProgress, { height: 8, width: `${Math.min(water / Math.max(waterGoal, 1), 1) * 100}%`, backgroundColor: colors.protein }])} />
         </View>
       </Card>
 
@@ -420,13 +420,13 @@ export default function TodayScreen() {
         testID="open-meal-suggestions"
         onPress={() => router.push('/meal-suggestions')}
       >
-        <Card style={styles.suggestionCard}>
-          <View style={[styles.suggestionIcon, { backgroundColor: colors.accent }]}>
+        <Card style={logicalStyle(styles.suggestionCard)}>
+          <View style={logicalStyle([styles.suggestionIcon, { backgroundColor: colors.accent }])}>
             <Feather name="coffee" size={18} color={colors.accentForeground} />
           </View>
-          <View style={styles.suggestionContent}>
-            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>{tx('وش تأكل بعد؟')}</Text>
-            <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>
+          <View style={logicalStyle(styles.suggestionContent)}>
+            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('وش تأكل بعد؟')}</Text>
+            <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>
               {remainingMeals > 0
                 ? tx('{0} وجبات متبقية · {1} سعرة', remainingMeals, remaining)
                 : tx('وصلت لعدد الوجبات المحدد · {0} سعرة متبقية', remaining)}
@@ -436,18 +436,18 @@ export default function TodayScreen() {
         </Card>
       </Pressable>
 
-      <View style={styles.mealsHeader}>
+      <View style={logicalStyle(styles.mealsHeader)}>
         <SectionTitle>{t('home.mealsTitle')}</SectionTitle>
-        <Text style={[styles.mutedText, { color: colors.mutedForeground }]}>{selectedEntries.length} {tx(' عناصر')}</Text>
+        <Text style={logicalStyle([styles.mutedText, { color: colors.mutedForeground }])}>{selectedEntries.length} {tx(' عناصر')}</Text>
       </View>
       {meals.map((meal) => {
         const mealEntries = selectedEntries.filter((entry) => entry.meal === meal);
         const mealCalories = mealEntries.reduce((sum, entry) => sum + entry.calories, 0);
         return (
-          <Card key={meal} style={styles.mealCard}>
-            <View style={styles.mealHeading}>
-              <Text style={[styles.mealTitle, { color: colors.foreground }]}>{mealLabel(meal)}</Text>
-              <Text style={[styles.mealCalories, { color: colors.mutedForeground }]}>{mealCalories} {tx(' سعرة')}</Text>
+          <Card key={meal} style={logicalStyle(styles.mealCard)}>
+            <View style={logicalStyle(styles.mealHeading)}>
+              <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{mealLabel(meal)}</Text>
+              <Text style={logicalStyle([styles.mealCalories, { color: colors.mutedForeground }])}>{mealCalories} {tx(' سعرة')}</Text>
               {mealEntries.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
@@ -455,7 +455,7 @@ export default function TodayScreen() {
                   hitSlop={6}
                   onPress={() => router.push({ pathname: '/repeat-meal', params: { date: selectedDiaryDate, meal } })}
                   testID={`home-repeat-${meal}`}
-                  style={[styles.mealRepeat, { backgroundColor: colors.muted }]}
+                  style={logicalStyle([styles.mealRepeat, { backgroundColor: colors.muted }])}
                 >
                   <Feather name="repeat" size={13} color={colors.foreground} />
                 </Pressable>
@@ -465,18 +465,18 @@ export default function TodayScreen() {
                   accessibilityLabel={tx('أضف إلى {0}', mealLabel(meal))}
                   hitSlop={6}
                   onPress={() => router.push('/(tabs)/search')}
-                  style={[styles.mealRepeat, { backgroundColor: colors.muted }]}
+                  style={logicalStyle([styles.mealRepeat, { backgroundColor: colors.muted }])}
                 >
                   <Feather name="plus" size={14} color={colors.primary} />
                 </Pressable>
               )}
             </View>
             {mealEntries.map((entry) => (
-              <View key={entry.id} style={[styles.foodLine, { borderTopColor: colors.border }]}>
-                <View style={[styles.foodDot, { backgroundColor: colors.accent }]}><Feather name="check" size={14} color={colors.accentForeground} /></View>
-                <View style={styles.foodInfo}>
-                  <Text numberOfLines={1} style={[styles.foodTitle, { color: colors.foreground }]}>{entry.food.name}</Text>
-                  <Text style={[styles.foodMeta, { color: colors.mutedForeground }]}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
+              <View key={entry.id} style={logicalStyle([styles.foodLine, { borderTopColor: colors.border }])}>
+                <View style={logicalStyle([styles.foodDot, { backgroundColor: colors.accent }])}><Feather name="check" size={14} color={colors.accentForeground} /></View>
+                <View style={logicalStyle(styles.foodInfo)}>
+                  <Text numberOfLines={1} style={logicalStyle([styles.foodTitle, { color: colors.foreground }])}>{entry.food.name}</Text>
+                  <Text style={logicalStyle([styles.foodMeta, { color: colors.mutedForeground }])}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
                 </View>
                 <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={tx('حذف {0}', entry.food.name)} testID={`remove-${entry.id}`}>
                   <Feather name="x" size={17} color={colors.mutedForeground} />

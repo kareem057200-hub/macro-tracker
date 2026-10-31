@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -127,13 +127,13 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
 
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => (index > 0 ? go(index - 1) : undefined)}>
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <View style={[styles.hero, { height: imageH + insets.top + webTop }]}>
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: anim, transform: [{ scale: imgScale }] }]}>
-            <Image source={slide.image} style={styles.heroImg} resizeMode="cover" accessibilityIgnoresInvertColors accessible accessibilityLabel={slide.kicker} />
+      <View style={logicalStyle([styles.root, { backgroundColor: colors.background }])}>
+        <View style={logicalStyle([styles.hero, { height: imageH + insets.top + webTop }])}>
+          <Animated.View style={logicalStyle([StyleSheet.absoluteFill, { opacity: anim, transform: [{ scale: imgScale }] }])}>
+            <Image source={slide.image} style={logicalStyle(styles.heroImg)} resizeMode="cover" accessibilityIgnoresInvertColors accessible accessibilityLabel={slide.kicker} />
           </Animated.View>
-          <View style={[styles.heroFade, { backgroundColor: colors.background }]} />
-          <View style={[styles.topBar, { top: insets.top + webTop + 8 }]}>
+          <View style={logicalStyle([styles.heroFade, { backgroundColor: colors.background }])} />
+          <View style={logicalStyle([styles.topBar, { top: insets.top + webTop + 8 }])}>
             {!last ? (
               <Pressable
                 onPress={finish}
@@ -142,76 +142,76 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
                 accessibilityRole="button"
                 accessibilityLabel={tx('تخطي المقدمة')}
                 testID="intro-skip"
-                style={({ pressed }) => [styles.skip, { backgroundColor: colors.card, opacity: pressed ? 0.7 : 0.92 }]}
+                style={logicalStyle(({ pressed }) => [styles.skip, { backgroundColor: colors.card, opacity: pressed ? 0.7 : 0.92 }])}
               >
-                <Text style={[styles.skipText, { color: colors.foreground }]}>{tx('تخطي')}</Text>
+                <Text style={logicalStyle([styles.skipText, { color: colors.foreground }])}>{tx('تخطي')}</Text>
               </Pressable>
             ) : <View />}
-            <View style={[styles.brand, { backgroundColor: colors.card }]}>
-              <Text style={[styles.brandText, { color: colors.primary }]}>{tx('ماكروز')}</Text>
+            <View style={logicalStyle([styles.brand, { backgroundColor: colors.card }])}>
+              <Text style={logicalStyle([styles.brandText, { color: colors.primary }])}>{tx('ماكروز')}</Text>
             </View>
           </View>
         </View>
 
-        <View style={[styles.body, { paddingBottom: insets.bottom + webBottom + 16 }]}>
-          <Animated.View style={{ opacity: anim, transform: [{ translateX }] }}>
-            <Text style={[styles.kicker, { color: colors.protein }]}>
+        <View style={logicalStyle([styles.body, { paddingBottom: insets.bottom + webBottom + 16 }])}>
+          <Animated.View style={logicalStyle({ opacity: anim, transform: [{ translateX }] })}>
+            <Text style={logicalStyle([styles.kicker, { color: colors.protein }])}>
               {tx('{0} من {1}  ·  {2}', index + 1, SLIDES.length, slide.kicker)}
             </Text>
-            <Text style={[styles.title, compact && styles.titleCompact, { color: colors.foreground }]} accessibilityRole="header">
+            <Text style={logicalStyle([styles.title, compact && styles.titleCompact, { color: colors.foreground }])} accessibilityRole="header">
               {slide.title}
             </Text>
-            <Text style={[styles.text, compact && styles.textCompact, { color: colors.mutedForeground }]}>{slide.body}</Text>
+            <Text style={logicalStyle([styles.text, compact && styles.textCompact, { color: colors.mutedForeground }])}>{slide.body}</Text>
           </Animated.View>
 
-          <View style={{ flex: 1 }} />
+          <View style={logicalStyle({ flex: 1 })} />
 
           {(readFailed || saveError) && (
-            <View style={[styles.notice, { backgroundColor: colors.muted, borderColor: colors.border }]} accessibilityLiveRegion="polite">
-              <Text style={[styles.noticeText, { color: colors.foreground }]}>
+            <View style={logicalStyle([styles.notice, { backgroundColor: colors.muted, borderColor: colors.border }])} accessibilityLiveRegion="polite">
+              <Text style={logicalStyle([styles.noticeText, { color: colors.foreground }])}>
                 {saveError
                   ? tx('ما قدرنا نحفظ إنك شفت المقدمة على هذا الجهاز. جرّب مرة ثانية أو كمّل الآن وقد تظهر لك مرة أخرى.')
                   : tx('تعذّر قراءة إعدادات الجهاز، لذلك نعرض المقدمة احتياطًا.')}
               </Text>
               {saveError && (
-                <View style={styles.noticeRow}>
-                  <Pressable onPress={finish} accessibilityRole="button" style={[styles.noticeBtn, { borderColor: colors.primary }]} testID="intro-retry">
-                    <Text style={[styles.noticeBtnText, { color: colors.primary }]}>{tx('إعادة المحاولة')}</Text>
+                <View style={logicalStyle(styles.noticeRow)}>
+                  <Pressable onPress={finish} accessibilityRole="button" style={logicalStyle([styles.noticeBtn, { borderColor: colors.primary }])} testID="intro-retry">
+                    <Text style={logicalStyle([styles.noticeBtnText, { color: colors.primary }])}>{tx('إعادة المحاولة')}</Text>
                   </Pressable>
-                  <Pressable onPress={onDone} accessibilityRole="button" style={[styles.noticeBtn, { borderColor: colors.border }]} testID="intro-continue">
-                    <Text style={[styles.noticeBtnText, { color: colors.foreground }]}>{tx('كمّل بدون حفظ')}</Text>
+                  <Pressable onPress={onDone} accessibilityRole="button" style={logicalStyle([styles.noticeBtn, { borderColor: colors.border }])} testID="intro-continue">
+                    <Text style={logicalStyle([styles.noticeBtnText, { color: colors.foreground }])}>{tx('كمّل بدون حفظ')}</Text>
                   </Pressable>
                 </View>
               )}
             </View>
           )}
 
-          <View style={styles.dots} accessible accessibilityRole="progressbar" accessibilityLabel={tx('الخطوة {0} من {1}', index + 1, SLIDES.length)}>
+          <View style={logicalStyle(styles.dots)} accessible accessibilityRole="progressbar" accessibilityLabel={tx('الخطوة {0} من {1}', index + 1, SLIDES.length)}>
             {SLIDES.map((_, i) => (
               <View
                 key={i}
-                style={[
+                style={logicalStyle([
                   styles.dot,
                   { backgroundColor: i === index ? colors.primary : colors.border, width: i === index ? 28 : 8 },
-                ]}
+                ])}
               />
             ))}
           </View>
 
-          <View style={styles.actions}>
+          <View style={logicalStyle(styles.actions)}>
             <Pressable
               onPress={last ? finish : () => go(index + 1)}
               disabled={saving}
               accessibilityRole="button"
               accessibilityLabel={last ? tx('ابدأ استخدام التطبيق') : tx('التالي')}
               testID={last ? 'intro-start' : 'intro-next'}
-              style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+              style={logicalStyle(({ pressed }) => [styles.primary, { backgroundColor: colors.primary, transform: [{ scale: pressed ? 0.98 : 1 }] }])}
             >
               {saving ? (
                 <ActivityIndicator color={colors.primaryForeground} />
               ) : (
                 <>
-                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{last ? tx('يلا نبدأ') : tx('التالي')}</Text>
+                  <Text style={logicalStyle([styles.primaryText, { color: colors.primaryForeground }])}>{last ? tx('يلا نبدأ') : tx('التالي')}</Text>
                   <Feather name="arrow-left" size={20} color={colors.primaryForeground} />
                 </>
               )}
@@ -223,7 +223,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
                 accessibilityRole="button"
                 accessibilityLabel={tx('السابق')}
                 testID="intro-prev"
-                style={({ pressed }) => [styles.secondary, { borderColor: colors.border, backgroundColor: pressed ? colors.muted : colors.card }]}
+                style={logicalStyle(({ pressed }) => [styles.secondary, { borderColor: colors.border, backgroundColor: pressed ? colors.muted : colors.card }])}
               >
                 <Feather name="arrow-right" size={20} color={colors.foreground} />
               </Pressable>

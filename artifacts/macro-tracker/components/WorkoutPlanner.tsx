@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
@@ -65,9 +65,9 @@ function Chip({ label, on, onPress, disabled, testID }: { label: string; on: boo
       disabled={disabled}
       onPress={onPress}
       testID={testID}
-      style={[s.chip, { backgroundColor: on ? colors.foreground : colors.muted, opacity: disabled ? 0.5 : 1 }]}
+      style={logicalStyle([s.chip, { backgroundColor: on ? colors.foreground : colors.muted, opacity: disabled ? 0.5 : 1 }])}
     >
-      <Text style={[s.chipText, { color: on ? colors.background : colors.mutedForeground }]}>{label}</Text>
+      <Text style={logicalStyle([s.chipText, { color: on ? colors.background : colors.mutedForeground }])}>{label}</Text>
     </Pressable>
   );
 }
@@ -81,14 +81,14 @@ export function WorkoutPlannerEntry({ onPress }: { onPress: () => void }) {
       accessibilityLabel={tx('خطط أسبوعك بالذكاء الاصطناعي')}
       onPress={onPress}
       testID="open-workout-planner"
-      style={({ pressed }) => [s.entry, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]}
+      style={logicalStyle(({ pressed }) => [s.entry, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }])}
     >
-      <View style={[s.entryIcon, { backgroundColor: colors.primaryForeground }]}>
+      <View style={logicalStyle([s.entryIcon, { backgroundColor: colors.primaryForeground }])}>
         <Feather name="calendar" size={19} color={colors.primary} />
       </View>
-      <View style={{ flex: 1, alignItems: 'flex-end', gap: 3 }}>
-        <Text style={[s.entryTitle, { color: colors.primaryForeground }]}>{tx('كم يوم تقدر تتمرن؟')}</Text>
-        <Text style={[s.entrySub, { color: colors.primaryForeground }]}>{tx('اقتراح أسبوعي من المكتبة · تراجعه وتعدّله قبل الحفظ')}</Text>
+      <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 3 })}>
+        <Text style={logicalStyle([s.entryTitle, { color: colors.primaryForeground }])}>{tx('كم يوم تقدر تتمرن؟')}</Text>
+        <Text style={logicalStyle([s.entrySub, { color: colors.primaryForeground }])}>{tx('اقتراح أسبوعي من المكتبة · تراجعه وتعدّله قبل الحفظ')}</Text>
       </View>
       <Feather name="chevron-left" size={18} color={colors.primaryForeground} />
     </Pressable>
@@ -267,123 +267,123 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={close}>
-      <View style={[s.modal, { backgroundColor: colors.background, paddingTop: topPad }]}>
-        <View style={[s.header, { borderBottomColor: colors.border }]}>
+      <View style={logicalStyle([s.modal, { backgroundColor: colors.background, paddingTop: topPad }])}>
+        <View style={logicalStyle([s.header, { borderBottomColor: colors.border }])}>
           <Pressable accessibilityRole="button" accessibilityLabel={tx('إغلاق المخطط')} onPress={close} hitSlop={8} testID="planner-close"
-            style={[s.closeBtn, { backgroundColor: colors.muted }]}>
+            style={logicalStyle([s.closeBtn, { backgroundColor: colors.muted }])}>
             <Feather name="x" size={19} color={colors.foreground} />
           </Pressable>
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[s.headerTitle, { color: colors.foreground }]}>{tx('مخطط الأسبوع')}</Text>
-            <Text style={[s.small, { color: colors.mutedForeground }]}>{tx('لا شيء يُحفظ قبل موافقتك')}</Text>
+          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([s.headerTitle, { color: colors.foreground }])}>{tx('مخطط الأسبوع')}</Text>
+            <Text style={logicalStyle([s.small, { color: colors.mutedForeground }])}>{tx('لا شيء يُحفظ قبل موافقتك')}</Text>
           </View>
         </View>
 
         <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: bottomPad + 24 }]} keyboardShouldPersistTaps="handled">
           {!allowed ? <AccessGate onClose={close} /> : (
             <>
-              <View style={[s.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[s.label, { color: colors.foreground }]}>{tx('أيام التمرين في الأسبوع')}</Text>
-                <View style={s.dayRow} accessibilityRole="radiogroup">
+              <View style={logicalStyle([s.panel, { backgroundColor: colors.card, borderColor: colors.border }])}>
+                <Text style={logicalStyle([s.label, { color: colors.foreground }])}>{tx('أيام التمرين في الأسبوع')}</Text>
+                <View style={logicalStyle(s.dayRow)} accessibilityRole="radiogroup">
                   {[1, 2, 3, 4, 5, 6].map((d) => {
                     const on = d === days;
                     return (
                       <Pressable key={d} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: locked }}
                         accessibilityLabel={tx('{0} أيام', d)} disabled={locked} onPress={() => setDays(d)} testID={`planner-days-${d}`}
-                        style={[s.dayBtn, { backgroundColor: on ? colors.primary : colors.muted }]}>
-                        <Text style={[s.dayNum, { color: on ? colors.primaryForeground : colors.foreground }]}>{d}</Text>
+                        style={logicalStyle([s.dayBtn, { backgroundColor: on ? colors.primary : colors.muted }])}>
+                        <Text style={logicalStyle([s.dayNum, { color: on ? colors.primaryForeground : colors.foreground }])}>{d}</Text>
                       </Pressable>
                     );
                   })}
                 </View>
-                <Text style={[s.label, { color: colors.foreground }]}>{tx('مدة الجلسة')}</Text>
-                <View style={s.wrap}>{MINUTES.map((m) => <Chip key={m} label={tx('{0} د', m)} on={m === minutes} disabled={locked} onPress={() => setMinutes(m)} />)}</View>
-                <Text style={[s.label, { color: colors.foreground }]}>{tx('هدفك')}</Text>
-                <View style={s.wrap}>{GOALS.map((g) => <Chip key={g.id} label={g.label} on={g.id === goal} disabled={locked} onPress={() => setGoal(g.id)} />)}</View>
-                <Text style={[s.label, { color: colors.foreground }]}>{tx('مستواك')}</Text>
-                <View style={s.wrap}>{LEVELS.map((l) => <Chip key={l.id} label={l.label} on={l.id === level} disabled={locked} onPress={() => setLevel(l.id)} />)}</View>
-                <Text style={[s.label, { color: colors.foreground }]}>{tx('المتوفر في ناديك')}</Text>
-                <View style={s.wrap}>{EQUIPMENT.map((e) => <Chip key={e.id} label={e.label} on={equipment.includes(e.id)} disabled={locked} onPress={() => toggleEquipment(e.id)} testID={`planner-eq-${e.id}`} />)}</View>
-                {equipment.length === 0 ? <Text style={[s.small, { color: colors.destructive }]}>{tx('اختر نوع معدات واحدًا على الأقل.')}</Text> : null}
+                <Text style={logicalStyle([s.label, { color: colors.foreground }])}>{tx('مدة الجلسة')}</Text>
+                <View style={logicalStyle(s.wrap)}>{MINUTES.map((m) => <Chip key={m} label={tx('{0} د', m)} on={m === minutes} disabled={locked} onPress={() => setMinutes(m)} />)}</View>
+                <Text style={logicalStyle([s.label, { color: colors.foreground }])}>{tx('هدفك')}</Text>
+                <View style={logicalStyle(s.wrap)}>{GOALS.map((g) => <Chip key={g.id} label={g.label} on={g.id === goal} disabled={locked} onPress={() => setGoal(g.id)} />)}</View>
+                <Text style={logicalStyle([s.label, { color: colors.foreground }])}>{tx('مستواك')}</Text>
+                <View style={logicalStyle(s.wrap)}>{LEVELS.map((l) => <Chip key={l.id} label={l.label} on={l.id === level} disabled={locked} onPress={() => setLevel(l.id)} />)}</View>
+                <Text style={logicalStyle([s.label, { color: colors.foreground }])}>{tx('المتوفر في ناديك')}</Text>
+                <View style={logicalStyle(s.wrap)}>{EQUIPMENT.map((e) => <Chip key={e.id} label={e.label} on={equipment.includes(e.id)} disabled={locked} onPress={() => toggleEquipment(e.id)} testID={`planner-eq-${e.id}`} />)}</View>
+                {equipment.length === 0 ? <Text style={logicalStyle([s.small, { color: colors.destructive }])}>{tx('اختر نوع معدات واحدًا على الأقل.')}</Text> : null}
               </View>
 
               {proposal ? (
-                <View style={{ gap: 12 }}>
-                  <View style={[s.panel, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
-                    <Text style={[s.proposalTitle, { color: colors.accentForeground }]}>{proposal.title}</Text>
-                    <Text style={[s.body, { color: colors.accentForeground }]}>{proposal.summary}</Text>
+                <View style={logicalStyle({ gap: 12 })}>
+                  <View style={logicalStyle([s.panel, { backgroundColor: colors.accent, borderColor: colors.accent }])}>
+                    <Text style={logicalStyle([s.proposalTitle, { color: colors.accentForeground }])}>{proposal.title}</Text>
+                    <Text style={logicalStyle([s.body, { color: colors.accentForeground }])}>{proposal.summary}</Text>
                   </View>
                   {proposal.days.map((day) => (
-                    <View key={`${day.dayNumber}-${day.title}`} style={[s.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      <View style={s.dayHead}>
-                        <View style={[s.badge, { backgroundColor: colors.primary }]}>
-                          <Text style={[s.badgeText, { color: colors.primaryForeground }]}>{day.dayNumber}</Text>
+                    <View key={`${day.dayNumber}-${day.title}`} style={logicalStyle([s.panel, { backgroundColor: colors.card, borderColor: colors.border }])}>
+                      <View style={logicalStyle(s.dayHead)}>
+                        <View style={logicalStyle([s.badge, { backgroundColor: colors.primary }])}>
+                          <Text style={logicalStyle([s.badgeText, { color: colors.primaryForeground }])}>{day.dayNumber}</Text>
                         </View>
-                        <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                          <Text style={[s.dayTitle, { color: colors.foreground }]}>{day.title}</Text>
-                          <Text style={[s.small, { color: colors.mutedForeground }]}>{day.focus}</Text>
+                        <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+                          <Text style={logicalStyle([s.dayTitle, { color: colors.foreground }])}>{day.title}</Text>
+                          <Text style={logicalStyle([s.small, { color: colors.mutedForeground }])}>{day.focus}</Text>
                         </View>
                       </View>
                       {day.exercises.map((ex, i) => {
                         const lib = getLibraryExercise(ex.libraryId);
                         return (
-                          <View key={`${ex.libraryId}-${i}`} style={[s.exRow, { borderTopColor: colors.border }]}>
-                            <Text style={[s.exName, { color: lib ? colors.foreground : colors.mutedForeground }]}>
+                          <View key={`${ex.libraryId}-${i}`} style={logicalStyle([s.exRow, { borderTopColor: colors.border }])}>
+                            <Text style={logicalStyle([s.exName, { color: lib ? colors.foreground : colors.mutedForeground }])}>
                               {lib ? lib.name : tx('تمرين غير موجود في المكتبة · لن يُضاف')}
                             </Text>
-                            <Text style={[s.small, { color: colors.mutedForeground }]}>
+                            <Text style={logicalStyle([s.small, { color: colors.mutedForeground }])}>
                               {ex.sets} × {ex.reps} {tx(' · راحة ')}{minutesText(ex.restSeconds)} {tx(' د')}{lib ? ` · ${lib.target}` : ''}
                             </Text>
-                            {ex.note ? <Text style={[s.small, { color: colors.mutedForeground }]}>{ex.note}</Text> : null}
+                            {ex.note ? <Text style={logicalStyle([s.small, { color: colors.mutedForeground }])}>{ex.note}</Text> : null}
                           </View>
                         );
                       })}
                     </View>
                   ))}
-                  <View style={[s.note, { backgroundColor: colors.muted }]}>
+                  <View style={logicalStyle([s.note, { backgroundColor: colors.muted }])}>
                     <Feather name="shield" size={14} color={colors.foreground} />
-                    <Text style={[s.small, { color: colors.foreground, flex: 1 }]}>{proposal.safetyNote}</Text>
+                    <Text style={logicalStyle([s.small, { color: colors.foreground, flex: 1 }])}>{proposal.safetyNote}</Text>
                   </View>
                 </View>
               ) : !pending ? (
-                <Text style={[s.body, { color: colors.mutedForeground, textAlign: 'center' }]}>
+                <Text style={logicalStyle([s.body, { color: colors.mutedForeground, textAlign: 'center' }])}>
                   {tx('اختر أيامك ثم اطلب الاقتراح. تقدر تعدّله بالكلام بعدها: «خفّف الأرجل»، «بدون بار»…')}</Text>
               ) : null}
 
               {pending ? (
-                <View style={[s.pending, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityLiveRegion="polite">
+                <View style={logicalStyle([s.pending, { backgroundColor: colors.card, borderColor: colors.border }])} accessibilityLiveRegion="polite">
                   <ActivityIndicator color={colors.primary} />
-                  <Text style={[s.small, { color: colors.mutedForeground, flex: 1 }]}>{proposal ? tx('نعدّل الاقتراح…') : tx('نبني أسبوعك من المكتبة…')}</Text>
-                  <Pressable accessibilityRole="button" onPress={cancel} testID="planner-cancel" style={{ padding: 8 }}>
-                    <Text style={{ color: colors.destructive, fontWeight: '800', fontSize: 13 }}>{tx('إلغاء')}</Text>
+                  <Text style={logicalStyle([s.small, { color: colors.mutedForeground, flex: 1 }])}>{proposal ? tx('نعدّل الاقتراح…') : tx('نبني أسبوعك من المكتبة…')}</Text>
+                  <Pressable accessibilityRole="button" onPress={cancel} testID="planner-cancel" style={logicalStyle({ padding: 8 })}>
+                    <Text style={logicalStyle({ color: colors.destructive, fontWeight: '800', fontSize: 13 })}>{tx('إلغاء')}</Text>
                   </Pressable>
                 </View>
               ) : null}
 
               {problem ? (
-                <View style={[s.problem, { borderColor: colors.destructive, backgroundColor: colors.card }]} accessibilityLiveRegion="assertive">
+                <View style={logicalStyle([s.problem, { borderColor: colors.destructive, backgroundColor: colors.card }])} accessibilityLiveRegion="assertive">
                   <Feather name="alert-circle" size={16} color={colors.destructive} />
-                  <Text style={[s.body, { color: colors.foreground, flex: 1 }]}>{problem.message}</Text>
+                  <Text style={logicalStyle([s.body, { color: colors.foreground, flex: 1 }])}>{problem.message}</Text>
                   {problem.action ? (
                     <Pressable accessibilityRole="button" onPress={() => { close(); router.push(problem.action === 'signin' ? '/sign-in' : '/subscription'); }}
-                      style={[s.smallBtn, { backgroundColor: colors.secondary }]}>
-                      <Text style={[s.smallBtnText, { color: colors.secondaryForeground }]}>{problem.action === 'signin' ? tx('تسجيل الدخول') : tx('الاشتراك')}</Text>
+                      style={logicalStyle([s.smallBtn, { backgroundColor: colors.secondary }])}>
+                      <Text style={logicalStyle([s.smallBtnText, { color: colors.secondaryForeground }])}>{problem.action === 'signin' ? tx('تسجيل الدخول') : tx('الاشتراك')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
               ) : null}
 
               {applied !== null ? (
-                <View style={[s.panel, { backgroundColor: colors.accent, borderColor: colors.accent, alignItems: 'center' }]} accessibilityLiveRegion="polite">
+                <View style={logicalStyle([s.panel, { backgroundColor: colors.accent, borderColor: colors.accent, alignItems: 'center' }])} accessibilityLiveRegion="polite">
                   <Feather name="check-circle" size={22} color={colors.accentForeground} />
-                  <Text style={[s.proposalTitle, { color: colors.accentForeground, textAlign: 'center' }]}>{tx('أُضيفت ')}{applied} {tx(' جداول')}</Text>
-                  <Text style={[s.small, { color: colors.accentForeground, textAlign: 'center' }]}>{tx('عدّل وزن كل مجموعة من زر التعديل في كل جدول.')}</Text>
-                  <Pressable accessibilityRole="button" onPress={close} testID="planner-done" style={[s.smallBtn, { backgroundColor: colors.primary }]}>
-                    <Text style={[s.smallBtnText, { color: colors.primaryForeground }]}>{tx('تم')}</Text>
+                  <Text style={logicalStyle([s.proposalTitle, { color: colors.accentForeground, textAlign: 'center' }])}>{tx('أُضيفت ')}{applied} {tx(' جداول')}</Text>
+                  <Text style={logicalStyle([s.small, { color: colors.accentForeground, textAlign: 'center' }])}>{tx('عدّل وزن كل مجموعة من زر التعديل في كل جدول.')}</Text>
+                  <Pressable accessibilityRole="button" onPress={close} testID="planner-done" style={logicalStyle([s.smallBtn, { backgroundColor: colors.primary }])}>
+                    <Text style={logicalStyle([s.smallBtnText, { color: colors.primaryForeground }])}>{tx('تم')}</Text>
                   </Pressable>
                 </View>
               ) : (
-                <View style={{ gap: 10 }}>
+                <View style={logicalStyle({ gap: 10 })}>
                   {proposal ? (
                     <TextInput
                       value={message}
@@ -395,7 +395,7 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
                       placeholderTextColor={colors.mutedForeground}
                       accessibilityLabel={tx('طلب تعديل على الاقتراح')}
                       testID="planner-revise-input"
-                      style={[s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                      style={logicalStyle([s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }])}
                     />
                   ) : (
                     <TextInput
@@ -408,33 +408,33 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
                       placeholderTextColor={colors.mutedForeground}
                       accessibilityLabel={tx('ملاحظات للمخطط')}
                       testID="planner-message"
-                      style={[s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                      style={logicalStyle([s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }])}
                     />
                   )}
                   <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canSend }} disabled={!canSend}
                     onPress={() => { void send(); }} testID="planner-generate"
-                    style={[s.bigBtn, { backgroundColor: proposal ? colors.secondary : colors.primary, opacity: canSend ? 1 : 0.5 }]}>
+                    style={logicalStyle([s.bigBtn, { backgroundColor: proposal ? colors.secondary : colors.primary, opacity: canSend ? 1 : 0.5 }])}>
                     <Feather name={proposal ? 'refresh-cw' : 'zap'} size={17} color={proposal ? colors.secondaryForeground : colors.primaryForeground} />
-                    <Text style={[s.bigBtnText, { color: proposal ? colors.secondaryForeground : colors.primaryForeground }]}>
+                    <Text style={logicalStyle([s.bigBtnText, { color: proposal ? colors.secondaryForeground : colors.primaryForeground }])}>
                       {proposal ? tx('عدّل الاقتراح') : tx('اقترح أسبوعي')}
                     </Text>
                   </Pressable>
                   {proposal ? (
                     <>
                     {confirmApply ? (
-                      <View style={{ gap: 8 }}>
-                        <Text style={[s.small, { color: colors.foreground, textAlign: 'right' }]}>
+                      <View style={logicalStyle({ gap: 8 })}>
+                        <Text style={logicalStyle([s.small, { color: colors.foreground, textAlign: 'right' }])}>
                           {tx('ستُضاف ')}{plans.length} {tx(' جداول جديدة. لن يُحذف أو يُعدّل أي جدول أو سجل موجود. الأوزان تبدأ صفرًا لتعدّلها لكل مجموعة.')}</Text>
                         <Pressable accessibilityRole="button" onPress={() => setConfirmApply(false)} testID="planner-cancel-apply">
-                          <Text style={[s.small, { color: colors.primary, textAlign: 'right' }]}>{tx('إلغاء الإضافة')}</Text>
+                          <Text style={logicalStyle([s.small, { color: colors.primary, textAlign: 'right' }])}>{tx('إلغاء الإضافة')}</Text>
                         </Pressable>
                       </View>
                     ) : null}
                     <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending }} disabled={pending}
                       onPress={apply} testID="planner-apply"
-                      style={[s.bigBtn, { backgroundColor: colors.primary, opacity: pending ? 0.5 : 1 }]}>
+                      style={logicalStyle([s.bigBtn, { backgroundColor: colors.primary, opacity: pending ? 0.5 : 1 }])}>
                       <Feather name="check" size={17} color={colors.primaryForeground} />
-                      <Text style={[s.bigBtnText, { color: colors.primaryForeground }]}>{confirmApply ? tx('تأكيد إضافة') : tx('اعتمد وأضف')} {plans.length} {tx(' جداول')}</Text>
+                      <Text style={logicalStyle([s.bigBtnText, { color: colors.primaryForeground }])}>{confirmApply ? tx('تأكيد إضافة') : tx('اعتمد وأضف')} {plans.length} {tx(' جداول')}</Text>
                     </Pressable>
                     </>
                   ) : null}

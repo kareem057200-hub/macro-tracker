@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
 import {
@@ -215,25 +215,25 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
   };
 
   return (
-    <Card style={s.card}>
-      <View style={s.head}>
-        <View style={[s.icon, { backgroundColor: colors.accent }]}>
+    <Card style={logicalStyle(s.card)}>
+      <View style={logicalStyle(s.head)}>
+        <View style={logicalStyle([s.icon, { backgroundColor: colors.accent }])}>
           <Feather name="share-2" size={17} color={colors.accentForeground} />
         </View>
-        <View style={{ flex: 1, alignItems: 'flex-end' }}>
-          <Text style={[shared.label, { color: colors.foreground }]}>{tx('مجموعات الوصفات بالرمز')}</Text>
-          <Text style={[shared.meta, { color: colors.mutedForeground }]}>{tx('ابحث برمز مثل K1 وانسخ الوصفات، أو انشر وصفاتك برمزك.')}</Text>
+        <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+          <Text style={logicalStyle([shared.label, { color: colors.foreground }])}>{tx('مجموعات الوصفات بالرمز')}</Text>
+          <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>{tx('ابحث برمز مثل K1 وانسخ الوصفات، أو انشر وصفاتك برمزك.')}</Text>
         </View>
       </View>
-      <View style={shared.chips}>
+      <View style={logicalStyle(shared.chips)}>
         <Chip label={tx('ابحث برمز')} active={open === 'find'} onPress={() => setOpen(open === 'find' ? 'none' : 'find')} testID="sharing-tab-find" />
         <Chip label={tx('انشر وصفاتي')} active={open === 'publish'} onPress={() => setOpen(open === 'publish' ? 'none' : 'publish')} testID="sharing-tab-publish" />
       </View>
 
       {open === 'find' ? (
-        <View style={s.section}>
-          <View style={shared.row}>
-            <View style={[shared.searchBox, { backgroundColor: colors.background, borderColor: colors.input }]}>
+        <View style={logicalStyle(s.section)}>
+          <View style={logicalStyle(shared.row)}>
+            <View style={logicalStyle([shared.searchBox, { backgroundColor: colors.background, borderColor: colors.input }])}>
               <Feather name="hash" size={16} color={colors.mutedForeground} />
               <TextInput
                 value={lookupText}
@@ -251,7 +251,7 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
                 returnKeyType="search"
                 onSubmitEditing={() => void runLookup()}
                 testID="collection-code-input"
-                style={[shared.searchInput, { color: colors.foreground }]}
+                style={logicalStyle([shared.searchInput, { color: colors.foreground }])}
               />
             </View>
             <Pressable
@@ -260,34 +260,34 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
               disabled={!lookupText.trim() || lookup.state === 'loading'}
               onPress={() => void runLookup()}
               testID="collection-lookup"
-              style={[shared.roundBtn, { backgroundColor: colors.primary, opacity: lookupText.trim() ? 1 : 0.5 }]}
+              style={logicalStyle([shared.roundBtn, { backgroundColor: colors.primary, opacity: lookupText.trim() ? 1 : 0.5 }])}
             >
               {lookup.state === 'loading' ? <ActivityIndicator color={colors.primaryForeground} /> : <Feather name="arrow-left" size={19} color={colors.primaryForeground} />}
             </Pressable>
           </View>
-          <Text style={[shared.meta, { color: colors.mutedForeground }]}>{tx('الرموز عامة وليست كلمات مرور؛ أي شخص يعرف الرمز يرى المجموعة.')}</Text>
+          <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>{tx('الرموز عامة وليست كلمات مرور؛ أي شخص يعرف الرمز يرى المجموعة.')}</Text>
 
-          {lookup.state === 'loading' ? [0, 1].map((i) => <View key={i} style={[shared.skeleton, { backgroundColor: colors.muted }]} />) : null}
+          {lookup.state === 'loading' ? [0, 1].map((i) => <View key={i} style={logicalStyle([shared.skeleton, { backgroundColor: colors.muted }])} />) : null}
           {lookup.state === 'notfound' ? (
-            <Text style={[shared.body, { color: colors.mutedForeground }]} testID="collection-notfound">{tx('لا توجد مجموعة منشورة بالرمز ')}{lookup.code}.</Text>
+            <Text style={logicalStyle([shared.body, { color: colors.mutedForeground }])} testID="collection-notfound">{tx('لا توجد مجموعة منشورة بالرمز ')}{lookup.code}.</Text>
           ) : null}
           {lookup.state === 'error' ? (
-            <View style={{ gap: 8 }}>
-              <Text style={[shared.err, { color: colors.destructive }]}>{lookup.message}</Text>
+            <View style={logicalStyle({ gap: 8 })}>
+              <Text style={logicalStyle([shared.err, { color: colors.destructive }])}>{lookup.message}</Text>
               {CODE_RE.test(lookup.code) ? <ActionButton title={tx('إعادة المحاولة')} secondary onPress={() => void runLookup()} testID="collection-retry" /> : null}
             </View>
           ) : null}
           {lookup.state === 'ready' ? (
-            <View style={{ gap: 10 }} testID="collection-result">
-              <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                <Text style={[s.title, { color: colors.foreground }]}>{lookup.title}</Text>
-                <Text style={[shared.meta, { color: colors.mutedForeground }]}>
+            <View style={logicalStyle({ gap: 10 })} testID="collection-result">
+              <View style={logicalStyle({ alignItems: 'flex-end', gap: 2 })}>
+                <Text style={logicalStyle([s.title, { color: colors.foreground }])}>{lookup.title}</Text>
+                <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>
                   {lookup.code} · {lookup.recipes.length} {tx(' وصفة')}{lookup.updatedAt ? tx(' · آخر نشر {0}', new Date(lookup.updatedAt).toLocaleDateString('ar')) : ''}
                 </Text>
-                {lookup.skipped > 0 ? <Text style={[shared.meta, { color: colors.destructive }]}>{tx('تجاهلنا ')}{lookup.skipped} {tx(' عنصرًا غير صالح.')}</Text> : null}
+                {lookup.skipped > 0 ? <Text style={logicalStyle([shared.meta, { color: colors.destructive }])}>{tx('تجاهلنا ')}{lookup.skipped} {tx(' عنصرًا غير صالح.')}</Text> : null}
               </View>
               {lookup.recipes.length === 0 ? (
-                <Text style={[shared.body, { color: colors.mutedForeground }]}>{tx('المجموعة لا تحتوي وصفات صالحة.')}</Text>
+                <Text style={logicalStyle([shared.body, { color: colors.mutedForeground }])}>{tx('المجموعة لا تحتوي وصفات صالحة.')}</Text>
               ) : lookup.recipes.map((r) => (
                 <RemoteRecipe
                   key={r.id}
@@ -305,31 +305,31 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
                   testID="collection-import-all"
                 />
               ) : null}
-              <Text style={[shared.meta, { color: colors.mutedForeground }]}>{tx('النسخ يضيفها إلى وصفاتي فقط، ولا يسجلها في يومك. المنسوخ سابقًا لا يُستبدل.')}</Text>
-              {importMsg ? <Text style={[shared.body, { color: colors.primary }]} testID="collection-import-msg">{importMsg}</Text> : null}
+              <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>{tx('النسخ يضيفها إلى وصفاتي فقط، ولا يسجلها في يومك. المنسوخ سابقًا لا يُستبدل.')}</Text>
+              {importMsg ? <Text style={logicalStyle([shared.body, { color: colors.primary }])} testID="collection-import-msg">{importMsg}</Text> : null}
             </View>
           ) : null}
         </View>
       ) : null}
 
       {open === 'publish' ? (
-        <View style={s.section}>
+        <View style={logicalStyle(s.section)}>
           {!isSignedIn ? (
-            <Text style={[shared.body, { color: colors.mutedForeground }]}>{tx('سجّل الدخول لنشر وصفاتك برمز. البحث والنسخ متاحان بدون حساب.')}</Text>
+            <Text style={logicalStyle([shared.body, { color: colors.mutedForeground }])}>{tx('سجّل الدخول لنشر وصفاتك برمز. البحث والنسخ متاحان بدون حساب.')}</Text>
           ) : ownLoading ? (
-            <View style={[shared.skeleton, { backgroundColor: colors.muted }]} />
+            <View style={logicalStyle([shared.skeleton, { backgroundColor: colors.muted }])} />
           ) : (
             <>
               {ownError ? (
-                <View style={{ gap: 8 }}>
-                  <Text style={[shared.err, { color: colors.destructive }]}>{ownError}</Text>
+                <View style={logicalStyle({ gap: 8 })}>
+                  <Text style={logicalStyle([shared.err, { color: colors.destructive }])}>{ownError}</Text>
                   <ActionButton title={tx('إعادة المحاولة')} secondary onPress={() => void loadOwn()} testID="own-collection-retry" />
                 </View>
               ) : null}
               {own ? (
-                <View style={[s.status, { backgroundColor: colors.muted }]}>
-                  <Text style={[shared.body, { color: colors.foreground }]}>{tx('منشورة الآن برمز ')}{own.code}: {own.title}</Text>
-                  <Text style={[shared.meta, { color: colors.mutedForeground }]}>
+                <View style={logicalStyle([s.status, { backgroundColor: colors.muted }])}>
+                  <Text style={logicalStyle([shared.body, { color: colors.foreground }])}>{tx('منشورة الآن برمز ')}{own.code}: {own.title}</Text>
+                  <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>
                     {own.recipes.length} {tx(' وصفة · نسخة ثابتة من ')}{new Date(own.updatedAt).toLocaleString('ar')}{tx('. تعديلاتك بعدها لا تظهر حتى تعيد النشر.')}</Text>
                 </View>
               ) : null}
@@ -339,13 +339,13 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: consent }}
                 onPress={() => setConsent((v) => !v)}
-                style={s.consent}
+                style={logicalStyle(s.consent)}
                 testID="publish-consent"
               >
-                <View style={[s.box, { borderColor: consent ? colors.primary : colors.border, backgroundColor: consent ? colors.primary : colors.card }]}>
+                <View style={logicalStyle([s.box, { borderColor: consent ? colors.primary : colors.border, backgroundColor: consent ? colors.primary : colors.card }])}>
                   {consent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
                 </View>
-                <Text style={[shared.meta, { flex: 1, color: colors.mutedForeground }]}>
+                <Text style={logicalStyle([shared.meta, { flex: 1, color: colors.mutedForeground }])}>
                   {tx('أفهم أن نسخة كاملة من كل وصفاتي الحالية (')}{recipes.length}{tx(') بأسمائها وملاحظاتها ومكوناتها وقيمها الغذائية ستصبح عامة لأي شخص يعرف الرمز. بيانات حسابي لا تُنشر.')}</Text>
               </Pressable>
               <ActionButton
@@ -357,19 +357,19 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
               />
               {own ? (
                 confirmRevoke ? (
-                  <View style={{ gap: 8 }}>
-                    <Text style={[shared.body, { color: colors.destructive }]}>{tx('إلغاء نشر ')}{own.code}{tx('؟ لن يعود أحد قادرًا على رؤيتها. وصفاتك المحلية لا تتأثر.')}</Text>
-                    <View style={shared.row}>
-                      <View style={{ flex: 1 }}><ActionButton title={tx('ألغِ النشر')} onPress={() => void revoke()} loading={busy === 'delete'} disabled={busy !== 'none'} testID="confirm-revoke-collection" /></View>
-                      <View style={{ flex: 1 }}><ActionButton title={tx('تراجع')} secondary onPress={() => setConfirmRevoke(false)} testID="cancel-revoke-collection" /></View>
+                  <View style={logicalStyle({ gap: 8 })}>
+                    <Text style={logicalStyle([shared.body, { color: colors.destructive }])}>{tx('إلغاء نشر ')}{own.code}{tx('؟ لن يعود أحد قادرًا على رؤيتها. وصفاتك المحلية لا تتأثر.')}</Text>
+                    <View style={logicalStyle(shared.row)}>
+                      <View style={logicalStyle({ flex: 1 })}><ActionButton title={tx('ألغِ النشر')} onPress={() => void revoke()} loading={busy === 'delete'} disabled={busy !== 'none'} testID="confirm-revoke-collection" /></View>
+                      <View style={logicalStyle({ flex: 1 })}><ActionButton title={tx('تراجع')} secondary onPress={() => setConfirmRevoke(false)} testID="cancel-revoke-collection" /></View>
                     </View>
                   </View>
                 ) : (
                   <ActionButton title={tx('إلغاء النشر')} secondary onPress={() => setConfirmRevoke(true)} disabled={busy !== 'none'} testID="revoke-collection" />
                 )
               ) : null}
-              {publishErr ? <Text style={[shared.err, { color: colors.destructive }]} testID="publish-error">{publishErr}</Text> : null}
-              {publishMsg ? <Text style={[shared.body, { color: colors.primary }]} testID="publish-msg">{publishMsg}</Text> : null}
+              {publishErr ? <Text style={logicalStyle([shared.err, { color: colors.destructive }])} testID="publish-error">{publishErr}</Text> : null}
+              {publishMsg ? <Text style={logicalStyle([shared.body, { color: colors.primary }])} testID="publish-msg">{publishMsg}</Text> : null}
             </>
           )}
         </View>
@@ -386,23 +386,23 @@ function RemoteRecipe({ recipe, open, imported, onToggle }: { recipe: RecipeFood
   }, [recipe]);
   const p = calc?.perServing;
   return (
-    <View style={[s.remote, { borderColor: colors.border, backgroundColor: colors.background }]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={s.remoteHead} testID={`remote-recipe-${recipe.id}`}>
+    <View style={logicalStyle([s.remote, { borderColor: colors.border, backgroundColor: colors.background }])}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={logicalStyle(s.remoteHead)} testID={`remote-recipe-${recipe.id}`}>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-        <View style={{ flex: 1, alignItems: 'flex-end', gap: 2 }}>
-          <Text style={[shared.ingName, { color: colors.foreground }]}>{recipe.name}{imported ? tx(' · منسوخة') : ''}</Text>
+        <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
+          <Text style={logicalStyle([shared.ingName, { color: colors.foreground }])}>{recipe.name}{imported ? tx(' · منسوخة') : ''}</Text>
           {p ? (
-            <Text style={[shared.meta, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>
               {recipe.recipe.servings} {tx(' حصة · للحصة ')}{r1(p.calories)} {tx(' سعرة · ب ')}{r1(p.protein)} {tx(' · ك ')}{r1(p.carbs)} {tx(' · د ')}{r1(p.fat)} {tx(' غ')}</Text>
           ) : null}
         </View>
       </Pressable>
       {open ? (
-        <View style={{ gap: 4 }}>
-          {recipe.recipe.notes ? <Text style={[shared.meta, { color: colors.foreground }]}>{recipe.recipe.notes}</Text> : null}
-          <Text style={[shared.meta, { color: colors.mutedForeground }]}>{tx('الوزن بعد التحضير ')}{recipe.recipe.yieldGrams} {tx(' غ')}</Text>
+        <View style={logicalStyle({ gap: 4 })}>
+          {recipe.recipe.notes ? <Text style={logicalStyle([shared.meta, { color: colors.foreground }])}>{recipe.recipe.notes}</Text> : null}
+          <Text style={logicalStyle([shared.meta, { color: colors.mutedForeground }])}>{tx('الوزن بعد التحضير ')}{recipe.recipe.yieldGrams} {tx(' غ')}</Text>
           {recipe.recipe.ingredients.map((i) => (
-            <Text key={i.id} style={[shared.meta, { color: colors.foreground }]}>
+            <Text key={i.id} style={logicalStyle([shared.meta, { color: colors.foreground }])}>
               {i.food.name} · {i.amount} {i.food.nutritionBasis === '100ml' ? tx('مل') : tx('غ')}
             </Text>
           ))}

@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage, uiLocale } from '@/lib/i18n';
+import { tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -380,36 +380,36 @@ export default function BodyProgressScreen() {
 
   return (
     <Page>
-      <View style={styles.topLine}>
+      <View style={logicalStyle(styles.topLine)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tx('رجوع')}
           onPress={() => router.back()}
-          style={[styles.backButton, { backgroundColor: colors.secondary }]}
+          style={logicalStyle([styles.backButton, { backgroundColor: colors.secondary }])}
         >
           <Feather name="arrow-right" size={18} color={colors.secondaryForeground} />
         </Pressable>
-        <View style={styles.titleWrap}>
+        <View style={logicalStyle(styles.titleWrap)}>
           <Heading title={tx('مقارنة التقدم')} subtitle={tx('صورك وأرقامك في مكان خاص على جهازك')} />
         </View>
       </View>
 
-      <Card style={[styles.privacyCard, { backgroundColor: colors.accent }]}>
+      <Card style={logicalStyle([styles.privacyCard, { backgroundColor: colors.accent }])}>
         <Feather name="lock" size={18} color={colors.accentForeground} />
-        <Text style={[styles.privacyText, { color: colors.foreground }]}>
+        <Text style={logicalStyle([styles.privacyText, { color: colors.foreground }])}>
           {tx('الصور محفوظة على جهازك. لا تُرسل إلى الذكاء الاصطناعي إلا عندما تختار المقارنة وتوافق عليها.')}</Text>
       </Card>
 
-      <Card style={styles.addCard}>
-        <View style={styles.sectionHeading}>
+      <Card style={logicalStyle(styles.addCard)}>
+        <View style={logicalStyle(styles.sectionHeading)}>
           <SectionTitle>{tx('سجّل صورة جديدة')}</SectionTitle>
-          <Text style={[styles.subtleText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground }])}>
             {formatDate(todayKey())}
           </Text>
         </View>
-        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+        <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
           {tx('ثبّت الإضاءة والوقفة قدر الإمكان. أضف الوزن والقياسات من صفحة التقدم لتظهر مع الصورة.')}</Text>
-        <View style={styles.photoActions}>
+        <View style={logicalStyle(styles.photoActions)}>
           <ActionButton
             title={savingPhoto ? tx('جارٍ حفظ الصورة') : tx('التقط صورة')}
             onPress={() => void addPhoto('camera')}
@@ -428,56 +428,56 @@ export default function BodyProgressScreen() {
         </View>
       </Card>
 
-      <View style={styles.sectionHeading}>
+      <View style={logicalStyle(styles.sectionHeading)}>
         <SectionTitle>{tx('سجل الصور')}</SectionTitle>
-        <Text style={[styles.subtleText, { color: colors.mutedForeground }]}>{photos.length} {tx(' صورة')}</Text>
+        <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground }])}>{photos.length} {tx(' صورة')}</Text>
       </View>
       {loadingSaved ? (
-        <Card style={styles.centerCard}>
+        <Card style={logicalStyle(styles.centerCard)}>
           <ActivityIndicator color={colors.primary} />
         </Card>
       ) : photos.length === 0 ? (
-        <Card style={styles.centerCard}>
+        <Card style={logicalStyle(styles.centerCard)}>
           <Feather name="camera" size={22} color={colors.mutedForeground} />
-          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{tx('ابدأ بأول صورة')}</Text>
-          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.emptyTitle, { color: colors.foreground }])}>{tx('ابدأ بأول صورة')}</Text>
+          <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
             {tx('لن تظهر صورتك لأحد. يمكنك حذفها من هذا الجهاز في أي وقت.')}</Text>
         </Card>
       ) : (
         photos.map((photo) => (
-          <Card key={photo.id} style={styles.photoRow}>
+          <Card key={photo.id} style={logicalStyle(styles.photoRow)}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tx('حذف الصورة')}
               onPress={() => removePhoto(photo)}
-              style={styles.deleteButton}
+              style={logicalStyle(styles.deleteButton)}
             >
               <Feather name="trash-2" size={16} color={colors.destructive} />
             </Pressable>
-            <View style={styles.photoMeta}>
-              <Text style={[styles.photoDate, { color: colors.foreground }]}>{formatDate(photo.date)}</Text>
-              <Text style={[styles.subtleText, { color: colors.mutedForeground }]}>
+            <View style={logicalStyle(styles.photoMeta)}>
+              <Text style={logicalStyle([styles.photoDate, { color: colors.foreground }])}>{formatDate(photo.date)}</Text>
+              <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground }])}>
                 {photo.weightKg === null ? tx('لم يسجل وزن في هذا اليوم') : tx('{0} كغ', photo.weightKg.toFixed(1))}
               </Text>
             </View>
             <Image
               source={{ uri: photo.uri }}
               contentFit="cover"
-              style={[styles.thumbnail, { backgroundColor: colors.border }]}
+              style={logicalStyle([styles.thumbnail, { backgroundColor: colors.border }])}
             />
           </Card>
         ))
       )}
 
-      <Card style={styles.compareCard}>
-        <View style={styles.sectionHeading}>
+      <Card style={logicalStyle(styles.compareCard)}>
+        <View style={logicalStyle(styles.sectionHeading)}>
           <SectionTitle>{tx('مراجعة الأسبوع')}</SectionTitle>
           <Feather name="activity" size={18} color={colors.primary} />
         </View>
-        <View style={[styles.autoWeeklyRow, { borderColor: colors.border }]}>
-          <View style={styles.autoWeeklyCopy}>
-            <Text style={[styles.autoWeeklyTitle, { color: colors.foreground }]}>{tx('تحليل تلقائي أسبوعي')}</Text>
-            <Text style={[styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }]}>
+        <View style={logicalStyle([styles.autoWeeklyRow, { borderColor: colors.border }])}>
+          <View style={logicalStyle(styles.autoWeeklyCopy)}>
+            <Text style={logicalStyle([styles.autoWeeklyTitle, { color: colors.foreground }])}>{tx('تحليل تلقائي أسبوعي')}</Text>
+            <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }])}>
               {tx('يعمل عند فتح شاشة التقدم فقط، بعد 7 أيام وموافقتك.')}</Text>
           </View>
           <Switch
@@ -494,34 +494,34 @@ export default function BodyProgressScreen() {
             accessibilityRole="button"
             disabled={compareMutation.isPending}
             onPress={revokeAiConsent}
-            style={styles.revokeConsentButton}
+            style={logicalStyle(styles.revokeConsentButton)}
             testID="revoke-ai-consent"
           >
-            <Text style={[styles.revokeConsentText, { color: colors.destructive }]}>
+            <Text style={logicalStyle([styles.revokeConsentText, { color: colors.destructive }])}>
               {tx('إلغاء الموافقة وحذف تقرير الذكاء الاصطناعي')}</Text>
           </Pressable>
         ) : null}
         {beforePhoto && afterPhoto ? (
           <>
-            <View style={styles.comparisonPhotos}>
-              <View style={styles.comparisonPhoto}>
+            <View style={logicalStyle(styles.comparisonPhotos)}>
+              <View style={logicalStyle(styles.comparisonPhoto)}>
                 <Image
                   source={{ uri: afterPhoto.uri }}
                   contentFit="cover"
-                  style={[styles.comparisonImage, { backgroundColor: colors.border }]}
+                  style={logicalStyle([styles.comparisonImage, { backgroundColor: colors.border }])}
                 />
-                <Text style={[styles.photoCaption, { color: colors.foreground }]}>{tx('الأحدث · ')}{formatDate(afterPhoto.date)}</Text>
+                <Text style={logicalStyle([styles.photoCaption, { color: colors.foreground }])}>{tx('الأحدث · ')}{formatDate(afterPhoto.date)}</Text>
               </View>
-              <View style={styles.comparisonPhoto}>
+              <View style={logicalStyle(styles.comparisonPhoto)}>
                 <Image
                   source={{ uri: beforePhoto.uri }}
                   contentFit="cover"
-                  style={[styles.comparisonImage, { backgroundColor: colors.border }]}
+                  style={logicalStyle([styles.comparisonImage, { backgroundColor: colors.border }])}
                 />
-                <Text style={[styles.photoCaption, { color: colors.foreground }]}>{tx('الأقدم · ')}{formatDate(beforePhoto.date)}</Text>
+                <Text style={logicalStyle([styles.photoCaption, { color: colors.foreground }])}>{tx('الأقدم · ')}{formatDate(beforePhoto.date)}</Text>
               </View>
             </View>
-            <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
               {tx('بين الصورتين ')}{daysBetween} {tx(' يوم. الأفضل أن تفصل بينهما 7 أيام أو أكثر للمراجعة الأسبوعية.')}</Text>
             <WeightComparison
               before={beforePhoto.weightKg}
@@ -544,35 +544,35 @@ export default function BodyProgressScreen() {
               }
               testID="analyze-progress-photos"
             />
-            <Text style={[styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }]}>
+            <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }])}>
               {tx('لا ترفع صور الأطفال أو القاصرين. قد تختلف نتيجة الصورة بسبب الإضاءة والوقفة.')}</Text>
           </>
         ) : (
-          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+          <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
             {tx('أضف صورتين على الأقل. تظهر هنا المقارنة بين أحدث صورة والصورة السابقة لها.')}</Text>
         )}
       </Card>
 
       {pairIsCurrent && report ? (
-        <Card style={styles.reportCard}>
-          <View style={styles.sectionHeading}>
-            <Text style={[styles.reportDate, { color: colors.mutedForeground }]}>
+        <Card style={logicalStyle(styles.reportCard)}>
+          <View style={logicalStyle(styles.sectionHeading)}>
+            <Text style={logicalStyle([styles.reportDate, { color: colors.mutedForeground }])}>
               {new Date(report.generatedAt).toLocaleDateString(uiLocale())}
             </Text>
             <SectionTitle>{tx('ملخص الذكاء الاصطناعي')}</SectionTitle>
           </View>
-          <Text style={[styles.reportSummary, { color: colors.foreground }]}>{report.result.summary}</Text>
+          <Text style={logicalStyle([styles.reportSummary, { color: colors.foreground }])}>{report.result.summary}</Text>
           {report.result.observations.map((observation, index) => (
-            <View key={`${index}-${observation}`} style={[styles.observation, { borderTopColor: colors.border }]}>
-              <Text style={[styles.observationText, { color: colors.foreground }]}>{observation}</Text>
+            <View key={`${index}-${observation}`} style={logicalStyle([styles.observation, { borderTopColor: colors.border }])}>
+              <Text style={logicalStyle([styles.observationText, { color: colors.foreground }])}>{observation}</Text>
               <Feather name="check-circle" size={16} color={colors.protein} />
             </View>
           ))}
-          <View style={[styles.focusBox, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.focusText, { color: colors.secondaryForeground }]}>{report.result.focus}</Text>
-            <Text style={[styles.focusLabel, { color: colors.mutedForeground }]}>{tx('تركيز الأسبوع القادم')}</Text>
+          <View style={logicalStyle([styles.focusBox, { backgroundColor: colors.secondary }])}>
+            <Text style={logicalStyle([styles.focusText, { color: colors.secondaryForeground }])}>{report.result.focus}</Text>
+            <Text style={logicalStyle([styles.focusLabel, { color: colors.mutedForeground }])}>{tx('تركيز الأسبوع القادم')}</Text>
           </View>
-          <Text style={[styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }]}>
+          <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }])}>
             {report.result.disclaimer}
           </Text>
         </Card>
@@ -593,16 +593,16 @@ function WeightComparison({
   useUiLanguage();
   if (before === null || after === null) {
     return (
-      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
         {tx('سجّل وزنك في صفحة التقدم في يوم التقاط كل صورة لمقارنة الأرقام.')}</Text>
     );
   }
   const change = after - before;
   return (
-    <View style={[styles.weightSummary, { backgroundColor: colors.secondary }]}>
-      <Text style={[styles.weightChange, { color: colors.secondaryForeground }]}>
+    <View style={logicalStyle([styles.weightSummary, { backgroundColor: colors.secondary }])}>
+      <Text style={logicalStyle([styles.weightChange, { color: colors.secondaryForeground }])}>
         {change > 0 ? '+' : ''}{change.toFixed(1)} {tx(' كغ')}</Text>
-      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
         {before.toFixed(1)} ← {after.toFixed(1)} {tx(' كغ')}</Text>
     </View>
   );
@@ -634,23 +634,23 @@ function MeasurementComparison({
 
   if (changes.length === 0) {
     return (
-      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
         {tx('سجّل قياسًا في يوم كل صورة لعرض الفرق في المقاسات.')}</Text>
     );
   }
 
   return (
-    <View style={styles.measurementChanges}>
-      <Text style={[styles.measurementHeading, { color: colors.mutedForeground }]}>{tx('تغيّر القياسات')}</Text>
-      <View style={styles.measurementGrid}>
+    <View style={logicalStyle(styles.measurementChanges)}>
+      <Text style={logicalStyle([styles.measurementHeading, { color: colors.mutedForeground }])}>{tx('تغيّر القياسات')}</Text>
+      <View style={logicalStyle(styles.measurementGrid)}>
         {changes.map(({ label, change, from, to }) => (
-          <View key={label} style={[styles.measurementCell, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.measurementDelta, { color: colors.secondaryForeground }]}>
+          <View key={label} style={logicalStyle([styles.measurementCell, { backgroundColor: colors.secondary }])}>
+            <Text style={logicalStyle([styles.measurementDelta, { color: colors.secondaryForeground }])}>
               {change > 0 ? '+' : ''}{change.toFixed(1)} {tx(' سم')}</Text>
-            <Text style={[styles.measurementValues, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.measurementValues, { color: colors.mutedForeground }])}>
               {from.toFixed(1)} ← {to.toFixed(1)}
             </Text>
-            <Text style={[styles.measurementLabel, { color: colors.mutedForeground }]}>{label}</Text>
+            <Text style={logicalStyle([styles.measurementLabel, { color: colors.mutedForeground }])}>{label}</Text>
           </View>
         ))}
       </View>

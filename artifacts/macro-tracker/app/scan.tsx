@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router } from 'expo-router';
@@ -37,18 +37,18 @@ function BarcodeTools({
   useUiLanguage();
   const colors = useColors();
   return (
-    <View style={[styles.barcodeTools, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text style={[styles.barcodeToolsTitle, { color: colors.foreground }]}>{tx('أدخل الرقم أو اختر صورة')}</Text>
-      <View style={styles.barcodeEntryRow}>
+    <View style={logicalStyle([styles.barcodeTools, { backgroundColor: colors.card, borderColor: colors.border }])}>
+      <Text style={logicalStyle([styles.barcodeToolsTitle, { color: colors.foreground }])}>{tx('أدخل الرقم أو اختر صورة')}</Text>
+      <View style={logicalStyle(styles.barcodeEntryRow)}>
         <Pressable
           accessibilityRole="button"
           onPress={onLookup}
           disabled={disabled}
-          style={[styles.barcodeSearchButton, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : 1 }]}
+          style={logicalStyle([styles.barcodeSearchButton, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : 1 }])}
           testID="lookup-manual-barcode"
         >
           <Feather name="search" size={17} color={colors.primaryForeground} />
-          <Text style={[styles.barcodeSearchText, { color: colors.primaryForeground }]}>{tx('بحث')}</Text>
+          <Text style={logicalStyle([styles.barcodeSearchText, { color: colors.primaryForeground }])}>{tx('بحث')}</Text>
         </Pressable>
         <TextInput
           value={value}
@@ -59,7 +59,7 @@ function BarcodeTools({
           returnKeyType="search"
           placeholder={tx('رقم الباركود')}
           placeholderTextColor={colors.mutedForeground}
-          style={[styles.barcodeInput, { color: colors.foreground, borderColor: colors.border }]}
+          style={logicalStyle([styles.barcodeInput, { color: colors.foreground, borderColor: colors.border }])}
           testID="manual-barcode-input"
         />
       </View>
@@ -67,13 +67,13 @@ function BarcodeTools({
         accessibilityRole="button"
         onPress={onPickImage}
         disabled={disabled}
-        style={[styles.imagePickButton, { backgroundColor: colors.accent, opacity: disabled ? 0.5 : 1 }]}
+        style={logicalStyle([styles.imagePickButton, { backgroundColor: colors.accent, opacity: disabled ? 0.5 : 1 }])}
         testID="pick-barcode-image"
       >
         <Feather name="image" size={16} color={colors.accentForeground} />
-        <Text style={[styles.imagePickText, { color: colors.accentForeground }]}>{tx('اختر صورة فيها باركود')}</Text>
+        <Text style={logicalStyle([styles.imagePickText, { color: colors.accentForeground }])}>{tx('اختر صورة فيها باركود')}</Text>
       </Pressable>
-      <Text style={[styles.imagePrivacyNote, { color: colors.mutedForeground }]}>
+      <Text style={logicalStyle([styles.imagePrivacyNote, { color: colors.mutedForeground }])}>
         {tx('تُرسل الصورة مؤقتًا لخادم التطبيق لاستخراج الرقم، ولا تُحفظ.')}</Text>
     </View>
   );
@@ -232,39 +232,39 @@ export default function ScanScreen() {
   );
 
   if (!permission) {
-    return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
+    return <View style={logicalStyle([styles.center, { backgroundColor: colors.background }])}><ActivityIndicator color={colors.primary} /></View>;
   }
 
   if (!permission.granted) {
     const blocked = permission.status === 'denied' && !permission.canAskAgain;
     return (
-      <View style={[styles.permissionScreen, { backgroundColor: colors.background, paddingTop: insets.top + 24 }]}>
-        <Pressable style={styles.close} onPress={() => router.back()} accessibilityLabel={tx('إغلاق')}>
+      <View style={logicalStyle([styles.permissionScreen, { backgroundColor: colors.background, paddingTop: insets.top + 24 }])}>
+        <Pressable style={logicalStyle(styles.close)} onPress={() => router.back()} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={23} color={colors.foreground} />
         </Pressable>
-        <View style={[styles.permissionIcon, { backgroundColor: colors.accent }]}><Feather name="camera" size={30} color={colors.accentForeground} /></View>
-        <Text style={[styles.permissionTitle, { color: colors.foreground }]}>{tx('نحتاج إذن الكاميرا')}</Text>
-        <Text style={[styles.permissionText, { color: colors.mutedForeground }]}>{tx('استخدم الكاميرا لمسح باركود المنتج والبحث عن قيمه الغذائية.')}</Text>
+        <View style={logicalStyle([styles.permissionIcon, { backgroundColor: colors.accent }])}><Feather name="camera" size={30} color={colors.accentForeground} /></View>
+        <Text style={logicalStyle([styles.permissionTitle, { color: colors.foreground }])}>{tx('نحتاج إذن الكاميرا')}</Text>
+        <Text style={logicalStyle([styles.permissionText, { color: colors.mutedForeground }])}>{tx('استخدم الكاميرا لمسح باركود المنتج والبحث عن قيمه الغذائية.')}</Text>
         <Pressable
           onPress={() => (blocked && Platform.OS !== 'web' ? Linking.openSettings() : requestPermission())}
-          style={[styles.permissionButton, { backgroundColor: colors.primary }]}
+          style={logicalStyle([styles.permissionButton, { backgroundColor: colors.primary }])}
           testID="request-camera"
         >
-          <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{blocked ? tx('افتح الإعدادات') : tx('السماح بالكاميرا')}</Text>
+          <Text style={logicalStyle({ color: colors.primaryForeground, fontWeight: '700' })}>{blocked ? tx('افتح الإعدادات') : tx('السماح بالكاميرا')}</Text>
         </Pressable>
         {barcodeTools}
-        <Pressable onPress={() => router.push('/manual-food')} style={styles.manualLink}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{tx('أدخل بيانات المنتج يدويًا')}</Text>
+        <Pressable onPress={() => router.push('/manual-food')} style={logicalStyle(styles.manualLink)}>
+          <Text style={logicalStyle({ color: colors.primary, fontWeight: '700' })}>{tx('أدخل بيانات المنتج يدويًا')}</Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <View style={styles.scanner}>
+    <View style={logicalStyle(styles.scanner)}>
       <CameraView
         ref={cameraRef}
-        style={StyleSheet.absoluteFill}
+        style={logicalStyle(StyleSheet.absoluteFill)}
         facing={facing}
         zoom={zoom}
         selectedLens={Platform.OS === 'ios' ? selectedLens : undefined}
@@ -274,33 +274,33 @@ export default function ScanScreen() {
         barcodeScannerSettings={{ barcodeTypes: [...barcodeTypes] }}
         onBarcodeScanned={busy || scanned ? undefined : scan}
       />
-      <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 18 }]}>
-        <Pressable style={styles.close} onPress={() => router.back()} accessibilityLabel={tx('إغلاق الماسح')}>
+      <View style={logicalStyle([styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 18 }])}>
+        <Pressable style={logicalStyle(styles.close)} onPress={() => router.back()} accessibilityLabel={tx('إغلاق الماسح')}>
           <Feather name="x" size={22} color="#ffffff" />
         </Pressable>
-        <View style={styles.scanTip}>
-          <Text style={styles.scanTitle}>{tx('وجّه الكاميرا نحو الباركود')}</Text>
-          <Text style={styles.scanSub}>{tx('ثبّت المنتج داخل الإطار')}</Text>
+        <View style={logicalStyle(styles.scanTip)}>
+          <Text style={logicalStyle(styles.scanTitle)}>{tx('وجّه الكاميرا نحو الباركود')}</Text>
+          <Text style={logicalStyle(styles.scanSub)}>{tx('ثبّت المنتج داخل الإطار')}</Text>
         </View>
-        <View style={styles.scanWindow} pointerEvents="none">
-          <View style={[styles.corner, styles.cornerTL]} />
-          <View style={[styles.corner, styles.cornerTR]} />
-          <View style={[styles.corner, styles.cornerBL]} />
-          <View style={[styles.corner, styles.cornerBR]} />
+        <View style={logicalStyle(styles.scanWindow)} pointerEvents="none">
+          <View style={logicalStyle([styles.corner, styles.cornerTL])} />
+          <View style={logicalStyle([styles.corner, styles.cornerTR])} />
+          <View style={logicalStyle([styles.corner, styles.cornerBL])} />
+          <View style={logicalStyle([styles.corner, styles.cornerBR])} />
         </View>
-        <View style={styles.cameraTools}>
-          <View style={styles.cameraButtons}>
+        <View style={logicalStyle(styles.cameraTools)}>
+          <View style={logicalStyle(styles.cameraButtons)}>
             {Platform.OS === 'ios' && availableLenses.length > 1 ? (
-              <View style={styles.lensChoices}>
+              <View style={logicalStyle(styles.lensChoices)}>
                 {availableLenses.map((lens, index) => (
                   <Pressable
                     key={lens}
                     accessibilityRole="button"
                     accessibilityLabel={tx('اختيار العدسة {0}', lensLabel(lens, index))}
                     onPress={() => setSelectedLens(lens)}
-                    style={[styles.lensButton, selectedLens === lens && styles.lensButtonSelected]}
+                    style={logicalStyle([styles.lensButton, selectedLens === lens && styles.lensButtonSelected])}
                   >
-                    <Text style={[styles.controlLabel, selectedLens === lens && styles.controlLabelSelected]}>
+                    <Text style={logicalStyle([styles.controlLabel, selectedLens === lens && styles.controlLabelSelected])}>
                       {lensLabel(lens, index)}
                     </Text>
                   </Pressable>
@@ -311,11 +311,11 @@ export default function ScanScreen() {
               accessibilityRole="button"
               accessibilityLabel={facing === 'back' ? tx('التبديل إلى الكاميرا الأمامية') : tx('التبديل إلى الكاميرا الخلفية')}
               onPress={changeFacing}
-              style={styles.flipButton}
+              style={logicalStyle(styles.flipButton)}
               testID="switch-camera"
             >
               <Feather name="refresh-cw" size={16} color="#ffffff" />
-              <Text style={styles.controlLabel}>{facing === 'back' ? tx('أمامية') : tx('خلفية')}</Text>
+              <Text style={logicalStyle(styles.controlLabel)}>{facing === 'back' ? tx('أمامية') : tx('خلفية')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -323,23 +323,23 @@ export default function ScanScreen() {
               accessibilityState={{ checked: torchOn, disabled: facing !== 'back' }}
               onPress={() => setTorchOn((current) => !current)}
               disabled={facing !== 'back'}
-              style={[styles.flashButton, torchOn && styles.flashButtonOn, facing !== 'back' && styles.controlDisabled]}
+              style={logicalStyle([styles.flashButton, torchOn && styles.flashButtonOn, facing !== 'back' && styles.controlDisabled])}
               testID="toggle-flash"
             >
               <Feather name="zap" size={16} color="#ffffff" />
             </Pressable>
           </View>
-          <View style={styles.zoomPanel}>
-            <View style={styles.zoomHeading}>
-              <Text style={styles.zoomValue}>{Math.round(zoom * 100)}%</Text>
-              <Text style={styles.zoomTitle}>{tx('الزوم')}</Text>
+          <View style={logicalStyle(styles.zoomPanel)}>
+            <View style={logicalStyle(styles.zoomHeading)}>
+              <Text style={logicalStyle(styles.zoomValue)}>{Math.round(zoom * 100)}%</Text>
+              <Text style={logicalStyle(styles.zoomTitle)}>{tx('الزوم')}</Text>
             </View>
-            <View style={styles.zoomControl}>
+            <View style={logicalStyle(styles.zoomControl)}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={tx('تقليل الزوم')}
                 onPress={() => setZoom((value) => Math.max(0, Math.round((value - 0.1) * 10) / 10))}
-                style={styles.zoomButton}
+                style={logicalStyle(styles.zoomButton)}
                 testID="zoom-out"
               >
                 <Feather name="minus" size={16} color="#ffffff" />
@@ -357,40 +357,40 @@ export default function ScanScreen() {
                 onAccessibilityAction={(event) => {
                   setZoom((value) => Math.max(0, Math.min(1, Math.round((value + (event.nativeEvent.actionName === 'increment' ? 0.1 : -0.1)) * 10) / 10)));
                 }}
-                style={styles.zoomTrack}
+                style={logicalStyle(styles.zoomTrack)}
                 testID="zoom-slider"
               >
-                <View style={styles.zoomTrackBackground} />
-                <View pointerEvents="none" style={[styles.zoomTrackFill, { width: zoomTrackWidth * zoom }]} />
-                <View pointerEvents="none" style={[styles.zoomThumb, { left: zoomTrackWidth * zoom }]} />
+                <View style={logicalStyle(styles.zoomTrackBackground)} />
+                <View pointerEvents="none" style={logicalStyle([styles.zoomTrackFill, { width: zoomTrackWidth * zoom }])} />
+                <View pointerEvents="none" style={logicalStyle([styles.zoomThumb, { left: zoomTrackWidth * zoom }])} />
               </View>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={tx('زيادة الزوم')}
                 onPress={() => setZoom((value) => Math.min(1, Math.round((value + 0.1) * 10) / 10))}
-                style={styles.zoomButton}
+                style={logicalStyle(styles.zoomButton)}
                 testID="zoom-in"
               >
                 <Feather name="plus" size={16} color="#ffffff" />
               </Pressable>
             </View>
-            <Text style={styles.zoomHint}>{tx('اسحب المؤشر أو استخدم الزرين')}</Text>
+            <Text style={logicalStyle(styles.zoomHint)}>{tx('اسحب المؤشر أو استخدم الزرين')}</Text>
           </View>
         </View>
-        <View style={styles.statusWrap}>
+        <View style={logicalStyle(styles.statusWrap)}>
           {busy ? (
-            <View style={styles.statusPill}><ActivityIndicator color="#ffffff" /><Text style={styles.statusText}>{message}</Text></View>
+            <View style={logicalStyle(styles.statusPill)}><ActivityIndicator color="#ffffff" /><Text style={logicalStyle(styles.statusText)}>{message}</Text></View>
           ) : (
-            <Text style={styles.statusText}>{tx('سيتم البحث في مكتبة المنتجات تلقائيًا')}</Text>
+            <Text style={logicalStyle(styles.statusText)}>{tx('سيتم البحث في مكتبة المنتجات تلقائيًا')}</Text>
           )}
           {scanFailed ? (
-            <Pressable style={[styles.retry, { backgroundColor: colors.primary }]} onPress={() => { setScanned(false); setBusy(false); setMessage(''); }}>
-              <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{tx('حاول مرة أخرى')}</Text>
+            <Pressable style={logicalStyle([styles.retry, { backgroundColor: colors.primary }])} onPress={() => { setScanned(false); setBusy(false); setMessage(''); }}>
+              <Text style={logicalStyle({ color: colors.primaryForeground, fontWeight: '700' })}>{tx('حاول مرة أخرى')}</Text>
             </Pressable>
           ) : null}
           {barcodeTools}
-          <Pressable onPress={() => router.push('/manual-food')} style={styles.manualLink}>
-            <Text style={styles.manualLight}>{tx('إدخال بيانات المنتج يدويًا')}</Text>
+          <Pressable onPress={() => router.push('/manual-food')} style={logicalStyle(styles.manualLink)}>
+            <Text style={logicalStyle(styles.manualLight)}>{tx('إدخال بيانات المنتج يدويًا')}</Text>
           </Pressable>
         </View>
       </View>

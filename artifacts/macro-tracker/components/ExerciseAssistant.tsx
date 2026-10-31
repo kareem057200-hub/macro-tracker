@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
@@ -334,25 +334,25 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={close}>
-      <View style={[styles.modal, { backgroundColor: colors.background, paddingTop: topPad }]}>
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={logicalStyle([styles.modal, { backgroundColor: colors.background, paddingTop: topPad }])}>
+        <View style={logicalStyle([styles.header, { borderBottomColor: colors.border }])}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('إغلاق المساعد ومسح المحادثة')}
             onPress={close}
             hitSlop={8}
             testID="assistant-close"
-            style={[styles.closeBtn, { backgroundColor: colors.muted }]}
+            style={logicalStyle([styles.closeBtn, { backgroundColor: colors.muted }])}
           >
             <Feather name="x" size={19} color={colors.foreground} />
           </Pressable>
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[styles.headerTitle, { color: colors.foreground }]}>{tx('مساعد الأجهزة والأداء')}</Text>
-            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>{tx('المحادثة تُمسح عند الإغلاق ولا تُحفظ')}</Text>
+          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.headerTitle, { color: colors.foreground }])}>{tx('مساعد الأجهزة والأداء')}</Text>
+            <Text style={logicalStyle([styles.headerSub, { color: colors.mutedForeground }])}>{tx('المحادثة تُمسح عند الإغلاق ولا تُحفظ')}</Text>
           </View>
         </View>
 
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={logicalStyle({ flex: 1 })}>
           <ScrollView
             ref={scrollRef}
             contentContainerStyle={[styles.scroll, { paddingBottom: 24 }]}
@@ -362,19 +362,19 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
             {!allowed ? (
               <AccessGate onClose={close} />
             ) : items.length === 0 ? (
-              <View style={styles.intro}>
-                <Text style={[styles.introTitle, { color: colors.foreground }]}>{tx('لا تخمّن ضبط الجهاز.')}</Text>
-                <Text style={[styles.introBody, { color: colors.mutedForeground }]}>
+              <View style={logicalStyle(styles.intro)}>
+                <Text style={logicalStyle([styles.introTitle, { color: colors.foreground }])}>{tx('لا تخمّن ضبط الجهاز.')}</Text>
+                <Text style={logicalStyle([styles.introBody, { color: colors.mutedForeground }])}>
                   {tx('صوّر الجهاز أو اكتب اسم التمرين، وتحصل على الضبط والخطوات والأخطاء الشائعة بالعربي. الرد إرشادي ولا يغني عن مدرب النادي.')}</Text>
               </View>
             ) : (
               items.map((item) =>
                 item.role === 'user' ? (
-                  <View key={item.id} style={[styles.userBubble, { backgroundColor: colors.secondary }]}>
-                    <Text style={[styles.userMeta, { color: colors.secondaryForeground }]}>
+                  <View key={item.id} style={logicalStyle([styles.userBubble, { backgroundColor: colors.secondary }])}>
+                    <Text style={logicalStyle([styles.userMeta, { color: colors.secondaryForeground }])}>
                       {INTENTS.find((x) => x.id === item.intent)?.label}{item.withPhoto ? tx(' · مع صورة') : ''}
                     </Text>
-                    {item.text ? <Text style={[styles.body, { color: colors.secondaryForeground }]}>{item.text}</Text> : null}
+                    {item.text ? <Text style={logicalStyle([styles.body, { color: colors.secondaryForeground }])}>{item.text}</Text> : null}
                   </View>
                 ) : (
                   <ReplyCard key={item.id} reply={item.reply} />
@@ -382,43 +382,43 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
               )
             )}
             {pending ? (
-              <View style={[styles.pending, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityLiveRegion="polite">
+              <View style={logicalStyle([styles.pending, { backgroundColor: colors.card, borderColor: colors.border }])} accessibilityLiveRegion="polite">
                 <ActivityIndicator color={colors.primary} />
-                <Text style={[styles.small, { color: colors.mutedForeground, flex: 1 }]}>
+                <Text style={logicalStyle([styles.small, { color: colors.mutedForeground, flex: 1 }])}>
                   {photo ? tx('نقرأ الصورة ونجهّز الإرشاد…') : tx('نجهّز الإرشاد…')}
                 </Text>
-                <Pressable accessibilityRole="button" onPress={cancelRequest} style={styles.textBtn} testID="assistant-cancel">
-                  <Text style={{ color: colors.destructive, fontWeight: '800', fontSize: 13 }}>{tx('إلغاء')}</Text>
+                <Pressable accessibilityRole="button" onPress={cancelRequest} style={logicalStyle(styles.textBtn)} testID="assistant-cancel">
+                  <Text style={logicalStyle({ color: colors.destructive, fontWeight: '800', fontSize: 13 })}>{tx('إلغاء')}</Text>
                 </Pressable>
               </View>
             ) : null}
             {problem ? (
-              <View style={[styles.problem, { borderColor: colors.destructive, backgroundColor: colors.card }]} accessibilityLiveRegion="assertive">
-                <View style={styles.problemRow}>
+              <View style={logicalStyle([styles.problem, { borderColor: colors.destructive, backgroundColor: colors.card }])} accessibilityLiveRegion="assertive">
+                <View style={logicalStyle(styles.problemRow)}>
                   <Feather name="alert-circle" size={16} color={colors.destructive} />
-                  <Text style={[styles.body, { color: colors.foreground, flex: 1 }]}>{problem.message}</Text>
+                  <Text style={logicalStyle([styles.body, { color: colors.foreground, flex: 1 }])}>{problem.message}</Text>
                 </View>
-                <View style={styles.problemActions}>
+                <View style={logicalStyle(styles.problemActions)}>
                   {problem.retryable ? (
                     <Pressable accessibilityRole="button" onPress={() => { void send(); }} disabled={!canSend} testID="assistant-retry"
-                      style={[styles.smallBtn, { backgroundColor: colors.primary, opacity: canSend ? 1 : 0.5 }]}>
+                      style={logicalStyle([styles.smallBtn, { backgroundColor: colors.primary, opacity: canSend ? 1 : 0.5 }])}>
                       <Feather name="rotate-cw" size={14} color={colors.primaryForeground} />
-                      <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>{tx('أعد المحاولة')}</Text>
+                      <Text style={logicalStyle([styles.smallBtnText, { color: colors.primaryForeground }])}>{tx('أعد المحاولة')}</Text>
                     </Pressable>
                   ) : null}
                   {problem.action === 'signin' ? (
-                    <Pressable accessibilityRole="button" onPress={() => { close(); router.push('/sign-in'); }} style={[styles.smallBtn, { backgroundColor: colors.secondary }]}>
-                      <Text style={[styles.smallBtnText, { color: colors.secondaryForeground }]}>{tx('تسجيل الدخول')}</Text>
+                    <Pressable accessibilityRole="button" onPress={() => { close(); router.push('/sign-in'); }} style={logicalStyle([styles.smallBtn, { backgroundColor: colors.secondary }])}>
+                      <Text style={logicalStyle([styles.smallBtnText, { color: colors.secondaryForeground }])}>{tx('تسجيل الدخول')}</Text>
                     </Pressable>
                   ) : null}
                   {problem.action === 'subscribe' ? (
-                    <Pressable accessibilityRole="button" onPress={() => { close(); router.push('/subscription'); }} style={[styles.smallBtn, { backgroundColor: colors.secondary }]}>
-                      <Text style={[styles.smallBtnText, { color: colors.secondaryForeground }]}>{tx('عرض الاشتراك')}</Text>
+                    <Pressable accessibilityRole="button" onPress={() => { close(); router.push('/subscription'); }} style={logicalStyle([styles.smallBtn, { backgroundColor: colors.secondary }])}>
+                      <Text style={logicalStyle([styles.smallBtnText, { color: colors.secondaryForeground }])}>{tx('عرض الاشتراك')}</Text>
                     </Pressable>
                   ) : null}
                   {photo ? (
-                    <Pressable accessibilityRole="button" onPress={removePhoto} style={[styles.smallBtn, { backgroundColor: colors.muted }]}>
-                      <Text style={[styles.smallBtnText, { color: colors.foreground }]}>{tx('أرسل بدون صورة')}</Text>
+                    <Pressable accessibilityRole="button" onPress={removePhoto} style={logicalStyle([styles.smallBtn, { backgroundColor: colors.muted }])}>
+                      <Text style={logicalStyle([styles.smallBtnText, { color: colors.foreground }])}>{tx('أرسل بدون صورة')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -427,8 +427,8 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
           </ScrollView>
 
           {allowed ? (
-            <View style={[styles.composer, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: bottomPad + 10 }]}>
-              <View style={styles.intents} accessibilityRole="radiogroup">
+            <View style={logicalStyle([styles.composer, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: bottomPad + 10 }])}>
+              <View style={logicalStyle(styles.intents)} accessibilityRole="radiogroup">
                 {INTENTS.map((it) => {
                   const on = it.id === intent;
                   return (
@@ -440,19 +440,19 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                       disabled={pending}
                       onPress={() => setIntent(it.id)}
                       testID={`assistant-intent-${it.id}`}
-                      style={[styles.intent, { backgroundColor: on ? colors.foreground : colors.muted }]}
+                      style={logicalStyle([styles.intent, { backgroundColor: on ? colors.foreground : colors.muted }])}
                     >
                       <Feather name={it.icon} size={13} color={on ? colors.background : colors.mutedForeground} />
-                      <Text style={[styles.intentText, { color: on ? colors.background : colors.mutedForeground }]} numberOfLines={1}>{it.label}</Text>
+                      <Text style={logicalStyle([styles.intentText, { color: on ? colors.background : colors.mutedForeground }])} numberOfLines={1}>{it.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
 
               {photo ? (
-                <View style={[styles.photoBox, { borderColor: colors.border }]}>
-                  <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={tx('معاينة الصورة المختارة')} />
-                  <View style={{ flex: 1, gap: 8 }}>
+                <View style={logicalStyle([styles.photoBox, { borderColor: colors.border }])}>
+                  <Image source={{ uri: photo.uri }} style={logicalStyle(styles.photo)} accessibilityLabel={tx('معاينة الصورة المختارة')} />
+                  <View style={logicalStyle({ flex: 1, gap: 8 })}>
                     <Pressable
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: consent }}
@@ -460,30 +460,30 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                       onPress={() => setConsent((c) => !c)}
                       disabled={pending}
                       testID="assistant-photo-consent"
-                      style={styles.consentRow}
+                      style={logicalStyle(styles.consentRow)}
                     >
-                      <View style={[styles.check, { borderColor: consent ? colors.primary : colors.mutedForeground, backgroundColor: consent ? colors.primary : 'transparent' }]}>
+                      <View style={logicalStyle([styles.check, { borderColor: consent ? colors.primary : colors.mutedForeground, backgroundColor: consent ? colors.primary : 'transparent' }])}>
                         {consent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
                       </View>
-                      <Text style={[styles.consentText, { color: colors.foreground }]}>
+                      <Text style={logicalStyle([styles.consentText, { color: colors.foreground }])}>
                         {tx('أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI عند الضغط على إرسال فقط. تأكدت أنها لا تُظهر أشخاصًا آخرين أو بيانات تعرّف بي. لا يحتفظ التطبيق بالصورة ولا المحادثة على جهازك أو في حسابك أو مزامنته.')}</Text>
                     </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel={tx('إزالة الصورة')} onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={styles.removeRow}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={tx('إزالة الصورة')} onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={logicalStyle(styles.removeRow)}>
                       <Feather name="trash-2" size={13} color={colors.destructive} />
-                      <Text style={{ color: colors.destructive, fontSize: 12, fontWeight: '700' }}>{tx('إزالة الصورة')}</Text>
+                      <Text style={logicalStyle({ color: colors.destructive, fontSize: 12, fontWeight: '700' })}>{tx('إزالة الصورة')}</Text>
                     </Pressable>
                   </View>
                 </View>
               ) : null}
 
               {photoNote ? (
-                <View style={[styles.note, { backgroundColor: colors.muted }]} accessibilityLiveRegion="polite">
+                <View style={logicalStyle([styles.note, { backgroundColor: colors.muted }])} accessibilityLiveRegion="polite">
                   <Feather name="info" size={14} color={colors.foreground} />
-                  <Text style={[styles.small, { color: colors.foreground, flex: 1 }]}>{photoNote}</Text>
+                  <Text style={logicalStyle([styles.small, { color: colors.foreground, flex: 1 }])}>{photoNote}</Text>
                 </View>
               ) : null}
 
-              <View style={styles.inputRow}>
+              <View style={logicalStyle(styles.inputRow)}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={tx('أرسل السؤال')}
@@ -491,7 +491,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                   onPress={() => { void send(); }}
                   disabled={!canSend}
                   testID="assistant-send"
-                  style={[styles.sendBtn, { backgroundColor: colors.primary, opacity: canSend ? 1 : 0.4 }]}
+                  style={logicalStyle([styles.sendBtn, { backgroundColor: colors.primary, opacity: canSend ? 1 : 0.4 }])}
                 >
                   {pending ? <ActivityIndicator color={colors.primaryForeground} /> : <Feather name="arrow-up" size={20} color={colors.primaryForeground} />}
                 </Pressable>
@@ -505,16 +505,16 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                   editable={!pending}
                   accessibilityLabel={tx('سؤالك أو اسم التمرين')}
                   testID="assistant-question"
-                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }]}
+                  style={logicalStyle([styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }])}
                 />
-                <View style={styles.mediaCol}>
+                <View style={logicalStyle(styles.mediaCol)}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={tx('التقط صورة بالكاميرا')}
                     onPress={() => { void pick('camera'); }}
                     disabled={!!picking || pending}
                     testID="assistant-take-photo"
-                    style={[styles.mediaBtn, { backgroundColor: colors.secondary }]}
+                    style={logicalStyle([styles.mediaBtn, { backgroundColor: colors.secondary }])}
                   >
                     {picking === 'camera' ? <ActivityIndicator size="small" color={colors.secondaryForeground} /> : <Feather name="camera" size={17} color={colors.secondaryForeground} />}
                   </Pressable>
@@ -524,13 +524,13 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                     onPress={() => { void pick('gallery'); }}
                     disabled={!!picking || pending}
                     testID="assistant-pick-photo"
-                    style={[styles.mediaBtn, { backgroundColor: colors.secondary }]}
+                    style={logicalStyle([styles.mediaBtn, { backgroundColor: colors.secondary }])}
                   >
                     {picking === 'gallery' ? <ActivityIndicator size="small" color={colors.secondaryForeground} /> : <Feather name="image" size={17} color={colors.secondaryForeground} />}
                   </Pressable>
                 </View>
               </View>
-              <Text style={[styles.hintLine, { color: colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.hintLine, { color: colors.mutedForeground }])}>
                 {needsConsent ? tx('وافق على إرسال الصورة أولًا، أو أزلها وأرسل نصًا.') : !hasInput ? tx('اكتب سؤالًا أو أضف صورة.') : `${question.length}/${QUESTION_MAX}`}
               </Text>
             </View>

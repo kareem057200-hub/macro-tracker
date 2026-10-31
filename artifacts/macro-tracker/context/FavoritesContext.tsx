@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, AppState, Platform } from 'react-native';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';

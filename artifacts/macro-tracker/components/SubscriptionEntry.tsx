@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React from 'react';
@@ -40,7 +40,7 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
         onPress={open}
         testID="subscription-circle"
         hitSlop={8}
-        style={({ pressed }) => [
+        style={logicalStyle(({ pressed }) => [
           styles.circle,
           {
             backgroundColor: isActive ? colors.primary : colors.card,
@@ -48,7 +48,7 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
             borderStyle: state === 'checking' ? 'dashed' : 'solid',
             opacity: pressed ? 0.7 : 1,
           },
-        ]}
+        ])}
       >
         {state === 'checking' ? (
           <ActivityIndicator size="small" color={colors.primary} />
@@ -56,7 +56,7 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
           <Feather name={copy.icon} size={16} color={isActive ? colors.primaryForeground : isWarn ? colors.destructive : colors.primary} />
         )}
         {isActive ? (
-          <View style={[styles.circleCheck, { backgroundColor: colors.card, borderColor: colors.primary }]}>
+          <View style={logicalStyle([styles.circleCheck, { backgroundColor: colors.card, borderColor: colors.primary }])}>
             <Feather name="check" size={8} color={colors.primary} />
           </View>
         ) : null}
@@ -70,34 +70,34 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
       accessibilityLabel={`${copy.title}. ${copy.badge}`}
       onPress={open}
       testID="subscription-card"
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.card,
         {
           backgroundColor: isActive ? colors.secondary : colors.card,
           borderColor: isActive ? colors.secondary : isWarn ? colors.destructive : colors.primary,
           opacity: pressed ? 0.82 : 1,
         },
-      ]}
+      ])}
     >
-      <View style={[styles.cardIcon, { backgroundColor: isActive ? colors.primary : colors.accent }]}>
+      <View style={logicalStyle([styles.cardIcon, { backgroundColor: isActive ? colors.primary : colors.accent }])}>
         {state === 'checking' ? (
           <ActivityIndicator size="small" color={colors.accentForeground} />
         ) : (
           <Feather name={copy.icon} size={18} color={isActive ? colors.primaryForeground : colors.accentForeground} />
         )}
       </View>
-      <View style={styles.cardCopy}>
-        <View style={styles.cardTitleRow}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]} numberOfLines={1}>{copy.title}</Text>
-          <View style={[styles.badge, { backgroundColor: isWarn ? colors.muted : colors.secondary }]}>
-            <Text style={[styles.badgeText, { color: isWarn ? colors.destructive : colors.secondaryForeground }]} testID="subscription-card-state">
+      <View style={logicalStyle(styles.cardCopy)}>
+        <View style={logicalStyle(styles.cardTitleRow)}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])} numberOfLines={1}>{copy.title}</Text>
+          <View style={logicalStyle([styles.badge, { backgroundColor: isWarn ? colors.muted : colors.secondary }])}>
+            <Text style={logicalStyle([styles.badgeText, { color: isWarn ? colors.destructive : colors.secondaryForeground }])} testID="subscription-card-state">
               {copy.badge}
             </Text>
           </View>
         </View>
-        <Text style={[styles.cardBody, { color: colors.mutedForeground }]}>{copy.body}</Text>
+        <Text style={logicalStyle([styles.cardBody, { color: colors.mutedForeground }])}>{copy.body}</Text>
         {testMode ? (
-          <Text style={[styles.testNote, { color: colors.mutedForeground }]} testID="subscription-test-mode">
+          <Text style={logicalStyle([styles.testNote, { color: colors.mutedForeground }])} testID="subscription-test-mode">
             {tx('وضع تجريبي: لا يتم خصم أي مبالغ حقيقية.')}</Text>
         ) : null}
       </View>

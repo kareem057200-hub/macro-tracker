@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage, mealLabel } from '@/lib/i18n';
+import { tx, useUiLanguage, mealLabel , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import React, { useRef, useState } from 'react';
@@ -37,20 +37,20 @@ export function DateStepper({
     onChange(value);
   };
   return (
-    <View style={styles.dateWrap}>
-      <View style={styles.dateRow}>
+    <View style={logicalStyle(styles.dateWrap)}>
+      <View style={logicalStyle(styles.dateRow)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tx('اليوم السابق')}
           onPress={() => commit(shiftDateKey(isValidDateKey(date) ? date : today, -1))}
-          style={[styles.dateArrow, { backgroundColor: colors.muted }]}
+          style={logicalStyle([styles.dateArrow, { backgroundColor: colors.muted }])}
           testID={`${testIDPrefix}-prev`}
         >
           <Feather name="chevron-right" size={18} color={colors.foreground} />
         </Pressable>
-        <View style={styles.dateCenter}>
-          <Text style={[styles.dateLabel, { color: colors.foreground }]}>{formatDateKey(date)}</Text>
-          <Text style={[styles.dateHint, { color: date === today ? colors.primary : colors.mutedForeground }]}>
+        <View style={logicalStyle(styles.dateCenter)}>
+          <Text style={logicalStyle([styles.dateLabel, { color: colors.foreground }])}>{formatDateKey(date)}</Text>
+          <Text style={logicalStyle([styles.dateHint, { color: date === today ? colors.primary : colors.mutedForeground }])}>
             {date === today ? tx('اليوم') : tx('يوم سابق')}
           </Text>
         </View>
@@ -59,7 +59,7 @@ export function DateStepper({
           accessibilityLabel={tx('اليوم التالي')}
           disabled={date >= today}
           onPress={() => commit(shiftDateKey(isValidDateKey(date) ? date : today, 1))}
-          style={[styles.dateArrow, { backgroundColor: colors.muted, opacity: date >= today ? 0.35 : 1 }]}
+          style={logicalStyle([styles.dateArrow, { backgroundColor: colors.muted, opacity: date >= today ? 0.35 : 1 }])}
           testID={`${testIDPrefix}-next`}
         >
           <Feather name="chevron-left" size={18} color={colors.foreground} />
@@ -74,10 +74,10 @@ export function DateStepper({
         maxLength={10}
         accessibilityLabel={tx('تاريخ الوجبة')}
         testID={`${testIDPrefix}-input`}
-        style={[styles.dateInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: valid ? colors.border : colors.destructive }]}
+        style={logicalStyle([styles.dateInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: valid ? colors.border : colors.destructive }])}
       />
       {!valid ? (
-        <Text style={[styles.error, { color: colors.destructive }]}>
+        <Text style={logicalStyle([styles.error, { color: colors.destructive }])}>
           {isValidDateKey(text) ? tx('لا يمكن الحفظ في يوم مستقبلي.') : tx('اكتب تاريخًا صحيحًا بصيغة 2025-01-31.')}
         </Text>
       ) : null}
@@ -102,17 +102,17 @@ function QuantityRow({
   const macros = valid ? macrosFor(item.food, amount) : null;
   const unit = foodAmountUnit(item.food);
   return (
-    <View style={[styles.itemRow, { borderTopColor: colors.border }]}>
+    <View style={logicalStyle([styles.itemRow, { borderTopColor: colors.border }])}>
       <ProductImage uri={item.food.image} size={44} radius={12} />
-      <View style={styles.itemInfo}>
-        <Text numberOfLines={1} style={[styles.itemName, { color: colors.foreground }]}>{item.food.name}</Text>
-        <Text style={[styles.itemMeta, { color: valid ? colors.mutedForeground : colors.destructive }]}>
+      <View style={logicalStyle(styles.itemInfo)}>
+        <Text numberOfLines={1} style={logicalStyle([styles.itemName, { color: colors.foreground }])}>{item.food.name}</Text>
+        <Text style={logicalStyle([styles.itemMeta, { color: valid ? colors.mutedForeground : colors.destructive }])}>
           {macros
             ? tx('{0} سعرة · ب {1} · ك {2} · د {3}', macros.calories, macros.protein, macros.carbs, macros.fat)
             : tx('أدخل كمية أكبر من صفر')}
         </Text>
       </View>
-      <View style={[styles.qtyBox, { borderColor: valid ? colors.border : colors.destructive, backgroundColor: colors.background }]}>
+      <View style={logicalStyle([styles.qtyBox, { borderColor: valid ? colors.border : colors.destructive, backgroundColor: colors.background }])}>
         <TextInput
           value={text}
           onChangeText={(value) => {
@@ -123,9 +123,9 @@ function QuantityRow({
           keyboardType="decimal-pad"
           accessibilityLabel={tx('كمية {0}', item.food.name)}
           testID={`draft-qty-${item.id}`}
-          style={[styles.qtyInput, { color: colors.foreground }]}
+          style={logicalStyle([styles.qtyInput, { color: colors.foreground }])}
         />
-        <Text style={[styles.qtyUnit, { color: colors.mutedForeground }]}>{unit}</Text>
+        <Text style={logicalStyle([styles.qtyUnit, { color: colors.mutedForeground }])}>{unit}</Text>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -133,7 +133,7 @@ function QuantityRow({
         hitSlop={8}
         onPress={onRemove}
         testID={`remove-draft-${item.id}`}
-        style={styles.removeBtn}
+        style={logicalStyle(styles.removeBtn)}
       >
         <Feather name="x" size={17} color={colors.mutedForeground} />
       </Pressable>
@@ -203,21 +203,21 @@ export function MealDraftEditor({
   };
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.head}>
-        <View style={[styles.headIcon, { backgroundColor: colors.accent }]}>
+    <Card style={logicalStyle(styles.card)}>
+      <View style={logicalStyle(styles.head)}>
+        <View style={logicalStyle([styles.headIcon, { backgroundColor: colors.accent }])}>
           <Feather name="layers" size={17} color={colors.accentForeground} />
         </View>
-        <View style={styles.headText}>
-          <Text style={[styles.title, { color: colors.foreground }]}>{title ?? (cleanName || tx('وجبة جديدة'))}</Text>
-          <Text style={[styles.sub, { color: colors.mutedForeground }]}>
+        <View style={logicalStyle(styles.headText)}>
+          <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{title ?? (cleanName || tx('وجبة جديدة'))}</Text>
+          <Text style={logicalStyle([styles.sub, { color: colors.mutedForeground }])}>
             {items.length} {items.length === 1 ? tx('صنف') : tx('أصناف')} · {formatDateKey(date)}
           </Text>
         </View>
       </View>
 
-      <View style={styles.block}>
-        <Text style={[styles.label, { color: colors.foreground }]}>{tx('اسم الوجبة')}</Text>
+      <View style={logicalStyle(styles.block)}>
+        <Text style={logicalStyle([styles.label, { color: colors.foreground }])}>{tx('اسم الوجبة')}</Text>
         <TextInput
           value={mealName}
           onChangeText={onMealNameChange}
@@ -225,9 +225,9 @@ export function MealDraftEditor({
           placeholder={tx('مثال: غداء العمل')}
           placeholderTextColor={colors.mutedForeground}
           testID="meal-name-input"
-          style={[styles.nameInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: cleanName ? colors.border : colors.destructive }]}
+          style={logicalStyle([styles.nameInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: cleanName ? colors.border : colors.destructive }])}
         />
-        <View style={styles.chips}>
+        <View style={logicalStyle(styles.chips)}>
           {DEFAULT_MEALS.map((option) => (
             <Pressable key={option} onPress={() => onMealNameChange(option)} testID={`meal-name-${option}`}>
               <SmallTag label={mealLabel(option)} active={mealName === option} />
@@ -236,13 +236,13 @@ export function MealDraftEditor({
         </View>
       </View>
 
-      <View style={styles.block}>
-        <Text style={[styles.label, { color: colors.foreground }]}>{tx('اليوم')}</Text>
+      <View style={logicalStyle(styles.block)}>
+        <Text style={logicalStyle([styles.label, { color: colors.foreground }])}>{tx('اليوم')}</Text>
         <DateStepper date={date} onChange={onDateChange} />
       </View>
 
       {items.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.mutedForeground }]}>{emptyHint}</Text>
+        <Text style={logicalStyle([styles.empty, { color: colors.mutedForeground }])}>{emptyHint}</Text>
       ) : (
         <View>
           {items.map((item) => (
@@ -257,27 +257,27 @@ export function MealDraftEditor({
       )}
 
       {items.length > 0 ? (
-        <View style={[styles.totals, { backgroundColor: colors.secondary }]} testID="draft-totals">
-          <View style={styles.totalCell}>
-            <Text style={[styles.totalValue, { color: colors.primary }]}>{totals.calories}</Text>
-            <Text style={[styles.totalLabel, { color: colors.secondaryForeground }]}>{tx('سعرة')}</Text>
+        <View style={logicalStyle([styles.totals, { backgroundColor: colors.secondary }])} testID="draft-totals">
+          <View style={logicalStyle(styles.totalCell)}>
+            <Text style={logicalStyle([styles.totalValue, { color: colors.primary }])}>{totals.calories}</Text>
+            <Text style={logicalStyle([styles.totalLabel, { color: colors.secondaryForeground }])}>{tx('سعرة')}</Text>
           </View>
-          <View style={styles.totalCell}>
-            <Text style={[styles.totalValue, { color: colors.protein }]}>{Math.round(totals.protein * 10) / 10}</Text>
-            <Text style={[styles.totalLabel, { color: colors.secondaryForeground }]}>{tx('بروتين غ')}</Text>
+          <View style={logicalStyle(styles.totalCell)}>
+            <Text style={logicalStyle([styles.totalValue, { color: colors.protein }])}>{Math.round(totals.protein * 10) / 10}</Text>
+            <Text style={logicalStyle([styles.totalLabel, { color: colors.secondaryForeground }])}>{tx('بروتين غ')}</Text>
           </View>
-          <View style={styles.totalCell}>
-            <Text style={[styles.totalValue, { color: colors.carbs }]}>{Math.round(totals.carbs * 10) / 10}</Text>
-            <Text style={[styles.totalLabel, { color: colors.secondaryForeground }]}>{tx('كارب غ')}</Text>
+          <View style={logicalStyle(styles.totalCell)}>
+            <Text style={logicalStyle([styles.totalValue, { color: colors.carbs }])}>{Math.round(totals.carbs * 10) / 10}</Text>
+            <Text style={logicalStyle([styles.totalLabel, { color: colors.secondaryForeground }])}>{tx('كارب غ')}</Text>
           </View>
-          <View style={styles.totalCell}>
-            <Text style={[styles.totalValue, { color: colors.fat }]}>{Math.round(totals.fat * 10) / 10}</Text>
-            <Text style={[styles.totalLabel, { color: colors.secondaryForeground }]}>{tx('دهون غ')}</Text>
+          <View style={logicalStyle(styles.totalCell)}>
+            <Text style={logicalStyle([styles.totalValue, { color: colors.fat }])}>{Math.round(totals.fat * 10) / 10}</Text>
+            <Text style={logicalStyle([styles.totalLabel, { color: colors.secondaryForeground }])}>{tx('دهون غ')}</Text>
           </View>
         </View>
       ) : null}
 
-      {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
+      {error ? <Text style={logicalStyle([styles.error, { color: colors.destructive }])}>{error}</Text> : null}
       <ActionButton
         title={items.length > 0 ? `${saveLabel} · ${items.length}` : saveLabel}
         onPress={() => void save()}

@@ -2,10 +2,11 @@ import { Router, type IRouter } from 'express';
 import { AskExerciseAssistantBody } from '@workspace/api-zod';
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
-import { languageInstruction, requestLanguage } from '../lib/request-language';
+import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
 import { EXERCISE_ASSISTANT_INSTRUCTIONS, exerciseAssistantInputError, exerciseAssistantReply } from '../lib/exercise-assistant';
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 router.post('/openai/exercise-assistant', requirePaidAi, async (req, res): Promise<void> => {
   const body = AskExerciseAssistantBody.safeParse(req.body);
   if (!body.success) { res.status(400).json({ error: 'راجع السؤال والصورة ثم حاول مجددًا.' }); return; }

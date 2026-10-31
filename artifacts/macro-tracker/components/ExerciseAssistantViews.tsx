@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage } from '@/lib/i18n';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
 import type { ExerciseAssistantReply } from '@workspace/api-client-react';
@@ -21,17 +21,17 @@ export function ExerciseAssistantEntry({ onPress }: { onPress: () => void }) {
       accessibilityHint={tx('اسأل عن جهاز أو طريقة أداء بالصورة أو بالكتابة')}
       onPress={onPress}
       testID="open-exercise-assistant"
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.entry,
         { backgroundColor: colors.foreground, opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] },
-      ]}
+      ])}
     >
-      <View style={[styles.entryIcon, { backgroundColor: colors.primary }]}>
+      <View style={logicalStyle([styles.entryIcon, { backgroundColor: colors.primary }])}>
         <Feather name="camera" size={20} color={colors.primaryForeground} />
       </View>
-      <View style={styles.entryText}>
-        <Text style={[styles.entryTitle, { color: colors.background }]}>{tx('محتار في جهاز؟ اسأل المساعد')}</Text>
-        <Text style={[styles.entrySub, { color: colors.background, opacity: 0.72 }]}>
+      <View style={logicalStyle(styles.entryText)}>
+        <Text style={logicalStyle([styles.entryTitle, { color: colors.background }])}>{tx('محتار في جهاز؟ اسأل المساعد')}</Text>
+        <Text style={logicalStyle([styles.entrySub, { color: colors.background, opacity: 0.72 }])}>
           {tx('صوّر الجهاز أو اكتب اسم التمرين · ضبط وخطوات وأخطاء شائعة')}</Text>
       </View>
       <Feather name="chevron-left" size={18} color={colors.background} />
@@ -46,21 +46,21 @@ function ReplyList({ title, icon, items, tone }: { title: string; icon: React.Co
   const colors = useColors();
   if (!items.length) return null;
   return (
-    <View style={[styles.replySection, { borderTopColor: colors.border }]}>
-      <View style={styles.replyHead}>
+    <View style={logicalStyle([styles.replySection, { borderTopColor: colors.border }])}>
+      <View style={logicalStyle(styles.replyHead)}>
         <Feather name={icon} size={14} color={tone === 'warn' ? colors.destructive : colors.primary} />
-        <Text style={[styles.replyHeadText, { color: colors.foreground }]}>{title}</Text>
+        <Text style={logicalStyle([styles.replyHeadText, { color: colors.foreground }])}>{title}</Text>
       </View>
       {items.map((item, i) => (
-        <View key={`${i}-${item.slice(0, 12)}`} style={styles.replyRow}>
+        <View key={`${i}-${item.slice(0, 12)}`} style={logicalStyle(styles.replyRow)}>
           {tone === 'numbered' ? (
-            <View style={[styles.stepNum, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.stepNumText, { color: colors.secondaryForeground }]}>{i + 1}</Text>
+            <View style={logicalStyle([styles.stepNum, { backgroundColor: colors.secondary }])}>
+              <Text style={logicalStyle([styles.stepNumText, { color: colors.secondaryForeground }])}>{i + 1}</Text>
             </View>
           ) : (
-            <View style={[styles.dot, { backgroundColor: tone === 'warn' ? colors.destructive : colors.mutedForeground }]} />
+            <View style={logicalStyle([styles.dot, { backgroundColor: tone === 'warn' ? colors.destructive : colors.mutedForeground }])} />
           )}
-          <Text style={[styles.body, { color: colors.foreground, flex: 1 }]}>{item}</Text>
+          <Text style={logicalStyle([styles.body, { color: colors.foreground, flex: 1 }])}>{item}</Text>
         </View>
       ))}
     </View>
@@ -74,35 +74,35 @@ export function ReplyCard({ reply }: { reply: ExerciseAssistantReply }) {
   const confLabel = reply.confidence === 'medium' ? tx('ثقة متوسطة') : tx('ثقة منخفضة');
   return (
     <View
-      style={[styles.reply, { backgroundColor: colors.card, borderColor: stop ? colors.destructive : colors.border }]}
+      style={logicalStyle([styles.reply, { backgroundColor: colors.card, borderColor: stop ? colors.destructive : colors.border }])}
       accessibilityLabel={tx('رد المساعد، {0}', confLabel)}
     >
-      <View style={styles.replyMeta}>
-        <View style={[styles.badge, { backgroundColor: reply.confidence === 'medium' ? colors.accent : colors.muted }]}>
+      <View style={logicalStyle(styles.replyMeta)}>
+        <View style={logicalStyle([styles.badge, { backgroundColor: reply.confidence === 'medium' ? colors.accent : colors.muted }])}>
           <Feather name="bar-chart-2" size={12} color={reply.confidence === 'medium' ? colors.accentForeground : colors.mutedForeground} />
-          <Text style={[styles.badgeText, { color: reply.confidence === 'medium' ? colors.accentForeground : colors.mutedForeground }]}>{confLabel}</Text>
+          <Text style={logicalStyle([styles.badgeText, { color: reply.confidence === 'medium' ? colors.accentForeground : colors.mutedForeground }])}>{confLabel}</Text>
         </View>
-        <View style={[styles.badge, { backgroundColor: colors.muted }]}>
+        <View style={logicalStyle([styles.badge, { backgroundColor: colors.muted }])}>
           <Feather name={reply.source === 'image' ? 'image' : 'type'} size={12} color={colors.mutedForeground} />
-          <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>{reply.source === 'image' ? tx('من صورة ثابتة') : tx('من الوصف')}</Text>
+          <Text style={logicalStyle([styles.badgeText, { color: colors.mutedForeground }])}>{reply.source === 'image' ? tx('من صورة ثابتة') : tx('من الوصف')}</Text>
         </View>
         {stop ? (
-          <View style={[styles.badge, { backgroundColor: colors.destructive }]}>
-            <Text style={[styles.badgeText, { color: colors.destructiveForeground }]}>{tx('توقّف')}</Text>
+          <View style={logicalStyle([styles.badge, { backgroundColor: colors.destructive }])}>
+            <Text style={logicalStyle([styles.badgeText, { color: colors.destructiveForeground }])}>{tx('توقّف')}</Text>
           </View>
         ) : null}
       </View>
-      {reply.exerciseName ? <Text style={[styles.replyTitle, { color: colors.foreground }]}>{reply.exerciseName}</Text> : null}
-      <Text style={[styles.body, { color: colors.foreground }]}>{reply.answer}</Text>
+      {reply.exerciseName ? <Text style={logicalStyle([styles.replyTitle, { color: colors.foreground }])}>{reply.exerciseName}</Text> : null}
+      <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{reply.answer}</Text>
 
       {reply.clarificationQuestion ? (
-        <View style={[styles.clarify, { backgroundColor: colors.carbs + '22', borderColor: colors.carbs }]}>
+        <View style={logicalStyle([styles.clarify, { backgroundColor: colors.carbs + '22', borderColor: colors.carbs }])}>
           <Feather name="help-circle" size={16} color={colors.carbs} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[styles.clarifyLabel, { color: colors.foreground }]}>
+          <View style={logicalStyle({ flex: 1, gap: 2 })}>
+            <Text style={logicalStyle([styles.clarifyLabel, { color: colors.foreground }])}>
               {reply.status === 'needs_details' ? tx('أحتاج تفصيلًا قبل أن أكمل') : tx('سؤال للتوضيح')}
             </Text>
-            <Text style={[styles.body, { color: colors.foreground }]}>{reply.clarificationQuestion}</Text>
+            <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{reply.clarificationQuestion}</Text>
           </View>
         </View>
       ) : null}
@@ -110,25 +110,25 @@ export function ReplyCard({ reply }: { reply: ExerciseAssistantReply }) {
       <ReplyList title={tx('العضلات المستهدفة')} icon="crosshair" items={reply.targetMuscles} />
       <ReplyList title={tx('التجهيز')} icon="tool" items={reply.setup} />
       {reply.seatGuidance ? (
-        <View style={[styles.replySection, { borderTopColor: colors.border }]}>
-          <View style={styles.replyHead}>
+        <View style={logicalStyle([styles.replySection, { borderTopColor: colors.border }])}>
+          <View style={logicalStyle(styles.replyHead)}>
             <Feather name="sliders" size={14} color={colors.primary} />
-            <Text style={[styles.replyHeadText, { color: colors.foreground }]}>{tx('ضبط المقعد والمحاذاة')}</Text>
+            <Text style={logicalStyle([styles.replyHeadText, { color: colors.foreground }])}>{tx('ضبط المقعد والمحاذاة')}</Text>
           </View>
-          <Text style={[styles.body, { color: colors.foreground }]}>{reply.seatGuidance}</Text>
-          <Text style={[styles.small, { color: colors.mutedForeground }]}>{tx('أرقام المقاعد تختلف بين الأجهزة؛ اضبط على جسمك لا على رقم ثابت.')}</Text>
+          <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{reply.seatGuidance}</Text>
+          <Text style={logicalStyle([styles.small, { color: colors.mutedForeground }])}>{tx('أرقام المقاعد تختلف بين الأجهزة؛ اضبط على جسمك لا على رقم ثابت.')}</Text>
         </View>
       ) : null}
       <ReplyList title={tx('خطوات الأداء')} icon="list" items={reply.steps} tone="numbered" />
       <ReplyList title={tx('ملاحظات من الصورة')} icon="eye" items={reply.observations} />
       <ReplyList title={tx('أخطاء شائعة')} icon="alert-triangle" items={reply.mistakes} tone="warn" />
       {reply.source === 'image' ? (
-        <Text style={[styles.small, { color: colors.mutedForeground }]}>
+        <Text style={logicalStyle([styles.small, { color: colors.mutedForeground }])}>
           {tx('هذه قراءة لصورة ثابتة واحدة، لا تقييم لحركة كاملة.')}</Text>
       ) : null}
-      <View style={[styles.safety, { borderColor: stop ? colors.destructive : colors.carbs }]}>
+      <View style={logicalStyle([styles.safety, { borderColor: stop ? colors.destructive : colors.carbs }])}>
         <Feather name="shield" size={14} color={stop ? colors.destructive : colors.carbs} />
-        <Text style={[styles.small, { color: colors.foreground, flex: 1 }]}>{reply.safetyNote}</Text>
+        <Text style={logicalStyle([styles.small, { color: colors.foreground, flex: 1 }])}>{reply.safetyNote}</Text>
       </View>
     </View>
   );
@@ -167,20 +167,20 @@ export function AccessGate({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <View style={[styles.gate, { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityLiveRegion="polite">
-      <View style={[styles.gateIcon, { backgroundColor: colors.secondary }]}>
+    <View style={logicalStyle([styles.gate, { backgroundColor: colors.card, borderColor: colors.border }])} accessibilityLiveRegion="polite">
+      <View style={logicalStyle([styles.gateIcon, { backgroundColor: colors.secondary }])}>
         {loading && isSignedIn ? <ActivityIndicator color={colors.primary} /> : <Feather name={icon} size={22} color={colors.secondaryForeground} />}
       </View>
-      <Text style={[styles.gateTitle, { color: colors.foreground }]}>{title}</Text>
-      <Text style={[styles.gateBody, { color: colors.mutedForeground }]}>{body}</Text>
+      <Text style={logicalStyle([styles.gateTitle, { color: colors.foreground }])}>{title}</Text>
+      <Text style={logicalStyle([styles.gateBody, { color: colors.mutedForeground }])}>{body}</Text>
       {action ? (
         <Pressable
           accessibilityRole="button"
           onPress={action.onPress}
           testID={action.testID}
-          style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
+          style={logicalStyle(({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }])}
         >
-          <Text style={[styles.primaryBtnText, { color: colors.primaryForeground }]}>{action.label}</Text>
+          <Text style={logicalStyle([styles.primaryBtnText, { color: colors.primaryForeground }])}>{action.label}</Text>
         </Pressable>
       ) : null}
     </View>

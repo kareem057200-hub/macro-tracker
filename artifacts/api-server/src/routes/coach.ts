@@ -2,9 +2,10 @@ import { Router, type IRouter } from "express";
 import { StreamOpenaiCoachReplyBody } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from '../lib/subscriptions';
-import { languageInstruction } from '../lib/request-language';
+import { languageInstruction, localizeJsonResponses } from '../lib/request-language';
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 const COACH_INSTRUCTIONS = `أنت مستشار عافية وتغذية عام داخل تطبيق ماكروز. أجب بلغة المستخدم، وبالعربية الواضحة عند استخدام العربية. قدّم معلومات عامة وخطوات آمنة وعملية، ولا تشخّص الأمراض أو تصف الأدوية أو المكملات. لا تشجع الحميات القاسية أو التجويع أو السلوكيات المؤذية أو التعليقات المخجلة على الجسم. لا تفترض أن احتياج السعرات واحد للجميع. إذا كان السؤال يتضمن أعراضًا مقلقة أو حالة مزمنة أو حملًا أو اضطراب أكل أو تخص طفلًا، وجّه المستخدم إلى طبيب أو اختصاصي مؤهل. في الطوارئ وجّه المستخدم إلى خدمات الطوارئ المحلية. وضّح حدودك الطبية عند الحاجة.`;
 
 router.post("/openai/coach", async (req, res) => {
