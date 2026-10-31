@@ -30,6 +30,8 @@ test('stable count portions support Arabic digits and ordinary foods', () => {
     ['خمس بيضات مسلوقة', 250], ['حبة موز', 118], ['حبة تفاح', 182],
     ['حبة برتقال', 131], ['صحن أرز', 250], ['٥ معالق أرز', 75], ['كوب رز', 158],
     ['100 غرام سمك تونة', 100],
+    ['حبة برقوق', 66], ['حبة كيوي', 69], ['حبة كمثرى', 178],
+    ['قطعة بطيخ', 286], ['كوب حب رمان', 87],
     ['بياض بيض 200 جرام', 200], ['حبة بياض بيض', 33],
     ['كاسة عصير برتقال', 248], ['كوب من عصير تفاح', 248],
     ['glass of orange juice', 248],
@@ -51,6 +53,7 @@ test('weighed foods preserve quantity, units and cooking state', () => {
   assert.equal(resolve('100 غرام تونة بالزيت').calories, 198);
   assert.equal(resolve('بياض بيض 200 جرام').calories, 52);
   assert.equal(resolve('بياض بيض 200 جرام').sourceId, 'USDA-FDC-172183');
+  assert.equal(resolve('البرقوق 100 غرام').sourceId, 'USDA-FDC-169949');
   assert.equal(resolve('كاسة عصير برتقال').calories, 45);
   assert.match(resolve('كاسة عصير برتقال').notes, /USDA/);
   assert.equal(explicitMealMass('100 غرام رز مع 150 غرام دجاج'), null);

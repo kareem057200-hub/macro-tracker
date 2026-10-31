@@ -125,6 +125,17 @@ test('reference values never change with repeated descriptions or Arabic digits'
     assert.equal(referenceNutrition('تفاح 300 جرام')?.calories, 52);
   }
 });
+test('plum and expanded common-food references resolve to fixed USDA values', () => {
+  const plum = referenceNutrition('البرقوق 100 غرام')!;
+  assert.equal(plum.sourceId, 'USDA-FDC-169949');
+  assert.equal(plum.productName, 'برقوق طازج');
+  assert.equal(plum.calories, 46);
+  assert.equal(referenceNutrition('raw plums')?.sourceId, 'USDA-FDC-169949');
+  assert.equal(referenceNutrition('كمثرى')?.sourceId, 'USDA-FDC-169118');
+  assert.equal(referenceNutrition('حمص حب مسلوق')?.sourceId, 'USDA-FDC-173757');
+  assert.equal(referenceNutrition('جبن فيتا')?.sourceId, 'USDA-FDC-173420');
+  assert.equal(referenceNutrition('مشروم')?.sourceId, 'USDA-FDC-169251');
+});
 test('never mistakes modified foods, liquids or mixtures for raw reference food', () => {
   for (const text of ['خوخ 150 جرام 200 جرام', 'خوخ -150 جرام', 'عصير تفاح 150 مل', 'تفاح مقلي 150 جرام', 'خوخ 150 جرام وتفاح 100 جرام', 'تفاح بدون قشر 150 جرام', 'سلطة خضراء 160 جرام']) {
     assert.equal(referenceNutrition(text), null);

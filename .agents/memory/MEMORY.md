@@ -25,3 +25,4 @@
 - [Barcode diary expectations](barcode-diary-expectations.md) — Scanned-product confirmation records directly in the chosen diary day and meal, not an undisclosed draft.
 - [Recipe nutrition policy](recipe-nutrition-policy.md) — Preserve ingredient units and accepted diary values; mixed units cannot imply a prepared recipe weight.
 - [App experience requirements](app-experience-preferences.md) — Full Arabic/English UI and narration, visible first-use help and permissions, and user-approved cloud updates.
+- [Node nutrition test bundles](node-nutrition-test-bundles.md) — Keep React Native out of Node-bundled API nutrition tests because its package entry uses Flow syntax.

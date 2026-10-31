@@ -275,7 +275,7 @@ export default function TodayScreen() {
   return (
     <Page>
       <View style={logicalStyle(styles.topline)}>
-        <View style={logicalStyle([styles.brandMark, { backgroundColor: colors.accent }])}>
+          <View style={logicalStyle([styles.brandMark, { backgroundColor: colors.accent }])}>
           <Feather name="activity" size={19} color={colors.accentForeground} />
         </View>
         <Text style={logicalStyle([styles.brand, { color: colors.foreground }])}>{t('home.brand')}</Text>
@@ -307,7 +307,7 @@ export default function TodayScreen() {
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
 
-      <Card style={logicalStyle(styles.heroCard)}>
+      <Card style={logicalStyle([styles.heroCard, { borderColor: colors.accent }])}>
         <View style={logicalStyle(styles.heroTop)}>
           <Text style={logicalStyle([styles.heroDate, { color: colors.mutedForeground }])}>{isToday ? `${t('home.today')} · ${dateLabel}` : dateLabel}</Text>
           {!isToday ? (
@@ -342,7 +342,7 @@ export default function TodayScreen() {
                   <View style={logicalStyle([styles.macroMiniFill, { width: `${Math.min(row.value / Math.max(row.goal, 1), 1) * 100}%`, backgroundColor: row.tint }])} />
                 </View>
                 <Text style={logicalStyle([styles.macroLeftValue, { color: colors.foreground }])}>
-                  {left >= 0 ? tx('{0} غ', left) : tx('+{0} غ', -left)}
+                {left >= 0 ? tx('{0} غ', left) : tx('+{0} غ', -left)}
                 </Text>
                 <Text style={logicalStyle([styles.macroLeftLabel, { color: colors.mutedForeground }])}>
                   {row.label} {left >= 0 ? tx('متبقي') : tx('زيادة')}
@@ -492,27 +492,27 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroCard: { gap: 14 },
+  heroCard: { gap: 16, padding: 20, borderWidth: 1.5 },
   heroTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heroDate: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
   pastPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   pastPillText: { fontSize: 11, fontWeight: '800' },
   heroNumbers: { flexDirection: 'row-reverse', alignItems: 'flex-end', justifyContent: 'space-between' },
-  heroBig: { fontSize: 46, lineHeight: 52, fontWeight: '800' },
-  heroSmall: { fontSize: 15, fontWeight: '800' },
+  heroBig: { fontSize: 50, lineHeight: 56, fontWeight: '800', letterSpacing: -1.5 },
+  heroSmall: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   heroCaption: { fontSize: 12 },
-  macroLeftRow: { flexDirection: 'row-reverse', gap: 10 },
-  macroLeft: { flex: 1, alignItems: 'flex-end', gap: 4 },
-  macroMiniTrack: { width: '100%', height: 6, borderRadius: 3, overflow: 'hidden', flexDirection: 'row-reverse' },
+  macroLeftRow: { flexDirection: 'row-reverse', gap: 10, paddingTop: 2 },
+  macroLeft: { flex: 1, alignItems: 'flex-end', gap: 5, padding: 9, borderRadius: 14, backgroundColor: 'rgba(128,128,128,0.055)' },
+  macroMiniTrack: { width: '100%', height: 7, borderRadius: 4, overflow: 'hidden', flexDirection: 'row-reverse' },
   macroMiniFill: { height: 6, borderRadius: 3 },
   macroLeftValue: { fontSize: 15, fontWeight: '800' },
   macroLeftLabel: { fontSize: 11.5 },
   quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 20, padding: 14, gap: 6, alignItems: 'flex-end', minHeight: 104 },
-  quickIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 21, padding: 14, gap: 7, alignItems: 'flex-end', minHeight: 108 },
+  quickIcon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   quickSub: { fontSize: 12, textAlign: 'right' },
-  waterCard: { gap: 12, paddingVertical: 14 },
+  waterCard: { gap: 13, paddingVertical: 16 },
   waterHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   waterIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   waterTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   quickActions: { gap: 10 },
   mealsHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
   mutedText: { fontSize: 12 },
-  mealCard: { gap: 12, paddingVertical: 16 },
+  mealCard: { gap: 13, paddingVertical: 17 },
   mealHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   mealTitle: { flex: 1, fontSize: 16, fontWeight: '800', textAlign: 'right' },
   mealCalories: { fontSize: 12 },

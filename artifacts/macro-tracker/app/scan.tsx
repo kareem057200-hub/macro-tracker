@@ -276,11 +276,11 @@ export default function ScanScreen() {
       />
       <View style={logicalStyle([styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 18 }])}>
         <Pressable style={logicalStyle(styles.close)} onPress={() => router.back()} accessibilityLabel={tx('إغلاق الماسح')}>
-          <Feather name="x" size={22} color="#ffffff" />
+          <Feather name="x" size={22} color={colors.destructiveForeground} />
         </Pressable>
         <View style={logicalStyle(styles.scanTip)}>
-          <Text style={logicalStyle(styles.scanTitle)}>{tx('وجّه الكاميرا نحو الباركود')}</Text>
-          <Text style={logicalStyle(styles.scanSub)}>{tx('ثبّت المنتج داخل الإطار')}</Text>
+          <Text style={logicalStyle([styles.scanTitle, { color: colors.destructiveForeground }])}>{tx('وجّه الكاميرا نحو الباركود')}</Text>
+          <Text style={logicalStyle([styles.scanSub, { color: colors.destructiveForeground }])}>{tx('ثبّت المنتج داخل الإطار')}</Text>
         </View>
         <View style={logicalStyle(styles.scanWindow)} pointerEvents="none">
           <View style={logicalStyle([styles.corner, styles.cornerTL, { borderColor: colors.primary }])} />
@@ -300,7 +300,7 @@ export default function ScanScreen() {
                     onPress={() => setSelectedLens(lens)}
                     style={logicalStyle([styles.lensButton, selectedLens === lens && { backgroundColor: colors.primary }])}
                   >
-                    <Text style={logicalStyle([styles.controlLabel, selectedLens === lens && styles.controlLabelSelected])}>
+                    <Text style={logicalStyle([styles.controlLabel, { color: colors.destructiveForeground }, selectedLens === lens && { color: colors.primaryForeground }])}>
                       {lensLabel(lens, index)}
                     </Text>
                   </Pressable>
@@ -314,8 +314,8 @@ export default function ScanScreen() {
               style={logicalStyle(styles.flipButton)}
               testID="switch-camera"
             >
-              <Feather name="refresh-cw" size={16} color="#ffffff" />
-              <Text style={logicalStyle(styles.controlLabel)}>{facing === 'back' ? tx('أمامية') : tx('خلفية')}</Text>
+              <Feather name="refresh-cw" size={16} color={colors.destructiveForeground} />
+              <Text style={logicalStyle([styles.controlLabel, { color: colors.destructiveForeground }])}>{facing === 'back' ? tx('أمامية') : tx('خلفية')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -326,13 +326,13 @@ export default function ScanScreen() {
               style={logicalStyle([styles.flashButton, torchOn && { backgroundColor: colors.primary }, facing !== 'back' && styles.controlDisabled])}
               testID="toggle-flash"
             >
-              <Feather name="zap" size={16} color="#ffffff" />
+              <Feather name="zap" size={16} color={colors.destructiveForeground} />
             </Pressable>
           </View>
           <View style={logicalStyle(styles.zoomPanel)}>
             <View style={logicalStyle(styles.zoomHeading)}>
-              <Text style={logicalStyle(styles.zoomValue)}>{Math.round(zoom * 100)}%</Text>
-              <Text style={logicalStyle(styles.zoomTitle)}>{tx('الزوم')}</Text>
+              <Text style={logicalStyle([styles.zoomValue, { color: colors.destructiveForeground }])}>{Math.round(zoom * 100)}%</Text>
+              <Text style={logicalStyle([styles.zoomTitle, { color: colors.destructiveForeground }])}>{tx('الزوم')}</Text>
             </View>
             <View style={logicalStyle(styles.zoomControl)}>
               <Pressable
@@ -342,7 +342,7 @@ export default function ScanScreen() {
                 style={logicalStyle(styles.zoomButton)}
                 testID="zoom-out"
               >
-                <Feather name="minus" size={16} color="#ffffff" />
+                <Feather name="minus" size={16} color={colors.destructiveForeground} />
               </Pressable>
               <View
                 onLayout={(event) => setZoomTrackWidth(event.nativeEvent.layout.width)}
@@ -371,17 +371,17 @@ export default function ScanScreen() {
                 style={logicalStyle(styles.zoomButton)}
                 testID="zoom-in"
               >
-                <Feather name="plus" size={16} color="#ffffff" />
+                <Feather name="plus" size={16} color={colors.destructiveForeground} />
               </Pressable>
             </View>
-            <Text style={logicalStyle(styles.zoomHint)}>{tx('اسحب المؤشر أو استخدم الزرين')}</Text>
+            <Text style={logicalStyle([styles.zoomHint, { color: colors.destructiveForeground }])}>{tx('اسحب المؤشر أو استخدم الزرين')}</Text>
           </View>
         </View>
         <View style={logicalStyle(styles.statusWrap)}>
           {busy ? (
-            <View style={logicalStyle(styles.statusPill)}><ActivityIndicator color="#ffffff" /><Text style={logicalStyle(styles.statusText)}>{message}</Text></View>
+                <View style={logicalStyle(styles.statusPill)}><ActivityIndicator color={colors.destructiveForeground} /><Text style={logicalStyle([styles.statusText, { color: colors.destructiveForeground }])}>{message}</Text></View>
           ) : (
-            <Text style={logicalStyle(styles.statusText)}>{tx('سيتم البحث في مكتبة المنتجات تلقائيًا')}</Text>
+            <Text style={logicalStyle([styles.statusText, { color: colors.destructiveForeground }])}>{tx('سيتم البحث في مكتبة المنتجات تلقائيًا')}</Text>
           )}
           {scanFailed ? (
             <Pressable style={logicalStyle([styles.retry, { backgroundColor: colors.primary }])} onPress={() => { setScanned(false); setBusy(false); setMessage(''); }}>
@@ -390,7 +390,7 @@ export default function ScanScreen() {
           ) : null}
           {barcodeTools}
           <Pressable onPress={() => router.push('/manual-food')} style={logicalStyle(styles.manualLink)}>
-            <Text style={logicalStyle(styles.manualLight)}>{tx('إدخال بيانات المنتج يدويًا')}</Text>
+            <Text style={logicalStyle([styles.manualLight, { color: colors.destructiveForeground }])}>{tx('إدخال بيانات المنتج يدويًا')}</Text>
           </Pressable>
         </View>
       </View>
@@ -400,12 +400,12 @@ export default function ScanScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scanner: { flex: 1, backgroundColor: '#101512' },
+  scanner: { flex: 1 },
   overlay: { flex: 1, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24 },
   close: { alignSelf: 'flex-start', width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   scanTip: { alignItems: 'center', gap: 6 },
-  scanTitle: { color: '#ffffff', fontSize: 21, fontWeight: '800', textAlign: 'center' },
-  scanSub: { color: '#e2e6e1', fontSize: 13, textAlign: 'center' },
+  scanTitle: { fontSize: 21, fontWeight: '800', textAlign: 'center' },
+  scanSub: { fontSize: 13, textAlign: 'center' },
   scanWindow: { width: 270, height: 190, position: 'relative' },
   cameraTools: { width: '100%', maxWidth: 340, gap: 10 },
   cameraButtons: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -414,19 +414,18 @@ const styles = StyleSheet.create({
   flipButton: { minHeight: 36, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.38)', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6 },
   flashButton: { width: 38, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.38)' },
   controlDisabled: { opacity: 0.45 },
-  controlLabel: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
-  controlLabelSelected: { color: '#25170f' },
+  controlLabel: { fontSize: 10, fontWeight: '700' },
   zoomPanel: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.42)', gap: 7 },
   zoomHeading: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
-  zoomTitle: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
-  zoomValue: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
+  zoomTitle: { fontSize: 11, fontWeight: '700' },
+  zoomValue: { fontSize: 10, fontWeight: '700' },
   zoomControl: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   zoomButton: { width: 29, height: 29, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
   zoomTrack: { flex: 1, height: 30, justifyContent: 'center' },
   zoomTrackBackground: { position: 'absolute', right: 0, left: 0, height: 4, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.38)' },
   zoomTrackFill: { position: 'absolute', right: 0, height: 4, borderRadius: 3 },
-  zoomThumb: { position: 'absolute', width: 16, height: 16, borderRadius: 8, marginLeft: -8, borderWidth: 2, borderColor: '#ffffff' },
-  zoomHint: { color: '#e2e6e1', fontSize: 9, textAlign: 'center' },
+  zoomThumb: { position: 'absolute', width: 16, height: 16, borderRadius: 8, marginLeft: -8, borderWidth: 2 },
+  zoomHint: { fontSize: 9, textAlign: 'center' },
   corner: { width: 36, height: 36, position: 'absolute' },
   cornerTL: { left: 0, top: 0, borderLeftWidth: 4, borderTopWidth: 4, borderTopLeftRadius: 13 },
   cornerTR: { right: 0, top: 0, borderRightWidth: 4, borderTopWidth: 4, borderTopRightRadius: 13 },
@@ -434,10 +433,10 @@ const styles = StyleSheet.create({
   cornerBR: { right: 0, bottom: 0, borderRightWidth: 4, borderBottomWidth: 4, borderBottomRightRadius: 13 },
   statusWrap: { width: '100%', alignItems: 'center', gap: 9 },
   statusPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  statusText: { color: '#ffffff', fontSize: 13, textAlign: 'center' },
+  statusText: { fontSize: 13, textAlign: 'center' },
   retry: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 15 },
   manualLink: { padding: 8 },
-  manualLight: { color: '#ffffff', fontSize: 13, fontWeight: '700' },
+  manualLight: { fontSize: 13, fontWeight: '700' },
   barcodeTools: { width: '100%', borderWidth: 1, borderRadius: 17, padding: 10, gap: 8 },
   barcodeToolsTitle: { fontSize: 11, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
   barcodeEntryRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },

@@ -45,6 +45,7 @@ export function referenceNutrition(description: string, language: AppLanguage = 
     text = leading ? text.slice(quantity[0].length) : text.slice(0, -quantity[0].length);
   }
   // Remaining digits, punctuation, units, mixtures and modifiers cannot match.
+  text = text.replace(/^ال/, '');
   const food = aliases.get(text);
   if (!food) return null;
   return {

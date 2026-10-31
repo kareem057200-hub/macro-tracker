@@ -1,6 +1,6 @@
-// USDA SR Legacy, CC0. Never merge this catalog into the OFF ODbL catalog.
-// Values transcribed from https://fdc.nal.usda.gov/portal-data/external/{id}
-// on 2026-10-27; nutrient IDs 1008 (kcal), 1003, 1005, 1004 (g).
+// USDA FoodData Central, CC0. Never merge this catalog into the OFF ODbL catalog.
+// Common-food additions are from the official SR Legacy April 2018 CSV release;
+// nutrient IDs 1008 (kcal), 1003, 1005, 1004 (g).
 // All values are per 100g EDIBLE portion, not whole fruit/bone/shell weight.
 export const referenceFoods = [
   { id: '169928', name: 'خوخ أصفر طازج', raw: true, portion: 'نيء، دون النواة', aliases: ['خوخ', 'خوخه', 'خوخة', 'peach', 'peaches', 'yellow peach'], calories: 39, protein: 0.91, carbs: 9.54, fat: 0.25 },
@@ -31,4 +31,51 @@ export const referenceFoods = [
   { id: '173708', name: 'تونة خفيفة معلبة بالزيت ومصفاة', raw: false, portion: 'معلبة بالزيت، الجزء المصفى فقط', aliases: ['تونة بالزيت مصفاة', 'canned light tuna in oil drained'], calories: 198, protein: 29.1, carbs: 0, fat: 8.21 },
   { id: '171413', name: 'زيت زيتون', raw: false, portion: 'زيت زيتون للطهي أو السلطة', aliases: ['زيت زيتون', 'olive oil'], calories: 884, protein: 0, carbs: 0, fat: 100 },
   { id: '172686', name: 'خبز قمح', raw: false, portion: 'خبز قمح جاهز للأكل', aliases: ['خبز قمح', 'wheat bread'], calories: 274, protein: 10.7, carbs: 47.5, fat: 4.53 },
+  // Expanded whole-food references across fruit, vegetables, protein, dairy,
+  // grains and legumes. Values remain tied to USDA records, not AI estimates.
+  { id: '169949', name: 'برقوق طازج', raw: true, portion: 'نيء؛ الحبة المتوسطة 66 غ دون النواة', aliases: ['برقوق', 'plum', 'plums', 'raw plums'], calories: 46, protein: 0.7, carbs: 11.42, fat: 0.28 },
+  { id: '168162', name: 'قراصيا (برقوق مجفف)', raw: false, portion: 'برقوق مجفف غير مطبوخ', aliases: ['قراصيا', 'برقوق مجفف', 'prunes', 'dried plums', 'dried plum'], calories: 240, protein: 2.18, carbs: 63.88, fat: 0.38 },
+  { id: '169134', name: 'رمان طازج', raw: true, portion: 'حب الرمان النيء؛ الكوب 87 غ والثمرة 282 غ', aliases: ['رمان', 'حب رمان', 'pomegranate', 'pomegranates', 'pomegranate arils'], calories: 83, protein: 1.67, carbs: 18.7, fat: 1.17 },
+  { id: '168153', name: 'كيوي أخضر طازج', raw: true, portion: 'نيء؛ الحبة المتوسطة 69 غ', aliases: ['كيوي', 'كيوي أخضر', 'kiwi', 'kiwifruit', 'green kiwifruit'], calories: 61, protein: 1.14, carbs: 14.66, fat: 0.52 },
+  { id: '169118', name: 'كمثرى طازجة', raw: true, portion: 'نيئة؛ الحبة المتوسطة 178 غ', aliases: ['كمثرى', 'كمثره', 'pear', 'pears'], calories: 57, protein: 0.36, carbs: 15.23, fat: 0.14 },
+  { id: '169124', name: 'أناناس طازج', raw: true, portion: 'نيء؛ كوب القطع 165 غ، والشريحة 84 غ', aliases: ['أناناس', 'شريحة أناناس', 'pineapple', 'pineapples', 'pineapple slice'], calories: 50, protein: 0.54, carbs: 13.12, fat: 0.12 },
+  { id: '167765', name: 'بطيخ أحمر طازج', raw: true, portion: 'نيء؛ قطعة مثلثة متوسطة 286 غ', aliases: ['بطيخ', 'حبحب', 'قطعة بطيخ', 'watermelon', 'watermelons'], calories: 30, protein: 0.61, carbs: 7.55, fat: 0.15 },
+  { id: '171711', name: 'توت أزرق طازج', raw: true, portion: 'نيء؛ كوب 148 غ', aliases: ['توت أزرق', 'blueberry', 'blueberries'], calories: 57, protein: 0.74, carbs: 14.49, fat: 0.33 },
+  { id: '171706', name: 'أفوكادو نيء (كاليفورنيا)', raw: true, portion: 'نيء؛ الصنف المرجعي كاليفورنيا وقد تختلف الأصناف', aliases: ['أفوكادو', 'أفوكادو كاليفورنيا', 'avocado', 'avocados', 'california avocado'], calories: 167, protein: 1.96, carbs: 8.64, fat: 15.41 },
+  { id: '170379', name: 'بروكلي نيء', raw: true, portion: 'نيء؛ كوب مفروم 91 غ', aliases: ['بروكلي', 'قرنبيط أخضر', 'broccoli'], calories: 34, protein: 2.82, carbs: 6.64, fat: 0.37 },
+  { id: '170108', name: 'فلفل حلو أحمر نيء', raw: true, portion: 'نيء؛ الحبة المتوسطة 119 غ', aliases: ['فلفل رومي أحمر', 'فلفل حلو أحمر', 'فلفل أحمر حلو', 'red bell pepper', 'red sweet pepper'], calories: 26, protein: 0.99, carbs: 6.03, fat: 0.3 },
+  { id: '169291', name: 'كوسة نيئة بالقشر', raw: true, portion: 'نيئة بالقشر؛ الحبة المتوسطة 196 غ', aliases: ['كوسة', 'كوسه', 'zucchini', 'courgette'], calories: 17, protein: 1.21, carbs: 3.11, fat: 0.32 },
+  { id: '169228', name: 'باذنجان نيء', raw: true, portion: 'نيء، الجزء الصالح للأكل', aliases: ['باذنجان', 'بتنجان', 'eggplant', 'aubergine'], calories: 25, protein: 0.98, carbs: 5.88, fat: 0.18 },
+  { id: '169975', name: 'ملفوف نيء', raw: true, portion: 'نيء، الجزء الصالح للأكل', aliases: ['ملفوف', 'كرنب', 'cabbage'], calories: 25, protein: 1.28, carbs: 5.8, fat: 0.1 },
+  { id: '169251', name: 'فطر أبيض نيء', raw: true, portion: 'نيء، الجزء الصالح للأكل', aliases: ['فطر', 'مشروم', 'فطر أبيض', 'white mushrooms', 'mushrooms'], calories: 22, protein: 3.09, carbs: 3.26, fat: 0.34 },
+  { id: '170419', name: 'بازلاء خضراء نيئة', raw: true, portion: 'نيئة، الحبوب الصالحة للأكل', aliases: ['بازلاء', 'بسلة', 'بازلاء خضراء', 'green peas'], calories: 81, protein: 5.42, carbs: 14.45, fat: 0.4 },
+  { id: '169998', name: 'ذرة حلوة صفراء نيئة', raw: true, portion: 'نيئة، الحبوب الصالحة للأكل', aliases: ['ذرة حلوة', 'ذره حلوه', 'ذرة صفراء', 'corn', 'sweet corn', 'yellow sweet corn'], calories: 86, protein: 3.27, carbs: 18.7, fat: 1.35 },
+  { id: '169961', name: 'فاصوليا خضراء نيئة', raw: true, portion: 'نيئة، القرون الصالحة للأكل', aliases: ['فاصوليا خضراء', 'فاصوليا', 'green beans', 'green snap beans'], calories: 31, protein: 1.83, carbs: 6.97, fat: 0.22 },
+  { id: '169988', name: 'كرفس نيء', raw: true, portion: 'نيء، الجزء الصالح للأكل', aliases: ['كرفس', 'celery'], calories: 14, protein: 0.69, carbs: 2.97, fat: 0.17 },
+  { id: '169986', name: 'قرنبيط نيء', raw: true, portion: 'نيء، الجزء الصالح للأكل', aliases: ['قرنبيط', 'زهرة', 'cauliflower'], calories: 25, protein: 1.92, carbs: 4.97, fat: 0.28 },
+  { id: '170000', name: 'بصل نيء', raw: true, portion: 'نيء، الجزء الصالح للأكل', aliases: ['بصل', 'onion', 'onions'], calories: 40, protein: 1.1, carbs: 9.34, fat: 0.1 },
+  { id: '169249', name: 'خس أخضر نيء', raw: true, portion: 'خس أخضر نيء، الجزء الصالح للأكل', aliases: ['خس', 'خس أخضر', 'green leaf lettuce', 'lettuce'], calories: 15, protein: 1.36, carbs: 2.87, fat: 0.15 },
+  { id: '170134', name: 'بطاطا حلوة مخبوزة', raw: false, portion: 'مخبوزة بالقشر، اللب مع الملح', aliases: ['بطاطا حلوة مخبوزة', 'بطاطا حلوة مشوية', 'baked sweet potato', 'sweet potato baked'], calories: 90, protein: 2.01, carbs: 20.71, fat: 0.15 },
+  { id: '172876', name: 'صدر ديك رومي نيء مع محلول مضاف', raw: false, portion: 'لحم الصدر فقط، نيء مع محلول مضاف', aliases: ['صدر ديك رومي نيء', 'ديك رومي نيء', 'raw turkey breast with solution'], calories: 102, protein: 21.54, carbs: 0.14, fat: 1.66 },
+  { id: '174519', name: 'صدر ديك رومي مشوي مع محلول مضاف', raw: false, portion: 'لحم الصدر فقط، مشوي مع محلول مضاف', aliases: ['صدر ديك رومي مشوي', 'ديك رومي مشوي', 'roasted turkey breast with solution'], calories: 127, protein: 26.97, carbs: 0, fat: 2.08 },
+  { id: '174030', name: 'لحم بقري مفروم نيء 90% قليل الدهن', raw: false, portion: 'لحم بقري مفروم نيء، 90% لحم و10% دهون', aliases: ['لحم بقري مفروم 90 10 نيء', 'لحم مفروم بقري نيء 90 10', 'raw 90 percent lean ground beef'], calories: 176, protein: 20, carbs: 0, fat: 10 },
+  { id: '171794', name: 'لحم بقري مفروم مطبوخ 90% قليل الدهن', raw: false, portion: 'مفروم ومطبوخ بالمقلاة، 90% لحم و10% دهون', aliases: ['لحم بقري مفروم 90 10 مطبوخ', 'لحم مفروم بقري مطبوخ 90 10', 'cooked 90 percent lean ground beef'], calories: 230, protein: 28.45, carbs: 0, fat: 12.04 },
+  { id: '172487', name: 'فخذ ضأن مشوي قليل الدهن', raw: false, portion: 'فخذ ضأن، الجزء قليل الدهن فقط، مشوي', aliases: ['فخذ ضأن مشوي قليل الدهن', 'لحم خروف قليل الدهن مشوي', 'lean roasted lamb leg'], calories: 180, protein: 28.17, carbs: 0, fat: 6.67 },
+  { id: '171998', name: 'سلمون أطلسي بري مطبوخ', raw: false, portion: 'سلمون أطلسي بري مطبوخ بحرارة جافة دون إضافات', aliases: ['سلمون مطبوخ', 'سلمون مشوي', 'سمك سلمون مطبوخ', 'cooked wild atlantic salmon'], calories: 182, protein: 25.44, carbs: 0, fat: 8.13 },
+  { id: '171956', name: 'سمك قد أطلسي مطبوخ', raw: false, portion: 'سمك القد الأطلسي مطبوخ بحرارة جافة دون إضافات', aliases: ['سمك القد مطبوخ', 'قد أطلسي مطبوخ', 'cooked atlantic cod'], calories: 105, protein: 22.83, carbs: 0, fat: 0.86 },
+  { id: '175180', name: 'جمبري مطبوخ', raw: false, portion: 'جمبري مطبوخ دون إضافات', aliases: ['جمبري مطبوخ', 'روبيان مطبوخ', 'shrimp cooked', 'cooked shrimp'], calories: 99, protein: 23.98, carbs: 0.2, fat: 0.28 },
+  { id: '171267', name: 'حليب قليل الدسم 2%', raw: false, portion: 'حليب بقري 2% دسم؛ الكوب 244 غ', aliases: ['حليب 2%', 'حليب قليل الدسم 2%', 'حليب بقري 2%', '2 percent milk', '2% milk'], calories: 50, protein: 3.3, carbs: 4.8, fat: 1.98 },
+  { id: '172182', name: 'جبن قريش قليل الدسم 2%', raw: false, portion: 'جبن قريش قليل الدسم 2%', aliases: ['جبن قريش قليل الدسم', 'جبن قريش 2%', 'cottage cheese 2 percent'], calories: 81, protein: 10.45, carbs: 4.76, fat: 2.27 },
+  { id: '170899', name: 'جبن شيدر', raw: false, portion: 'جبن شيدر حاد، شرائح', aliases: ['جبن شيدر', 'شيدر', 'cheddar cheese', 'cheddar'], calories: 410, protein: 24.25, carbs: 2.13, fat: 33.82 },
+  { id: '170845', name: 'جبن موزاريلا كامل الدسم', raw: false, portion: 'موزاريلا من الحليب كامل الدسم', aliases: ['جبن موزاريلا', 'موزاريلا', 'mozzarella cheese', 'mozzarella'], calories: 299, protein: 22.17, carbs: 2.4, fat: 22.14 },
+  { id: '173420', name: 'جبن فيتا', raw: false, portion: 'جبن فيتا', aliases: ['جبن فيتا', 'جبنة فيتا', 'feta cheese', 'feta'], calories: 265, protein: 14.21, carbs: 3.88, fat: 21.49 },
+  { id: '170903', name: 'زبادي يوناني سادة قليل الدسم', raw: false, portion: 'زبادي يوناني سادة قليل الدسم', aliases: ['زبادي يوناني', 'زبادي يوناني سادة', 'زبادي يوناني قليل الدسم', 'plain low fat greek yogurt'], calories: 73, protein: 9.95, carbs: 3.94, fat: 1.92 },
+  { id: '169704', name: 'أرز بني مطبوخ', raw: false, portion: 'أرز بني طويل الحبة مطبوخ؛ الكوب نحو 195 غ', aliases: ['أرز بني مطبوخ', 'رز بني مطبوخ', 'cooked brown rice'], calories: 123, protein: 2.74, carbs: 25.58, fat: 0.97 },
+  { id: '169737', name: 'مكرونة مطبوخة', raw: false, portion: 'مكرونة مطبوخة دون ملح مضاف', aliases: ['مكرونة مطبوخة', 'معكرونة مطبوخة', 'مكرونه مسلوقه', 'cooked pasta', 'pasta cooked'], calories: 158, protein: 5.8, carbs: 30.86, fat: 0.93 },
+  { id: '172421', name: 'عدس مطبوخ', raw: false, portion: 'عدس مسلوق دون ملح مضاف؛ الكوب نحو 198 غ', aliases: ['عدس مطبوخ', 'عدس مسلوق', 'cooked lentils', 'boiled lentils'], calories: 116, protein: 9.02, carbs: 20.13, fat: 0.38 },
+  { id: '173757', name: 'حمص حب مسلوق', raw: false, portion: 'حب حمص مسلوق دون ملح؛ الكوب نحو 164 غ', aliases: ['حمص حب مسلوق', 'حب الحمص المسلوق', 'حمص حب مطبوخ', 'cooked chickpeas', 'boiled chickpeas', 'cooked garbanzo beans'], calories: 164, protein: 8.86, carbs: 27.42, fat: 2.59 },
+  { id: '168917', name: 'كينوا مطبوخة', raw: false, portion: 'كينوا مطبوخة؛ الكوب نحو 185 غ', aliases: ['كينوا مطبوخة', 'كينوا مسلوقة', 'cooked quinoa'], calories: 120, protein: 4.4, carbs: 21.3, fat: 1.92 },
+  { id: '174916', name: 'خبز بيتا من القمح الكامل', raw: false, portion: 'خبز بيتا من القمح الكامل', aliases: ['خبز بيتا قمح كامل', 'خبز عربي قمح كامل', 'whole wheat pita', 'whole wheat pita bread'], calories: 262, protein: 9.8, carbs: 55.89, fat: 1.71 },
+  { id: '170567', name: 'لوز', raw: false, portion: 'لوز، الجزء المأكول', aliases: ['لوز', 'almonds', 'almond'], calories: 579, protein: 21.15, carbs: 21.55, fat: 49.93 },
+  { id: '172458', name: 'زبدة فول سوداني قليلة الدسم', raw: false, portion: 'زبدة فول سوداني ناعمة قليلة الدسم', aliases: ['زبدة فول سوداني قليلة الدسم', 'زبدة الفول السوداني قليلة الدسم', 'reduced fat peanut butter'], calories: 520, protein: 25.9, carbs: 35.65, fat: 34 },
 ] as const;

@@ -573,14 +573,14 @@ function LinkChip({ icon, label, onPress, testID }: { icon: React.ComponentProps
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: 'flex-end', gap: 4 },
-  title: { fontSize: 28, fontWeight: '800', textAlign: 'right' },
+  header: { alignItems: 'flex-end', gap: 5, paddingTop: 2 },
+  title: { fontSize: 29, fontWeight: '800', letterSpacing: -0.5, textAlign: 'right' },
   subtitle: { fontSize: 13, lineHeight: 19, textAlign: 'right', writingDirection: 'rtl' },
   searchRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
-  searchBox: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, minHeight: 50 },
+  searchBox: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, minHeight: 54 },
   searchInput: { flex: 1, fontSize: 15, textAlign: 'right', writingDirection: 'rtl', paddingVertical: 10 },
-  iconBtn: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  segment: { flexDirection: 'row-reverse', borderRadius: 16, padding: 4, gap: 4 },
+  iconBtn: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexDirection: 'row-reverse', borderRadius: 17, padding: 4, gap: 4 },
   segmentItem: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 12 },
   segmentText: { fontSize: 13, fontWeight: '800' },
   scopeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },

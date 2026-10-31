@@ -69,11 +69,12 @@ function ClassicTabLayout() {
         headerShown: false,
         tabBarStyle: {
           position: 'absolute',
-          backgroundColor: isIOS ? 'transparent' : colors.background,
+          backgroundColor: isIOS ? 'transparent' : colors.card,
           borderTopWidth: isWeb ? 1 : 0,
           borderTopColor: colors.border,
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          ...(isWeb ? { height: 84 } : { height: 68, paddingTop: 7, paddingBottom: 7 }),
+          ...(Platform.OS === 'android' ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
@@ -86,7 +87,7 @@ function ClassicTabLayout() {
             <View
               style={logicalStyle([
                 StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
+                { backgroundColor: colors.card },
               ])}
             />
           ) : null,

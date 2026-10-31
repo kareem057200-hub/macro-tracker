@@ -35,6 +35,27 @@ const assumptions: Record<string, { grams: number; aliases: string[]; spoon?: nu
   '169097': { grams: 131, aliases: [] },
   '169928': { grams: 150, aliases: [] },
   '169910': { grams: 200, aliases: [] },
+  '169949': { grams: 66, aliases: [] },
+  '168162': { grams: 8, aliases: [] },
+  '169134': { grams: 282, cup: 87, aliases: [] },
+  '168153': { grams: 69, cup: 180, aliases: [] },
+  '169118': { grams: 178, cup: 161, aliases: [] },
+  '169124': { grams: 84, cup: 165, aliases: [] },
+  '167765': { grams: 286, cup: 152, plate: 286, aliases: [] },
+  '171711': { grams: 148, cup: 148, aliases: [] },
+  '171706': { grams: 100, cup: 230, aliases: [] },
+  '170379': { grams: 91, cup: 91, aliases: [] },
+  '170108': { grams: 119, cup: 149, aliases: [] },
+  '169291': { grams: 196, cup: 124, aliases: [] },
+  '171267': { grams: 244, cup: 244, aliases: [] },
+  '169704': { grams: 195, cup: 195, plate: 250, aliases: [] },
+  '169737': { grams: 140, cup: 140, aliases: [] },
+  '172421': { grams: 198, cup: 198, aliases: [] },
+  '173757': { grams: 164, cup: 164, aliases: [] },
+  '168917': { grams: 185, cup: 185, aliases: [] },
+  '174916': { grams: 60, aliases: [] },
+  '170567': { grams: 28, aliases: [] },
+  '172458': { grams: 16, spoon: 16, aliases: [] },
   '170393': { grams: 61, aliases: [] },
   '168878': { grams: 250, spoon: 15, cup: 158, plate: 250, aliases: ['رز', 'ارز', 'رز ابيض', 'ارز ابيض', 'ارز مطبوخ', 'رز مطبوخ', 'رز ابيض مطبوخ', 'ارز ابيض مطبوخ'] },
   '171477': { grams: 150, aliases: ['دجاج', 'صدر دجاج', 'دجاج مشوي', 'صدر دجاج مشوي', 'صدر دجاج مطبوخ'] },
@@ -82,7 +103,7 @@ export function parseMealText(description: string): MealPart[] | null {
         text = text.slice(measure[0].length);
       }
     }
-    const food = mealReferences.find(food => food.mealAliases.includes(text));
+    const food = mealReferences.find(food => food.mealAliases.includes(text.replace(/^ال/, '')));
     if (!food || quantity <= 0 || quantity > 10000 || (unit !== 'g' && unit !== 'portion' && !food[unit])) return null;
     parts.push({ id: food.id, quantity, unit });
   }

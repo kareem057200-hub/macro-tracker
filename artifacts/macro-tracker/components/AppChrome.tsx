@@ -17,7 +17,7 @@ export function LanguageToggle({ testID = 'language-toggle' }: { testID?: string
       testID={testID}
       hitSlop={6}
       onPress={toggleLanguage}
-      style={logicalStyle(({ pressed }) => [styles.toggle, { borderColor: colors.primary, backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 }])}
+      style={logicalStyle(({ pressed }) => [styles.toggle, { borderColor: colors.border, backgroundColor: colors.card, opacity: pressed ? 0.72 : 1 }])}
     >
       <Feather name="globe" size={13} color={colors.primary} />
       <Text style={logicalStyle([styles.toggleText, { color: colors.primary }])}>{language === 'ar' ? 'EN' : 'ع'}</Text>
@@ -102,9 +102,9 @@ function Btn({ label, onPress, primary, testID }: { label: string; onPress: () =
 }
 
 const styles = StyleSheet.create({
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 11, borderRadius: 18, borderWidth: 1.5 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 11, borderRadius: 18, borderWidth: 1 },
   toggleText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
-  banner: { borderWidth: 1, borderRadius: 20, padding: 14, gap: 12 },
+  banner: { borderWidth: 1, borderRadius: 22, padding: 16, gap: 12 },
   bannerHead: { alignItems: 'flex-start', gap: 10 },
   bannerTitle: { fontSize: 14.5, fontWeight: '800', lineHeight: 21 },
   bannerBody: { fontSize: 12.5, lineHeight: 19 },

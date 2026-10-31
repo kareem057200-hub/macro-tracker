@@ -12,6 +12,8 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
 import { useI18n , logicalStyle} from '@/lib/i18n';
@@ -33,7 +35,7 @@ export function Page({
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const contentContainerStyle = [
     styles.pageContent,
-    { paddingTop: topInset + 12, paddingBottom: bottomInset + 104 },
+    { paddingTop: topInset + 14, paddingBottom: bottomInset + 112 },
   ];
 
   return (
@@ -95,7 +97,7 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
     <View
       style={logicalStyle([
         styles.card,
-        { backgroundColor: colors.card, borderColor: colors.border },
+        { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.foreground },
         style,
       ])}
     >
@@ -123,23 +125,29 @@ export function ActionButton({
 }) {
   const colors = useColors();
   const { row } = useI18n();
+  const reduceMotion = useReducedMotion();
   const bg = secondary ? colors.secondary : colors.primary;
   const fg = secondary ? colors.secondaryForeground : colors.primaryForeground;
   return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled || loading}
-      onPress={onPress}
-      testID={testID}
-      style={logicalStyle(({ pressed }) => [
-        styles.actionButton,
-        { flexDirection: row },
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 },
-      ])}
-    >
-      {loading ? <ActivityIndicator color={fg} /> : icon}
-      <Text style={logicalStyle([styles.actionText, { color: fg }])}>{title}</Text>
-    </Pressable>
+    <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(240)}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={disabled || loading}
+        onPress={() => {
+          Haptics.selectionAsync().catch(() => {});
+          onPress();
+        }}
+        testID={testID}
+        style={logicalStyle(({ pressed }) => [
+          styles.actionButton,
+          { flexDirection: row },
+          { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.88 : 1, transform: [{ scale: pressed && !disabled ? 0.985 : 1 }] },
+        ])}
+      >
+        {loading ? <ActivityIndicator color={fg} /> : icon}
+        <Text style={logicalStyle([styles.actionText, { color: fg }])}>{title}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -233,14 +241,22 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  pageContent: { paddingHorizontal: 20, gap: 18 },
-  heading: { alignItems: 'flex-end', gap: 5, marginBottom: 2 },
-  title: { fontSize: 29, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
-  subtitle: { fontSize: 14.5, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
-  card: { borderWidth: 1, borderRadius: 22, padding: 18 },
+  pageContent: { paddingHorizontal: 20, gap: 16 },
+  heading: { alignItems: 'flex-end', gap: 6, marginBottom: 3 },
+  title: { fontSize: 29, fontWeight: '800', letterSpacing: -0.5, textAlign: 'right', writingDirection: 'rtl' },
+  subtitle: { fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
+  card: {
+    borderWidth: 1,
+    borderRadius: 24,
+    padding: 18,
+    shadowOpacity: 0.035,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 1,
+  },
   actionButton: {
-    minHeight: 50,
-    borderRadius: 16,
+    minHeight: 52,
+    borderRadius: 17,
     paddingHorizontal: 16,
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -252,9 +268,9 @@ const styles = StyleSheet.create({
   fieldNote: { fontSize: 12.5, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   fieldLabel: { fontSize: 13.5, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
   input: {
-    minHeight: 50,
+    minHeight: 52,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 14,
     fontSize: 16,
     textAlign: 'right',
