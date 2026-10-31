@@ -1,0 +1,263 @@
+import { Feather } from '@/components/SafeFeather';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { ActionButton, Card, Page } from '@/components/MacroUI';
+import { RecipeCard } from '@/components/recipes/RecipeCard';
+import { RecipeEditor } from '@/components/recipes/RecipeEditor';
+import { MAX_AMOUNT, MAX_PORTIONS, emptyForm, styles, type AddPanel, type Form } from '@/components/recipes/shared';
+import { useMacro } from '@/context/MacroContext';
+import { useColors } from '@/hooks/useColors';
+import { isRecipeFood, recipePortionGrams, type RecipeFood } from '@/lib/recipes';
+import { parseDecimalInRange } from '@/lib/number-input';
+
+type Pending = { kind: 'new' } | { kind: 'edit'; recipe: RecipeFood };
+
+const formFromRecipe = (recipe: RecipeFood): Form => ({
+  editingId: recipe.id,
+  name: recipe.name,
+  notes: recipe.recipe.notes,
+  servingsText: String(recipe.recipe.servings),
+  yieldText: String(recipe.recipe.yieldGrams),
+  ingredients: recipe.recipe.ingredients.map((i) => ({ id: i.id, food: i.food, amountText: String(i.amount) })),
+});
+
+export default function RecipesScreen() {
+  const colors = useColors();
+  const { customFoods, productLibrary, entries, saveRecipe, deleteRecipe, addFood, selectedDiaryDate, setSelectedDiaryDate } = useMacro();
+
+  const recipes = useMemo(() => customFoods.filter(isRecipeFood) as RecipeFood[], [customFoods]);
+  const [mode, setMode] = useState<'list' | 'edit'>('list');
+  const [query, setQuery] = useState('');
+  const [form, setForm] = useState<Form>(emptyForm);
+  const [dirty, setDirty] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [addPanel, setAddPanel] = useState<AddPanel | null>(null);
+  const [addError, setAddError] = useState('');
+  const [toast, setToast] = useState('');
+  const addingRef = useRef(false);
+  // Stays locked after a successful save until the user explicitly opens a new/existing form.
+  const savedRef = useRef(false);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Safe account change: drop panels pointing at recipes no longer owned.
+  useEffect(() => {
+    if (addPanel && !recipes.some((r) => r.id === addPanel.recipeId)) { setAddPanel(null); addingRef.current = false; }
+    if (confirmDelete && !recipes.some((r) => r.id === confirmDelete)) setConfirmDelete(null);
+    if (form.editingId && !savedRef.current && !recipes.some((r) => r.id === form.editingId)) setForm((f) => ({ ...f, editingId: null }));
+  }, [recipes, addPanel, confirmDelete, form.editingId]);
+
+  const filtered = useMemo(() => {
+    const n = query.trim().toLocaleLowerCase();
+    return n ? recipes.filter((r) => `${r.name} ${r.recipe.notes}`.toLocaleLowerCase().includes(n)) : recipes;
+  }, [recipes, query]);
+
+  const openForm = (next: Form | null) => {
+    savedRef.current = false;
+    if (next) { setForm(next); setDirty(false); }
+    setSubmitted(false);
+    setPending(null);
+    setConfirmDelete(null);
+    setAddPanel(null);
+    setMode('edit');
+  };
+  const startNew = () => {
+    if (dirty && form.editingId) { setPending({ kind: 'new' }); return; }
+    openForm(dirty ? null : emptyForm());
+  };
+  const startEdit = (recipe: RecipeFood) => {
+    if (dirty && form.editingId === recipe.id) { openForm(null); return; }
+    if (dirty) { setPending({ kind: 'edit', recipe }); return; }
+    openForm(formFromRecipe(recipe));
+  };
+  const confirmSwitch = () => {
+    if (!pending) return;
+    openForm(pending.kind === 'new' ? emptyForm() : formFromRecipe(pending.recipe));
+  };
+  const discard = () => { setForm(emptyForm()); setDirty(false); setSubmitted(false); setPending(null); setMode('list'); };
+
+  const openAdd = (recipe: RecipeFood) => {
+    addingRef.current = false;
+    setAddError('');
+    setConfirmDelete(null);
+    setAddPanel({ recipeId: recipe.id, date: selectedDiaryDate, meal: 'الغداء', mode: 'servings', amountText: '1' });
+  };
+
+  const commitAdd = (recipe: RecipeFood) => {
+    if (addingRef.current || !addPanel) return;
+    addingRef.current = true;
+    const value = parseDecimalInRange(addPanel.amountText, 0.01, addPanel.mode === 'servings' ? MAX_PORTIONS : MAX_AMOUNT);
+    if (value === null || value <= 0) {
+      addingRef.current = false;
+      setAddError(addPanel.mode === 'servings' ? 'أدخل عدد حصص صحيحًا أكبر من صفر.' : 'أدخل وزنًا صحيحًا بالجرام أكبر من صفر.');
+      return;
+    }
+    const { meal, date } = addPanel;
+    try {
+      const grams = addPanel.mode === 'servings' ? recipePortionGrams(recipe.recipe, value) : value;
+      if (!Number.isFinite(grams) || grams <= 0 || grams > MAX_AMOUNT) throw new Error('الكمية الناتجة خارج الحد المسموح (حتى 100000 غ).');
+      addFood(recipe, meal, grams, date);
+    } catch (err) {
+      addingRef.current = false;
+      setAddError(err instanceof Error && err.message ? err.message : 'تعذر التسجيل. حاول مرة أخرى.');
+      return;
+    }
+    setSelectedDiaryDate(date);
+    setAddPanel(null);
+    setToast(`سُجّلت ${recipe.name} في ${meal}`);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const confirmDeleteNow = (id: string) => {
+    deleteRecipe(id);
+    setConfirmDelete(null);
+    if (form.editingId === id) discard();
+    setToast('حُذفت الوصفة. سجلّك السابق لم يتغير.');
+  };
+
+  // Throws on failure so the editor can show the message; guard is released only then.
+  const onSave = (recipe: RecipeFood) => {
+    if (savedRef.current) return;
+    savedRef.current = true;
+    try {
+      saveRecipe(recipe);
+    } catch (err) {
+      savedRef.current = false;
+      throw err;
+    }
+    setToast(form.editingId ? 'حُدّثت الوصفة' : 'حُفظت الوصفة');
+    setForm(emptyForm());
+    setDirty(false);
+    setSubmitted(false);
+    setMode('list');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Page keyboardAware>
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={mode === 'edit' ? 'العودة إلى قائمة الوصفات' : 'رجوع'}
+            testID="recipes-back"
+            hitSlop={6}
+            onPress={() => (mode === 'edit' ? setMode('list') : router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+            style={({ pressed }) => [styles.roundBtn, { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Feather name="arrow-right" size={20} color={colors.foreground} />
+          </Pressable>
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              {mode === 'list' ? 'وصفاتي' : form.editingId ? 'تعديل الوصفة' : 'وصفة جديدة'}
+            </Text>
+            <Text style={[styles.sub, { color: colors.mutedForeground }]}>
+              {mode === 'list' ? 'أكلك البيتي محسوب مرة واحدة، وتسجّله بلمسة' : 'المكونات بقيمها الأصلية، والوزن النهائي بعد الطبخ'}
+            </Text>
+          </View>
+        </View>
+
+        {mode === 'list' ? (
+          <>
+            {dirty ? (
+              <Card style={[styles.draftNote, { backgroundColor: colors.secondary, borderColor: colors.secondary }]}>
+                <Text style={[styles.body, { color: colors.secondaryForeground }]}>
+                  {pending
+                    ? `لديك تعديلات غير محفوظة على «${form.name.trim() || 'وصفة جديدة'}». تجاهلها وفتح ${pending.kind === 'new' ? 'وصفة جديدة' : `«${pending.recipe.name}»`}؟`
+                    : `لديك ${form.editingId ? 'تعديلات غير محفوظة على' : 'وصفة غير محفوظة:'} «${form.name.trim() || 'بدون اسم'}».`}
+                </Text>
+                <View style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <ActionButton title="متابعة التحرير" onPress={() => openForm(null)} testID="resume-recipe-draft" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <ActionButton title={pending ? 'تجاهل وافتح' : 'تجاهل'} secondary onPress={pending ? confirmSwitch : discard} testID="discard-recipe-draft" />
+                  </View>
+                </View>
+              </Card>
+            ) : null}
+
+            <View style={styles.row}>
+              <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.input }]}>
+                <Feather name="search" size={18} color={colors.mutedForeground} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="ابحث في وصفاتك"
+                  placeholderTextColor={colors.mutedForeground}
+                  testID="recipes-search"
+                  style={[styles.searchInput, { color: colors.foreground }]}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="وصفة جديدة"
+                testID="new-recipe"
+                onPress={startNew}
+                style={({ pressed }) => [styles.newBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Feather name="plus" size={18} color={colors.primaryForeground} />
+                <Text style={[styles.newBtnText, { color: colors.primaryForeground }]}>جديدة</Text>
+              </Pressable>
+            </View>
+
+            {recipes.length === 0 ? (
+              <Card style={styles.empty}>
+                <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+                  <Feather name="book-open" size={22} color={colors.accentForeground} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>لا وصفات بعد</Text>
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+                  أضف مكونات طبختك، وعدد الحصص، ووزن القدر بعد الطبخ. نحسب لك الحصة ولكل 100 غ.
+                </Text>
+                <ActionButton title="أنشئ أول وصفة" onPress={startNew} testID="empty-new-recipe" />
+              </Card>
+            ) : filtered.length === 0 ? (
+              <Text style={[styles.body, { color: colors.mutedForeground, textAlign: 'center' }]}>لا وصفة تطابق «{query.trim()}».</Text>
+            ) : (
+              filtered.map((recipe) => (
+                <RecipeCard
+                  key={recipe.id}
+                  recipe={recipe}
+                  panel={addPanel?.recipeId === recipe.id ? addPanel : null}
+                  addError={addPanel?.recipeId === recipe.id ? addError : ''}
+                  confirming={confirmDelete === recipe.id}
+                  onOpenAdd={() => openAdd(recipe)}
+                  onPanelChange={(p) => { setAddPanel(p); setAddError(''); }}
+                  onCommitAdd={() => commitAdd(recipe)}
+                  onEdit={() => startEdit(recipe)}
+                  onAskDelete={() => { setAddPanel(null); setConfirmDelete(recipe.id); }}
+                  onCancelDelete={() => setConfirmDelete(null)}
+                  onDelete={() => confirmDeleteNow(recipe.id)}
+                />
+              ))
+            )}
+          </>
+        ) : (
+          <RecipeEditor
+            form={form}
+            submitted={submitted}
+            onChange={(next) => { setForm(next); setDirty(true); }}
+            onSubmitAttempt={() => setSubmitted(true)}
+            onSave={onSave}
+            onCancel={discard}
+            pickFrom={{ customFoods, productLibrary, entries }}
+          />
+        )}
+      </Page>
+      {toast ? (
+        <View pointerEvents="none" style={[styles.toast, { backgroundColor: colors.foreground }]}>
+          <Text style={[styles.toastText, { color: colors.background }]}>{toast}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}

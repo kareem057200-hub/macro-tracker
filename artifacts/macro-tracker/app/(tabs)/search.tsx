@@ -374,6 +374,7 @@ export default function CatalogScreen() {
             <View style={styles.linkRow}>
               <LinkChip icon="edit-3" label="منتج يدوي" onPress={() => router.push('/manual-food')} testID="analyze-product-photo-link" />
               <LinkChip icon="zap" label="اكتب وش أكلت" onPress={() => router.push('/quick-food')} testID="quick-food-link" />
+              <LinkChip icon="book" label="وصفاتي" onPress={() => router.push('/recipes')} testID="search-open-recipes" />
             </View>
           </View>
         ) : null}
@@ -590,7 +591,7 @@ const styles = StyleSheet.create({
   shortcutIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   shortcutText: { fontSize: 12, fontWeight: '700' },
   sectionLabel: { fontSize: 16, fontWeight: '800', textAlign: 'right' },
-  hint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  hint: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   linkRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   linkChip: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
   linkChipText: { fontSize: 12, fontWeight: '800' },

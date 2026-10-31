@@ -21,6 +21,7 @@ export type FoodProduct = {
   nutritionBasis?: '100g' | '100ml';
   nutritionComplete?: true;
   source: 'Open Food Facts' | 'manual';
+  recipe?: import('./recipes').RecipeDefinition;
 };
 
 export type IncompleteFoodProduct = {

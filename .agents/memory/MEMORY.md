@@ -22,3 +22,4 @@
 - [RevenueCat write authorization](revenuecat-write-authorization.md) — Customer reads can work while grants fail; check OAuth write scopes before reconnecting.
 - [Exercise teaching](exercise-teaching.md) — Seat setup is machine-specific; prefer controlled diagrams over inaccurate AI motion, with Arabic narration and landscape 1080p.
 - [Barcode diary expectations](barcode-diary-expectations.md) — Scanned-product confirmation records directly in the chosen diary day and meal, not an undisclosed draft.
+- [Recipe nutrition policy](recipe-nutrition-policy.md) — Preserve ingredient units and accepted diary values; mixed units cannot imply a prepared recipe weight.

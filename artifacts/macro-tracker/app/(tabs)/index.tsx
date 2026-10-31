@@ -339,6 +339,24 @@ export default function TodayScreen() {
         <QuickTile icon="image" label="صوّر الملصق" sub="استخراج الماكروز" onPress={() => router.push('/manual-food')} testID="analyze-product-photo" />
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="افتح وصفاتي"
+        testID="open-recipes"
+        onPress={() => router.push('/recipes')}
+      >
+        <Card style={styles.suggestionCard}>
+          <View style={[styles.suggestionIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="book" size={18} color={colors.secondaryForeground} />
+          </View>
+          <View style={styles.suggestionContent}>
+            <Text style={[styles.suggestionTitle, { color: colors.foreground }]}>وصفاتي</Text>
+            <Text style={[styles.suggestionSubtitle, { color: colors.mutedForeground }]}>احفظ طبخك البيتي وسجّله بالحصة أو بالجرام</Text>
+          </View>
+          <Feather name="arrow-left" size={17} color={colors.primary} />
+        </Card>
+      </Pressable>
+
       <Card style={styles.waterCard}>
         <View style={styles.waterHead}>
           <View style={[styles.waterIcon, { backgroundColor: colors.secondary }]}>
@@ -467,12 +485,12 @@ const styles = StyleSheet.create({
   macroMiniTrack: { width: '100%', height: 6, borderRadius: 3, overflow: 'hidden', flexDirection: 'row-reverse' },
   macroMiniFill: { height: 6, borderRadius: 3 },
   macroLeftValue: { fontSize: 15, fontWeight: '800' },
-  macroLeftLabel: { fontSize: 10 },
+  macroLeftLabel: { fontSize: 11.5 },
   quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 20, padding: 14, gap: 6, alignItems: 'flex-end', minHeight: 104 },
   quickIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
-  quickSub: { fontSize: 11, textAlign: 'right' },
+  quickSub: { fontSize: 12, textAlign: 'right' },
   waterCard: { gap: 12, paddingVertical: 14 },
   waterHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   waterIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
@@ -491,7 +509,7 @@ const styles = StyleSheet.create({
   calendarHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   calendarHeading: { flex: 1, alignItems: 'center', gap: 2 },
   calendarMonth: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  calendarHint: { fontSize: 10, textAlign: 'center' },
+  calendarHint: { fontSize: 11, textAlign: 'center' },
   calendarHeaderActions: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5 },
   calendarArrow: { width: 31, height: 31, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   todayShortcut: { paddingHorizontal: 4, paddingVertical: 6 },
@@ -499,7 +517,7 @@ const styles = StyleSheet.create({
   weekRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start' },
   dayButton: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   dayPressed: { opacity: 0.65 },
-  dayName: { width: '100%', fontSize: 8.5, textAlign: 'center' },
+  dayName: { width: '100%', fontSize: 9.5, textAlign: 'center' },
   dayNameSelected: { fontWeight: '800' },
   dayCircle: { width: 37, height: 37, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   dayCircleLogged: { borderWidth: 1.5 },
@@ -523,8 +541,8 @@ const styles = StyleSheet.create({
   suggestionCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, paddingVertical: 15 },
   suggestionIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   suggestionContent: { flex: 1, alignItems: 'flex-end', gap: 4 },
-  suggestionTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
-  suggestionSubtitle: { fontSize: 11, textAlign: 'right' },
+  suggestionTitle: { fontSize: 15, fontWeight: '800', textAlign: 'right' },
+  suggestionSubtitle: { fontSize: 12.5, lineHeight: 18, textAlign: 'right' },
   quickActions: { gap: 10 },
   mealsHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
   mutedText: { fontSize: 12 },
@@ -536,6 +554,6 @@ const styles = StyleSheet.create({
   foodLine: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, borderTopWidth: 1, paddingTop: 12 },
   foodInfo: { flex: 1, alignItems: 'flex-end', gap: 4 },
   foodTitle: { fontSize: 14, fontWeight: '700' },
-  foodMeta: { fontSize: 11 },
+  foodMeta: { fontSize: 12 },
   foodDot: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

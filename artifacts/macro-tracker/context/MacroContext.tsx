@@ -11,12 +11,14 @@ import React, {
 } from 'react';
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
 import { useSession } from '@clerk/expo';
-import { AppState, View, Text, Pressable } from 'react-native';
+import { AppState, Platform, View, Text, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import { buildWorkoutSets } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
+import { isRecipeFood, makeRecipeFood, type RecipeFood } from '@/lib/recipes';
 import { isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
 export type MealName = string;
@@ -133,6 +135,8 @@ type MacroContextValue = {
   retrySync: () => void;
   addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string) => void;
   addFoods: (items: MealFoodInput[], meal: MealName, date?: string) => void;
+  saveRecipe: (food: RecipeFood) => void;
+  deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
   addWeight: (kilograms: number) => void;
   addMeasurements: (measurements: BodyMeasurements) => void;
@@ -333,6 +337,7 @@ function createLocalId(): string {
 
 export function MacroProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -388,6 +393,15 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     return () => clearTimeout(timer);
   }, [ready, loadAttempt]);
   const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
+  const [slowSave, setSlowSave] = useState(false);
+  // Automatic sync persists metadata every 15 seconds. Do not insert/remove a
+  // layout row for these short saves: that moves the entire screen and keyboard.
+  const saving = store.status === 'saving';
+  useEffect(() => {
+    if (!saving) { setSlowSave(false); return; }
+    const timer = setTimeout(() => setSlowSave(true), 700);
+    return () => clearTimeout(timer);
+  }, [saving]);
 
   const applySnapshot = useCallback((snapshot: MacroSnapshot) => {
     setEntries(snapshot.entries);
@@ -403,6 +417,17 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     setWorkoutSessions(snapshot.workoutSessions);
     setActiveWorkout(snapshot.activeWorkout);
   }, []);
+
+  const saveRecipe = useCallback((food: RecipeFood) => {
+    if (!store.ready) throw new Error('انتظر حتى يفتح سجلك قبل حفظ الوصفة.');
+    const validated = makeRecipeFood(food.id, food.name, food.recipe);
+    setCustomFoods(current => [validated, ...current.filter(item => item.id !== validated.id)]);
+  }, [store]);
+
+  const deleteRecipe = useCallback((id: string) => {
+    if (!store.ready) throw new Error('انتظر حتى يفتح سجلك قبل حذف الوصفة.');
+    setCustomFoods(current => current.filter(item => item.id !== id || !isRecipeFood(item)));
+  }, [store]);
 
   const appliedRef = useRef('');
   storeChanged.current = () => {
@@ -707,6 +732,8 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       retrySync,
       addFood,
       addFoods,
+      saveRecipe,
+      deleteRecipe,
       removeEntry,
       addWeight,
       addMeasurements,
@@ -750,6 +777,8 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       retrySync,
       addFood,
       addFoods,
+      saveRecipe,
+      deleteRecipe,
       removeEntry,
       addWeight,
       addMeasurements,
@@ -791,8 +820,12 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   };
   return <MacroContext.Provider value={value}>
     <View style={{ flex: 1 }}>
-      {Boolean(!ready || store.status !== 'saved' || store.notice) && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
-        <Text style={{ textAlign: 'right' }}>{store.status === 'error'
+      {Boolean(!ready || store.status === 'error' || slowSave || store.notice) && <View
+        testID="diary-save-status"
+        style={{ position: 'absolute', top: (Platform.OS === 'web' ? 67 : insets.top) + 8,
+          left: 16, right: 16, zIndex: 100, elevation: 8, padding: 12,
+          borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary }}>
+        <Text style={{ textAlign: 'right', color: colors.secondaryForeground }}>{store.status === 'error'
           ? 'تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.'
           : !ready ? 'جارٍ فتح سجلك…' : store.status === 'saving' ? 'جارٍ حفظ التغييرات على الجهاز…' : store.notice}</Text>
         {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>إعادة المحاولة</Text></Pressable>}

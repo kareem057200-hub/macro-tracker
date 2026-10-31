@@ -140,8 +140,10 @@ export function ActionButton({
 
 export function Field({
   label,
+  error,
+  hint,
   ...props
-}: TextInputProps & { label: string }) {
+}: TextInputProps & { label: string; error?: string; hint?: string }) {
   const colors = useColors();
   return (
     <View style={styles.fieldWrap}>
@@ -151,10 +153,15 @@ export function Field({
         {...props}
         style={[
           styles.input,
-          { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground },
+          { backgroundColor: colors.card, borderColor: error ? colors.destructive : colors.input, color: colors.foreground },
           props.style,
         ]}
       />
+      {error ? (
+        <Text style={[styles.fieldNote, { color: colors.destructive }]}>{error}</Text>
+      ) : hint ? (
+        <Text style={[styles.fieldNote, { color: colors.mutedForeground }]}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -201,7 +208,7 @@ export function SmallTag({ label, active = false }: { label: string; active?: bo
         },
       ]}
     >
-      <Text style={{ color: active ? colors.accentForeground : colors.mutedForeground, fontSize: 12 }}>
+      <Text style={{ color: active ? colors.accentForeground : colors.mutedForeground, fontSize: 12.5, fontWeight: '600' }}>
         {label}
       </Text>
     </View>
@@ -218,7 +225,7 @@ const styles = StyleSheet.create({
   pageContent: { paddingHorizontal: 20, gap: 18 },
   heading: { alignItems: 'flex-end', gap: 5, marginBottom: 2 },
   title: { fontSize: 29, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
-  subtitle: { fontSize: 14, textAlign: 'right', writingDirection: 'rtl' },
+  subtitle: { fontSize: 14.5, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
   card: { borderWidth: 1, borderRadius: 22, padding: 18 },
   actionButton: {
     minHeight: 50,
@@ -229,22 +236,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 9,
   },
-  actionText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  actionText: { fontSize: 15.5, fontWeight: '700', textAlign: 'center' },
   fieldWrap: { gap: 7 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  fieldNote: { fontSize: 12.5, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
+  fieldLabel: { fontSize: 13.5, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
   input: {
-    minHeight: 49,
+    minHeight: 50,
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
-    fontSize: 15,
+    fontSize: 16,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
   macroBarWrap: { gap: 8 },
   macroLabelLine: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   macroLabel: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
-  macroValue: { fontSize: 12, textAlign: 'right' },
+  macroValue: { fontSize: 12.5, textAlign: 'right' },
   track: { height: 8, borderRadius: 5, overflow: 'hidden', alignItems: 'flex-end', flexDirection: 'row-reverse' },
   fill: { height: 8, borderRadius: 5 },
   tag: { alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 30, borderWidth: 1 },

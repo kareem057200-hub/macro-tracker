@@ -50,6 +50,7 @@ function RootLayoutNav() {
       <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="quick-food" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="workouts" options={{ headerShown: false }} />
+      <Stack.Screen name="recipes" options={{ headerShown: false }} />
       <Stack.Screen name="workout-session" options={{ headerShown: false }} />
       <Stack.Screen name="body-progress" options={{ headerShown: false }} />
       <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal' }} />

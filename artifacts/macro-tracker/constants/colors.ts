@@ -23,7 +23,7 @@ const colors = {
     foreground: '#20231e',
 
     // Cards / elevated surfaces
-    card: '#ffffff',
+    card: '#fffdf9',
     cardForeground: '#20231e',
 
     // Primary action color (buttons, links, active states)
@@ -36,7 +36,7 @@ const colors = {
 
     // Muted / subdued elements (dividers, timestamps, placeholders)
     muted: '#eeeee8',
-    mutedForeground: '#77796f',
+    mutedForeground: '#64675d',
 
     // Accent highlights (badges, selected items, focus rings)
     accent: '#dce8d2',
@@ -47,8 +47,8 @@ const colors = {
     destructiveForeground: '#ffffff',
 
     // Borders and input outlines
-    border: '#e5e4dc',
-    input: '#e5e4dc',
+    border: '#e3e1d7',
+    input: '#dcdacf',
     protein: '#678d55',
     carbs: '#d89a45',
     fat: '#d56d59',
@@ -66,7 +66,7 @@ const colors = {
     secondary: '#2c362d',
     secondaryForeground: '#dfe8d8',
     muted: '#292d29',
-    mutedForeground: '#a3a69a',
+    mutedForeground: '#b1b4a8',
     accent: '#304333',
     accentForeground: '#dce8d2',
     destructive: '#e05d52',

@@ -1,6 +1,10 @@
 import { useColorScheme } from 'react-native';
 import colors from '@/constants/colors';
 
+const palettes = {
+  light: { ...colors.light, radius: colors.radius },
+  dark: { ...colors.dark, radius: colors.radius },
+};
 /**
  * Returns the design tokens for the current color scheme.
  *
@@ -11,6 +15,5 @@ import colors from '@/constants/colors';
  */
 export function useColors() {
   const scheme = useColorScheme();
-  const palette = scheme === 'dark' ? colors.dark : colors.light;
-  return { ...palette, radius: colors.radius };
+  return scheme === 'dark' ? palettes.dark : palettes.light;
 }
