@@ -1,16 +1,16 @@
 {
  "total": 1000,
- "supported": 688,
- "unsupportedCount": 312,
+ "supported": 695,
+ "unsupportedCount": 305,
  "familyCounts": {
   "benchPress": 49,
-  "fly": 14,
+  "fly": 15,
   "pushUp": 16,
   "pulldown": 9,
   "row": 30,
   "straightArm": 3,
   "overheadPress": 29,
-  "lateralRaise": 9,
+  "lateralRaise": 10,
   "rearDelt": 12,
   "facePull": 4,
   "curl": 52,
@@ -53,6 +53,7 @@
   "armCircles": 1,
   "sled": 5,
   "medBall": 6,
+  "ballLegCurl": 1,
   "pullApart": 1,
   "sideBend": 5,
   "lateralLunge": 2,
@@ -72,7 +73,7 @@
   "legRaiseLying": 2,
   "nordic": 4,
   "flutterKick": 2,
-  "seatedHamstringStretch": 3,
+  "seatedHamstringStretch": 4,
   "curlHighCable": 2,
   "hipFlexion": 2,
   "kneeToChest": 2,
@@ -82,19 +83,20 @@
   "treadmill": 6,
   "monsterWalk": 1,
   "kbSwing": 3,
+  "tricepsStretch": 2,
   "quadStretch": 2,
   "reverseHyper": 1,
   "jumpRope": 1,
   "rowErg": 1,
   "tricepsKickback": 5,
-  "stair": 1,
+  "stair": 2,
   "woodchop": 2,
   "sideStretch": 1,
   "toeTouch": 1,
   "jumpingJack": 1,
-  "tricepsStretch": 1,
   "tibRaise": 1,
   "skiErg": 1,
+  "jacobsLadder": 1,
   "armErg": 1
  },
  "unsupported": [
@@ -186,11 +188,6 @@
   {
    "id": "catalog-balance-board",
    "englishName": "Balance Board",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-ball-leg-curl",
-   "englishName": "Ball Leg Curl",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
@@ -296,11 +293,6 @@
   {
    "id": "catalog-cable-incline-triceps-extension",
    "englishName": "Cable Incline Triceps Extension",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
-   "id": "catalog-cable-iron-cross",
-   "englishName": "Cable Iron Cross",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
@@ -1064,11 +1056,6 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-overhead-triceps",
-   "englishName": "Overhead Triceps",
-   "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
    "id": "catalog-peroneals-smr",
    "englishName": "Peroneals-SMR",
    "reason": "self-myofascial release on a body area that needs side-lying, rotated or hand-held roller placement not drawable in this side view"
@@ -1221,11 +1208,6 @@
   {
    "id": "catalog-seated-glute",
    "englishName": "Seated Glute",
-   "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-seated-hamstring",
-   "englishName": "Seated Hamstring",
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
@@ -1449,11 +1431,6 @@
    "reason": "stretch/mobility drill without a validated pose model"
   },
   {
-   "id": "catalog-standing-low-pulley-deltoid-raise",
-   "englishName": "Standing Low-Pulley Deltoid Raise",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
    "id": "catalog-standing-low-pulley-one-arm-triceps-extension",
    "englishName": "Standing Low-Pulley One-Arm Triceps Extension",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -1472,11 +1449,6 @@
    "id": "catalog-standing-pelvic-tilt",
    "englishName": "Standing Pelvic Tilt",
    "reason": "stretch/mobility drill without a validated pose model"
-  },
-  {
-   "id": "catalog-step-mill",
-   "englishName": "Step Mill",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
   },
   {
    "id": "catalog-stomach-vacuum",
@@ -1634,11 +1606,6 @@
    "reason": "name matched \"squat\" but the specific variant is not modelled"
   },
   {
-   "id": "catalog-jacob-ladder",
-   "englishName": "Jacob's Ladder",
-   "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
-  },
-  {
    "id": "catalog-band-terminal-knee-extension",
    "englishName": "Band Terminal Knee Extension",
    "reason": "ambiguous or specialised setup; no validated diagram — shown as unsupported rather than approximated"
@@ -1737,7 +1704,7 @@
   "pec-deck": {
    "englishName": "Pec Deck Fly",
    "family": "fly",
-   "view": "front",
+   "view": "top",
    "motion": "dynamic",
    "rule": "fly",
    "variant": {
@@ -1750,7 +1717,8 @@
    "rationale": "englishName \"Pec Deck Fly\" matched rule \"fly\" (metadata equipment: machine); family \"fly\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
-    "imagery-not-human-reviewed"
+    "imagery-not-human-reviewed",
+    "top-view-looking-down-chest-faces-bottom"
    ]
   },
   "push-up": {
@@ -1883,7 +1851,7 @@
   "reverse-pec-deck": {
    "englishName": "Reverse Pec Deck",
    "family": "rearDelt",
-   "view": "front",
+   "view": "top",
    "motion": "dynamic",
    "rule": "fly",
    "variant": {
@@ -1895,7 +1863,8 @@
    "rationale": "englishName \"Reverse Pec Deck\" matched rule \"fly\" (metadata equipment: machine); family \"rearDelt\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
-    "imagery-not-human-reviewed"
+    "imagery-not-human-reviewed",
+    "top-view-looking-down-chest-faces-bottom"
    ]
   },
   "face-pull": {
@@ -3718,6 +3687,21 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-ball-leg-curl": {
+   "englishName": "Ball Leg Curl",
+   "family": "ballLegCurl",
+   "view": "side",
+   "motion": "dynamic",
+   "rule": "exact:ball leg curl",
+   "variant": {
+    "equip": "stabilityBall"
+   },
+   "rationale": "englishName \"Ball Leg Curl\" matched rule \"exact:ball leg curl\" (metadata equipment: accessory); family \"ballLegCurl\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-band-assisted-pull-up": {
    "englishName": "Band Assisted Pull-Up",
    "family": "pullUp",
@@ -4607,7 +4591,7 @@
   "catalog-butterfly": {
    "englishName": "Butterfly",
    "family": "fly",
-   "view": "front",
+   "view": "top",
    "motion": "dynamic",
    "rule": "fly",
    "variant": {
@@ -4620,7 +4604,8 @@
    "rationale": "englishName \"Butterfly\" matched rule \"fly\" (metadata equipment: machine); family \"fly\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
-    "imagery-not-human-reviewed"
+    "imagery-not-human-reviewed",
+    "top-view-looking-down-chest-faces-bottom"
    ]
   },
   "catalog-cable-chest-press": {
@@ -4742,6 +4727,23 @@
     "equip": "cable"
    },
    "rationale": "englishName \"Cable Internal Rotation\" matched rule \"shoulder rotation\" (metadata equipment: cable); family \"rotation\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-cable-iron-cross": {
+   "englishName": "Cable Iron Cross",
+   "family": "fly",
+   "view": "front",
+   "motion": "dynamic",
+   "rule": "exact:cable iron cross",
+   "variant": {
+    "kind": "cable",
+    "equip": "cable",
+    "path": "mid"
+   },
+   "rationale": "englishName \"Cable Iron Cross\" matched rule \"exact:cable iron cross\" (metadata equipment: cable); family \"fly\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -8907,6 +8909,19 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-overhead-triceps": {
+   "englishName": "Overhead Triceps",
+   "family": "tricepsStretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:overhead triceps",
+   "variant": {},
+   "rationale": "englishName \"Overhead Triceps\" matched rule \"exact:overhead triceps\" (metadata equipment: bodyweight); family \"tricepsStretch\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
   "catalog-pallof-press": {
    "englishName": "Pallof Press",
    "family": "topRotation",
@@ -9680,7 +9695,7 @@
   "catalog-reverse-machine-flyes": {
    "englishName": "Reverse Machine Flyes",
    "family": "rearDelt",
-   "view": "front",
+   "view": "top",
    "motion": "dynamic",
    "rule": "fly",
    "variant": {
@@ -9692,7 +9707,8 @@
    "rationale": "englishName \"Reverse Machine Flyes\" matched rule \"fly\" (metadata equipment: machine); family \"rearDelt\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
-    "imagery-not-human-reviewed"
+    "imagery-not-human-reviewed",
+    "top-view-looking-down-chest-faces-bottom"
    ]
   },
   "catalog-reverse-plate-curls": {
@@ -10302,6 +10318,19 @@
     "equip": "barbell"
    },
    "rationale": "englishName \"Seated Good Mornings\" matched rule \"hinge\" (metadata equipment: barbell); family \"hinge\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-seated-hamstring": {
+   "englishName": "Seated Hamstring",
+   "family": "seatedHamstringStretch",
+   "view": "side",
+   "motion": "static-hold",
+   "rule": "exact:seated hamstring",
+   "variant": {},
+   "rationale": "englishName \"Seated Hamstring\" matched rule \"exact:seated hamstring\" (metadata equipment: bodyweight); family \"seatedHamstringStretch\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -11679,6 +11708,24 @@
     "imagery-not-human-reviewed"
    ]
   },
+  "catalog-standing-low-pulley-deltoid-raise": {
+   "englishName": "Standing Low-Pulley Deltoid Raise",
+   "family": "lateralRaise",
+   "view": "front",
+   "motion": "dynamic",
+   "rule": "exact:standing low-pulley deltoid raise",
+   "variant": {
+    "equip": "cable",
+    "single": true
+   },
+   "rationale": "englishName \"Standing Low-Pulley Deltoid Raise\" matched rule \"exact:standing low-pulley deltoid raise\" (metadata equipment: cable); family \"lateralRaise\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed",
+    "one-side-shown-switch-sides",
+    "arc-shown-in-frontal-view"
+   ]
+  },
   "catalog-standing-military-press": {
    "englishName": "Standing Military Press",
    "family": "overheadPress",
@@ -11927,6 +11974,21 @@
     "kneeRaise": true
    },
    "rationale": "englishName \"Step-up with Knee Raise\" matched rule \"step-up\" (metadata equipment: bodyweight); family \"stepUp\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
+   ]
+  },
+  "catalog-step-mill": {
+   "englishName": "Step Mill",
+   "family": "stair",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:step mill",
+   "variant": {
+    "equip": "step mill"
+   },
+   "rationale": "englishName \"Step Mill\" matched rule \"exact:step mill\" (metadata equipment: cardio); family \"stair\" chosen from the named movement pattern, not from muscle group.",
    "flags": [
     "schematic-not-trainer-certified",
     "imagery-not-human-reviewed"
@@ -13320,6 +13382,21 @@
     "imagery-not-human-reviewed",
     "equipment-unspecified-in-metadata",
     "recovery-shown-as-reversed-drive"
+   ]
+  },
+  "catalog-jacob-ladder": {
+   "englishName": "Jacob's Ladder",
+   "family": "jacobsLadder",
+   "view": "side",
+   "motion": "cyclic",
+   "rule": "exact:jacob's ladder",
+   "variant": {
+    "equip": "Jacob's Ladder"
+   },
+   "rationale": "englishName \"Jacob's Ladder\" matched rule \"exact:jacob's ladder\" (metadata equipment: cardio); family \"jacobsLadder\" chosen from the named movement pattern, not from muscle group.",
+   "flags": [
+    "schematic-not-trainer-certified",
+    "imagery-not-human-reviewed"
    ]
   },
   "catalog-arm-ergometer": {

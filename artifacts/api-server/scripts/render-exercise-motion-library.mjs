@@ -13,17 +13,18 @@ import { Resvg } from '@resvg/resvg-js';
 import { motionSpec, renderMotionDiagram } from './exercise-motion-diagrams.mjs';
 
 const run = promisify(execFile);
-const root = 'generated-artifacts/exercise-motion';
 const original = 'generated-artifacts/exercise-media';
 const guides = JSON.parse(await readFile(`${original}/all-guides.json`, 'utf8'));
-const previous = JSON.parse(await readFile(`${original}/rendered-assets.json`, 'utf8'));
-const oldById = new Map(previous.map(e => [e.id, e]));
 const args = process.argv.slice(2);
+const language = args.includes('--english') ? 'en' : 'ar';
+const root = language === 'en' ? 'generated-artifacts/exercise-motion-en' : 'generated-artifacts/exercise-motion';
+const previousPath = language === 'en' ? `${root}/rendered-assets.json` : `${original}/rendered-assets.json`;
+const previous = await readFile(previousPath, 'utf8').then(JSON.parse).catch(() => []);
+const oldById = new Map(previous.map(e => [e.id, e]));
 const idsIndex = args.indexOf('--ids');
 const ids = idsIndex < 0 ? null : new Set(JSON.parse(await readFile(args[idsIndex + 1], 'utf8')));
 const jobs = Math.max(1, Math.min(3, Number(process.env.MEDIA_WORKERS) || 2));
 const fps = 12;
-const language = args.includes('--english') ? 'en' : 'ar';
 const hash = input => createHash('sha256').update(input).digest('hex');
 const exists = async p => stat(p).then(s => s.size > 1024).catch(() => false);
 const probe = async p => JSON.parse((await run('ffprobe',
@@ -53,14 +54,15 @@ if (args.includes('--audit')) process.exit(unsupported.length ? 2 : 0);
 if (unsupported.length && !ids) throw new Error('Incomplete motion coverage; refusing to replace the full library');
 
 function frame(ex, p) {
+  const textDirection = language === 'en' ? 'ltr' : 'rtl';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
   <rect width="1920" height="1080" fill="#F6F1E8"/>
   <rect x="60" y="45" width="1800" height="145" rx="24" fill="#243D45"/>
-  <text x="1780" y="110" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="40" fill="white">${language === 'en' ? 'Exercise technique - simplified motion diagram' : 'طريقة الأداء • رسم حركي مبسط'}</text>
-  <text x="1780" y="159" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="24" fill="#D9E9E3">${language === 'en' ? 'Listen to the guide - not trainer footage or an anatomical model' : 'استمع لشرح التمرين • ليس تصويرًا لمدرب أو نموذجًا تشريحيًا'}</text>
+  <text x="1780" y="110" direction="${textDirection}" text-anchor="end" font-family="DejaVu Sans" font-size="40" fill="white">${language === 'en' ? 'Exercise technique - simplified motion diagram' : 'طريقة الأداء • رسم حركي مبسط'}</text>
+  <text x="1780" y="159" direction="${textDirection}" text-anchor="end" font-family="DejaVu Sans" font-size="24" fill="#D9E9E3">${language === 'en' ? 'Listen to the guide - not trainer footage or an anatomical model' : 'استمع لشرح التمرين • ليس تصويرًا لمدرب أو نموذجًا تشريحيًا'}</text>
   <g transform="translate(160,0)">${renderMotionDiagram(ex, p)}</g>
-  <text x="1800" y="1015" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="27" fill="#243D45">${language === 'en' ? 'Follow the written instructions - ask a trainer to adjust your machine' : 'اتبع تعليمات التمرين المكتوبة • اضبط الجهاز مع مدرب النادي'}</text>
-  <text x="1800" y="1060" direction="rtl" text-anchor="end" font-family="DejaVu Sans" font-size="23" fill="#617770">${language === 'en' ? 'Macros - general education - stop with pain or dizziness' : 'ماكروز • تعليم عام • توقف عند الألم أو الدوار'}</text>
+  <text x="1800" y="1015" direction="${textDirection}" text-anchor="end" font-family="DejaVu Sans" font-size="27" fill="#243D45">${language === 'en' ? 'Follow the written instructions - ask a trainer to adjust your machine' : 'اتبع تعليمات التمرين المكتوبة • اضبط الجهاز مع مدرب النادي'}</text>
+  <text x="1800" y="1060" direction="${textDirection}" text-anchor="end" font-family="DejaVu Sans" font-size="23" fill="#617770">${language === 'en' ? 'Macros - general education - stop with pain or dizziness' : 'ماكروز • تعليم عام • توقف عند الألم أو الدوار'}</text>
   </svg>`;
 }
 const cycleJobs = new Map();
@@ -108,28 +110,31 @@ function cycle(ex) {
 }
 async function render(ex) {
   const source = oldById.get(ex.id);
-  if (!source?.audio || !(await exists(source.audio))) throw new Error(`Missing narration: ${ex.id}`);
+  const audioPath = language === 'en' ? `generated-artifacts/exercise-english/audio/${ex.id}.mp3` : source?.audio;
+  if (!audioPath || !(await exists(audioPath))) throw new Error(`Missing ${language} narration: ${ex.id}`);
   const base = await cycle(ex);
   const key = base.split('/').at(-1);
   const output = `${root}/final/${ex.id}`;
   const receiptPath = `${output}.json`;
   const receipt = await readFile(receiptPath, 'utf8').then(JSON.parse).catch(() => null);
-  const audioDigest = hash(await readFile(source.audio));
+  const audioDigest = hash(await readFile(audioPath));
   if (receipt?.key === key && receipt?.audioDigest === audioDigest &&
       await exists(`${output}.mp4`) && await exists(`${output}.webm`) && await exists(`${output}.jpg`)) return receipt.asset;
-  const duration = Number((await probe(source.audio)).format.duration);
+  const duration = Number((await probe(audioPath)).format.duration);
   if (!(duration > 2 && duration <= 180)) throw new Error(`Invalid voice duration: ${ex.id}`);
   for (const [ext, codec] of [['mp4', 'aac'], ['webm', 'libopus']]) {
     await run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y',
-      '-stream_loop', '-1', '-i', `${base}.${ext}`, '-i', source.audio,
+      '-stream_loop', '-1', '-i', `${base}.${ext}`, '-i', audioPath,
       '-map', '0:v:0', '-map', '1:a:0', '-t', String(duration),
       '-c:v', 'copy', '-c:a', codec, '-b:a', '96k',
       ...(ext === 'mp4' ? ['-movflags', '+faststart'] : []),
       `${output}.${ext}`], { timeout: 120000 });
   }
   await copyFile(`${base}.jpg`, `${output}.jpg`);
-  const asset = { id: ex.id, kind: 'motion', audio: source.audio, video: `${output}.mp4`,
-    webVideo: `${output}.webm`, poster: `${output}.jpg` };
+  const asset = language === 'en'
+    ? { id: ex.id, audioEn: audioPath, videoEn: `${output}.mp4`, webVideoEn: `${output}.webm`, posterEn: `${output}.jpg` }
+    : { id: ex.id, kind: 'motion', audio: audioPath, video: `${output}.mp4`,
+      webVideo: `${output}.webm`, poster: `${output}.jpg` };
   await writeFile(receiptPath, JSON.stringify({ key, audioDigest, asset }));
   console.log(`MOTION ${ex.id}`);
   return asset;
@@ -142,8 +147,8 @@ for (let i = 0; i < selected.length; i += jobs) {
   results.forEach(asset => built.set(asset.id, asset));
   console.log(`PROGRESS ${Math.min(i + jobs, selected.length)}/${selected.length}`);
 }
-const assets = guides.map(ex => built.get(ex.id) ?? oldById.get(ex.id));
+const assets = guides.map(ex => built.get(ex.id) ?? (language === 'en' ? { id: ex.id } : oldById.get(ex.id)));
 if (assets.some(a => !a)) throw new Error('Missing original media');
-if (!ids && assets.some(a => a.kind !== 'motion')) throw new Error('Not all exercises have actual motion');
+if (language === 'ar' && !ids && assets.some(a => a.kind !== 'motion')) throw new Error('Not all exercises have actual motion');
 await writeFile(`${root}/${ids ? 'preview-assets' : 'rendered-assets'}.json`, JSON.stringify(assets, null, 2));
-console.log(`READY ${built.size} new moving narrated clips; no manifests published`);
+console.log(`READY ${built.size} ${language} moving narrated clips; no manifests published`);

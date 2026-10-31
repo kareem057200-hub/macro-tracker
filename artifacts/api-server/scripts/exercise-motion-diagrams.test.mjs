@@ -70,6 +70,21 @@ test('variants change geometry (incline vs flat press, seated vs lying curl, smi
   for (const [x, y] of pairs) assert.notEqual(renderMotionDiagram(by(x), 0.5), renderMotionDiagram(by(y), 0.5), `${x} vs ${y}`);
 });
 
+test('clear machine and stretch variants use their dedicated movement diagrams', () => {
+  const by = n => list.find(e => e.englishName === n);
+  for (const name of [
+    'Step Mill', "Jacob's Ladder", 'Seated Hamstring', 'Overhead Triceps',
+    'Ball Leg Curl', 'Cable Iron Cross', 'Standing Low-Pulley Deltoid Raise',
+  ]) {
+    const exercise = by(name);
+    assert.ok(exercise, `${name} exists in the catalogue`);
+    const spec = motionSpec(exercise);
+    assert.ok(spec, `${name} has an exact exercise-specific renderer`);
+    const endPhase = spec.motion === 'cyclic' ? 0.25 : 1;
+    assert.notEqual(renderMotionDiagram(exercise, 0), renderMotionDiagram(exercise, endPhase), `${name} shows movement into the position`);
+  }
+});
+
 test('sequence families show intermediate stages (each stage boundary renders a distinct pose)', () => {
   for (const e of supported) {
     const s = motionSpec(e);

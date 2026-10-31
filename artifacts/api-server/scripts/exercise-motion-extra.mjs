@@ -260,6 +260,50 @@ export function createExtraFamilies(X) {
   };
   desc.sled = 'Sled work: continuous stride cycle (floor marks scroll with travel) or rope row toward the sled.';
 
+  // ================= JACOB'S LADDER (alternating climb on the moving ladder) =================
+  families.jacobsLadder = phase => {
+    const p = ((phase % 1) + 1) % 1, wave = Math.sin(2 * Math.PI * p);
+    const hip = [700, 690 - Math.sin(2 * Math.PI * p) * 12], sh = [600, 560 - Math.sin(2 * Math.PI * p) * 12];
+    const rungOffset = (p * 55) % 55;
+    let machine = seg([1045, 230], [555, 910], C.grey, 20) + seg([1150, 230], [660, 910], C.grey, 20) +
+      seg([520, 918], [760, 918], C.ink, 14) + seg([1015, 245], [1180, 245], C.ink, 14);
+    for (let i = -1; i < 14; i++) {
+      const y = 275 + i * 55 + rungOffset, x = 1140 - ((y - 230) * 0.72);
+      if (y >= 250 && y <= 915) machine += seg([x - 58, y], [x + 58, y], C.light, 12) + seg([x - 58, y], [x + 58, y], C.grey, 4);
+    }
+    const handA = [545 + wave * 92, 455], handB = [690 - wave * 92, 370];
+    const footA = [650 + wave * 68, 860], footB = [790 - wave * 68, 780];
+    return floor + machine + scene('', {
+      hip, sh,
+      legs: [{ to: footA, hint: add(hip, [-35, 110]), toe: [footA[0] + 28, footA[1] - 3] },
+        { to: footB, hint: add(hip, [70, 85]), toe: [footB[0] + 28, footB[1] - 3] }],
+      arms: [{ to: handA, hint: add(sh, [-35, 65]) }, { to: handB, hint: add(sh, [65, 90]) }],
+      focus: ['arm', 'leg'],
+    });
+  };
+  desc.jacobsLadder = 'Cardio climbing machine: alternate opposite hand and foot reaches as the ladder rungs cycle; use a comfortable, controlled pace.';
+
+  // ================= STABILITY-BALL LEG CURL =================
+  families.ballLegCurl = phase => {
+    const p = phase;
+    const shoulder = [435, 806], hip = [650, 790];
+    const ankle = lerp([940, 806], [825, 806], p);
+    const kneeHint = lerp([795, 790], [755, 700], p);
+    const ballCenter = lerp([995, 850], [875, 850], p);
+    const ball = dot(ballCenter, 70, C.light) + ring(ballCenter, 65, C.grey, 5) +
+      seg(add(ballCenter, [-28, -30]), add(ballCenter, [28, 30]), C.grey, 4);
+    return floor + ball + scene('', {
+      hip, sh: shoulder,
+      legs: [
+        { to: ankle, hint: kneeHint, noShoe: true, toe: [ankle[0] + 28, ankle[1] - 8] },
+        { to: add(ankle, [8, 5]), hint: add(kneeHint, [8, 4]), noShoe: true, toe: [ankle[0] + 36, ankle[1] - 3] },
+      ],
+      arms: [{ to: [520, 890], hint: [475, 850] }, { to: [532, 890], hint: [487, 850] }],
+      focus: ['leg'],
+    });
+  };
+  desc.ballLegCurl = 'Stability-ball leg curl: raise the hips, draw the ball toward you by bending both knees, then extend with control.';
+
   // ================= FOAM ROLLING (cyclic roll back & forth) =================
   const roller = c0 => dot(c0, 38, C.light) + ring(c0, 38, C.grey, 6);
   families.foamRoll = (c, v) => {
@@ -348,6 +392,11 @@ export function createExtraFamilies(X) {
   add1(['Sled Push'], 'sled', { kind: 'push', equip: 'sled' }); add1(['Prowler Sprint'], 'sled', { kind: 'push', equip: 'sled' }, { flags: ['high-handle-variant-shown'] });
   add1(['Sled Drag - Harness'], 'sled', { kind: 'harness', equip: 'sled' }); add1(['Backward Drag'], 'sled', { kind: 'backward', equip: 'sled' });
   add1(['Sled Row'], 'sled', { kind: 'row', equip: 'sled' }, { flags: ['step-back-between-reps-not-shown'] });
+  add1(["Jacob's Ladder"], 'jacobsLadder', { equip: "Jacob's Ladder" });
+  motion.jacobsLadder = 'cyclic';
+  add1(['Ball Leg Curl'], 'ballLegCurl', { equip: 'stabilityBall' });
+  add1(['Cable Iron Cross'], 'fly', { kind: 'cable', equip: 'cable', path: 'mid' });
+  add1(['Standing Low-Pulley Deltoid Raise'], 'lateralRaise', { equip: 'cable', single: true });
   // foam rolling
   add1(['Calves-SMR'], 'foamRoll', { kind: 'calves', equip: 'foam roller' }); add1(['Hamstring-SMR'], 'foamRoll', { kind: 'hamstring', equip: 'foam roller' });
   add1(['Quadriceps-SMR'], 'foamRoll', { kind: 'quads', equip: 'foam roller' }); add1(['Lower Back-SMR'], 'foamRoll', { kind: 'lowerBack', equip: 'foam roller' });
@@ -357,6 +406,9 @@ export function createExtraFamilies(X) {
   add1(['Seated Calf Stretch'], 'stretch', { kind: 'seatedCalf' }, { flags: ['band-or-towel-shown'] }); add1(['Standing Hamstring and Calf Stretch'], 'stretch', { kind: 'standingHamCalf' });
   add1(['Leg-Up Hamstring Stretch'], 'stretch', { kind: 'legUp' }); add1(['90/90 Hamstring'], 'stretch', { kind: 'hamstring9090' }, { motion: 'dynamic' });
   add1(['Kneeling Forearm Stretch'], 'stretch', { kind: 'kneelingForearm' });
+   add1(['Seated Hamstring'], 'seatedHamstringStretch', {});
+   add1(['Overhead Triceps'], 'tricepsStretch', {});
+   add1(['Step Mill'], 'stair', { equip: 'step mill' });
 
   // motion type per family (stretch may override per entry)
   motion.olympic = 'sequence'; motion.jump = 'sequence'; motion.medBall = 'sequence'; motion.sled = 'cyclic'; motion.foamRoll = 'cyclic'; motion.stretch = 'static-hold';

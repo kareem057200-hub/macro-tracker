@@ -79,6 +79,18 @@ was available.
 interpret a browser-only codec failure as proof that native playback is broken,
 or a successful download as proof that playback works.
 
+On large exercise catalogs, full per-file frame-hash validation can exceed the
+execution window. Test motion geometry for every supported exercise, validate
+container metadata and file presence across the catalog, and decode actual
+frames from representative families and newly added diagrams. A metadata-only
+pass is not proof that every encoded clip visibly moves.
+
+**Why:** Exhaustive probing of hundreds of native and browser videos exceeded
+the command window in this workspace.
+
+**How to apply:** Match verification depth to the media set, and state clearly
+which checks cover every model versus sampled encoded videos.
+
 The owner also wants an assistant inside «تماريني» that explains unfamiliar gym
 equipment or an exercise from a photo or its written name, including technique
 and setup guidance.

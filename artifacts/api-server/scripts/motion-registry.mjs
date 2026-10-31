@@ -1,15 +1,10 @@
 // Registry for per-exercise keyframed diagrams (motion-data-*.mjs), rendered by motion-pose-engine.mjs.
 // Each data module exports { family, desc, entries }. Matching is by exact lowercase englishName only.
 import { createPoseEngine } from './motion-pose-engine.mjs';
-import * as core from './motion-data-core.mjs';
-import * as stretch from './motion-data-stretch.mjs';
-import * as kettlebell from './motion-data-kettlebell.mjs';
-import * as strongman from './motion-data-strongman.mjs';
-import * as plyo from './motion-data-plyo.mjs';
-import * as strength from './motion-data-strength.mjs';
-import * as mobility from './motion-data-mobility.mjs';
 
-const MODULES = [core, stretch, kettlebell, strongman, plyo, strength, mobility];
+// Optional legacy per-entry tables are not present in this workspace.
+// The current library's exercise-specific families live in exercise-motion-diagrams.mjs.
+const MODULES = [];
 const MOTION = { rep: 'dynamic', hold: 'static-hold', loop: 'cyclic', seq: 'sequence' };
 
 export function createRegistry(X) {

@@ -12,6 +12,7 @@
 // Geometry: limbs solved with planar two-link IK so segment lengths stay constant.
 
 import { createExtraFamilies } from './exercise-motion-extra.mjs';
+import { createRegistry } from './motion-registry.mjs';
 
 const C = { ink: '#243D45', far: '#7F9792', teal: '#16847A', coral: '#EA875A', grey: '#A0B1AE', light: '#D1DCD6', bg: '#F6F1E8', band: '#C9644A' };
 const L = { th: 150, sh: 150, to: 215, ua: 120, fa: 115, neck: 65, head: 34 };
@@ -1172,6 +1173,7 @@ const EXCLUDE = [
 const has = (n, re) => re.test(n);
 // ---------- extra (staged / plyometric / med-ball / sled / foam roll / stretch) families ----------
 const EXT = createExtraFamilies({ C, L, G, lerp, mix, add, sub, mul, polar, lean, unit, dist, clamp, seg, dot, ring, box, floor, EQ, load, scene, fig, r1, P });
+const REG = createRegistry({ C, G, seg, dot, ring, box, add, lerp, mix, P, r1 });
 Object.assign(F, EXT.families);
 Object.assign(DESC, EXT.desc);
 Object.assign(F, REG.families);
@@ -1179,7 +1181,7 @@ Object.assign(DESC, REG.desc);
 const EXT_RULES = new Map(EXT.rules.map(([n, family, variant, extra]) => [n, { family, variant, extra }]));
 // Full-cycle adapter for cyclic families written as half cycles (legs swap at p=1):
 //  'angle' families use cos/sin(pi*p) so p=2c is a full cycle; 'pp' families are smoothly ping-ponged.
-const CYCLE_MODE = { treadmill: 'angle', carry: 'angle', bike: 'angle', elliptical: 'angle', armErg: 'angle', armCircles: 'angle', mountainClimber: 'pp', stair: 'pp', jumpingJack: 'pp', flutterKick: 'pp', rowErg: 'pp', skiErg: 'pp', jumpRope: 'native', battleRopes: 'native', sled: 'native', foamRoll: 'native', jump: 'native' };
+const CYCLE_MODE = { treadmill: 'angle', carry: 'angle', bike: 'angle', elliptical: 'angle', armErg: 'angle', armCircles: 'angle', mountainClimber: 'pp', stair: 'pp', jumpingJack: 'pp', flutterKick: 'pp', rowErg: 'pp', skiErg: 'pp', jumpRope: 'native', battleRopes: 'native', sled: 'native', foamRoll: 'native', jump: 'native', jacobsLadder: 'linear' };
 
 function eqOf(n, e) {
   if (/smith/.test(n)) return 'smith';

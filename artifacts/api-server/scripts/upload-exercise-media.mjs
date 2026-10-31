@@ -34,10 +34,13 @@ async function uploadItem(item) {
   // Retain the curated allowlist; never delete valid old media on a new release.
   server[item.id] = [...(previous[item.id] ?? [])];
   client[item.id] = { ...(item.kind ? { kind: item.kind } : {}) };
-  for (const kind of ['audio', 'video', 'webVideo', 'poster']) {
+  for (const kind of ['audio', 'video', 'webVideo', 'poster', 'audioEn', 'videoEn', 'webVideoEn', 'posterEn']) {
     if (!item[kind]) continue;
     const bytes = await readFile(item[kind]);
-    const ext = { audio: '.mp3', video: '.mp4', webVideo: '.webm', poster: '.jpg' }[kind];
+    const ext = {
+      audio: '.mp3', video: '.mp4', webVideo: '.webm', poster: '.jpg',
+      audioEn: '.mp3', videoEn: '.mp4', webVideoEn: '.webm', posterEn: '.jpg',
+    }[kind];
     if (path.extname(item[kind]) !== ext) throw new Error('Unexpected asset extension');
     const asset = `${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}${ext}`;
     const object = [...prefix, 'exercise-library', item.id, asset].join('/');
@@ -45,12 +48,19 @@ async function uploadItem(item) {
     if (!previous[item.id]?.includes(asset)) await storage.bucket(bucket).file(object).save(bytes, {
       resumable: false,
       metadata: {
-        contentType: { audio: 'audio/mpeg', video: 'video/mp4', webVideo: 'video/webm', poster: 'image/jpeg' }[kind],
+        contentType: {
+          audio: 'audio/mpeg', video: 'video/mp4', webVideo: 'video/webm', poster: 'image/jpeg',
+          audioEn: 'audio/mpeg', videoEn: 'video/mp4', webVideoEn: 'video/webm', posterEn: 'image/jpeg',
+        }[kind],
         cacheControl: 'public, max-age=31536000, immutable',
       },
     });
     if (!server[item.id].includes(asset)) server[item.id].push(asset);
-    client[item.id][kind] = `/api/exercise-media/${item.id}/${asset}`;
+    const isEnglish = kind.endsWith('En');
+    const localizedKey = isEnglish ? kind.slice(0, -2) : kind;
+    if (isEnglish) client[item.id].en ??= {};
+    if (isEnglish) client[item.id].en[localizedKey] = `/api/exercise-media/${item.id}/${asset}`;
+    else client[item.id][localizedKey] = `/api/exercise-media/${item.id}/${asset}`;
   }
   console.log(`Uploaded ${item.id}: ${Object.keys(client[item.id]).join(', ')}`);
 }
@@ -61,7 +71,7 @@ for (let i = 0; i < input.length; i += 4) {
 await writeFile('artifacts/api-server/src/lib/exercise-media-manifest.json', `${JSON.stringify(server, null, 2)}\n`);
 await writeFile('artifacts/macro-tracker/lib/exercise-media.ts',
   `// Generated from successfully uploaded educational media. Do not add unavailable files.\n` +
-  `export type ExerciseMedia = { audio?: string; video?: string; webVideo?: string; poster?: string; kind?: 'steps' | 'motion' };\n` +
+  `export type ExerciseMedia = { audio?: string; video?: string; webVideo?: string; poster?: string; en?: { audio?: string; video?: string; webVideo?: string; poster?: string; kind?: 'steps' | 'motion' }; kind?: 'steps' | 'motion' };\n` +
   `export const EXERCISE_MEDIA: Record<string, ExerciseMedia> = ${JSON.stringify(client, null, 2)};\n` +
   `export function exerciseMediaUrl(path?: string) {\n  if (!path) return undefined;\n  const domain = process.env.EXPO_PUBLIC_DOMAIN;\n  return domain ? \`https://\${domain}\${path}\` : path;\n}\n`);
 console.log(`Published manifest for ${input.length} exercises`);
