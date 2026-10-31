@@ -1,15 +1,12 @@
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  useRegisterPushDevice,
   useUnregisterPushDevice,
 } from '@workspace/api-client-react';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
-import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
-import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -35,6 +32,8 @@ import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { MeasurementGuide } from '@/components/MeasurementGuide';
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
+import { enableDevicePush, PUSH_TOKEN_KEY } from '@/lib/device-permissions';
+import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', options);
@@ -114,7 +113,6 @@ function WeightTrend({ entries, width, color, muted }: {
 export default function ProgressScreen() {
   const colors = useColors();
   const { width: windowWidth } = useWindowDimensions();
-  const registerPushDevice = useRegisterPushDevice();
   const unregisterPushDevice = useUnregisterPushDevice();
   const {
     goals,
@@ -180,53 +178,23 @@ export default function ProgressScreen() {
     ? latestWeight.kilograms - previousWeight.kilograms
     : null;
   const latestBody = bodyLogs[0];
-  useEffect(() => {
-    AsyncStorage.getItem('macro-opted-in-push-token-v1')
-      .then(setPushToken)
-      .catch(() => setPushToken(null))
-      .finally(() => setPushLoaded(true));
-  }, []);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    AsyncStorage.getItem(PUSH_TOKEN_KEY)
+      .then(token => { if (active) setPushToken(token); })
+      .catch(() => { if (active) setPushToken(null); })
+      .finally(() => { if (active) setPushLoaded(true); });
+    return () => { active = false; };
+  }, []));
 
   const enablePushNotifications = async () => {
-    if (Platform.OS === 'web') {
-      Alert.alert('استخدم نسخة الجوال', 'تفعيل الإشعارات متاح من نسخة التطبيق المثبتة على الهاتف.');
-      return;
-    }
-    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) {
-      Alert.alert(
-        'الإشعارات غير جاهزة لهذه النسخة',
-        'تحتاج الإشعارات إلى نسخة جوال مرتبطة بمشروع Expo. لن نطلب إذن الإشعارات قبل إعداد النسخة.',
-      );
-      return;
-    }
-
     setPushBusy(true);
     try {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'إشعارات ماكروز',
-          importance: Notifications.AndroidImportance.HIGH,
-          vibrationPattern: [0, 250, 250, 250],
-        });
-      }
-      const currentPermission = await Notifications.getPermissionsAsync();
-      const permission = currentPermission.granted
-        ? currentPermission
-        : await Notifications.requestPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('الإشعارات متوقفة', 'فعّل إذن الإشعارات من إعدادات الهاتف إذا رغبت باستقبال الرسائل.');
-        return;
-      }
-      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-      await registerPushDevice.mutateAsync({
-        data: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
-      });
-      await AsyncStorage.setItem('macro-opted-in-push-token-v1', token);
+      const token = await enableDevicePush();
       setPushToken(token);
       Alert.alert('تم تفعيل الإشعارات', 'سيصلك تنبيه عند إرسال رسالة جديدة لمستخدمي التطبيق.');
-    } catch {
-      Alert.alert('تعذر تفعيل الإشعارات', 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');
+    } catch (error) {
+      Alert.alert('تعذر تفعيل الإشعارات', error instanceof Error ? error.message : 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');
     } finally {
       setPushBusy(false);
     }
@@ -690,6 +658,7 @@ export default function ProgressScreen() {
       </Card>
       </View>
 
+      <DevicePermissionCard alwaysVisible cameraOnly />
       <Card style={styles.notificationsCard}>
         <View style={styles.cardHeader}>
           <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>

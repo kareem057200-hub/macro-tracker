@@ -1,0 +1,22 @@
+---
+name: App experience requirements
+description: Owner requirements for languages, first-use help, permissions and update consent.
+---
+
+The language switch belongs at the top and must switch the entire app between Arabic and English, including exercise names, explanations and spoken narration.
+
+**Why:** The owner explicitly clarified «لا يقتصر على التمارين فقط بل على التطبيق بشكل كامل».
+
+**How to apply:** Do not describe translating only exercise titles as full language support; keep interface language and spoken guides aligned.
+
+The owner wants a visible app guide and a first-entry explanation for notification and camera permissions.
+
+**Why:** The owner requested an application guide and permission prompts that users can find immediately instead of searching settings.
+
+**How to apply:** Keep permission controls visible at first use, use actual OS permission requests, preserve refusal and defer options, and retain a route to settings. Camera permission must not itself capture or upload anything.
+
+The owner wants compatible cloud updates offered when opening the app, applied only after the user approves.
+
+**Why:** The owner requested avoiding repeated Expo releases for routine changes, with an update notification and an explicit acceptance action.
+
+**How to apply:** Explain native-build limitations honestly; never promise every possible native change can be delivered over the air or restart the app without approval.

@@ -23,7 +23,8 @@ and more instructional clips, rather than only a small starter selection.
 never claim literal completeness or publish incorrect motion just to raise the
 clip count. State actual coverage and distinguish text, narration and video.
 
-Every exercise in the expanded library should have a video. The owner accepted
+Every exercise in the expanded library should have a video with visible exercise
+or equipment movement, not just narration over still slides. The owner accepted
 illustrated clips instead of real-trainer footage, and chose to retain Arabic
 audio rather than finish with silent clips.
 

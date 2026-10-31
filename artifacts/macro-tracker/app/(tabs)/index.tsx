@@ -1,4 +1,5 @@
 import { Feather } from '@/components/SafeFeather';
+import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -283,6 +284,7 @@ export default function TodayScreen() {
           <Text style={[styles.workoutTopShortcutText, { color: colors.accentForeground }]}>تمارين</Text>
         </Pressable>
       </View>
+      <DevicePermissionCard />
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
 
