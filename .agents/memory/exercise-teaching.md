@@ -23,6 +23,17 @@ and more instructional clips, rather than only a small starter selection.
 never claim literal completeness or publish incorrect motion just to raise the
 clip count. State actual coverage and distinguish text, narration and video.
 
+Every exercise in the expanded library should have a video. The owner accepted
+illustrated clips instead of real-trainer footage, and chose to retain Arabic
+audio rather than finish with silent clips.
+
+**Why:** After initially selecting real footage, the owner said «خلاص خلقها مقاطع
+رسومية» and then chose «أكمل بعد توفير رصيد الصوت» over a silent or partial release.
+
+**How to apply:** Do not silently drop narration or present a partial library as
+the completed release. Preserve the distinction between step storyboards and
+actual motion demonstrations.
+
 Do not use an AI-generated workout clip simply because it was successfully
 generated. Wrong equipment, mismatched exercises and incomplete motion can look
 convincing. Prefer a clearly labelled controlled motion diagram and written
