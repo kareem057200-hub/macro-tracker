@@ -283,10 +283,10 @@ export default function ScanScreen() {
           <Text style={logicalStyle(styles.scanSub)}>{tx('ثبّت المنتج داخل الإطار')}</Text>
         </View>
         <View style={logicalStyle(styles.scanWindow)} pointerEvents="none">
-          <View style={logicalStyle([styles.corner, styles.cornerTL])} />
-          <View style={logicalStyle([styles.corner, styles.cornerTR])} />
-          <View style={logicalStyle([styles.corner, styles.cornerBL])} />
-          <View style={logicalStyle([styles.corner, styles.cornerBR])} />
+          <View style={logicalStyle([styles.corner, styles.cornerTL, { borderColor: colors.primary }])} />
+          <View style={logicalStyle([styles.corner, styles.cornerTR, { borderColor: colors.primary }])} />
+          <View style={logicalStyle([styles.corner, styles.cornerBL, { borderColor: colors.primary }])} />
+          <View style={logicalStyle([styles.corner, styles.cornerBR, { borderColor: colors.primary }])} />
         </View>
         <View style={logicalStyle(styles.cameraTools)}>
           <View style={logicalStyle(styles.cameraButtons)}>
@@ -298,7 +298,7 @@ export default function ScanScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={tx('اختيار العدسة {0}', lensLabel(lens, index))}
                     onPress={() => setSelectedLens(lens)}
-                    style={logicalStyle([styles.lensButton, selectedLens === lens && styles.lensButtonSelected])}
+                    style={logicalStyle([styles.lensButton, selectedLens === lens && { backgroundColor: colors.primary }])}
                   >
                     <Text style={logicalStyle([styles.controlLabel, selectedLens === lens && styles.controlLabelSelected])}>
                       {lensLabel(lens, index)}
@@ -323,7 +323,7 @@ export default function ScanScreen() {
               accessibilityState={{ checked: torchOn, disabled: facing !== 'back' }}
               onPress={() => setTorchOn((current) => !current)}
               disabled={facing !== 'back'}
-              style={logicalStyle([styles.flashButton, torchOn && styles.flashButtonOn, facing !== 'back' && styles.controlDisabled])}
+              style={logicalStyle([styles.flashButton, torchOn && { backgroundColor: colors.primary }, facing !== 'back' && styles.controlDisabled])}
               testID="toggle-flash"
             >
               <Feather name="zap" size={16} color="#ffffff" />
@@ -361,8 +361,8 @@ export default function ScanScreen() {
                 testID="zoom-slider"
               >
                 <View style={logicalStyle(styles.zoomTrackBackground)} />
-                <View pointerEvents="none" style={logicalStyle([styles.zoomTrackFill, { width: zoomTrackWidth * zoom }])} />
-                <View pointerEvents="none" style={logicalStyle([styles.zoomThumb, { left: zoomTrackWidth * zoom }])} />
+                <View pointerEvents="none" style={logicalStyle([styles.zoomTrackFill, { width: zoomTrackWidth * zoom, backgroundColor: colors.primary }])} />
+                <View pointerEvents="none" style={logicalStyle([styles.zoomThumb, { left: zoomTrackWidth * zoom, backgroundColor: colors.primary }])} />
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -411,10 +411,8 @@ const styles = StyleSheet.create({
   cameraButtons: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   lensChoices: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, flex: 1 },
   lensButton: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.38)' },
-  lensButtonSelected: { backgroundColor: 'rgba(230,163,109,0.95)' },
   flipButton: { minHeight: 36, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.38)', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6 },
   flashButton: { width: 38, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.38)' },
-  flashButtonOn: { backgroundColor: '#e6a36d' },
   controlDisabled: { opacity: 0.45 },
   controlLabel: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
   controlLabelSelected: { color: '#25170f' },
@@ -426,10 +424,10 @@ const styles = StyleSheet.create({
   zoomButton: { width: 29, height: 29, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
   zoomTrack: { flex: 1, height: 30, justifyContent: 'center' },
   zoomTrackBackground: { position: 'absolute', right: 0, left: 0, height: 4, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.38)' },
-  zoomTrackFill: { position: 'absolute', right: 0, height: 4, borderRadius: 3, backgroundColor: '#e6a36d' },
-  zoomThumb: { position: 'absolute', width: 16, height: 16, borderRadius: 8, marginLeft: -8, borderWidth: 2, borderColor: '#ffffff', backgroundColor: '#e6a36d' },
+  zoomTrackFill: { position: 'absolute', right: 0, height: 4, borderRadius: 3 },
+  zoomThumb: { position: 'absolute', width: 16, height: 16, borderRadius: 8, marginLeft: -8, borderWidth: 2, borderColor: '#ffffff' },
   zoomHint: { color: '#e2e6e1', fontSize: 9, textAlign: 'center' },
-  corner: { width: 36, height: 36, position: 'absolute', borderColor: '#e6a36d' },
+  corner: { width: 36, height: 36, position: 'absolute' },
   cornerTL: { left: 0, top: 0, borderLeftWidth: 4, borderTopWidth: 4, borderTopLeftRadius: 13 },
   cornerTR: { right: 0, top: 0, borderRightWidth: 4, borderTopWidth: 4, borderTopRightRadius: 13 },
   cornerBL: { left: 0, bottom: 0, borderLeftWidth: 4, borderBottomWidth: 4, borderBottomLeftRadius: 13 },

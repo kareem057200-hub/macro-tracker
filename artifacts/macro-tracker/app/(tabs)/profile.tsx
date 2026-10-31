@@ -452,9 +452,9 @@ export default function ProgressScreen() {
               <Feather
                 name={syncStatus === 'synced' ? 'check-circle' : syncStatus === 'error' ? 'alert-circle' : syncStatus === 'syncing' ? 'refresh-cw' : 'smartphone'}
                 size={16}
-                color={syncStatus === 'error' ? '#B42318' : colors.primary}
+                color={syncStatus === 'error' ? colors.destructive : colors.primary}
               />
-              <Text style={logicalStyle([styles.cardSubtitle, { color: syncStatus === 'error' ? '#B42318' : colors.mutedForeground }])}>
+              <Text style={logicalStyle([styles.cardSubtitle, { color: syncStatus === 'error' ? colors.destructive : colors.mutedForeground }])}>
                 {syncLabel}
               </Text>
             </View>

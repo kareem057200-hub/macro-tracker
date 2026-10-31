@@ -15,12 +15,15 @@ import {
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { authErrorCode, passwordResetErrorMessage } from '@/lib/auth-errors';
+import { useColors } from '@/hooks/useColors';
 
 type Step = 'email' | 'code' | 'password';
 const RESEND_SECONDS = 30;
 
 export default function ForgotPasswordScreen() {
   useUiLanguage();
+  const colors = useColors();
+  const auth = authStyles(colors);
   const router = useRouter();
   const { signIn } = useSignIn();
   const { isSignedIn } = useAuth();
@@ -179,11 +182,11 @@ export default function ForgotPasswordScreen() {
     <KeyboardAvoidingView style={logicalStyle(styles.flex)} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <AccountAuthShell title={titles[step][0]} subtitle={titles[step][1]}>
         {step === 'email' ? (
-          <View style={logicalStyle(authStyles.fieldGroup)}>
-            <Text style={logicalStyle(authStyles.label)}>{tx('البريد الإلكتروني')}</Text>
+          <View style={logicalStyle(auth.fieldGroup)}>
+            <Text style={logicalStyle(auth.label)}>{tx('البريد الإلكتروني')}</Text>
             <TextInput
               accessibilityLabel={tx('البريد الإلكتروني')}
-              style={logicalStyle([authStyles.input, styles.ltr])}
+              style={logicalStyle([auth.input, styles.ltr])}
               value={emailAddress}
               onChangeText={setEmailAddress}
               autoCapitalize="none"
@@ -191,18 +194,18 @@ export default function ForgotPasswordScreen() {
               keyboardType="email-address"
               textContentType="emailAddress"
               placeholder="name@example.com"
-              placeholderTextColor="#9AA49B"
+              placeholderTextColor={colors.mutedForeground}
               testID="reset-email"
             />
           </View>
         ) : null}
 
         {step === 'code' ? (
-          <View style={logicalStyle(authStyles.fieldGroup)}>
-            <Text style={logicalStyle(authStyles.label)}>{tx('رمز إعادة التعيين')}</Text>
+          <View style={logicalStyle(auth.fieldGroup)}>
+            <Text style={logicalStyle(auth.label)}>{tx('رمز إعادة التعيين')}</Text>
             <TextInput
               accessibilityLabel={tx('رمز إعادة التعيين')}
-              style={logicalStyle([authStyles.input, styles.codeInput])}
+              style={logicalStyle([auth.input, styles.codeInput])}
               value={code}
               onChangeText={(value) => setCode(value.replace(/\s/g, ''))}
               keyboardType="number-pad"
@@ -218,50 +221,50 @@ export default function ForgotPasswordScreen() {
 
         {step === 'password' ? (
           <>
-            <View style={logicalStyle(authStyles.fieldGroup)}>
-              <Text style={logicalStyle(authStyles.label)}>{tx('كلمة المرور الجديدة')}</Text>
+            <View style={logicalStyle(auth.fieldGroup)}>
+              <Text style={logicalStyle(auth.label)}>{tx('كلمة المرور الجديدة')}</Text>
               <TextInput
                 accessibilityLabel={tx('كلمة المرور الجديدة')}
-                style={logicalStyle(authStyles.input)}
+                style={logicalStyle(auth.input)}
                 value={password}
                 onChangeText={setPassword}
                 autoCapitalize="none"
                 autoComplete="new-password"
                 secureTextEntry
                 textContentType="newPassword"
-                placeholderTextColor="#9AA49B"
+                placeholderTextColor={colors.mutedForeground}
                 testID="reset-password"
               />
             </View>
-            <View style={logicalStyle(authStyles.fieldGroup)}>
-              <Text style={logicalStyle(authStyles.label)}>{tx('تأكيد كلمة المرور')}</Text>
+            <View style={logicalStyle(auth.fieldGroup)}>
+              <Text style={logicalStyle(auth.label)}>{tx('تأكيد كلمة المرور')}</Text>
               <TextInput
                 accessibilityLabel={tx('تأكيد كلمة المرور')}
-                style={logicalStyle(authStyles.input)}
+                style={logicalStyle(auth.input)}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 autoCapitalize="none"
                 autoComplete="new-password"
                 secureTextEntry
                 textContentType="newPassword"
-                placeholderTextColor="#9AA49B"
+                placeholderTextColor={colors.mutedForeground}
                 testID="reset-password-confirm"
               />
             </View>
           </>
         ) : null}
 
-        {notice ? <Text style={logicalStyle(authStyles.helper)}>{notice}</Text> : null}
-        {message ? <Text style={logicalStyle(authStyles.error)}>{message}</Text> : null}
+        {notice ? <Text style={logicalStyle(auth.helper)}>{notice}</Text> : null}
+        {message ? <Text style={logicalStyle(auth.error)}>{message}</Text> : null}
 
         <Pressable
           accessibilityRole="button"
           onPress={() => void primaryAction()}
           disabled={primaryDisabled}
-          style={logicalStyle(({ pressed }) => [authStyles.button, primaryDisabled && styles.disabled, pressed && styles.pressed])}
+          style={logicalStyle(({ pressed }) => [auth.button, primaryDisabled && styles.disabled, pressed && styles.pressed])}
           testID="reset-primary"
         >
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={logicalStyle(authStyles.buttonText)}>{primaryLabel}</Text>}
+          {busy ? <ActivityIndicator color={colors.primaryForeground} /> : <Text style={logicalStyle(auth.buttonText)}>{primaryLabel}</Text>}
         </Pressable>
 
         {step === 'code' ? (
@@ -273,21 +276,21 @@ export default function ForgotPasswordScreen() {
               style={logicalStyle([styles.inline, (busy || cooldown > 0) && styles.disabled])}
               testID="reset-resend"
             >
-              <Text style={logicalStyle(authStyles.linkAction)}>
+              <Text style={logicalStyle(auth.linkAction)}>
                 {cooldown > 0 ? tx('إعادة الإرسال بعد {0} ث', cooldown) : tx('إعادة إرسال الرمز')}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={startOver} disabled={busy} style={logicalStyle(styles.inline)}>
-              <Text style={logicalStyle(authStyles.linkText)}>{tx('تغيير البريد')}</Text>
+              <Text style={logicalStyle(auth.linkText)}>{tx('تغيير البريد')}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <View style={logicalStyle(authStyles.linkRow)}>
-          <Text style={logicalStyle(authStyles.linkText)}>{tx('تذكرت كلمة المرور؟')}</Text>
+        <View style={logicalStyle(auth.linkRow)}>
+          <Text style={logicalStyle(auth.linkText)}>{tx('تذكرت كلمة المرور؟')}</Text>
           <Link href="/sign-in" asChild>
             <Pressable>
-              <Text style={logicalStyle(authStyles.linkAction)}>{tx('سجّل الدخول')}</Text>
+              <Text style={logicalStyle(auth.linkAction)}>{tx('سجّل الدخول')}</Text>
             </Pressable>
           </Link>
         </View>
