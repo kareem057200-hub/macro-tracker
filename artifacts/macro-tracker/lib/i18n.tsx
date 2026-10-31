@@ -11,6 +11,37 @@ export const STORAGE_KEY = 'macros.ui-language.v1';
 let currentLanguage: AppLanguage = 'ar';
 export function getCurrentLanguage(): AppLanguage { return currentLanguage; }
 
+/**
+ * Make an existing React Native style follow the active text direction. This is
+ * display-only: it never mutates the caller's StyleSheet object or stored data.
+ */
+export function logicalStyle(style: any, lang: AppLanguage = currentLanguage): any {
+  if (typeof style === 'function') return (...args: any[]) => logicalStyle(style(...args), lang);
+  if (Array.isArray(style)) return style.map((part) => logicalStyle(part, lang));
+  if (!style || typeof style !== 'object') return style;
+  const result = { ...style };
+  if (lang !== 'en') return result;
+  if (result.textAlign === 'right') result.textAlign = 'left';
+  if (result.textAlign === 'left') result.textAlign = 'left';
+  if (result.flexDirection === 'row-reverse') result.flexDirection = 'row';
+  const pairedEdges = [
+    ['paddingLeft', 'paddingRight'], ['marginLeft', 'marginRight'],
+    ['borderLeftWidth', 'borderRightWidth'], ['borderTopLeftRadius', 'borderTopRightRadius'],
+    ['borderBottomLeftRadius', 'borderBottomRightRadius'],
+  ];
+  for (const [left, right] of pairedEdges) {
+    const leftValue = result[left];
+    const rightValue = result[right];
+    if (leftValue !== undefined || rightValue !== undefined) {
+      delete result[left];
+      delete result[right];
+      if (rightValue !== undefined) result[left] = rightValue;
+      if (leftValue !== undefined) result[right] = leftValue;
+    }
+  }
+  return result;
+}
+
 /** Non-hook translator for callbacks/alerts created outside render. */
 export function translate(key: DictKey, vars?: Record<string, string | number>, lang: AppLanguage = currentLanguage) {
   const entry = DICTIONARY[key];
