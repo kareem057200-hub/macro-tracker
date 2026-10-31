@@ -8,7 +8,7 @@
         "projectId": "77f6f801-ef58-4cdb-b8e7-54673d74d9c8"
       }
     },
-    "version": "1.0.3",
+    "version": "1.0.4",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -26,7 +26,7 @@
     },
     "android": {
       "package": "com.macros.nutritiontracker",
-      "versionCode": 2
+      "versionCode": 11
     },
     "web": {
       "favicon": "./assets/images/icon.png"
@@ -44,14 +44,22 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "يستخدم ماكروز الكاميرا لمسح باركود المنتجات أو تحليل التكنيك أثناء جلسة التمرين التي تبدأها."
+          "cameraPermission": "يستخدم ماكروز الكاميرا عندما تختار تصوير وجبة لتقدير ماكروزها، أو لمسح باركود منتج أو تحليل تمرين."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يستخدم ماكروز الصورة التي تختارها فقط لتحليل الطعام أو متابعة تقدمك.",
+          "cameraPermission": "يستخدم ماكروز الكاميرا عندما تختار تصوير وجبة لتقدير ماكروزها، أو لمسح باركود منتج أو تحليل تمرين.",
+          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تختار تسجيل وصف وجبتك أو التحدث إلى مدرب التمرين."
         }
       ],
       "expo-notifications",
       [
         "expo-audio",
         {
-          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تضغط للتحدث إلى مدرب التمرين المباشر.",
+          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تختار تسجيل وصف وجبتك أو التحدث إلى مدرب التمرين.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }

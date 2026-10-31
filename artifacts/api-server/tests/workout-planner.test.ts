@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateWorkoutProposal } from '../src/lib/workout-planner';
+import { selectWorkoutCatalog, validateWorkoutProposal } from '../src/lib/workout-planner';
 const catalog = [
   { id: 'a', name: 'ضغط', equipment: 'dumbbell', muscle: 'chest' },
   { id: 'b', name: 'سحب', equipment: 'dumbbell', muscle: 'back' },
@@ -8,6 +8,14 @@ const catalog = [
   { id: 'bike', name: 'دراجة', equipment: 'cardio', muscle: 'cardio', durationSeconds: 300 },
 ];
 const preferences = (n = 3) => ({ daysPerWeek: n, equipment: ['dumbbell'] });
+test('beginner recommendations exclude intermediate, advanced and technical power moves', () => {
+  const items = ['beginner', 'intermediate', 'advanced'].map((level, i) => ({
+    id: String(i), name: 'تمرين', equipment: 'dumbbell', muscle: 'legs', level, category: 'strength',
+  }));
+  items.push({ ...items[0], id: 'power', category: 'power' });
+  assert.deepEqual(selectWorkoutCatalog(items, { equipment: ['dumbbell'], level: 'beginner' }).map(e => e.id), ['0']);
+  assert.deepEqual(selectWorkoutCatalog(items, { equipment: ['dumbbell'], level: 'intermediate' }).map(e => e.id), ['0', '1']);
+});
 function proposal(n = 3): any {
   return { title: 'جدول أسبوعي', summary: 'مع أيام راحة', safetyNote: 'توقف عند الألم', days: Array.from({ length: n }, (_, i) => ({
     dayNumber: i + 1, title: `اليوم ${i + 1}`, focus: 'كامل الجسم',

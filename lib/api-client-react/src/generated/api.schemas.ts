@@ -424,6 +424,23 @@ export interface BodyProgressAnalysis {
   disclaimer: string;
 }
 
+export interface FoodAudioInput {
+  sessionConsent: boolean;
+  /**
+     * @minLength 32
+     * @maxLength 8500000
+     */
+  audioBase64: string;
+}
+
+export interface FoodTranscript {
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  text: string;
+}
+
 export type FoodNutritionAnalysisInputImageMimeType = typeof FoodNutritionAnalysisInputImageMimeType[keyof typeof FoodNutritionAnalysisInputImageMimeType];
 
 
@@ -447,6 +464,8 @@ export interface FoodNutritionAnalysisInput {
   brand?: string;
   /** @maxLength 1200 */
   details: string;
+  /** Resolve a meal using reference portions; label-reading clients omit this. */
+  mealEstimate?: boolean;
 }
 
 export type FoodNutritionAnalysisStatus = typeof FoodNutritionAnalysisStatus[keyof typeof FoodNutritionAnalysisStatus];
@@ -519,6 +538,13 @@ export interface FoodNutritionAnalysis {
   sourceType: FoodNutritionAnalysisSourceType;
   sourceId?: string;
   sourceUrl?: string;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
   /**
      * @minLength 1
      * @maxLength 500

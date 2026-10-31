@@ -6,12 +6,15 @@
 import { Resvg } from '@resvg/resvg-js';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { once } from 'node:events';
 import { cpus } from 'node:os';
 
 const dir = 'generated-artifacts/exercise-media';
+const execFileAsync = promisify(execFile);
 const input = JSON.parse(await readFile(process.argv[2] ?? `${dir}/all-guides.json`, 'utf8'));
+const forceIds = process.argv[3] ? new Set(JSON.parse(await readFile(process.argv[3], 'utf8'))) : null;
 const ink = '#243D45', teal = '#16847A', coral = '#EA875A', muted = '#617770';
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const text = (s, x, y, size = 33, color = ink, bold = false) =>
@@ -44,9 +47,13 @@ function bodymap(ex) {
     glutes: '<ellipse cx="315" cy="607" rx="29" ry="34"/><ellipse cx="365" cy="607" rx="29" ry="34"/>',
     calves: '<path d="M300 790 L293 865 M380 790 L387 865" stroke-width="32" stroke-linecap="round"/>',
   };
-  const back = ['back', 'triceps', 'glutes', 'calves'].includes(m);
-  return base + `<g fill="${coral}" stroke="${coral}">${zones[m] ?? '<rect x="302" y="381" width="76" height="210" rx="28" opacity=".65"/>'}</g>` +
-    text(back ? 'منظر خلفي • استهداف تقريبي' : 'منظر أمامي • استهداف تقريبي', 540, 982, 22, muted);
+  const back = ['back', 'triceps', 'glutes', 'calves'].includes(m) ||
+    (m === 'legs' && /أوتار|اوتار|خلف/.test(ex.target)) ||
+    (m === 'shoulders' && /خلف/.test(ex.target));
+  const label = !zones[m] ? 'مخطط عام • اقرأ الاستهداف المكتوب' :
+    back ? 'منظر خلفي • استهداف تقريبي' : 'منظر أمامي • استهداف تقريبي';
+  return base + `<g fill="${coral}" stroke="${coral}">${zones[m] ?? ''}</g>` +
+    text(label, 540, 982, 22, muted);
 }
 function svg(ex, frame, screens) {
   const [label, content] = screens[frame];
@@ -69,9 +76,10 @@ function svg(ex, frame, screens) {
   </svg>`;
 }
 async function encode(ex) {
+  if (forceIds && !forceIds.has(ex.id)) return;
   const out = `${dir}/final/${ex.id}`;
   const audio = `${dir}/audio/${ex.id}.mp3`;
-  if (existsSync(`${out}.mp4`) && existsSync(`${out}.webm`) && existsSync(`${out}.jpg`)) return;
+  if (!forceIds && existsSync(`${out}.mp4`) && existsSync(`${out}.webm`) && existsSync(`${out}.jpg`)) return;
   if (!existsSync(audio)) return;
   const duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', audio], { encoding: 'utf8' }).trim());
   if (!Number.isFinite(duration) || duration < 2 || duration > 180) throw new Error(`Invalid audio: ${ex.id}`);
@@ -91,10 +99,10 @@ async function encode(ex) {
   ff.stdin.end();
   const [code] = await done;
   if (code !== 0) throw new Error(`Encoding failed ${ex.id}: ${error.slice(-300)}`);
-  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', `${out}.mp4`,
+  await execFileAsync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', `${out}.mp4`,
     '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-threads', '1', '-b:v', '0', '-crf', '36',
-    '-c:a', 'libopus', '-b:a', '64k', `${out}.webm`], { stdio: 'ignore', timeout: 120000 });
-  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', `${out}.poster.png`, '-frames:v', '1', `${out}.jpg`], { stdio: 'ignore', timeout: 30000 });
+    '-c:a', 'libopus', '-b:a', '64k', `${out}.webm`], { timeout: 120000 });
+  await execFileAsync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', `${out}.poster.png`, '-frames:v', '1', `${out}.jpg`], { timeout: 30000 });
   console.log(`Rendered narrated step guide ${ex.id}`);
 }
 await mkdir(`${dir}/final`, { recursive: true });

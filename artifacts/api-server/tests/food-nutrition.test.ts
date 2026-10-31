@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import express from "express";
 import { AnalyzeFoodNutritionResponse } from "@workspace/api-zod";
 import router from "../src/routes/food-nutrition";
-import { setResponse } from "./fixtures/food-nutrition-ai";
+import { setResponse, callCount } from "./fixtures/food-nutrition-ai";
 
 const valid = {
   status: "ready",
@@ -30,7 +30,7 @@ before(async () => {
   app.set("trust proxy", true);
   app.use(express.json());
   app.use((req, _res, next) => {
-    req.log = { error() {} } as typeof req.log;
+    req.log = { error() {}, warn() {} } as typeof req.log;
     next();
   });
   app.use(router);
@@ -59,6 +59,66 @@ async function analyze(output: unknown) {
     }),
   });
 }
+
+async function meal(details: string, image = false) {
+  return fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionConsent: true, mealEstimate: true, details,
+      ...(image ? {
+        imageMimeType: 'image/png',
+        imageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
+      } : {}),
+    }),
+  });
+}
+
+test('quick meal supplies a reference portion without AI or manual calories', async () => {
+  const before = callCount;
+  const response = await meal('حبه بيض مسلوقة');
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.status, 'ready');
+  assert.equal(result.portionGrams, 50);
+  assert.equal(result.calories, 155);
+  assert.equal(result.calories * result.portionGrams / 100, 77.5);
+  assert.equal(result.protein, 12.6);
+  assert.equal(callCount, before);
+  assert.equal(result.sourceId, 'USDA-FDC-173424');
+  assert.deepEqual(await (await meal('حبة بيض مسلوقة')).json(), result);
+});
+
+test('photo alone counts five eggs but never accepts AI-generated nutrients', async () => {
+  setResponse({ items: [{ id: '173424', quantity: 5, unit: 'portion' }], calories: 9999 });
+  const response = await meal('', true);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.portionGrams, 250);
+  assert.equal(body.calories, 155);
+  assert.equal(body.protein, 12.6);
+  assert.match(body.notes, /بصري/);
+  assert.equal(body.sourceType, 'estimate');
+});
+
+test('written weight overrides the photo and mixed meals are aggregated once', async () => {
+  setResponse({ items: [{ id: '171688', quantity: 150, unit: 'g' }] });
+  const apple = await (await meal('هذه 100 غرام تفاح', true)).json();
+  assert.equal(apple.portionGrams, 100);
+  assert.equal(apple.calories, 52);
+  const mixed = await (await meal('100 غرام رز مع 150 غرام صدر دجاج')).json();
+  assert.equal(mixed.status, 'ready');
+  assert.equal(mixed.portionGrams, 250);
+  assert.equal(mixed.calories * mixed.portionGrams / 100, 377.5);
+});
+
+test('unrecognized dishes ask for identity, not invented calories; unsafe IDs fail', async () => {
+  setResponse({ items: [] });
+  const unknown = await (await meal('طعام غير معروف Q_unknown')).json();
+  assert.equal(unknown.status, 'needs_details');
+  assert.equal(unknown.calories, null);
+  setResponse({ items: [{ id: 'untrusted-food', quantity: 1, unit: 'portion' }] });
+  assert.equal((await meal('', true)).status, 503);
+});
 
 for (const brand of [null, undefined, "", "علامة معروفة"]) {
   test(`accepts brand ${String(brand)} without changing nutrition or confidence`, async () => {

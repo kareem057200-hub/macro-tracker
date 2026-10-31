@@ -1,10 +1,14 @@
 # Exercise library editorial notes
 
-The expanded catalog contains 100 original Arabic guides and spoken
-explanations across the existing muscle/equipment categories. This is broad
+The expanded catalog contains 1,000 exercise/variation entries with Arabic
+guides and spoken explanations, including cardio, Smith, machines, free weights,
+bands, kettlebells, mobility and grip work. This is broad
 coverage, not a claim to catalog every possible exercise or machine model.
-Only inspected motion diagrams enter the public asset manifest; other rendered
-candidates are deliberately excluded when setup or movement is ambiguous.
+The media distinguishes 18 previously inspected motion diagrams from 982
+narrated step storyboards. Storyboards show the individual exercise's setup,
+steps, alignment and mistakes with an approximate target-area body map. They
+are not a simulation of a human or machine in motion and must never be labelled
+as such. Ambiguous movement candidates are not substituted for correct technique.
 
 This is general fitness education, not rehabilitation, medical advice, an
 individualized program, or a claim that any exercise is suitable for every user.
@@ -12,8 +16,15 @@ The sets/repetitions are editable examples; no weight is prescribed.
 
 ## Technique references
 
-Descriptions are original Arabic summaries. Do not copy third-party images or
-videos into the app without permission.
+The original 100 descriptions are Arabic educational summaries. Additional
+exercise text metadata is adapted/translated from the public-domain Free
+Exercise DB, supplemented by original educational descriptions of established
+gym variations. AI-assisted translation is not expert certification.
+No source photographs or third-party videos were imported.
+
+- Dataset: https://github.com/yuhonas/free-exercise-db
+- Dataset license (Unlicense): https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md
+- Original dataset provenance: https://github.com/wrkout/exercises.json
 
 - ACE general exercise library:
   https://www.acefitness.org/resources/everyone/exercise-library/
@@ -32,8 +43,9 @@ emphasis, not isolation of a separate muscle.
 
 Narration is generated from the displayed Arabic entry with a licensed synthetic
 Arabic narrator, not a cloned coach. Disclose this in the app. Video is an
-original schematic animation in landscape 1080p. A short motion demonstration may repeat while the longer
-Arabic narration explains setup and common mistakes. It is not a synchronized
+original schematic guide in landscape 1080p. In the 18 motion clips, a short demonstration may repeat while the longer
+Arabic narration explains setup and common mistakes. The step storyboards use
+sequential panels, not repeated human-motion footage. Neither kind is a synchronized
 live coach and must not be represented as professional certification.
 
 Before adding a generated motion clip, visually check the joints and equipment

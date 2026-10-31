@@ -6,11 +6,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { openai } from '@workspace/integrations-openai-ai-server';
-import { EXERCISE_LIBRARY } from '../../macro-tracker/lib/exercise-library';
+import { BASE_EXERCISE_LIBRARY as EXERCISE_LIBRARY } from '../../macro-tracker/lib/exercise-library';
 
 const root = 'generated-artifacts/exercise-catalog';
 await mkdir(root, { recursive: true });
-const source = JSON.parse(await readFile(process.argv[2] ?? '/tmp/exercise-source.json', 'utf8'));
+const source = JSON.parse(await readFile(process.argv[2] ?? `${root}/source-public-domain.json`, 'utf8'));
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const used = new Set(EXERCISE_LIBRARY.map(e => norm(e.englishName)));
 const known = new Set(used);
@@ -70,14 +70,24 @@ async function authorBatch(index: number) {
   }
   if (!Array.isArray(authored) || authored.length !== batch.length) throw new Error(`Incomplete batch ${index}`);
   authored.forEach((e, i) => {
-    if (e.id !== batch[i].id || !equipment.includes(e.equipment) || !muscles.includes(e.muscle) ||
+    if (norm(e.id ?? '') !== norm(batch[i].id) || !equipment.includes(e.equipment) || !muscles.includes(e.muscle) ||
       !e.name || !e.setup || !e.seat || !Array.isArray(e.steps) || e.steps.length !== 3 ||
       !Array.isArray(e.mistakes) || e.mistakes.length !== 2) throw new Error(`Invalid guide ${index}:${i}: ${JSON.stringify({
         id: e.id, expected: batch[i].id, equipment: e.equipment, muscle: e.muscle,
         stepCount: e.steps?.length, mistakeCount: e.mistakes?.length,
       })}`);
-    e.id = `catalog-${e.id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+    // Source identity is authoritative; model punctuation is not an ID source.
+    e.id = `catalog-${batch[i].id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
     e.englishName = batch[i].name;
+    if (e.level === 'expert' || e.category === 'power') e.level = 'advanced';
+    if (!['beginner', 'intermediate', 'advanced'].includes(e.level)) throw new Error(`Invalid level ${e.id}`);
+    if (!['strength', 'cardio', 'mobility', 'power'].includes(e.category)) throw new Error(`Invalid category ${e.id}`);
+    if (e.category === 'cardio') { e.durationSeconds = 300; e.muscle = 'cardio'; }
+    else if (e.category === 'mobility') e.durationSeconds = 20;
+    else if (/\bplank\b|\bwall sit\b|\bisometric\b|\bhold$/i.test(e.englishName)) e.durationSeconds = 30;
+    else e.durationSeconds = 0;
+    if (['Bicycling', 'Skating'].includes(batch[i].id)) e.equipment = 'accessory';
+    if (batch[i].id === 'Trail_Running_Walking') e.equipment = 'bodyweight';
     e.defaults = { sets: e.category === 'cardio' || e.category === 'mobility' ? 1 : 3, reps: e.durationSeconds > 0 ? e.durationSeconds : 10, restSeconds: e.category === 'mobility' ? 30 : 90 };
     e.sourceUrl = source.some((s: any) => s.id === batch[i].id)
       ? 'https://github.com/yuhonas/free-exercise-db'

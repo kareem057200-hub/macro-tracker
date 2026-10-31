@@ -8,6 +8,7 @@ import { useMacro, type WorkoutSet, type WorkoutSetUpdate } from '@/context/Macr
 import { useColors } from '@/hooks/useColors';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise } from '@/lib/exercise-library';
+import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 import { validateSessionField } from '@/lib/workout-set-targets';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
@@ -37,6 +38,7 @@ export default function WorkoutSessionScreen() {
     finishWorkout,
     discardWorkout,
   } = useMacro();
+  const { confirm, dialog: confirmationDialog } = useWorkoutConfirmation(activeWorkout?.id ?? 'none');
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
@@ -69,11 +71,10 @@ export default function WorkoutSessionScreen() {
     const key = `${setId}:${field}`;
     setInputDrafts((current) => ({ ...current, [key]: text }));
     const normalized = text.trim();
-    if (normalized.endsWith('.') || normalized.endsWith('٫')) return;
     const { error, value } = validateSessionField(field, normalized);
     setFieldErrors((current) => {
       const next = { ...current };
-      if (error && normalized) next[key] = error; else delete next[key];
+      if (error) next[key] = error; else delete next[key];
       return next;
     });
     if (error || value === null) return;
@@ -81,7 +82,7 @@ export default function WorkoutSessionScreen() {
     const update: WorkoutSetUpdate = field === 'restMinutes'
       ? { restSeconds: Math.round(value * 60) }
       : field === 'reps'
-        ? { reps: value }
+        ? { reps: value, ...(value < 1 ? { completed: false } : {}) }
         : { weightKg: value };
     updateWorkoutSet(exerciseId, setId, update);
   };
@@ -125,6 +126,7 @@ export default function WorkoutSessionScreen() {
       return;
     }
     if (!Number.isInteger(set.reps) || set.reps < 1 || set.weightKg < 0 || set.restSeconds < 0) {
+      if (set.reps < 1) setFieldErrors(current => ({ ...current, [`${set.id}:reps`]: 'أدخل تكرارًا واحدًا على الأقل قبل إكمال المجموعة' }));
       Alert.alert('راجع بيانات المجموعة', 'أدخل تكرارًا واحدًا على الأقل، ووزنًا وراحة لا يقلان عن صفر.');
       return;
     }
@@ -145,35 +147,19 @@ export default function WorkoutSessionScreen() {
       Alert.alert('سجّل مجموعة أولًا', 'علّم مجموعة واحدة على الأقل كمكتملة قبل حفظ التمرين.');
       return;
     }
-    Alert.alert(
-      'إنهاء التمرين؟',
-      `أكملت ${completedSets} من ${totalSets} مجموعة. سيُحفظ التمرين وسجلات المجموعات كما هي.`,
-      [
-        { text: 'متابعة التمرين', style: 'cancel' },
-        {
-          text: 'إنهاء وحفظ',
-          onPress: () => {
-            finishWorkout();
-            router.replace('/workouts');
-          },
-        },
-      ],
-    );
+    confirm({
+      title: 'إنهاء التمرين؟',
+      message: `أكملت ${completedSets} من ${totalSets} مجموعة. سيُحفظ التمرين وسجلات المجموعات كما هي.`,
+      label: 'إنهاء وحفظ',
+      onConfirm: () => { finishWorkout(); router.replace('/workouts'); },
+    });
   };
 
-  const askDiscard = () => {
-    Alert.alert('إلغاء التمرين؟', 'سيتم حذف الجلسة الحالية دون إضافتها إلى سجل التمارين.', [
-      { text: 'متابعة التمرين', style: 'cancel' },
-      {
-        text: 'إلغاء التمرين',
-        style: 'destructive',
-        onPress: () => {
-          discardWorkout();
-          router.replace('/workouts');
-        },
-      },
-    ]);
-  };
+  const askDiscard = () => confirm({
+    title: 'إلغاء التمرين؟', message: 'سيتم حذف الجلسة الحالية دون إضافتها إلى سجل التمارين.',
+    label: 'إلغاء التمرين', destructive: true,
+    onConfirm: () => { discardWorkout(); router.replace('/workouts'); },
+  });
 
   if (!activeWorkout) {
     return (
@@ -404,6 +390,7 @@ export default function WorkoutSessionScreen() {
         <Text style={[styles.discardText, { color: colors.destructive }]}>إلغاء التمرين الجاري</Text>
       </Pressable>
       <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
+      {confirmationDialog}
     </Page>
   );
 }

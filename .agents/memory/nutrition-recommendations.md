@@ -15,8 +15,8 @@ Keep unknown optional AI metadata separate from invalid nutrition: normalize mis
 
 **How to apply:** Preserve confidence labels and review-before-save when adjusting AI response handling; never fill missing nutrient values with invented defaults.
 
-For typed foods, resolve a verified reference and scale its per-100-unit values deterministically. If there is no exact safe match, ask the user to choose a catalog record or provide a label rather than generate fresh numerical estimates repeatedly.
+For typed foods and meal estimates, resolve ingredients against checked references and scale their per-100-unit values deterministically. Known household portions may use fixed, disclosed approximate weights. AI may identify ingredients and estimate portions, but must not invent nutrient values or claim an unsupported food matches a reference.
 
-**Why:** The user demonstrated different macros for the identical peach description and explicitly requested stable, correct values.
+**Why:** The user demonstrated different macros for the identical peach description and requested stable sources. They subsequently explicitly requested text, photo with optional caption, and voice estimates without requiring grams or manually entered macros.
 
-**How to apply:** Expand reference coverage only with checked source data; keep USDA CC0 reference records separate from the Open Food Facts product catalog, preserve raw/cooked/peeled distinctions, and snapshot accepted nutrition into the diary.
+**How to apply:** Expand reference coverage only with checked source data; keep USDA CC0 reference records separate from the Open Food Facts product catalog, preserve raw/cooked/peeled distinctions, and snapshot accepted nutrition into the diary. Explicit user weights override visual estimates. Show assumed portions, sources and uncertainty before saving; unknown food identity may need clarification, not invented calories. A weighed portion improves calculation but is not a guarantee of 100% nutritional accuracy.

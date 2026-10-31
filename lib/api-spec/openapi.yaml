@@ -250,6 +250,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /openai/food-transcription:
+    post:
+      operationId: transcribeFood
+      tags: [OpenAI]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodAudioInput"
+      responses:
+        "200":
+          description: Editable meal description transcribed from speech
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodTranscript"
+        "400":
+          description: Invalid recording or missing consent
+        "403":
+          description: Subscription required
   /openai/food-nutrition:
     post:
       operationId: analyzeFoodNutrition
@@ -1155,6 +1176,24 @@ components:
         - observations
         - focus
         - disclaimer
+    FoodAudioInput:
+      type: object
+      required: [sessionConsent, audioBase64]
+      properties:
+        sessionConsent:
+          type: boolean
+        audioBase64:
+          type: string
+          minLength: 32
+          maxLength: 8500000
+    FoodTranscript:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1200
     FoodNutritionAnalysisInput:
       type: object
       properties:
@@ -1176,6 +1215,9 @@ components:
         details:
           type: string
           maxLength: 1200
+        mealEstimate:
+          type: boolean
+          description: Resolve a meal using reference portions; label-reading clients omit this.
       required:
         - sessionConsent
         - details
@@ -1220,6 +1262,13 @@ components:
           type: string
         sourceUrl:
           type: string
+        portionGrams:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 10000
+        portionDescription:
+          type: string
+          maxLength: 300
         notes:
           type: string
           minLength: 1

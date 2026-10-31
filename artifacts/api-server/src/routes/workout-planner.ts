@@ -3,7 +3,7 @@ import { GenerateWorkoutPlanBody } from '@workspace/api-zod';
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
 import plannerCatalog from '../lib/workout-planner-catalog.json' with { type: 'json' };
-import { validateWorkoutProposal, WORKOUT_PLANNER_INSTRUCTIONS } from '../lib/workout-planner';
+import { selectWorkoutCatalog, validateWorkoutProposal, WORKOUT_PLANNER_INSTRUCTIONS } from '../lib/workout-planner';
 
 const router = Router();
 const EXERCISE_LIBRARY = plannerCatalog.exercises;
@@ -15,24 +15,8 @@ router.post('/openai/workout-plan', requirePaidAi, async (req, res): Promise<voi
   if (!input.equipment.every(id => EQUIPMENT.some(e => e.id === id))) {
     res.status(400).json({ error: 'اختر الأدوات المتاحة من القائمة.' }); return;
   }
-  const catalog = EXERCISE_LIBRARY.filter(ex => input.equipment.includes(ex.equipment) &&
-    (input.level === 'advanced' || ex.level !== 'advanced'));
-  if (catalog.length < 2) { res.status(400).json({ error: 'الأدوات المختارة لا تكفي لبناء هذا الجدول.' }); return; }
-  // Keep a balanced, bounded catalog when the library grows. The model can
-  // choose freely within this authoritative subset; client IDs are not trusted.
-  const buckets = new Map<string, typeof catalog>();
-  for (const ex of catalog) {
-    const key = `${ex.muscle}:${ex.equipment}`;
-    const items = buckets.get(key) ?? [];
-    items.push(ex); buckets.set(key, items);
-  }
-  const candidates: typeof catalog = [];
-  for (let i = 0; i < 8 && candidates.length < 240; i++) {
-    for (const items of buckets.values()) {
-      if (items[i]) candidates.push(items[i]);
-      if (candidates.length === 240) break;
-    }
-  }
+  const candidates = selectWorkoutCatalog(EXERCISE_LIBRARY, input);
+  if (candidates.length < 2) { res.status(400).json({ error: 'الأدوات المختارة لا تكفي لبناء هذا الجدول.' }); return; }
   const controller = new AbortController();
   const onClose = () => controller.abort();
   res.once('close', onClose);

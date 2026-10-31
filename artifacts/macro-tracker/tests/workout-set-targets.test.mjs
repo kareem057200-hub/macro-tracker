@@ -1,8 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resizeTargets, validateTarget, draftsFromPlanExercise, parseSetCount, plansFromProposal, validateSessionField, buildWorkoutSets } from '../lib/workout-set-targets.ts';
+import { resizeTargets, validateTarget, draftsFromPlanExercise, parseSetCount, plansFromProposal, validateSessionField, buildWorkoutSets, weeklyDaysFromMessage } from '../lib/workout-set-targets.ts';
 
 const row = (r, w, m) => ({ reps: r, weightKg: w, restMinutes: m });
+test('natural-language day requests update schedules from Arabic words and numerals', () => {
+  for (const [text, count] of [['معي 3 أيام في الأسبوع', 3], ['ابغى ٤ أيام', 4], ['أنا أقدر ستة أيام', 6], ['عدله إلى ۶ أيام', 6], ['أبي يومين', 2], ['لا أريد 6 أيام، أريد 3 أيام', 3]]) {
+    assert.equal(weeklyDaysFromMessage(text), count);
+  }
+  assert.equal(weeklyDaysFromMessage('غيّر تمارين الصدر'), null);
+});
 test('actual session copies independent 20x12, 20x10 and 15x8 targets', () => {
   const targets = [{ reps: 12, weightKg: 20, restSeconds: 60 }, { reps: 10, weightKg: 20, restSeconds: 90 }, { reps: 8, weightKg: 15, restSeconds: 120 }];
   let n = 0;
@@ -30,6 +36,11 @@ test('validates Arabic/Persian digits and rejects bad input', () => {
   const bad = validateTarget(row('8.5', '-1', ''));
   assert.equal(bad.value, null);
   assert.ok(bad.errors.reps && bad.errors.weightKg && bad.errors.restMinutes);
+});
+test('timed cardio targets support a full hour without treating seconds as strength reps', () => {
+  assert.equal(validateTarget(row('١٢٠٠', '0', '1'), true).value.reps, 1200);
+  assert.equal(validateTarget(row('1200', '0', '1'), false).value, null);
+  assert.equal(validateTarget(row('3601', '0', '1'), true).value, null);
 });
 
 test('legacy plans without setTargets expand aggregate', () => {

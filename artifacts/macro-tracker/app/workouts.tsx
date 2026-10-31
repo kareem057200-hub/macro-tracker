@@ -17,6 +17,7 @@ import {
   draftsFromPlanExercise, MAX_SETS, parseSetCount, resizeTargets, validateTarget, type TargetDraft,
 } from '@/lib/workout-set-targets';
 import { getLibraryExercise, exerciseMatchesLibrary as matchesLibrary, type LibraryExercise } from '@/lib/exercise-library';
+import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 
 type ExerciseDraft = {
   id: string;
@@ -72,6 +73,7 @@ export default function WorkoutsScreen() {
     deleteWorkoutPlan,
     startWorkout,
   } = useMacro();
+  const { confirm, dialog: confirmationDialog } = useWorkoutConfirmation(`${ready}:${workoutPlans.map(p => p.id).join('|')}`);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   const [planName, setPlanName] = useState('');
@@ -230,10 +232,10 @@ export default function WorkoutsScreen() {
   };
 
   const askDeletePlan = (plan: WorkoutPlan) => {
-    Alert.alert('حذف الجدول؟', `سيتم حذف «${plan.name}» فقط. سجلات التمارين السابقة ستبقى محفوظة.`, [
-      { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: () => deleteWorkoutPlan(plan.id) },
-    ]);
+    confirm({
+      title: 'حذف الجدول؟', message: `سيتم حذف «${plan.name}» فقط. سجلات التمارين السابقة ستبقى محفوظة.`,
+      label: 'حذف', destructive: true, onConfirm: () => deleteWorkoutPlan(plan.id),
+    });
   };
 
   const beginWorkout = (planId: string) => {
@@ -611,6 +613,7 @@ export default function WorkoutsScreen() {
       <WorkoutPlannerModal visible={plannerOpen} onClose={() => setPlannerOpen(false)} />
       <ExerciseAssistantModal visible={assistantOpen} onClose={() => setAssistantOpen(false)} />
       <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
+      {confirmationDialog}
     </Page>
   );
 }

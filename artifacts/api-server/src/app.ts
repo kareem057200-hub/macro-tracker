@@ -38,6 +38,7 @@ app.use(cors());
 app.use("/api/barcode/decode", express.json({ limit: "8mb" }));
 app.use("/api/openai/body-progress", express.json({ limit: "10mb" }));
 app.use("/api/openai/food-nutrition", express.json({ limit: "8mb" }));
+app.use("/api/openai/food-transcription", express.json({ limit: "10mb" }));
 app.use("/api/openai/workout-frame", express.json({ limit: "4mb" }));
 app.use("/api/openai/workout-voice", express.json({ limit: "10mb" }));
 app.use("/api/account/sync", express.json({ limit: "1mb" }));

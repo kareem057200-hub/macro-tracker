@@ -1,5 +1,6 @@
 - [Food database licensing](food-database-licensing.md) — Confirm reuse and compatibility terms before combining another food catalog with Open Food Facts.
 - [Nutrition recommendations](nutrition-recommendations.md) — Use sourced or user-recorded nutrition only; keep confidence visible and don't invent macros.
+- [Native media permissions](native-media-permissions.md) — Media plugins share Android microphone permission; disabling it in the image picker can block voice recording.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.
 - [Account sync privacy](account-sync-privacy.md) — Keep progress photos and AI photo history device-local unless the user explicitly opts into cloud backup.
@@ -13,7 +14,7 @@
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
 - [Native Clerk proxy](native-clerk-proxy.md) — EAS native release builds need the Replit production Clerk proxy set in Expo config; web bundler forwarding does not reach them.
 - [Android release version codes](android-release-version-codes.md) — Use remote EAS auto-increment and queue Android store builds sequentially to avoid duplicate Google Play version codes.
-- [Form validation feedback](form-validation-feedback.md) — Numeric editors need visible inline errors; native alerts alone are not reliable in the web preview.
+- [Form feedback and confirmations](form-validation-feedback.md) — Numeric errors and critical confirmations must work in Expo web; native alerts alone are insufficient.
 - [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.
 - [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.
 - [Codegen runtime](build-tooling-runtime.md) — Use Node 22+ for API generation; Node 20 can leave partially generated outputs.

@@ -1,7 +1,8 @@
 import { EXTRA_EXERCISES } from './exercise-library-extra';
+import expandedCatalog from './exercise-catalog-expanded.json';
 /** General educational technique cues, not a personalized training prescription. */
-export type MuscleGroup = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'legs' | 'glutes' | 'core' | 'calves';
-export type Equipment = 'machine' | 'dumbbell' | 'barbell' | 'cable' | 'bodyweight';
+export type MuscleGroup = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'legs' | 'glutes' | 'core' | 'calves' | 'forearms' | 'cardio' | 'mobility' | 'full_body';
+export type Equipment = 'machine' | 'dumbbell' | 'barbell' | 'cable' | 'bodyweight' | 'smith' | 'cardio' | 'kettlebell' | 'band' | 'accessory';
 export interface LibraryExercise {
   id: string;
   name: string;
@@ -17,6 +18,10 @@ export interface LibraryExercise {
   mistakes: string[];
   defaults: { sets: number; reps: number; restSeconds: number };
   sourceUrl: string;
+  level?: 'beginner' | 'intermediate' | 'advanced';
+  category?: 'strength' | 'cardio' | 'mobility' | 'power';
+  durationSeconds?: number;
+  mediaKind?: 'steps' | 'motion';
 }
 export const MUSCLE_GROUPS: { id: MuscleGroup; label: string }[] = [
   { id: 'chest', label: 'صدر' }, { id: 'back', label: 'ظهر' },
@@ -24,11 +29,16 @@ export const MUSCLE_GROUPS: { id: MuscleGroup; label: string }[] = [
   { id: 'triceps', label: 'تراي' }, { id: 'legs', label: 'أرجل' },
   { id: 'glutes', label: 'مؤخرة' }, { id: 'core', label: 'بطن' },
   { id: 'calves', label: 'سمانة' },
+  { id: 'forearms', label: 'سواعد وقبضة' }, { id: 'cardio', label: 'كارديو' },
+  { id: 'mobility', label: 'مرونة وحركة' }, { id: 'full_body', label: 'كامل الجسم' },
 ];
 export const EQUIPMENT: { id: Equipment; label: string }[] = [
   { id: 'machine', label: 'جهاز' }, { id: 'dumbbell', label: 'دمبل' },
   { id: 'barbell', label: 'بار' }, { id: 'cable', label: 'كيبل' },
   { id: 'bodyweight', label: 'وزن الجسم' },
+  { id: 'smith', label: 'سميث' }, { id: 'cardio', label: 'جهاز كارديو' },
+  { id: 'kettlebell', label: 'كيتل بيل' }, { id: 'band', label: 'مطاط مقاومة' },
+  { id: 'accessory', label: 'أدوات أخرى' },
 ];
 export const EXERCISE_SAFETY = 'إرشادات عامة وليست برنامجًا شخصيًا. ابدأ بمقاومة خفيفة، وتوقف عند الألم أو الدوار. تعلّم ضبط الجهاز من مدرب النادي عند أول استخدام. الاستهداف يعني تركيزًا نسبيًا؛ لا يعزل جزءًا من العضلة بالكامل.';
 export const SEAT_GUIDANCE = 'أرقام المقاعد تختلف بين الشركات والأجهزة؛ اعتمد محاذاة المفاصل والمقابض، ثم احفظ رقم جهازك أنت. لا يوجد رقم كرسي مناسب للجميع.';
@@ -43,7 +53,7 @@ function exercise(
   return { id, name, englishName, muscle, target, equipment, secondary, setup, seat,
     steps, mistakes, aliases, defaults: { ...defaults }, sourceUrl: source };
 }
-export const EXERCISE_LIBRARY: LibraryExercise[] = [
+export const BASE_EXERCISE_LIBRARY: LibraryExercise[] = [
   exercise('machine-chest-press', 'ضغط صدر بالجهاز', 'Machine Chest Press', 'chest', 'صدر مستوي', 'machine',
     ['تراي', 'كتف أمامي'], 'اسند ظهرك وثبّت القدمين، واختر مقاومة تسمح بتحكم كامل.',
     'ارفع أو اخفض المقعد حتى تكون المقابض عند منتصف الصدر تقريبًا، والكتفان مرتاحين لا مرفوعين.',
@@ -188,7 +198,10 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
     ['ثبت الحوض نسبيًا وقرّب القفص الصدري من الحوض بثني الجذع.', 'أبقِ الذراعين ثابتتين دون سحب الحبل باليدين.', 'عد ببطء إلى بداية مريحة دون فرط مد الظهر.'],
     ['تحويلها لجلوس وقيام من الورك.', 'شد الرقبة أو سحب الوزن بالذراعين.'], ['كرنش']),
 ];
-EXERCISE_LIBRARY.push(...EXTRA_EXERCISES);
+BASE_EXERCISE_LIBRARY.push(...EXTRA_EXERCISES);
+export const EXERCISE_LIBRARY: LibraryExercise[] = [
+  ...BASE_EXERCISE_LIBRARY, ...(expandedCatalog as LibraryExercise[]),
+];
 // Holds use seconds; all other defaults are editable examples, never a prescription.
 EXERCISE_LIBRARY.find(e => e.id === 'plank')!.defaults = { sets: 3, reps: 20, restSeconds: 60 };
 

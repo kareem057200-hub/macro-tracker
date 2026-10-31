@@ -1,6 +1,27 @@
 import type { WorkoutPlannerInput, WorkoutPlannerReply } from '@workspace/api-zod';
 
 type CatalogEntry = { id: string; name: string; equipment: string; muscle: string; durationSeconds?: number };
+export function selectWorkoutCatalog<T extends CatalogEntry & { level: string; category: string }>(
+  catalog: T[], input: Pick<WorkoutPlannerInput, 'equipment' | 'level'>,
+): T[] {
+  const groups = new Map<string, T[]>();
+  for (const ex of catalog) {
+    if (!input.equipment.includes(ex.equipment) ||
+      (input.level === 'beginner' && (ex.level !== 'beginner' || ex.category === 'power')) ||
+      (input.level === 'intermediate' && (ex.level === 'advanced' || ex.category === 'power'))) continue;
+    const key = `${ex.muscle}:${ex.equipment}`;
+    const rows = groups.get(key) ?? [];
+    rows.push(ex); groups.set(key, rows);
+  }
+  const result: T[] = [];
+  for (let i = 0; i < 8 && result.length < 240; i++) {
+    for (const rows of groups.values()) {
+      if (rows[i]) result.push(rows[i]);
+      if (result.length === 240) break;
+    }
+  }
+  return result;
+}
 
 export function validateWorkoutProposal(
   value: unknown, input: Pick<WorkoutPlannerInput, 'daysPerWeek' | 'equipment'>,

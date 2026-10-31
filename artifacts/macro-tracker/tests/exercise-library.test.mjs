@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 test('every exercise has a stable unique ID, complete guide and editable defaults', () => {
   assert.equal(new Set(EXERCISE_LIBRARY.map(e => e.id)).size, EXERCISE_LIBRARY.length);
-  assert.equal(EXERCISE_LIBRARY.length, 100);
+  assert.equal(EXERCISE_LIBRARY.length, 1000);
   for (const e of EXERCISE_LIBRARY) {
     assert.match(e.id, /^[a-z0-9-]+$/);
     assert.ok(e.name && e.englishName && e.target && e.setup && e.seat);
@@ -30,6 +30,20 @@ test('all requested muscle groups and chest emphases are discoverable', () => {
     assert.ok(result.length > 0);
     assert.ok(result.every(e => e.target === target));
   }
+});
+test('cardio devices, Smith, new equipment and timed prescriptions are discoverable', () => {
+  assert.ok(filterExercises({ equipment: 'smith' }).length >= 20);
+  const cardio = filterExercises({ muscle: 'cardio' });
+  assert.ok(cardio.length >= 15);
+  for (const query of ['Treadmill', 'Elliptical', 'Recumbent', 'SkiErg', 'Arm Ergometer']) {
+    assert.ok(cardio.some(e => e.englishName.includes(query)), query);
+  }
+  for (const e of cardio) {
+    assert.ok(e.durationSeconds > 0);
+    assert.equal(e.defaults.reps, e.durationSeconds);
+  }
+  const projection = JSON.parse(readFileSync(new URL('../../api-server/src/lib/workout-planner-catalog.json', import.meta.url), 'utf8'));
+  assert.deepEqual(projection.exercises.map(e => e.id), EXERCISE_LIBRARY.map(e => e.id));
 });
 
 test('Arabic spelling variations, English, aliases and combined filters work', () => {
@@ -74,7 +88,7 @@ test('media byte ranges support native seek, suffix, open end and invalid input'
 test('uploaded media entries match the server allowlist and actual library IDs', () => {
   const manifest = JSON.parse(readFileSync(new URL('../../api-server/src/lib/exercise-media-manifest.json', import.meta.url), 'utf8'));
   assert.equal(Object.keys(EXERCISE_MEDIA).length, EXERCISE_LIBRARY.length);
-  assert.equal(Object.values(EXERCISE_MEDIA).filter(item => item.video).length, 18);
+  assert.equal(Object.values(EXERCISE_MEDIA).filter(item => item.video).length, 1000);
   for (const [id, media] of Object.entries(EXERCISE_MEDIA)) {
     assert.ok(getLibraryExercise(id));
     assert.ok(media.audio);
@@ -82,7 +96,8 @@ test('uploaded media entries match the server allowlist and actual library IDs',
       assert.ok(media.webVideo, `${id}: browser codec variant missing`);
       assert.ok(media.poster, `${id}: poster missing`);
     }
-    for (const path of Object.values(media)) {
+    assert.ok(['steps', 'motion'].includes(media.kind));
+    for (const path of [media.audio, media.video, media.webVideo, media.poster]) {
       const prefix = `/api/exercise-media/${id}/`;
       assert.ok(path.startsWith(prefix));
       const filename = path.slice(prefix.length);

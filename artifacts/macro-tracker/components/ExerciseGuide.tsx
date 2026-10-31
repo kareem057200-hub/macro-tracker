@@ -27,7 +27,8 @@ import { EXERCISE_MEDIA, exerciseMediaUrl } from '@/lib/exercise-media';
 import { useColors } from '@/hooks/useColors';
 
 export function isHoldExercise(libraryId?: string | null) {
-  return libraryId === 'plank' || libraryId === 'side-plank';
+  return libraryId === 'plank' || libraryId === 'side-plank' ||
+    (getLibraryExercise(libraryId)?.durationSeconds ?? 0) > 0;
 }
 
 export function equipmentLabel(exercise: LibraryExercise) {
@@ -165,6 +166,7 @@ export function ExerciseGuideContent({ exercise, seatNote }: { exercise: Library
           <Chip label={muscleLabel(exercise)} strong />
           <Chip label={exercise.target} strong />
           <Chip label={equipmentLabel(exercise)} />
+          {exercise.level === 'advanced' ? <Chip label="متقدم • يحتاج مدربًا" /> : null}
         </View>
       </View>
 
@@ -183,7 +185,9 @@ export function ExerciseGuideContent({ exercise, seatNote }: { exercise: Library
       {videoUri || audioUri ? (
         <Text style={[styles.disclosure, { color: colors.mutedForeground }]}>
           {videoUri
-            ? 'رسم توضيحي متحرك مبسّط مع تعليق صوتي مولّد بالذكاء الاصطناعي. تتكرر الحركة أثناء الشرح؛ ليس تصويرًا لمدرب ولا يبيّن كل تفاصيل الجهاز.'
+            ? media?.kind === 'steps'
+              ? 'شرح خطوات رسومي متتابع بصوت عربي مولّد بالذكاء الاصطناعي. رسم الاستهداف تقريبي، وليس محاكاة لحركة الجسم أو تصويرًا لمدرب.'
+              : 'رسم توضيحي متحرك مبسّط مع تعليق صوتي مولّد بالذكاء الاصطناعي. تتكرر الحركة أثناء الشرح؛ ليس تصويرًا لمدرب ولا يبيّن كل تفاصيل الجهاز.'
             : 'تعليق صوتي مولّد بالذكاء الاصطناعي لأغراض تعليمية.'} اعتمد خطوات الأداء المكتوبة، واستعن بمدرب لضبط جهاز ناديك.
         </Text>
       ) : null}

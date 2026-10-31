@@ -17,4 +17,9 @@ export const referenceFoods = [
   { id: '171077', name: 'صدر دجاج نيء دون جلد أو عظم', raw: false, portion: 'نيء، لحم الصدر فقط دون الجلد والعظم', aliases: ['صدر دجاج نيء بدون جلد وعظم', 'raw skinless boneless chicken breast'], calories: 120, protein: 22.5, carbs: 0, fat: 2.62 },
   { id: '171477', name: 'صدر دجاج محمص بالفرن دون جلد أو عظم', raw: false, portion: 'محمص بالفرن، لحم الصدر فقط دون الجلد والعظم أو إضافات', aliases: ['صدر دجاج محمص بالفرن بدون جلد وعظم', 'roasted chicken breast meat only', 'roasted skinless boneless chicken breast'], calories: 165, protein: 31, carbs: 0, fat: 3.57 },
   { id: '173424', name: 'بيض كامل مسلوق جيدًا دون القشرة', raw: false, portion: 'مسلوق جيدًا، البياض والصفار دون القشرة', aliases: ['بيض مسلوق جيدا', 'بيضة مسلوقة جيدا', 'hard boiled egg', 'hard boiled eggs'], calories: 155, protein: 12.6, carbs: 1.12, fat: 10.6 },
+  // Verified directly against the USDA public portal records on 2026-10-31.
+  { id: '173709', name: 'تونة خفيفة معلبة بالماء ومصفاة', raw: false, portion: 'معلبة بالماء، الجزء المصفى فقط', aliases: ['تونة بالماء مصفاة', 'canned light tuna in water drained'], calories: 86, protein: 19.4, carbs: 0, fat: 0.96 },
+  { id: '173708', name: 'تونة خفيفة معلبة بالزيت ومصفاة', raw: false, portion: 'معلبة بالزيت، الجزء المصفى فقط', aliases: ['تونة بالزيت مصفاة', 'canned light tuna in oil drained'], calories: 198, protein: 29.1, carbs: 0, fat: 8.21 },
+  { id: '171413', name: 'زيت زيتون', raw: false, portion: 'زيت زيتون للطهي أو السلطة', aliases: ['زيت زيتون', 'olive oil'], calories: 884, protein: 0, carbs: 0, fat: 100 },
+  { id: '172686', name: 'خبز قمح', raw: false, portion: 'خبز قمح جاهز للأكل', aliases: ['خبز قمح', 'wheat bread'], calories: 274, protein: 10.7, carbs: 47.5, fat: 4.53 },
 ] as const;

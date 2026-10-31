@@ -6,6 +6,8 @@ import {
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { referenceNutrition } from '../lib/reference-nutrition';
 import { requirePaidAi } from '../lib/subscriptions';
+import { cachedMeal, calculateMeal, explicitMealMass, parseMealText, rememberMeal } from '../lib/meal-estimation';
+import { estimateMeal } from '../lib/meal-ai';
 
 const router: IRouter = Router();
 
@@ -31,7 +33,8 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
     return;
   }
 
-  const { sessionConsent, imageBase64, imageMimeType, productName, brand, details } = parsed.data;
+  const { sessionConsent, imageBase64, imageMimeType, productName, brand, details, mealEstimate } = parsed.data;
+  res.setHeader('Cache-Control', 'no-store');
   if (sessionConsent !== true) {
     res.status(400).json({ error: "وافق على إرسال البيانات للتحليل قبل المتابعة." });
     return;
@@ -45,6 +48,45 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
     (!imageBase64 && imageMimeType)
   ) {
     res.status(400).json({ error: "صيغة الصورة غير صالحة. اختر الصورة من جديد." });
+    return;
+  }
+
+  if (mealEstimate === true) {
+    try {
+      const parts = parseMealText(details);
+      // Explicit weighed single-food captions can be resolved without visual guessing.
+      if (parts && !imageBase64) {
+        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts)));
+        return;
+      }
+      let authorized = false;
+      await requirePaidAi(req, res, () => { authorized = true; });
+      if (!authorized) return;
+      if (parts && imageBase64 && parts.length === 1 && explicitMealMass(details) !== null) {
+        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts)));
+        return;
+      }
+      const cached = !imageBase64 ? cachedMeal(details) : undefined;
+      if (cached) { res.json(AnalyzeFoodNutritionResponse.parse(cached)); return; }
+      const abort = new AbortController();
+      const disconnect = () => { if (!res.writableEnded) abort.abort(); };
+      res.once('close', disconnect);
+      try {
+        const result = await estimateMeal(details, imageBase64, imageMimeType, abort.signal);
+        if (abort.signal.aborted) return;
+        if (result && !imageBase64) rememberMeal(details, result);
+        res.json(AnalyzeFoodNutritionResponse.parse(result ?? {
+          status: 'needs_details', productName: productName || 'طعام غير واضح', brand: '',
+          calories: null, protein: null, carbs: null, fat: null, basis: '100g',
+          confidence: 'low', sourceType: 'unknown',
+          notes: 'لم يتضح نوع الطعام بما يكفي لاختيار مرجع ثابت. اذكر اسم الطعام أو مكوناته أو التقط صورة أوضح؛ لا تحتاج إلى كتابة السعرات.',
+          missingDetails: ['وضح اسم الطعام أو مكوناته'],
+        }));
+      } finally { res.off('close', disconnect); }
+    } catch (error) {
+      req.log.warn({ category: error instanceof Error ? error.name : 'meal' }, 'Meal estimate failed');
+      if (!res.headersSent && !res.destroyed) res.status(503).json({ error: 'تعذر تقدير الوجبة الآن. حاول وصف المكونات أو أعد المحاولة.' });
+    }
     return;
   }
 

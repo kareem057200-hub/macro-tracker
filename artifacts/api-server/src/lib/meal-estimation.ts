@@ -1,0 +1,118 @@
+import { createHash } from 'node:crypto';
+import { normalizeFoodText, referenceFoods } from './reference-nutrition';
+
+type Unit = 'portion' | 'g' | 'spoon' | 'cup' | 'plate';
+export type MealPart = { id: string; quantity: number; unit: Unit };
+export function parseMealRecipe(value: unknown): MealPart[] {
+  if (!value || typeof value !== 'object' || !('items' in value) || !Array.isArray(value.items)
+    || value.items.length > 12) throw new Error('Invalid meal response');
+  return value.items.map((item: unknown) => {
+    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string'
+      || !('quantity' in item) || typeof item.quantity !== 'number' || !Number.isFinite(item.quantity)
+      || item.quantity <= 0 || item.quantity > 10000 || !('unit' in item)
+      || !['g', 'portion', 'spoon', 'cup', 'plate'].includes(String(item.unit))) throw new Error('Invalid meal item');
+    return { id: item.id, quantity: item.quantity, unit: item.unit as Unit };
+  });
+}
+const normal = (text: string) => normalizeFoodText(text).replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+// Household weights are explicit APP ASSUMPTIONS, not measured weights or
+// USDA-certified serving sizes. Nutrients, separately, come from USDA records.
+const assumptions: Record<string, { grams: number; aliases: string[]; spoon?: number; cup?: number; plate?: number }> = {
+  '173424': { grams: 50, aliases: ['بيض', 'بيضه', 'بيضات', 'بيض مسلوق', 'بيض مسلوقه', 'بيضه مسلوقه', 'بيضات مسلوقه', 'بيض مسلوق كامل', 'بيضه مسلوقه كامله'] },
+  '171688': { grams: 182, aliases: [] },
+  '173944': { grams: 118, aliases: [] },
+  '169097': { grams: 131, aliases: [] },
+  '169928': { grams: 150, aliases: [] },
+  '169910': { grams: 200, aliases: [] },
+  '170393': { grams: 61, aliases: [] },
+  '168878': { grams: 250, spoon: 15, cup: 158, plate: 250, aliases: ['رز', 'ارز', 'رز ابيض', 'ارز ابيض', 'ارز مطبوخ', 'رز مطبوخ', 'رز ابيض مطبوخ', 'ارز ابيض مطبوخ'] },
+  '171477': { grams: 150, aliases: ['دجاج', 'صدر دجاج', 'دجاج مشوي', 'صدر دجاج مشوي', 'صدر دجاج مطبوخ'] },
+  '173709': { grams: 100, aliases: ['تونه', 'تونا', 'سمك تونه', 'تونه بالماء', 'تونه معلبه'] },
+  '173708': { grams: 100, aliases: ['تونه بالزيت'] },
+  '171413': { grams: 14, spoon: 14, aliases: ['زيت'] },
+  '172686': { grams: 28, aliases: ['خبز', 'شريحه خبز'] },
+};
+export const mealReferences = referenceFoods.map(food => ({
+  ...food, grams: assumptions[food.id]?.grams ?? 100,
+  spoon: assumptions[food.id]?.spoon, cup: assumptions[food.id]?.cup, plate: assumptions[food.id]?.plate,
+  mealAliases: [...food.aliases, food.name, ...(assumptions[food.id]?.aliases ?? [])].map(normal),
+}));
+
+const massPattern = /(\d+(?:\.\d+)?)\s*(كيلوغرام|كيلو|كغ|kg|جرام|غرام|غ|grams?|g)(?=$|\s)/gi;
+export function explicitMealMass(text: string): number | null {
+  const matches = [...normal(text).matchAll(massPattern)];
+  if (matches.length !== 1) return null;
+  const amount = Number(matches[0][1]) * (/كيلو|كغ|kg/i.test(matches[0][2]) ? 1000 : 1);
+  return amount > 0 && amount <= 10000 ? amount : null;
+}
+
+export function parseMealText(description: string): MealPart[] | null {
+  const chunks = normal(description).replace(/^(?:اكلت|تناولت|هذه|هذا)\s+/, '')
+    .split(/\s+مع\s+|\s+و\s*|\s*\+\s*/);
+  if (!chunks.length || chunks.length > 12) return null;
+  const parts: MealPart[] = [];
+  for (let text of chunks) {
+    let quantity = 1;
+    let unit: Unit = 'portion';
+    const masses = [...text.matchAll(massPattern)];
+    if (masses.length > 1) return null;
+    if (masses.length) {
+      quantity = explicitMealMass(text) ?? 0;
+      unit = 'g';
+      text = text.replace(masses[0][0], '').trim();
+    } else {
+      const words: Record<string, string> = { واحد: '1', واحده: '1', اثنين: '2', اثنتين: '2', ثلاث: '3', ثلاثه: '3', اربع: '4', اربعه: '4', خمس: '5', خمسه: '5', ست: '6', سته: '6', سبع: '7', سبعه: '7', ثمان: '8', ثمانيه: '8', تسع: '9', تسعه: '9', عشر: '10', عشره: '10' };
+      text = text.replace(/^(\S+)\s+/, (full, word: string) => words[word] ? `${words[word]} ` : full);
+      const count = text.match(/^(\d+(?:\.\d+)?)\s*/);
+      if (count) { quantity = Number(count[1]); text = text.slice(count[0].length); }
+      const measure = text.match(/^(حبه|حبات|عدد|صحن|طبق|كوب|اكواب|ملعقه|معالق|ملاعق)\s+/);
+      if (measure) {
+        unit = /صحن|طبق/.test(measure[1]) ? 'plate' : /كوب|اكواب/.test(measure[1]) ? 'cup' : /ملعقه|معالق|ملاعق/.test(measure[1]) ? 'spoon' : 'portion';
+        text = text.slice(measure[0].length);
+      }
+    }
+    const food = mealReferences.find(food => food.mealAliases.includes(text));
+    if (!food || quantity <= 0 || quantity > 10000 || (unit !== 'g' && unit !== 'portion' && !food[unit])) return null;
+    parts.push({ id: food.id, quantity, unit });
+  }
+  return parts;
+}
+
+export function calculateMeal(parts: MealPart[], visual = false) {
+  if (!parts.length || parts.length > 12) throw new Error('Invalid component count');
+  const resolved = parts.map(part => {
+    const food = mealReferences.find(food => food.id === part.id);
+    if (!food || !['portion', 'g', 'spoon', 'cup', 'plate'].includes(part.unit)
+      || !Number.isFinite(part.quantity) || part.quantity <= 0) throw new Error('Invalid meal component');
+    const multiplier = part.unit === 'g' ? 1 : part.unit === 'portion' ? food.grams : food[part.unit];
+    if (!multiplier) throw new Error('Unsupported serving');
+    const grams = multiplier * part.quantity;
+    if (grams > 10000) throw new Error('Portion too large');
+    return { food, grams };
+  });
+  const grams = resolved.reduce((sum, part) => sum + part.grams, 0);
+  if (grams > 10000) throw new Error('Meal too large');
+  const weighted = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
+    Math.round(resolved.reduce((sum, part) => sum + part.food[key] * part.grams, 0) / grams * 10000) / 10000;
+  const label = resolved.map(({ food, grams }) => `${food.name}: ${Math.round(grams * 10) / 10} غ`).join(' + ');
+  return {
+    status: 'ready' as const, productName: resolved.length === 1 ? resolved[0].food.name : 'وجبة متعددة المكونات',
+    brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
+    carbs: weighted('carbs'), fat: weighted('fat'),
+    confidence: 'low' as const, sourceType: 'estimate' as const,
+    sourceId: resolved.map(({ food }) => `USDA-FDC-${food.id}`).join(','),
+    sourceUrl: `https://fdc.nal.usda.gov/food-details/${resolved[0].food.id}/nutrients`,
+    portionGrams: Math.round(grams * 10) / 10, portionDescription: label.slice(0, 300),
+    notes: `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل؛ الأرز مطبوخ والدجاج دون جلد والزيت غير محسوب ما لم يُذكر أو يُقدّر ضمن المكونات.`.slice(0, 500),
+    missingDetails: [],
+  };
+}
+
+// Only normalized text results, no photos/audio or identities; bounded and volatile.
+const textCache = new Map<string, ReturnType<typeof calculateMeal>>();
+const cacheKey = (description: string) => createHash('sha256').update(normal(description)).digest('hex');
+export function cachedMeal(description: string) { return textCache.get(cacheKey(description)); }
+export function rememberMeal(description: string, result: ReturnType<typeof calculateMeal>) {
+  if (textCache.size >= 512) textCache.delete(textCache.keys().next().value!);
+  textCache.set(cacheKey(description), result);
+}

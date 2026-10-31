@@ -21,4 +21,6 @@ export interface FoodNutritionAnalysisInput {
   brand?: string;
   /** @maxLength 1200 */
   details: string;
+  /** Resolve a meal using reference portions; label-reading clients omit this. */
+  mealEstimate?: boolean;
 }

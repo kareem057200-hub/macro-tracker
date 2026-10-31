@@ -46,6 +46,13 @@ export interface FoodNutritionAnalysis {
   sourceId?: string;
   sourceUrl?: string;
   /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
+  /**
      * @minLength 1
      * @maxLength 500
      */

@@ -8,14 +8,14 @@ import {
 } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessGate } from '@/components/ExerciseAssistantViews';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { EQUIPMENT, getLibraryExercise, type Equipment } from '@/lib/exercise-library';
 import { useSubscription } from '@/lib/subscriptions';
-import { minutesText, plansFromProposal } from '@/lib/workout-set-targets';
+import { minutesText, plansFromProposal, weeklyDaysFromMessage } from '@/lib/workout-set-targets';
 
 type Goal = WorkoutPlannerInput['goal'];
 type Level = WorkoutPlannerInput['level'];
@@ -109,6 +109,11 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<{ message: string; action?: 'signin' | 'subscribe' } | null>(null);
   const [applied, setApplied] = useState<number | null>(null);
+  const [confirmApply, setConfirmApply] = useState(false);
+  const proposalSettingsRef = useRef('');
+  const currentSettings = JSON.stringify({ days, minutes, goal, level, equipment });
+  const settingsChanged = !!proposal && proposalSettingsRef.current !== currentSettings;
+  useEffect(() => { setConfirmApply(false); }, [proposal, currentSettings, message]);
 
   const genRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
@@ -153,6 +158,8 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
     setPending(false);
     setProblem(null);
     setApplied(null);
+    setConfirmApply(false);
+    proposalSettingsRef.current = '';
   }, []);
 
   const close = useCallback(() => { resetAll(); onClose(); }, [resetAll, onClose]);
@@ -173,6 +180,11 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
 
   const send = async () => {
     if (!canSend || inFlightRef.current) return;
+    const text = message.trim().slice(0, 1500) || (proposal ? 'عدّل الاقتراح حسب الاختيارات الجديدة.' : `أبغى جدول أسبوعي ${days} أيام.`);
+    const inferredDays = weeklyDaysFromMessage(text);
+    if (inferredDays === 7) { setProblem({ message: 'المخطط يدعم حتى 6 أيام تدريب أسبوعيًا مع يوم راحة. اختر من يوم إلى 6 أيام.' }); return; }
+    const requestedDays = inferredDays ?? days;
+    if (inferredDays) setDays(inferredDays);
     inFlightRef.current = true;
     const gen = genRef.current;
     const owner = userIdRef.current;
@@ -180,9 +192,8 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
     controllerRef.current = controller;
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, DEADLINE_MS);
-    const text = message.trim().slice(0, 1500) || (proposal ? 'عدّل الاقتراح حسب الاختيارات الجديدة.' : `أبغى جدول أسبوعي ${days} أيام.`);
     const data: WorkoutPlannerInput = {
-      message: text, daysPerWeek: days, minutesPerSession: minutes, goal, level, equipment,
+      message: text, daysPerWeek: requestedDays, minutesPerSession: minutes, goal, level, equipment,
       ...(proposal ? { previousPlan: proposal } : {}),
     };
     setPending(true);
@@ -191,6 +202,7 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
       const reply = await mutateRef.current({ data });
       if (gen !== genRef.current || controllerRef.current !== controller || owner !== userIdRef.current) return;
       proposalOwnerRef.current = owner;
+      proposalSettingsRef.current = JSON.stringify({ days: requestedDays, minutes, goal, level, equipment });
       setProposal(reply);
       setMessage('');
     } catch (e) {
@@ -222,31 +234,24 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
 
   const apply = () => {
     if (!proposal || appliedRef.current || pending || !allowed) return;
+    if (settingsChanged) { setProblem({ message: 'تغيّرت اختياراتك. اضغط «عدّل الاقتراح» قبل الاعتماد.' }); return; }
     if (proposalOwnerRef.current !== userIdRef.current) {
       setProblem({ message: 'تغيّر الحساب. اطلب اقتراحًا جديدًا.' });
       setProposal(null);
       return;
     }
     if (plans.length === 0) { setProblem({ message: 'لا يحتوي الاقتراح على تمارين صالحة من المكتبة. اطلب تعديلًا.' }); return; }
-    const snapshot = proposal;
-    Alert.alert(
-      'إضافة الجدول الأسبوعي؟',
-      `ستُضاف ${plans.length} جداول جديدة إلى «جداولك». لن يُحذف أو يُعدّل أي جدول أو سجل موجود. الأوزان تبدأ صفرًا لتعدّلها لكل مجموعة.`,
-      [
-        { text: 'إلغاء', style: 'cancel' },
-        {
-          text: 'أضف الجداول',
-          onPress: () => {
-            if (appliedRef.current || proposalOwnerRef.current !== userIdRef.current) return;
-            const fresh = plansFromProposal(snapshot, (id) => getLibraryExercise(id), makeId, new Date().toISOString());
-            if (!fresh.length) return;
-            appliedRef.current = true;
-            saveWorkoutPlans(fresh);
-            setApplied(fresh.length);
-          },
-        },
-      ],
-    );
+    if (proposal.days.some(day => day.exercises.some(ex => !getLibraryExercise(ex.libraryId)))) {
+      setProblem({ message: 'بعض تمارين الاقتراح غير متاحة في نسختك. حدّث التطبيق أو اطلب اقتراحًا جديدًا؛ لم يُحفظ جدول جزئي.' });
+      return;
+    }
+    if (!confirmApply) { setConfirmApply(true); return; }
+    const fresh = plansFromProposal(proposal, (id) => getLibraryExercise(id), makeId, new Date().toISOString());
+    if (fresh.length !== proposal.days.length) return;
+    appliedRef.current = true;
+    saveWorkoutPlans(fresh);
+    setConfirmApply(false);
+    setApplied(fresh.length);
   };
 
   const topPad = Platform.OS === 'web' ? 24 : insets.top;
@@ -409,12 +414,24 @@ export default function WorkoutPlannerModal({ visible, onClose }: { visible: boo
                     </Text>
                   </Pressable>
                   {proposal ? (
+                    <>
+                    {confirmApply ? (
+                      <View style={{ gap: 8 }}>
+                        <Text style={[s.small, { color: colors.foreground, textAlign: 'right' }]}>
+                          ستُضاف {plans.length} جداول جديدة. لن يُحذف أو يُعدّل أي جدول أو سجل موجود. الأوزان تبدأ صفرًا لتعدّلها لكل مجموعة.
+                        </Text>
+                        <Pressable accessibilityRole="button" onPress={() => setConfirmApply(false)} testID="planner-cancel-apply">
+                          <Text style={[s.small, { color: colors.primary, textAlign: 'right' }]}>إلغاء الإضافة</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
                     <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending }} disabled={pending}
                       onPress={apply} testID="planner-apply"
                       style={[s.bigBtn, { backgroundColor: colors.primary, opacity: pending ? 0.5 : 1 }]}>
                       <Feather name="check" size={17} color={colors.primaryForeground} />
-                      <Text style={[s.bigBtnText, { color: colors.primaryForeground }]}>اعتمد وأضف {plans.length} جداول</Text>
+                      <Text style={[s.bigBtnText, { color: colors.primaryForeground }]}>{confirmApply ? 'تأكيد إضافة' : 'اعتمد وأضف'} {plans.length} جداول</Text>
                     </Pressable>
+                    </>
                   ) : null}
                 </View>
               )}

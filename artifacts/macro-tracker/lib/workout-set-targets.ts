@@ -62,7 +62,7 @@ export function validateTarget(row: TargetDraft, hold = false): { errors: Target
   const reps = parseDecimalInput(row.reps);
   const weight = parseDecimalInput(row.weightKg);
   const rest = parseDecimalInput(row.restMinutes);
-  if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 600) errors.reps = hold ? 'ثوانٍ صحيحة من 1' : 'عدد صحيح من 1';
+  if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > (hold ? 3600 : 600)) errors.reps = hold ? 'ثوانٍ صحيحة من 1 إلى 3600' : 'عدد صحيح من 1 إلى 600';
   if (weight === null || weight > 1000) errors.weightKg = 'رقم من 0 فأكثر';
   if (rest === null || rest > 30) errors.restMinutes = 'من 0 إلى 30 د';
   if (Object.keys(errors).length) return { errors, value: null };
@@ -83,6 +83,22 @@ export type ProposalReply = {
   title: string;
   days: { dayNumber: number; title: string; exercises: { libraryId: string; sets: number; reps: number; restSeconds: number; note: string }[] }[];
 };
+
+/** Explicit day counts in conversation update the visible preference as well. */
+export function weeklyDaysFromMessage(message: string): number | null {
+  const value = message.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا');
+  const words: Record<string, number> = {
+    واحد: 1, واحدة: 1, اثنين: 2, اثنان: 2, ثلاثة: 3, ثلاث: 3,
+    اربعة: 4, اربع: 4, خمسة: 5, خمس: 5, ستة: 6, ست: 6, سبعة: 7, سبع: 7,
+  };
+  const matches = [...value.matchAll(/(\d{1,2}|واحد|واحدة|اثنين|اثنان|ثلاثة|ثلاث|اربعة|اربع|خمسة|خمس|ستة|ست|سبعة|سبع)\s*(?:ايام|يوم|days?\b|بالاسبوع|في الاسبوع)/g)];
+  if (!matches.length) return /يومين/.test(value) ? 2 : null;
+  const raw = matches.at(-1)![1];
+  const count = words[raw] ?? Number(raw);
+  return count >= 1 && count <= 7 ? count : null;
+}
 
 /** Convert approved proposal into new plans. Unknown library IDs are skipped; empty days dropped. */
 export function plansFromProposal(
