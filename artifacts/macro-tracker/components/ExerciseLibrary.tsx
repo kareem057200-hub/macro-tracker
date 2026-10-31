@@ -50,6 +50,7 @@ export default function ExerciseLibraryModal({
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [target, setTarget] = useState<string | null>(null);
+  const [videosOnly, setVideosOnly] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [infoId, setInfoId] = useState<string | null>(null);
 
@@ -61,10 +62,13 @@ export default function ExerciseLibraryModal({
       setMuscle(null);
       setEquipment(null);
       setTarget(null);
+      setVideosOnly(false);
     }
   }, [visible]);
 
-  const results = useMemo(() => filterExercises({ query, muscle, equipment, target }), [query, muscle, equipment, target]);
+  const results = useMemo(() => filterExercises({ query, muscle, equipment, target })
+    .filter(exercise => !videosOnly || !!EXERCISE_MEDIA[exercise.id]?.video),
+  [query, muscle, equipment, target, videosOnly]);
   const targets = useMemo(() => muscle
     ? [...new Set(EXERCISE_LIBRARY.filter(e => e.muscle === muscle).map(e => e.target))]
     : [], [muscle]);
@@ -126,6 +130,10 @@ export default function ExerciseLibraryModal({
                   <FilterChip key={e.id} label={e.label} active={equipment === e.id} onPress={() => setEquipment(equipment === e.id ? null : e.id)} />
                 ))}
               </ScrollView>
+              <View style={styles.chipRow}>
+                <FilterChip label={`كل التمارين (${EXERCISE_LIBRARY.length})`} active={!videosOnly} onPress={() => setVideosOnly(false)} />
+                <FilterChip label={`بفيديو (${Object.values(EXERCISE_MEDIA).filter(item => item.video).length})`} active={videosOnly} onPress={() => setVideosOnly(true)} />
+              </View>
             </View>
             <FlatList
               data={results}

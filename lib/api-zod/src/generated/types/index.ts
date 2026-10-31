@@ -75,6 +75,7 @@ export * from './pushDeviceStatus';
 export * from './redeemAccessCouponInput';
 export * from './subscriptionStatus';
 export * from './subscriptionStatusMode';
+export * from './subscriptionStatusVerificationIssue';
 export * from './updateAdminAccessCouponInput';
 export * from './workoutFrameInput';
 export * from './workoutTechniqueAnalysis';

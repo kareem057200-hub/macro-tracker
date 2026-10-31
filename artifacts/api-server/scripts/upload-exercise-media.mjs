@@ -24,9 +24,11 @@ const root = process.env.PUBLIC_OBJECT_SEARCH_PATHS?.split(',')[0]?.trim();
 if (!root || !root.startsWith('/')) throw new Error('Public media storage is not configured');
 const [, bucket, ...prefix] = root.split('/');
 const input = JSON.parse(await readFile(process.argv[2], 'utf8'));
+if (new Set(input.map(item => item.id)).size !== input.length) throw new Error('Duplicate exercise ID');
+const previous = JSON.parse(await readFile('artifacts/api-server/src/lib/exercise-media-manifest.json', 'utf8'));
 const server = {};
 const client = {};
-for (const item of input) {
+async function uploadItem(item) {
   if (!/^[a-z0-9-]+$/.test(item.id)) throw new Error('Invalid exercise ID');
   server[item.id] = [];
   client[item.id] = {};
@@ -37,7 +39,8 @@ for (const item of input) {
     if (path.extname(item[kind]) !== ext) throw new Error('Unexpected asset extension');
     const asset = `${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}${ext}`;
     const object = [...prefix, 'exercise-library', item.id, asset].join('/');
-    await storage.bucket(bucket).file(object).save(bytes, {
+    // Content hashes make existing approved objects safe to reuse.
+    if (!previous[item.id]?.includes(asset)) await storage.bucket(bucket).file(object).save(bytes, {
       resumable: false,
       metadata: {
         contentType: { audio: 'audio/mpeg', video: 'video/mp4', webVideo: 'video/webm', poster: 'image/jpeg' }[kind],
@@ -48,6 +51,10 @@ for (const item of input) {
     client[item.id][kind] = `/api/exercise-media/${item.id}/${asset}`;
   }
   console.log(`Uploaded ${item.id}: ${Object.keys(client[item.id]).join(', ')}`);
+}
+// Bound concurrency; publish manifests only after every upload succeeds.
+for (let i = 0; i < input.length; i += 4) {
+  await Promise.all(input.slice(i, i + 4).map(uploadItem));
 }
 await writeFile('artifacts/api-server/src/lib/exercise-media-manifest.json', `${JSON.stringify(server, null, 2)}\n`);
 await writeFile('artifacts/macro-tracker/lib/exercise-media.ts',

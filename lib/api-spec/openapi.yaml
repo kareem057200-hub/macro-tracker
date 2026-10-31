@@ -943,6 +943,10 @@ components:
           type: boolean
         expiresAt:
           type: ["string", "null"]
+        verificationIssue:
+          type: string
+          enum: [none, test_purchase, admin_adjustment, pending_payment]
+          description: Server-verified reason access is inactive; never grants access.
     HealthStatus:
       type: object
       properties:

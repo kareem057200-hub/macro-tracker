@@ -1,10 +1,13 @@
 /** Open-codec browser variants; native Android keeps the H.264/AAC MP4. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 const path = 'generated-artifacts/exercise-media/approved-assets.json';
 const assets = JSON.parse(await readFile(path, 'utf8'));
 for (const item of assets.filter(item => item.video)) {
+  item.webVideo = item.video.replace(/\.mp4$/, '.webm');
+  if (existsSync(item.webVideo) && !process.env.REGENERATE_GUIDES) continue;
   const raw = `generated-artifacts/exercise-media/illustrated/${item.id}`;
   execFileSync('ffmpeg', ['-y', '-i', `${raw}.mp4`, '-an', '-c:v', 'libvpx-vp9',
     '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1', '-threads', '2',

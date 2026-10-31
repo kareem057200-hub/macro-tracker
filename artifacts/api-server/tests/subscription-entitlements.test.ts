@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { activeEntitlementExpiry, promotionalGrantPeriod, RevenueCatHttpError } from "../src/lib/revenuecat-access";
-import { validSubscriptions } from "../src/lib/subscriptions";
+import { validSubscriptions, subscriptionVerificationIssue } from "../src/lib/subscriptions";
 
 const now = Date.UTC(2026, 9, 30);
+test('inactive payment reasons distinguish sandbox, admin expiry and store pending', () => {
+  const input = { active: false, adjusted: false, mode: 'live' as const, sandboxPurchase: false, pendingPayment: false };
+  assert.equal(subscriptionVerificationIssue(input), 'none');
+  assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true }), 'test_purchase');
+  assert.equal(subscriptionVerificationIssue({ ...input, pendingPayment: true }), 'pending_payment');
+  assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true, adjusted: true }), 'admin_adjustment');
+  assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true, mode: 'test' }), 'none');
+  assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true, adjusted: true, active: true }), 'none');
+});
 
 test("provider failures expose status and operation without response or customer data", () => {
   const error = new RevenueCatHttpError(403, 'grant_entitlement');

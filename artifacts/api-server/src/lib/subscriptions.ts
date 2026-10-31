@@ -9,6 +9,17 @@ export function validSubscriptions(items: any[], entitlement: string, environmen
     s.current_period_ends_at > now && s.entitlements?.items?.some((e: any) => e.id === entitlement));
 }
 
+export function subscriptionVerificationIssue(input: {
+  active: boolean; adjusted: boolean; mode: 'live' | 'test';
+  sandboxPurchase: boolean; pendingPayment: boolean;
+}) {
+  if (input.active) return 'none' as const;
+  if (input.adjusted) return 'admin_adjustment' as const;
+  if (input.mode === 'live' && input.sandboxPurchase) return 'test_purchase' as const;
+  if (input.pendingPayment) return 'pending_payment' as const;
+  return 'none' as const;
+}
+
 export async function subscriptionStatus(userId: string) {
   const mode = process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? 'live' : 'test';
   const project = process.env.REVENUECAT_PROJECT_ID;
@@ -31,8 +42,16 @@ export async function subscriptionStatus(userId: string) {
     ...(grantExpiry ? [grantExpiry] : []),
   ];
   const providerExpiry = expiries.length ? new Date(Math.max(...expiries)).toISOString() : null;
-  const access = effectiveAdminAccess(providerExpiry, await getAdminAccessPolicy(userId));
-  return { ...empty, active: access.active, expiresAt: access.expiresAt };
+  const policy = await getAdminAccessPolicy(userId);
+  const access = effectiveAdminAccess(providerExpiry, policy);
+  const sandboxPurchase = validSubscriptions(snapshot.subscriptions, entitlement, 'sandbox').length > 0;
+  const pendingPayment = snapshot.subscriptions.some(s =>
+    s.environment === environment && s.pending_payment === true &&
+    s.entitlements?.items?.some((e: { id?: string }) => e.id === entitlement));
+  const verificationIssue = subscriptionVerificationIssue({
+    active: access.active, adjusted: access.adjusted, mode, sandboxPurchase, pendingPayment,
+  });
+  return { ...empty, active: access.active, expiresAt: access.expiresAt, verificationIssue };
 }
 
 export async function adminSubscriptionSummary(userId: string, ignorePolicy = false) {

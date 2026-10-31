@@ -252,3 +252,479 @@ uri = "file://generated-artifacts/exercise-media/audio/seated-calf-raise.mp3"
 type = "audio"
 title = "speech"
 description = "Text-to-speech audio: سمانة جالس بالجهاز. يستهدف سمانة و نعلية. التجهيز: ضع مقدمة القدم على الدعامة وثبّت الوسادة فوق الفخذين. اجعل الركبتين مثنيتين نحو زاوية قائمة، والوسادة على أسفل الفخذ لا فوق مف…"
+
+[[outputs]]
+id = "cZx5sIdjP-CmjXtbZRveU"
+uri = "file://generated-artifacts/exercise-media/audio/standing-cable-hip-abduction.mp3"
+type = "audio"
+title = "شرح تمرين فتح الورك جانبيًا بالكيبل"
+description = "Text-to-speech audio: فتح الورك جانبيًا بالكيبل. الاستهداف: مؤخرة جانبية • مبعدات الورك. التجهيز: ثبت حزام كاحل ببكرة منخفضة وأمسك دعامة، والساق العاملة بعيدة عن البكرة. ضبط الجهاز: لا يوجد مقعد. ثبّ…"
+
+[[outputs]]
+id = "dMCcjZgi7oIZp8RGpO7jJ"
+uri = "file://generated-artifacts/exercise-media/audio/seated-dumbbell-calf.mp3"
+type = "audio"
+title = "شرح تمرين سمانة جالس بالدمبل"
+description = "Text-to-speech audio: سمانة جالس بالدمبل. الاستهداف: سمانة • نعلية. التجهيز: اجلس على بنش ثابت والركبتان قرب زاوية قائمة. ضع دمبلًا خفيفًا مبطنًا فوق أسفل الفخذ مع تثبيته باليدين. ضبط الجهاز: اجعل ال…"
+
+[[outputs]]
+id = "d1bNbbTh1ogdAeoVU2zQP"
+uri = "file://generated-artifacts/exercise-media/audio/mountain-climber.mp3"
+type = "audio"
+title = "شرح تمرين متسلق الجبل ببطء"
+description = "Text-to-speech audio: متسلق الجبل ببطء. الاستهداف: بطن • ثبات الجذع. التجهيز: ابدأ بوضع الضغط واليدان تحت الكتفين؛ يمكن رفع اليدين على سطح ثابت للتسهيل. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب ا…"
+
+[[outputs]]
+id = "JIDiWhPlFEdrq0kf-AF3a"
+uri = "file://generated-artifacts/exercise-media/audio/cable-external-rotation.mp3"
+type = "audio"
+title = "شرح تمرين دوران كتف خارجي بالكيبل"
+description = "Text-to-speech audio: دوران كتف خارجي بالكيبل. الاستهداف: الكفة المدورة • دوران خارجي. التجهيز: ثبت البكرة قرب ارتفاع المرفق واستخدم مقاومة خفيفة جدًا. هذه إرشادات تمرين وليست تأهيلًا لإصابة. ضبط الج…"
+
+[[outputs]]
+id = "IRXbajnUuXE4yQP0GahjA"
+uri = "file://generated-artifacts/exercise-media/audio/incline-barbell-press.mp3"
+type = "audio"
+title = "شرح تمرين بنش بار علوي"
+description = "Text-to-speech audio: بنش بار علوي. الاستهداف: صدر علوي. التجهيز: ضع بنشًا مائلًا داخل حامل أمان واختر قبضة لا تؤلم الكتف. ضبط الجهاز: ابدأ بميل نحو ١٥–٣٠ درجة واضبط الحامل لتفك البار دون رفع الكتفين…"
+
+[[outputs]]
+id = "hfCpkPMhjOsggMmKoSaNj"
+uri = "file://generated-artifacts/exercise-media/audio/barbell-bench-press.mp3"
+type = "audio"
+title = "شرح تمرين بنش بار مستوي"
+description = "Text-to-speech audio: بنش بار مستوي. الاستهداف: صدر مستوي. التجهيز: استلق على بنش أفقي داخل حامل أمان، والبار فوق مستوى العينين. اطلب مساعدة مراقب عند الحاجة. ضبط الجهاز: اختر بنشًا ثابتًا وثبّت القد…"
+
+[[outputs]]
+id = "BAJzA0pLCEIdrUlElRGDR"
+uri = "file://generated-artifacts/exercise-media/audio/incline-machine-press.mp3"
+type = "audio"
+title = "شرح تمرين ضغط صدر علوي بالجهاز"
+description = "Text-to-speech audio: ضغط صدر علوي بالجهاز. الاستهداف: صدر علوي. التجهيز: اجلس في جهاز مخصص للضغط العلوي وثبّت القدمين. ضبط الجهاز: اضبط المقعد حتى تكون المقابض قرب أعلى الصدر والساعدان في اتجاه الدف…"
+
+[[outputs]]
+id = "C0ufRa7mATTpUonthY-bv"
+uri = "file://generated-artifacts/exercise-media/audio/decline-machine-press.mp3"
+type = "audio"
+title = "شرح تمرين ضغط صدر سفلي بالجهاز"
+description = "Text-to-speech audio: ضغط صدر سفلي بالجهاز. الاستهداف: صدر سفلي. التجهيز: استخدم جهازًا مصممًا للضغط المائل للأسفل واقرأ ملصق اتجاه الحركة. ضبط الجهاز: اضبط المقعد بحيث تتوافق المقابض مع أسفل الصدر و…"
+
+[[outputs]]
+id = "s0_wYfIYkrzxK04dcBzAS"
+uri = "file://generated-artifacts/exercise-media/audio/low-to-high-cable-fly.mp3"
+type = "audio"
+title = "شرح تمرين تجميع كيبل من أسفل لأعلى"
+description = "Text-to-speech audio: تجميع كيبل من أسفل لأعلى. الاستهداف: صدر علوي. التجهيز: ثبت البكرتين منخفضتين، وقف أمامهما بخطوة ثابتة وثني خفيف للركبتين. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، …"
+
+[[outputs]]
+id = "JbxCo6_g802FgONU9TY9R"
+uri = "file://generated-artifacts/exercise-media/audio/standing-cable-fly.mp3"
+type = "audio"
+title = "شرح تمرين تفتيح كيبل بمستوى الصدر"
+description = "Text-to-speech audio: تفتيح كيبل بمستوى الصدر. الاستهداف: صدر مستوي. التجهيز: اجعل البكرتين قرب مستوى الصدر وقف بخطوة للأمام وثبّت الجذع. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تست…"
+
+[[outputs]]
+id = "kOqjbNstdeaiJPb9EZi-i"
+uri = "file://generated-artifacts/exercise-media/audio/incline-push-up.mp3"
+type = "audio"
+title = "شرح تمرين ضغط أرضي على سطح مرتفع"
+description = "Text-to-speech audio: ضغط أرضي على سطح مرتفع. الاستهداف: صدر مستوي. التجهيز: ضع اليدين على سطح مرتفع ثابت لا ينزلق، والجسم مستقيم. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعا…"
+
+[[outputs]]
+id = "CbHLf87VoVDbaGxoH-mSj"
+uri = "file://generated-artifacts/exercise-media/audio/knee-push-up.mp3"
+type = "audio"
+title = "شرح تمرين ضغط أرضي على الركبتين"
+description = "Text-to-speech audio: ضغط أرضي على الركبتين. الاستهداف: صدر مستوي. التجهيز: ضع الركبتين على بساط واليدين أسفل الكتفين تقريبًا. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعامة غ…"
+
+[[outputs]]
+id = "1VygP9jjirwspW4rqrbjV"
+uri = "file://generated-artifacts/exercise-media/audio/dumbbell-floor-press.mp3"
+type = "audio"
+title = "شرح تمرين ضغط دمبل على الأرض"
+description = "Text-to-speech audio: ضغط دمبل على الأرض. الاستهداف: صدر مستوي. التجهيز: استلق على أرض مبطنة، والركبتان مثنيتان والدمبل بجانب الصدر. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم د…"
+
+[[outputs]]
+id = "4YG099-NqPQKLiMkSOPfL"
+uri = "file://generated-artifacts/exercise-media/audio/assisted-pull-up.mp3"
+type = "audio"
+title = "شرح تمرين عقلة بمساعدة الجهاز"
+description = "Text-to-speech audio: عقلة بمساعدة الجهاز. الاستهداف: لاتس • عرض الظهر. التجهيز: اختر مساعدة كافية واستخدم الدرج والمقابض للصعود بأمان. ضبط الجهاز: هذا الجهاز غالبًا فيه منصة ركبة لا كرسي؛ زيادة وزن …"
+
+[[outputs]]
+id = "-nJU2IyPoJhMVvAHzG8wP"
+uri = "file://generated-artifacts/exercise-media/audio/single-arm-cable-row.mp3"
+type = "audio"
+title = "شرح تمرين تجديف كيبل بذراع واحدة"
+description = "Text-to-speech audio: تجديف كيبل بذراع واحدة. الاستهداف: منتصف الظهر. التجهيز: اضبط البكرة قرب أسفل الصدر وأمسك مقبضًا منفردًا بوضع ثابت. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تست…"
+
+[[outputs]]
+id = "zvOkcKIdcMXkmw4sx23c8"
+uri = "file://generated-artifacts/exercise-media/audio/neutral-grip-pulldown.mp3"
+type = "audio"
+title = "شرح تمرين سحب علوي بقبضة محايدة"
+description = "Text-to-speech audio: سحب علوي بقبضة محايدة. الاستهداف: لاتس • عرض الظهر. التجهيز: ركب مقبضًا محايدًا بحيث تتجه راحتا اليدين لبعضهما. ضبط الجهاز: ثبت الفخذين بالوسادة والقدمين على الأرض، واضبط المقعد…"
+
+[[outputs]]
+id = "lPJd_iAqY05DR-dpRFwX0"
+uri = "file://generated-artifacts/exercise-media/audio/chest-supported-row.mp3"
+type = "audio"
+title = "شرح تمرين تجديف دمبل مع إسناد الصدر"
+description = "Text-to-speech audio: تجديف دمبل مع إسناد الصدر. الاستهداف: منتصف الظهر. التجهيز: اسند الصدر على بنش مائل والقدمان ثابتتان والدمبل أسفل الكتفين. ضبط الجهاز: اضبط الميل ليسند الصدر مع بقاء الرأس حرًا …"
+
+[[outputs]]
+id = "wkwGyms87Mtgm0YMN6c7_"
+uri = "file://generated-artifacts/exercise-media/audio/barbell-row.mp3"
+type = "audio"
+title = "شرح تمرين تجديف بار منحني"
+description = "Text-to-speech audio: تجديف بار منحني. الاستهداف: منتصف الظهر. التجهيز: اثن الركبتين قليلًا وادفع الورك للخلف، والبار قريب من الساقين. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم…"
+
+[[outputs]]
+id = "tqyJ4rRoXpFlN_W6V6Q2b"
+uri = "file://generated-artifacts/exercise-media/audio/pull-up.mp3"
+type = "audio"
+title = "شرح تمرين عقلة بوزن الجسم"
+description = "Text-to-speech audio: عقلة بوزن الجسم. الاستهداف: لاتس • عرض الظهر. التجهيز: استخدم بارًا مثبتًا جيدًا ودرجة ثابتة للوصول إليه؛ اختر المساعدة إذا لم تتحكم بالحركة. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع …"
+
+[[outputs]]
+id = "nwEdquKRykLfGkFWMGdIA"
+uri = "file://generated-artifacts/exercise-media/audio/machine-row.mp3"
+type = "audio"
+title = "شرح تمرين تجديف بالجهاز مع مسند صدر"
+description = "Text-to-speech audio: تجديف بالجهاز مع مسند صدر. الاستهداف: منتصف الظهر. التجهيز: اجلس مواجهًا للمسند وثبّت القدمين وأمسك المقابض. ضبط الجهاز: اضبط المقعد ليكون المقبض قريبًا من أسفل الصدر ومسند الصد…"
+
+[[outputs]]
+id = "ODre2mDK1-0CJWQHWsIsK"
+uri = "file://generated-artifacts/exercise-media/audio/back-extension.mp3"
+type = "audio"
+title = "شرح تمرين تمديد الظهر على مقعد مائل"
+description = "Text-to-speech audio: تمديد الظهر على مقعد مائل. الاستهداف: ناصبات الظهر • مؤخرة. التجهيز: ثبت القدمين على جهاز تمديد الظهر دون حمل أولًا. ضبط الجهاز: اضبط وسادة الورك أسفل ثنية الورك لتسمح بالانحناء…"
+
+[[outputs]]
+id = "zUzqFV22MbngGc12eRw6g"
+uri = "file://generated-artifacts/exercise-media/audio/inverted-row.mp3"
+type = "audio"
+title = "شرح تمرين تجديف مقلوب"
+description = "Text-to-speech audio: تجديف مقلوب. الاستهداف: منتصف الظهر. التجهيز: استخدم بارًا ثابتًا في حامل آمن، والجسم تحته والقدمان على الأرض. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم د…"
+
+[[outputs]]
+id = "fLbSb9YgGnEhwOr0zwvL6"
+uri = "file://generated-artifacts/exercise-media/audio/dumbbell-shoulder-press.mp3"
+type = "audio"
+title = "شرح تمرين ضغط كتف بالدمبل جالس"
+description = "Text-to-speech audio: ضغط كتف بالدمبل جالس. الاستهداف: كتف أمامي • جانبي. التجهيز: اجلس واسند الظهر وارفع الدمبل إلى مستوى الكتفين بتحكم. ضبط الجهاز: اضبط مسند البنش قريبًا من العمودي مع ميل بسيط مري…"
+
+[[outputs]]
+id = "BwBmiTy0gdlcyjsIgTFu5"
+uri = "file://generated-artifacts/exercise-media/audio/cable-lateral-raise.mp3"
+type = "audio"
+title = "شرح تمرين رفرفة جانبية بالكيبل"
+description = "Text-to-speech audio: رفرفة جانبية بالكيبل. الاستهداف: كتف جانبي. التجهيز: اجعل البكرة منخفضة وأمسك المقبض باليد الأبعد مع مقاومة خفيفة. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخ…"
+
+[[outputs]]
+id = "WMnb0jtF5h_Js4Kgw77Bd"
+uri = "file://generated-artifacts/exercise-media/audio/bent-over-rear-delt-fly.mp3"
+type = "audio"
+title = "شرح تمرين رفرفة خلفية بالدمبل"
+description = "Text-to-speech audio: رفرفة خلفية بالدمبل. الاستهداف: كتف خلفي. التجهيز: انحن من الورك مع ثني بسيط للركبتين وظهر محايد ودمبل خفيف. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعا…"
+
+[[outputs]]
+id = "LvGu7sm7qisa0jNXKow6G"
+uri = "file://generated-artifacts/exercise-media/audio/machine-lateral-raise.mp3"
+type = "audio"
+title = "شرح تمرين رفرفة جانبية بالجهاز"
+description = "Text-to-speech audio: رفرفة جانبية بالجهاز. الاستهداف: كتف جانبي. التجهيز: اجلس واسند الظهر وضع العضدين على الوسائد حسب تصميم الجهاز. ضبط الجهاز: حاذ محور حركة الجهاز قرب مفصل الكتف، واضبط الوسائد عل…"
+
+[[outputs]]
+id = "uNT1DQ2VMvc-4n-qlyKSQ"
+uri = "file://generated-artifacts/exercise-media/audio/cable-rear-delt-fly.mp3"
+type = "audio"
+title = "شرح تمرين رفرفة خلفية بالكيبل"
+description = "Text-to-speech audio: رفرفة خلفية بالكيبل. الاستهداف: كتف خلفي. التجهيز: اجعل البكرتين قرب ارتفاع الكتف وأمسك المقبض المقابل بكل يد. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم د…"
+
+[[outputs]]
+id = "ZmLuCmQvpZ4A9O1ruqtse"
+uri = "file://generated-artifacts/exercise-media/audio/front-dumbbell-raise.mp3"
+type = "audio"
+title = "شرح تمرين رفع أمامي بالدمبل"
+description = "Text-to-speech audio: رفع أمامي بالدمبل. الاستهداف: كتف أمامي. التجهيز: قف بثبات والدمبل أمام الفخذين والمقاومة خفيفة. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعامة غير ثابتة…"
+
+[[outputs]]
+id = "fK7hAv4W9iUIXiCzmB9xt"
+uri = "file://generated-artifacts/exercise-media/audio/barbell-curl.mp3"
+type = "audio"
+title = "شرح تمرين باي بالبار واقف"
+description = "Text-to-speech audio: باي بالبار واقف. الاستهداف: باي • ثني المرفق. التجهيز: قف بثبات وأمسك البار بقبضة تسمح برسغ مريح؛ استخدم بارًا متعرجًا إذا كان أنسب. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب…"
+
+[[outputs]]
+id = "zOPUutStU06qAPvhYSMwR"
+uri = "file://generated-artifacts/exercise-media/audio/dumbbell-shrug.mp3"
+type = "audio"
+title = "شرح تمرين هز الكتفين بالدمبل"
+description = "Text-to-speech audio: هز الكتفين بالدمبل. الاستهداف: ترابيس علوية. التجهيز: قف والدمبل بجانب الجسم والذراعان ممدودتان والرقبة محايدة. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم …"
+
+[[outputs]]
+id = "Aip5mvo3CZHDGgXJYbWPX"
+uri = "file://generated-artifacts/exercise-media/audio/ez-bar-curl.mp3"
+type = "audio"
+title = "شرح تمرين باي بالبار المتعرج"
+description = "Text-to-speech audio: باي بالبار المتعرج. الاستهداف: باي • ثني المرفق. التجهيز: أمسك المناطق المائلة من البار بقبضة نصف مستلقية ومريحة للرسغ. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا…"
+
+[[outputs]]
+id = "mgs3wjOG2sdh13nMqy-Lc"
+uri = "file://generated-artifacts/exercise-media/audio/incline-dumbbell-curl.mp3"
+type = "audio"
+title = "شرح تمرين باي دمبل على بنش مائل"
+description = "Text-to-speech audio: باي دمبل على بنش مائل. الاستهداف: باي • ثني المرفق. التجهيز: اجلس على بنش مائل والذراعان متدليتان بجانب الجسم. ضبط الجهاز: اختر ميلًا متوسطًا يسمح بامتداد مريح للكتف؛ لا تبالغ ف…"
+
+[[outputs]]
+id = "94Gv7H1eZdzNVn972usNF"
+uri = "file://generated-artifacts/exercise-media/audio/rope-hammer-curl.mp3"
+type = "audio"
+title = "شرح تمرين باي مطرقة بالحبل"
+description = "Text-to-speech audio: باي مطرقة بالحبل. الاستهداف: عضدية • باي • ساعد. التجهيز: ثبت الحبل ببكرة منخفضة وأمسك طرفيه وراحتا اليدين متقابلتان. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا ت…"
+
+[[outputs]]
+id = "xAnpyin1nxXYuBQhFI2L1"
+uri = "file://generated-artifacts/exercise-media/audio/concentration-curl.mp3"
+type = "audio"
+title = "شرح تمرين باي تركيز جالس"
+description = "Text-to-speech audio: باي تركيز جالس. الاستهداف: باي • ثني المرفق. التجهيز: اجلس على بنش والقدمان متباعدتان وأسند العضد إلى داخل الفخذ دون ضغط على مفصل المرفق. ضبط الجهاز: اختر بنشًا ثابتًا وثبّت الق…"
+
+[[outputs]]
+id = "x0Cuwnb4zMmixTaT5YEKX"
+uri = "file://generated-artifacts/exercise-media/audio/reverse-curl.mp3"
+type = "audio"
+title = "شرح تمرين باي عكسي بالبار"
+description = "Text-to-speech audio: باي عكسي بالبار. الاستهداف: ساعد • عضدية كعبرية. التجهيز: استخدم بارًا خفيفًا بقبضة علوية وراحتا اليدين للأسفل. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم …"
+
+[[outputs]]
+id = "A7rt9K5PPcAurqgfRuH3b"
+uri = "file://generated-artifacts/exercise-media/audio/straight-bar-pushdown.mp3"
+type = "audio"
+title = "شرح تمرين تراي بار مستقيم من أعلى"
+description = "Text-to-speech audio: تراي بار مستقيم من أعلى. الاستهداف: تراي • مد المرفق. التجهيز: ثبت بارًا قصيرًا ببكرة عالية وأمسكه بقبضة علوية مريحة. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا ت…"
+
+[[outputs]]
+id = "NykMmk1rAhcbQTu6wG2_A"
+uri = "file://generated-artifacts/exercise-media/audio/single-arm-pushdown.mp3"
+type = "audio"
+title = "شرح تمرين تراي كيبل بذراع واحدة"
+description = "Text-to-speech audio: تراي كيبل بذراع واحدة. الاستهداف: تراي • مد المرفق. التجهيز: أمسك مقبضًا منفردًا على بكرة عالية وقف بثبات. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعامة…"
+
+[[outputs]]
+id = "476-Dq4hK5UUiQRZ-VjbL"
+uri = "file://generated-artifacts/exercise-media/audio/dumbbell-overhead-triceps.mp3"
+type = "audio"
+title = "شرح تمرين تراي دمبل فوق الرأس"
+description = "Text-to-speech audio: تراي دمبل فوق الرأس. الاستهداف: تراي • تركيز الرأس الطويل. التجهيز: اجلس مع إسناد الظهر وأمسك دمبل خفيفًا بأمان بكلتا اليدين فوق الرأس. ضبط الجهاز: اجعل المسند داعمًا للظهر دون …"
+
+[[outputs]]
+id = "wWAmL7h3Vf9cb_aE58qVr"
+uri = "file://generated-artifacts/exercise-media/audio/lying-triceps-extension.mp3"
+type = "audio"
+title = "شرح تمرين تراي بار متعرج مستلقٍ"
+description = "Text-to-speech audio: تراي بار متعرج مستلقٍ. الاستهداف: تراي • مد المرفق. التجهيز: استلق على بنش أفقي مع بار متعرج خفيف واطلب مراقبًا عند الحاجة. ضبط الجهاز: اختر بنشًا ثابتًا وثبّت القدمين. اضبط الم…"
+
+[[outputs]]
+id = "UMdQGkgZq-eO2zVTQC0du"
+uri = "file://generated-artifacts/exercise-media/audio/close-grip-push-up.mp3"
+type = "audio"
+title = "شرح تمرين ضغط أرضي بقبضة ضيقة"
+description = "Text-to-speech audio: ضغط أرضي بقبضة ضيقة. الاستهداف: تراي • صدر. التجهيز: ضع اليدين تحت الكتفين أو أضيق قليلًا دون إجبار الرسغ، ويمكن رفع اليدين على سطح ثابت. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجس…"
+
+[[outputs]]
+id = "IupG2rdajhzrfa4cf3iHb"
+uri = "file://generated-artifacts/exercise-media/audio/machine-triceps-extension.mp3"
+type = "audio"
+title = "شرح تمرين تراي على جهاز المد"
+description = "Text-to-speech audio: تراي على جهاز المد. الاستهداف: تراي • مد المرفق. التجهيز: استخدم جهاز مد المرفق ذي وسادة العضد حسب ملصقه، وليس جهاز الغطس. ضبط الجهاز: حاذ محور الجهاز مع مفصل المرفق واجعل العضد…"
+
+[[outputs]]
+id = "1k45rxw-5r3HxjRS3g_CJ"
+uri = "file://generated-artifacts/exercise-media/audio/bodyweight-squat.mp3"
+type = "audio"
+title = "شرح تمرين سكوات بوزن الجسم"
+description = "Text-to-speech audio: سكوات بوزن الجسم. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: قف بعرض مريح وأصابع القدم باتجاه يناسب الوركين. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعامة …"
+
+[[outputs]]
+id = "ehZnb3N1XXYDtDyCTnkuA"
+uri = "file://generated-artifacts/exercise-media/audio/barbell-back-squat.mp3"
+type = "audio"
+title = "شرح تمرين سكوات بالبار خلفي"
+description = "Text-to-speech audio: سكوات بالبار خلفي. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: ضع البار على أعلى الظهر لا الرقبة داخل حامل بدعامات أمان. تعلم الوضع مع مدرب أولًا. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع…"
+
+[[outputs]]
+id = "x1Xu5FRfTe8IkXkX4TR4L"
+uri = "file://generated-artifacts/exercise-media/audio/hack-squat.mp3"
+type = "audio"
+title = "شرح تمرين هاك سكوات بالجهاز"
+description = "Text-to-speech audio: هاك سكوات بالجهاز. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: اسند الظهر والكتفين إلى الجهاز وضع القدمين على المنصة. ضبط الجهاز: اضبط وسائد الكتف والمسافة حتى تظل القدم كاملة والحو…"
+
+[[outputs]]
+id = "y_js7FEuIMJVFSRZc178E"
+uri = "file://generated-artifacts/exercise-media/audio/standing-leg-curl.mp3"
+type = "audio"
+title = "شرح تمرين ثني الأرجل واقفًا بالجهاز"
+description = "Text-to-speech audio: ثني الأرجل واقفًا بالجهاز. الاستهداف: خلف الفخذ. التجهيز: قف على قدم واحدة مع إسناد الجسم للدعامات المخصصة في الجهاز. ضبط الجهاز: اضبط محور حركة الجهاز بمحاذاة ركبة الساق العامل…"
+
+[[outputs]]
+id = "QKHbUX8mkBwFyagiu0POT"
+uri = "file://generated-artifacts/exercise-media/audio/lying-leg-curl.mp3"
+type = "audio"
+title = "شرح تمرين ثني الأرجل مستلقيًا"
+description = "Text-to-speech audio: ثني الأرجل مستلقيًا. الاستهداف: خلف الفخذ. التجهيز: استلق على بطنك فوق الجهاز وأمسك المقابض. ضبط الجهاز: حاذ محور الجهاز مع الركبتين وضع الوسادة خلف أسفل الساق فوق الكعب لا على …"
+
+[[outputs]]
+id = "aDVmUngiRocKd3M43828y"
+uri = "file://generated-artifacts/exercise-media/audio/split-squat.mp3"
+type = "audio"
+title = "شرح تمرين سكوات بانقسام القدمين"
+description = "Text-to-speech audio: سكوات بانقسام القدمين. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: قف بوضع انقسام ثابت، والقدم الخلفية على مقدمتها، وأمسك دعامة عند الحاجة. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم …"
+
+[[outputs]]
+id = "sH8mrn6wFv49_QhC4rLhC"
+uri = "file://generated-artifacts/exercise-media/audio/reverse-lunge.mp3"
+type = "audio"
+title = "شرح تمرين اندفاع خلفي بالدمبل"
+description = "Text-to-speech audio: اندفاع خلفي بالدمبل. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: قف بثبات والدمبل بجانب الجسم؛ جرب دون حمل أولًا. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دع…"
+
+[[outputs]]
+id = "dIgUemY1pPLFRlx4tTGCZ"
+uri = "file://generated-artifacts/exercise-media/audio/hip-adduction-machine.mp3"
+type = "audio"
+title = "شرح تمرين ضم الفخذين بالجهاز"
+description = "Text-to-speech audio: ضم الفخذين بالجهاز. الاستهداف: داخل الفخذ • المقربات. التجهيز: اجلس وأسند الظهر وضع الوسائد على داخل الفخذين حسب تعليمات الجهاز. ضبط الجهاز: اضبط اتساع البداية ضمن مدى مريح دون …"
+
+[[outputs]]
+id = "TTgeGWvn1zS7cbCVsri25"
+uri = "file://generated-artifacts/exercise-media/audio/step-up.mp3"
+type = "audio"
+title = "شرح تمرين صعود صندوق بالدمبل"
+description = "Text-to-speech audio: صعود صندوق بالدمبل. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: اختر منصة ثابتة منخفضة تسمح بوضع القدم كاملة ولا تتطلب دفعًا من القدم الخلفية. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الج…"
+
+[[outputs]]
+id = "b6hjFk02tWn4ihYHsZO_P"
+uri = "file://generated-artifacts/exercise-media/audio/barbell-romanian-deadlift.mp3"
+type = "audio"
+title = "شرح تمرين رفعة رومانية بالبار"
+description = "Text-to-speech audio: رفعة رومانية بالبار. الاستهداف: خلف الفخذ • مؤخرة. التجهيز: ابدأ واقفًا والبار أمام الفخذين مع ثني بسيط ثابت للركبتين. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا …"
+
+[[outputs]]
+id = "j5xT8ktcZnCRyW5Ad79GW"
+uri = "file://generated-artifacts/exercise-media/audio/glute-bridge.mp3"
+type = "audio"
+title = "شرح تمرين جسر الحوض أرضي"
+description = "Text-to-speech audio: جسر الحوض أرضي. الاستهداف: مؤخرة. التجهيز: استلق على الظهر والركبتان مثنيتان والقدمان ثابتتان بعرض مريح. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعامة غ…"
+
+[[outputs]]
+id = "9r5nR2sGUenrYA93mbBHU"
+uri = "file://generated-artifacts/exercise-media/audio/single-leg-glute-bridge.mp3"
+type = "audio"
+title = "شرح تمرين جسر الحوض بساق واحدة"
+description = "Text-to-speech audio: جسر الحوض بساق واحدة. الاستهداف: مؤخرة. التجهيز: ابدأ بوضع الجسر الأرضي ثم ارفع قدمًا دون لف الحوض. استخدم الساقين إذا فقدت التحكم. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب …"
+
+[[outputs]]
+id = "wyvY9GnsGnsqKWrOc-Gbx"
+uri = "file://generated-artifacts/exercise-media/audio/hip-abduction-machine.mp3"
+type = "audio"
+title = "شرح تمرين فتح الفخذين بالجهاز"
+description = "Text-to-speech audio: فتح الفخذين بالجهاز. الاستهداف: مؤخرة جانبية • مبعدات الورك. التجهيز: اجلس واسند الظهر وضع جانبي الفخذين على الوسائد. ضبط الجهاز: اضبط المقعد واتساع البداية بحيث يكون الورك مرتا…"
+
+[[outputs]]
+id = "GNHgQLwSAvVojaM6vgAle"
+uri = "file://generated-artifacts/exercise-media/audio/side-lying-hip-abduction.mp3"
+type = "audio"
+title = "شرح تمرين رفع الساق جانبيًا"
+description = "Text-to-speech audio: رفع الساق جانبيًا. الاستهداف: مؤخرة جانبية • مبعدات الورك. التجهيز: استلق على جانبك والحوض فوق بعضه والساق السفلية مثنية للتوازن. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب ال…"
+
+[[outputs]]
+id = "R8KRBMApamjF4sr3ooW2x"
+uri = "file://generated-artifacts/exercise-media/audio/machine-hip-thrust.mp3"
+type = "audio"
+title = "شرح تمرين رفع الحوض بالجهاز"
+description = "Text-to-speech audio: رفع الحوض بالجهاز. الاستهداف: مؤخرة. التجهيز: اتبع ملصق جهاز رفع الحوض وثبّت الحزام أو الوسادة فوق الحوض لا البطن. ضبط الجهاز: اضبط مسند الظهر والقدمين حتى تبقى الساقان قرب العم…"
+
+[[outputs]]
+id = "59XrEvNi337bQyo6LaFzj"
+uri = "file://generated-artifacts/exercise-media/audio/bird-dog.mp3"
+type = "audio"
+title = "شرح تمرين بيرد دوق لتثبيت الظهر"
+description = "Text-to-speech audio: بيرد دوق لتثبيت الظهر. الاستهداف: بطن • تحكم الجذع. التجهيز: ابدأ على اليدين والركبتين والرسغان تحت الكتفين والركبتان تحت الوركين. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب ا…"
+
+[[outputs]]
+id = "PTbXAn8oFovzFQ5vZCr9P"
+uri = "file://generated-artifacts/exercise-media/audio/side-plank.mp3"
+type = "audio"
+title = "شرح تمرين بلانك جانبي"
+description = "Text-to-speech audio: بلانك جانبي. الاستهداف: بطن جانبية • ثبات الجذع. التجهيز: استلق على جانبك والمرفق تحت الكتف، ويمكن ثني الركبتين لتسهيل الوضع. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهي…"
+
+[[outputs]]
+id = "JyU7yT88RN32MilNv-akR"
+uri = "file://generated-artifacts/exercise-media/audio/pallof-press.mp3"
+type = "audio"
+title = "شرح تمرين بالوف برس بالكيبل"
+description = "Text-to-speech audio: بالوف برس بالكيبل. الاستهداف: بطن • مقاومة الدوران. التجهيز: قف بجانب بكرة عند مستوى الصدر وأمسك المقبض بكلتا اليدين أمامك. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز،…"
+
+[[outputs]]
+id = "Dzr595Gt_AEhCI04QEpKW"
+uri = "file://generated-artifacts/exercise-media/audio/reverse-crunch.mp3"
+type = "audio"
+title = "شرح تمرين كرنش عكسي"
+description = "Text-to-speech audio: كرنش عكسي. الاستهداف: بطن • تحكم الحوض. التجهيز: استلق على الظهر والركبتان مثنيتان والذراعان بجانب الجسم. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم دعامة …"
+
+[[outputs]]
+id = "tpLKSE5Ukr7WQzzIN0jr9"
+uri = "file://generated-artifacts/exercise-media/audio/floor-crunch.mp3"
+type = "audio"
+title = "شرح تمرين كرنش أرضي"
+description = "Text-to-speech audio: كرنش أرضي. الاستهداف: بطن • ثني الجذع. التجهيز: استلق والركبتان مثنيتان والقدمان على الأرض، واليدان على الصدر أو بجانب الرأس دون سحب. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حس…"
+
+[[outputs]]
+id = "gZvjrPxtz1CdaONf8r-Tu"
+uri = "file://generated-artifacts/exercise-media/audio/hanging-knee-raise.mp3"
+type = "audio"
+title = "شرح تمرين رفع الركبتين على كرسي الكابتن"
+description = "Text-to-speech audio: رفع الركبتين على كرسي الكابتن. الاستهداف: بطن • مثنيات الورك. التجهيز: استخدم جهازًا ثابتًا مع إسناد الساعدين والظهر وثبّت الكتفين. ضبط الجهاز: اضبط مساند الساعدين إن أمكن لتكون…"
+
+[[outputs]]
+id = "f-L1I-71mJzCTfDUBNCt7"
+uri = "file://generated-artifacts/exercise-media/audio/machine-standing-calf.mp3"
+type = "audio"
+title = "شرح تمرين سمانة واقف بالجهاز"
+description = "Text-to-speech audio: سمانة واقف بالجهاز. الاستهداف: سمانة • توأمية. التجهيز: قف ومقدمة القدمين على المنصة وأمسك المقابض. ضبط الجهاز: اضبط وسائد الكتف لتتحملها بوقفة مستقيمة مع ركبتين غير مقفلتين، وت…"
+
+[[outputs]]
+id = "S1QRS3vyydaFMUsh5XldB"
+uri = "file://generated-artifacts/exercise-media/audio/heel-tap.mp3"
+type = "audio"
+title = "شرح تمرين لمس الكعب بالتبادل"
+description = "Text-to-speech audio: لمس الكعب بالتبادل. الاستهداف: بطن • تحكم الجذع. التجهيز: استلق وارفع الفخذين والركبتين نحو زاوية قائمة والذراعان بجانب الجسم. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجه…"
+
+[[outputs]]
+id = "kiz9Wes1Rjgggs8tllvIX"
+uri = "file://generated-artifacts/exercise-media/audio/single-leg-calf-raise.mp3"
+type = "audio"
+title = "شرح تمرين سمانة واقف بساق واحدة"
+description = "Text-to-speech audio: سمانة واقف بساق واحدة. الاستهداف: سمانة • توأمية. التجهيز: قف على قدم واحدة على أرض مستوية وأمسك دعامة للتوازن. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب التجهيز، ولا تستخدم …"
+
+[[outputs]]
+id = "4d3JgGTMGia9evIvIJhKR"
+uri = "file://generated-artifacts/exercise-media/audio/leg-press-calf-raise.mp3"
+type = "audio"
+title = "شرح تمرين سمانة على جهاز ضغط الأرجل"
+description = "Text-to-speech audio: سمانة على جهاز ضغط الأرجل. الاستهداف: سمانة • توأمية. التجهيز: استخدم فقط جهازًا يسمح بهذه الحركة حسب ملصقه، وضع مقدمة القدم بثبات على المنصة. ضبط الجهاز: اسند الحوض والظهر، واج…"
+
+[[outputs]]
+id = "tPZWSaHo0SozwqZJmPavg"
+uri = "file://generated-artifacts/exercise-media/audio/dumbbell-pullover.mp3"
+type = "audio"
+title = "شرح تمرين بول أوفر بالدمبل"
+description = "Text-to-speech audio: بول أوفر بالدمبل. الاستهداف: لاتس • صدر. التجهيز: استلق بطول البنش مع إسناد الرأس والظهر وأمسك دمبل خفيفًا بأمان فوق الصدر. ضبط الجهاز: اختر بنشًا ثابتًا وثبّت القدمين. اضبط الم…"
+
+[[outputs]]
+id = "hyvA1sywa4VPyBPosDhEJ"
+uri = "file://generated-artifacts/exercise-media/audio/dumbbell-split-squat.mp3"
+type = "audio"
+title = "شرح تمرين سكوات انقسام بالدمبل"
+description = "Text-to-speech audio: سكوات انقسام بالدمبل. الاستهداف: أمام الفخذ • مؤخرة. التجهيز: قف بوضع انقسام ثابت مع دمبل بجانب الجسم. أتقن التوازن دون حمل أولًا. ضبط الجهاز: لا يوجد مقعد. ثبّت وضع الجسم حسب ا…"

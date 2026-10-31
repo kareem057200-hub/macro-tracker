@@ -1,5 +1,11 @@
 # Exercise library editorial notes
 
+The expanded catalog contains 100 original Arabic guides and spoken
+explanations across the existing muscle/equipment categories. This is broad
+coverage, not a claim to catalog every possible exercise or machine model.
+Only inspected motion diagrams enter the public asset manifest; other rendered
+candidates are deliberately excluded when setup or movement is ambiguous.
+
 This is general fitness education, not rehabilitation, medical advice, an
 individualized program, or a claim that any exercise is suitable for every user.
 The sets/repetitions are editable examples; no weight is prescribed.

@@ -14,6 +14,15 @@ landscape 16:9, 1080p video with Arabic spoken explanations.
 Never prescribe a universal seat number; teach joint/handle alignment and let
 the user record their own machine's setting.
 
+The owner wants a comprehensive exercise library with broader exercise coverage
+and more instructional clips, rather than only a small starter selection.
+
+**Why:** The owner explicitly requested «مكتبه متكامله بها كل التمارين الممكنه».
+
+**How to apply:** Expand meaningful muscle, equipment and movement coverage;
+never claim literal completeness or publish incorrect motion just to raise the
+clip count. State actual coverage and distinguish text, narration and video.
+
 Do not use an AI-generated workout clip simply because it was successfully
 generated. Wrong equipment, mismatched exercises and incomplete motion can look
 convincing. Prefer a clearly labelled controlled motion diagram and written
@@ -34,6 +43,17 @@ requests can fail even when some output files appear.
 
 **How to apply:** Await small batches, and add only successful durable media
 uploads to the app's playback manifests.
+
+Explicitly await bounded media-generation batches. Do not leave a multi-step
+generation loop running only as a detached JavaScript promise.
+
+**Why:** A detached speech-generation loop stopped advancing after its first
+batch even though its promise remained in the notebook; explicitly awaited
+batches completed normally.
+
+**How to apply:** Use documented job handles for background jobs, and join each
+small batch before starting the next one. File existence alone is not proof
+that a detached loop will keep producing subsequent assets.
 
 Automated preview browsers may lack H.264/AAC playback even when a valid MP4
 downloads and independently decodes correctly. Keep an open-codec browser

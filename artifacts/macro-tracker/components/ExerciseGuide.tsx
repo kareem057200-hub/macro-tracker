@@ -27,7 +27,7 @@ import { EXERCISE_MEDIA, exerciseMediaUrl } from '@/lib/exercise-media';
 import { useColors } from '@/hooks/useColors';
 
 export function isHoldExercise(libraryId?: string | null) {
-  return libraryId === 'plank';
+  return libraryId === 'plank' || libraryId === 'side-plank';
 }
 
 export function equipmentLabel(exercise: LibraryExercise) {

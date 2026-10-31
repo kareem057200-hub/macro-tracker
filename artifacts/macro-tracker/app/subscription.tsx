@@ -1,6 +1,6 @@
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/expo';
 import { redeemAccessCoupon } from '@workspace/api-client-react';
 import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,6 +19,7 @@ import {
 
 import { billingTestNotice } from '@/lib/billing-config';
 import { beginSubscriptionCheckout } from '@/lib/subscription-checkout';
+import { verificationMessage } from '@/lib/subscription-verification';
 type Notice = { tone: 'ok' | 'warn' | 'error'; text: string } | null;
 
 function formatDate(iso: string | null): string | null {
@@ -46,6 +47,35 @@ export default function SubscriptionScreen() {
   const active = status?.active === true;
   const isTest = (status?.mode ?? REVENUECAT_MODE) === 'test';
   const isPlaySandboxTest = isTest && REVENUECAT_MODE === 'live' && PLAY_SANDBOX_TESTING;
+  const verificationNotice = verificationMessage(status?.verificationIssue);
+
+  // Never send an acknowledged transaction through checkout a second time.
+  useEffect(() => {
+    if (!pending || active || verificationNotice) return;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+    const check = async () => {
+      const result = await sub.refreshServerStatus();
+      if (disposed) return;
+      if (result.kind === 'ok' && result.status.active) {
+        setPending(false);
+        setNotice({ tone: 'ok', text: 'تم تأكيد اشتراكك. ميزات برو مفعّلة.' });
+      } else if (result.kind === 'ok' && verificationMessage(result.status.verificationIssue)) {
+        setPending(false);
+        setNotice(null);
+      } else if (++attempts < 12) {
+        timer = setTimeout(() => void check(), 10000);
+      }
+    };
+    timer = setTimeout(() => void check(), 10000);
+    return () => { disposed = true; if (timer) clearTimeout(timer); };
+  }, [pending, active, verificationNotice, sub.userId, sub.refreshServerStatus]);
+
+  useEffect(() => {
+    setPending(false);
+    setNotice(null);
+  }, [sub.userId]);
 
   const handleOutcome = (o: PurchaseOutcome, verb: string) => {
     if (o.kind === 'stale') return;
@@ -54,7 +84,7 @@ export default function SubscriptionScreen() {
       setNotice({ tone: 'ok', text: `تم ${verb} وتأكيده من الخادم. ميزات برو مفعّلة.` });
     } else if (o.kind === 'pending') {
       setPending(true);
-      setNotice({ tone: 'warn', text: 'اكتملت العملية في المتجر لكن الخادم لم يؤكد الاشتراك بعد. لا يتم تفعيل الميزات قبل التأكيد.' });
+      setNotice({ tone: 'warn', text: 'وصلت نتيجة العملية من المتجر والتحقق جارٍ تلقائيًا. لا تدفع مرة ثانية؛ يمكنك أيضًا استعادة المشتريات. لن تُفعّل الميزات قبل تأكيد الاشتراك.' });
     } else if (o.kind === 'cancelled') {
       setNotice({ tone: 'warn', text: 'تم إلغاء العملية، لم يتم خصم أي مبلغ.' });
     } else {
@@ -172,7 +202,7 @@ export default function SubscriptionScreen() {
               مفعّل ومؤكد من الخادم{formatDate(status.expiresAt) ? ` حتى ${formatDate(status.expiresAt)}` : ''}.
             </Text>
           ) : (
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>غير مشترك حاليًا.</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{pending ? 'جارٍ تأكيد عملية المتجر، لا يلزم إعادة الدفع.' : 'لا يوجد وصول برو مفعّل حاليًا.'}</Text>
           )
         ) : sub.server.kind === 'loading' || sub.server.kind === 'idle' ? (
           <View style={[styles.skeleton, { backgroundColor: colors.muted }]} />
@@ -195,7 +225,14 @@ export default function SubscriptionScreen() {
         ) : null}
       </Card>
 
-      {notice ? (
+      {verificationNotice ? (
+        <View style={[styles.banner, { borderColor: colors.primary, borderWidth: 1 }]} testID="verification-reason">
+          <Feather name="info" size={16} color={colors.primary} />
+          <Text style={[styles.bannerText, { color: colors.foreground }]}>{verificationNotice}</Text>
+        </View>
+      ) : null}
+
+      {notice && !verificationNotice ? (
         <View style={[styles.banner, { borderColor: noticeColor(notice.tone), borderWidth: 1 }]} testID="subscription-notice">
           <Feather name={notice.tone === 'ok' ? 'check-circle' : 'alert-circle'} size={16} color={noticeColor(notice.tone)} />
           <Text style={[styles.bannerText, { color: colors.foreground }]}>{notice.text}</Text>
@@ -242,7 +279,7 @@ export default function SubscriptionScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.planName, { color: colors.foreground }]}>{packagePeriodLabel(pkg)}</Text>
-                      <Text style={[styles.small, { color: colors.mutedForeground }]}>{pkg.product.title}</Text>
+                      <Text style={[styles.small, { color: colors.mutedForeground }]}>ماكروز برو • ميزات الذكاء الاصطناعي</Text>
                     </View>
                     <Text style={[styles.price, { color: colors.foreground }]}>{pkg.product.priceString}</Text>
                   </Pressable>
@@ -250,7 +287,7 @@ export default function SubscriptionScreen() {
               })}
               <ActionButton
                 title={chosen ? `اشترك (${chosen.product.priceString})` : 'اشترك'}
-                disabled={!chosen || sub.busy !== null || sub.sdkState !== 'ready'}
+                disabled={!chosen || pending || !!verificationNotice || sub.busy !== null || sub.sdkState !== 'ready'}
                 loading={sub.busy === 'purchase'}
                 onPress={() => void beginSubscriptionCheckout(chosen, isTest, setConfirmPkg, doPurchase)}
                 testID="subscribe"

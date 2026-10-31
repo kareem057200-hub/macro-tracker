@@ -135,12 +135,27 @@ export const SubscriptionStatusMode = {
   live: 'live',
 } as const;
 
+/**
+ * Server-verified reason access is inactive; never grants access.
+ */
+export type SubscriptionStatusVerificationIssue = typeof SubscriptionStatusVerificationIssue[keyof typeof SubscriptionStatusVerificationIssue];
+
+
+export const SubscriptionStatusVerificationIssue = {
+  none: 'none',
+  test_purchase: 'test_purchase',
+  admin_adjustment: 'admin_adjustment',
+  pending_payment: 'pending_payment',
+} as const;
+
 export interface SubscriptionStatus {
   configured: boolean;
   mode: SubscriptionStatusMode;
   active: boolean;
   /** @nullable */
   expiresAt: string | null;
+  /** Server-verified reason access is inactive; never grants access. */
+  verificationIssue?: SubscriptionStatusVerificationIssue;
 }
 
 export interface HealthStatus {

@@ -4,6 +4,8 @@
  * Run from workspace root with the Arabic audio files already generated.
  */
 import { Resvg } from '@resvg/resvg-js';
+import { extraSpecs, reviewedExtraIds } from './exercise-extra-diagrams.mjs';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -90,8 +92,11 @@ const specs = [
       line(knee,ankle,grey,8)+circle(knee,18,coral)+circle(knee,8,ink)+line([ankle[0]-10,ankle[1]+20],[ankle[0]+65,ankle[1]+20],ink,22);
   }],
 ];
+specs.push(...extraSpecs.filter(([id]) => reviewedExtraIds.has(id)));
 const fps = 24, frames = fps*6;
 for (const [id,title,motion] of specs) {
+  if (process.env.EXERCISE_ID && process.env.EXERCISE_ID !== id) continue;
+  if (existsSync(`${dir}/final/${id}.mp4`) && !process.env.REGENERATE_GUIDES) continue;
   await mkdir(`${dir}/illustrated`, { recursive: true });
   await mkdir(`${dir}/final`, { recursive: true });
   const raw=`${dir}/illustrated/${id}.mp4`;

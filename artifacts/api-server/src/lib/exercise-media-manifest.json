@@ -6,7 +6,10 @@
     "708f446e724fff3f.jpg"
   ],
   "flat-dumbbell-press": [
-    "f877a47c870ad3db.mp3"
+    "f877a47c870ad3db.mp3",
+    "2bd58996d97768cd.mp4",
+    "e59d25f6304c2c22.webm",
+    "d3be53fb20d9e098.jpg"
   ],
   "incline-dumbbell-press": [
     "4306521d667c3421.mp3",
@@ -39,10 +42,16 @@
     "7194474730a3f5c3.mp3"
   ],
   "straight-arm-pulldown": [
-    "327196f21e907f80.mp3"
+    "327196f21e907f80.mp3",
+    "bad9db018e83d2f7.mp4",
+    "f993b4530fdafc26.webm",
+    "13f4252a64a3a7fc.jpg"
   ],
   "machine-shoulder-press": [
-    "72268553c88e7519.mp3"
+    "72268553c88e7519.mp3",
+    "eab1416bcd1da632.mp4",
+    "7e38d5bb3fbf2124.webm",
+    "6aab8eafaccc36d1.jpg"
   ],
   "lateral-raise": [
     "c654665cd4150f1d.mp3",
@@ -63,13 +72,19 @@
     "ea7a49a006e27097.jpg"
   ],
   "hammer-curl": [
-    "91aac02b57071047.mp3"
+    "91aac02b57071047.mp3",
+    "d9a8493aa650f021.mp4",
+    "bfc99220eeaa0012.webm",
+    "7506cc07403a746c.jpg"
   ],
   "preacher-curl": [
     "0067e90f624c30f9.mp3"
   ],
   "cable-curl": [
-    "cd01020245badd81.mp3"
+    "cd01020245badd81.mp3",
+    "1edb17c6ebdd4660.mp4",
+    "105904c485d34973.webm",
+    "60b007f9c1b5dc97.jpg"
   ],
   "triceps-pushdown": [
     "75d37b881996eb52.mp3",
@@ -78,7 +93,10 @@
     "672e034dbe03a820.jpg"
   ],
   "overhead-triceps-extension": [
-    "6e35df6be79cfb4c.mp3"
+    "6e35df6be79cfb4c.mp3",
+    "c382ac80c58eda99.mp4",
+    "0d7748d47d1acd13.webm",
+    "89b90db1be741c8e.jpg"
   ],
   "leg-press": [
     "a18d4b4058fd1658.mp3"
@@ -90,13 +108,19 @@
     "1ffe902e7be9d804.jpg"
   ],
   "seated-leg-curl": [
-    "18f15fb2053fcc4b.mp3"
+    "18f15fb2053fcc4b.mp3",
+    "ff414ed59e3f0525.mp4",
+    "4f30d126e5b160d5.webm",
+    "e678ca640c7cc7b2.jpg"
   ],
   "goblet-squat": [
     "fdf127a8088e73d8.mp3"
   ],
   "romanian-deadlift": [
-    "ea05b808cb322de1.mp3"
+    "ea05b808cb322de1.mp3",
+    "1f4786e26e4f8edf.mp4",
+    "12307ea384c644ac.webm",
+    "a2112cc956fb58a9.jpg"
   ],
   "hip-thrust": [
     "ec74a6f489a26cd7.mp3"
@@ -105,7 +129,10 @@
     "211c8ce8799ba01c.mp3"
   ],
   "standing-calf-raise": [
-    "945c127ede9bb855.mp3"
+    "945c127ede9bb855.mp3",
+    "fb8e677c7dc62345.mp4",
+    "e4dc6ff6ad1db3ac.webm",
+    "d7fbe67d866d7630.jpg"
   ],
   "seated-calf-raise": [
     "bdcf557706554581.mp3"
@@ -114,9 +141,216 @@
     "0aef973b9415486d.mp3"
   ],
   "dead-bug": [
-    "c8e3a7197d198352.mp3"
+    "c8e3a7197d198352.mp3",
+    "8d6f361765546cde.mp4",
+    "c9b8f5f9397c4714.webm",
+    "b06093f8e7d9b66d.jpg"
   ],
   "cable-crunch": [
     "c284ebf15dacbf91.mp3"
+  ],
+  "seated-dumbbell-calf": [
+    "67d7b9d5440bfea9.mp3"
+  ],
+  "standing-cable-hip-abduction": [
+    "5f8feb1bb8f33247.mp3"
+  ],
+  "mountain-climber": [
+    "eb8c04b29cea98e9.mp3"
+  ],
+  "cable-external-rotation": [
+    "3675067e87b0e797.mp3"
+  ],
+  "barbell-bench-press": [
+    "a4f558b3ecc1d248.mp3"
+  ],
+  "incline-barbell-press": [
+    "2747138122c44c55.mp3"
+  ],
+  "decline-machine-press": [
+    "486703fd3ea04c68.mp3"
+  ],
+  "incline-machine-press": [
+    "fd03d4573bbb5682.mp3"
+  ],
+  "low-to-high-cable-fly": [
+    "d21f39cacd356973.mp3"
+  ],
+  "standing-cable-fly": [
+    "9d9047e98ef5f855.mp3"
+  ],
+  "incline-push-up": [
+    "85a74bc05141473b.mp3"
+  ],
+  "knee-push-up": [
+    "8796bfc60286dc68.mp3"
+  ],
+  "dumbbell-floor-press": [
+    "222a4cdfbb976d18.mp3"
+  ],
+  "assisted-pull-up": [
+    "00cff525ca46e11a.mp3"
+  ],
+  "neutral-grip-pulldown": [
+    "3e2051d4359ab093.mp3"
+  ],
+  "single-arm-cable-row": [
+    "e02ddb68701c9305.mp3"
+  ],
+  "chest-supported-row": [
+    "393da7f05cacec16.mp3"
+  ],
+  "barbell-row": [
+    "7e086ed2a784f0f0.mp3"
+  ],
+  "machine-row": [
+    "99eaf0f2577e4248.mp3"
+  ],
+  "pull-up": [
+    "a425a27f2da03367.mp3"
+  ],
+  "inverted-row": [
+    "3caba9da78c8d0ce.mp3"
+  ],
+  "back-extension": [
+    "28c42c47e953cb12.mp3"
+  ],
+  "dumbbell-shoulder-press": [
+    "bc0f067a971983c2.mp3"
+  ],
+  "cable-lateral-raise": [
+    "bc01777554d5567b.mp3"
+  ],
+  "machine-lateral-raise": [
+    "65054b79c1fb065a.mp3"
+  ],
+  "bent-over-rear-delt-fly": [
+    "91f21692e9c07412.mp3"
+  ],
+  "front-dumbbell-raise": [
+    "17b4e510a562f20e.mp3"
+  ],
+  "cable-rear-delt-fly": [
+    "22516cf97b78ac83.mp3"
+  ],
+  "dumbbell-shrug": [
+    "68235db3aed1da64.mp3"
+  ],
+  "barbell-curl": [
+    "c9ff346ec1323af0.mp3"
+  ],
+  "ez-bar-curl": [
+    "b3df370b6a3bd2fc.mp3"
+  ],
+  "incline-dumbbell-curl": [
+    "6883bd1d551fe03c.mp3"
+  ],
+  "concentration-curl": [
+    "f58491b36f0d97cc.mp3"
+  ],
+  "rope-hammer-curl": [
+    "81f5ab57876e3344.mp3"
+  ],
+  "reverse-curl": [
+    "0f3a5130d5978e3f.mp3"
+  ],
+  "straight-bar-pushdown": [
+    "1537b0b4c51585a7.mp3"
+  ],
+  "single-arm-pushdown": [
+    "0be2ef0d14b62b81.mp3"
+  ],
+  "dumbbell-overhead-triceps": [
+    "49d9d1eca3088c57.mp3"
+  ],
+  "lying-triceps-extension": [
+    "81c16ff7a24bd191.mp3"
+  ],
+  "close-grip-push-up": [
+    "9477e9f70cb568c8.mp3"
+  ],
+  "machine-triceps-extension": [
+    "62a33f852b1d07dc.mp3"
+  ],
+  "bodyweight-squat": [
+    "eb8dbd0ecf68f7e3.mp3"
+  ],
+  "barbell-back-squat": [
+    "3cc286556570dd4b.mp3"
+  ],
+  "hack-squat": [
+    "3954b95b419a6340.mp3"
+  ],
+  "lying-leg-curl": [
+    "760a19406492030c.mp3"
+  ],
+  "standing-leg-curl": [
+    "4f722e58601fc6ae.mp3"
+  ],
+  "reverse-lunge": [
+    "8dcfbc3f7d19582a.mp3"
+  ],
+  "split-squat": [
+    "0359deb0820f64e4.mp3"
+  ],
+  "step-up": [
+    "04d96e81ad176a08.mp3"
+  ],
+  "hip-adduction-machine": [
+    "1af83554c42e4751.mp3"
+  ],
+  "barbell-romanian-deadlift": [
+    "3fc89795a09c1a43.mp3"
+  ],
+  "glute-bridge": [
+    "7f29b09a8e65b41c.mp3"
+  ],
+  "single-leg-glute-bridge": [
+    "76b149bab5ca79ea.mp3"
+  ],
+  "hip-abduction-machine": [
+    "89ef6948dfd113c2.mp3"
+  ],
+  "side-lying-hip-abduction": [
+    "92e5b2e68b6d6f58.mp3"
+  ],
+  "machine-hip-thrust": [
+    "5a2cf694a773ce9e.mp3"
+  ],
+  "side-plank": [
+    "7672305a7a68b35d.mp3"
+  ],
+  "bird-dog": [
+    "d73c67fdef1d4b50.mp3"
+  ],
+  "pallof-press": [
+    "b5ef6ed8d21fcc9a.mp3"
+  ],
+  "reverse-crunch": [
+    "202188bcfec465bf.mp3"
+  ],
+  "floor-crunch": [
+    "25545561e52146be.mp3"
+  ],
+  "hanging-knee-raise": [
+    "3045f6bd0be6e993.mp3"
+  ],
+  "heel-tap": [
+    "e73a4f12c2918fde.mp3"
+  ],
+  "machine-standing-calf": [
+    "c53973009c81b8af.mp3"
+  ],
+  "leg-press-calf-raise": [
+    "79db73455ba457d1.mp3"
+  ],
+  "single-leg-calf-raise": [
+    "52b178db3509b410.mp3"
+  ],
+  "dumbbell-pullover": [
+    "13108be5dd7deaef.mp3"
+  ],
+  "dumbbell-split-squat": [
+    "7c916e4cf22f3aa1.mp3"
   ]
 }

@@ -1,3 +1,4 @@
+import { EXTRA_EXERCISES } from './exercise-library-extra';
 /** General educational technique cues, not a personalized training prescription. */
 export type MuscleGroup = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'legs' | 'glutes' | 'core' | 'calves';
 export type Equipment = 'machine' | 'dumbbell' | 'barbell' | 'cable' | 'bodyweight';
@@ -187,6 +188,7 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
     ['ثبت الحوض نسبيًا وقرّب القفص الصدري من الحوض بثني الجذع.', 'أبقِ الذراعين ثابتتين دون سحب الحبل باليدين.', 'عد ببطء إلى بداية مريحة دون فرط مد الظهر.'],
     ['تحويلها لجلوس وقيام من الورك.', 'شد الرقبة أو سحب الوزن بالذراعين.'], ['كرنش']),
 ];
+EXERCISE_LIBRARY.push(...EXTRA_EXERCISES);
 // Holds use seconds; all other defaults are editable examples, never a prescription.
 EXERCISE_LIBRARY.find(e => e.id === 'plank')!.defaults = { sets: 3, reps: 20, restSeconds: 60 };
 

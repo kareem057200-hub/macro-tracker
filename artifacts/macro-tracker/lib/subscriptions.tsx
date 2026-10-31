@@ -11,6 +11,7 @@ import Purchases, {
 
 import { billingConfig, purchaseReadinessError } from './billing-config';
 import { SubscriptionCheckTimeout, withSubscriptionDeadline } from './subscription-deadline';
+import { verificationMessage, type VerificationIssue } from './subscription-verification';
 
 export const ENTITLEMENT_ID = 'macro_pro';
 export const OFFERING_ID = 'macro_pro';
@@ -33,6 +34,7 @@ export type ServerStatus = {
   mode: 'test' | 'live';
   active: boolean;
   expiresAt: string | null;
+  verificationIssue?: VerificationIssue;
 };
 
 export type ServerState =
@@ -204,6 +206,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
             mode: body.mode === 'live' ? 'live' : 'test',
             active: body.active === true,
             expiresAt: typeof body.expiresAt === 'string' ? body.expiresAt : null,
+            verificationIssue: body.verificationIssue ?? 'none',
           },
         };
       }
@@ -325,6 +328,10 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       const s = await fetchServer(gen);
       if (gen !== genRef.current || !mountedRef.current) return { kind: 'stale' };
       if (s.kind === 'ok' && s.status.active) return { kind: 'verified' };
+      if (s.kind === 'ok') {
+        const message = verificationMessage(s.status.verificationIssue);
+        if (message) return { kind: 'error', message };
+      }
       if (s.kind === 'signedOut') return { kind: 'error', message: 'انتهت جلستك، سجّل الدخول مجددًا' };
     }
     return { kind: 'pending' };
@@ -351,11 +358,23 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (kind === 'purchase') {
           const currentServer = await fetchServer(gen);
           if (isStale()) return { kind: 'stale' };
+          if (currentServer.kind === 'ok') {
+            const issue = verificationMessage(currentServer.status.verificationIssue);
+            if (issue) return { kind: 'error', message: issue };
+            if (currentServer.status.active) return { kind: 'verified' };
+          }
           const readinessError = purchaseReadinessError(REVENUECAT_MODE, currentServer, {
             platform: Platform.OS,
             allowPlaySandboxTesting: PLAY_SANDBOX_TESTING,
           });
           if (readinessError) return { kind: 'error', message: readinessError };
+          // SDK data may prevent a duplicate checkout, but can never unlock AI.
+          // An already-owned receipt must be rechecked by the server instead.
+          const existing = await Purchases.getCustomerInfo();
+          if (isStale()) return { kind: 'stale' };
+          if (existing.entitlements.active[ENTITLEMENT_ID]?.isActive) {
+            return await verifyWithServer(gen);
+          }
         }
         await op();
         if (isStale()) return { kind: 'stale' };

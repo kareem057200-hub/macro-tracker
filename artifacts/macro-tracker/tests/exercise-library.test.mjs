@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 test('every exercise has a stable unique ID, complete guide and editable defaults', () => {
   assert.equal(new Set(EXERCISE_LIBRARY.map(e => e.id)).size, EXERCISE_LIBRARY.length);
-  assert.ok(EXERCISE_LIBRARY.length >= 30);
+  assert.equal(EXERCISE_LIBRARY.length, 100);
   for (const e of EXERCISE_LIBRARY) {
     assert.match(e.id, /^[a-z0-9-]+$/);
     assert.ok(e.name && e.englishName && e.target && e.setup && e.seat);
@@ -37,7 +37,7 @@ test('Arabic spelling variations, English, aliases and combined filters work', (
   assert.ok(filterExercises({ query: 'اَرْجُل' }).length > 0);
   assert.equal(filterExercises({ query: 'لات بول داون' })[0].id, 'lat-pulldown');
   assert.equal(filterExercises({ query: 'Incline Dumbbell', equipment: 'dumbbell', muscle: 'chest' })[0].id, 'incline-dumbbell-press');
-  assert.deepEqual(filterExercises({ muscle: 'biceps', equipment: 'barbell' }), []);
+  assert.ok(filterExercises({ muscle: 'biceps', equipment: 'barbell' }).some(e => e.id === 'barbell-curl'));
   assert.deepEqual(filterExercises({ query: 'zzzzzz' }), []);
 });
 
@@ -74,10 +74,14 @@ test('media byte ranges support native seek, suffix, open end and invalid input'
 test('uploaded media entries match the server allowlist and actual library IDs', () => {
   const manifest = JSON.parse(readFileSync(new URL('../../api-server/src/lib/exercise-media-manifest.json', import.meta.url), 'utf8'));
   assert.equal(Object.keys(EXERCISE_MEDIA).length, EXERCISE_LIBRARY.length);
-  assert.equal(Object.values(EXERCISE_MEDIA).filter(item => item.video).length, 8);
+  assert.equal(Object.values(EXERCISE_MEDIA).filter(item => item.video).length, 18);
   for (const [id, media] of Object.entries(EXERCISE_MEDIA)) {
     assert.ok(getLibraryExercise(id));
     assert.ok(media.audio);
+    if (media.video) {
+      assert.ok(media.webVideo, `${id}: browser codec variant missing`);
+      assert.ok(media.poster, `${id}: poster missing`);
+    }
     for (const path of Object.values(media)) {
       const prefix = `/api/exercise-media/${id}/`;
       assert.ok(path.startsWith(prefix));

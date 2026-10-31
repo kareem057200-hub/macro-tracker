@@ -102,7 +102,8 @@ export const GetSubscriptionStatusResponse = zod.object({
   "configured": zod.boolean(),
   "mode": zod.enum(['test', 'live']),
   "active": zod.boolean(),
-  "expiresAt": zod.string().nullable()
+  "expiresAt": zod.string().nullable(),
+  "verificationIssue": zod.enum(['none', 'test_purchase', 'admin_adjustment', 'pending_payment']).optional().describe('Server-verified reason access is inactive; never grants access.')
 })
 
 
