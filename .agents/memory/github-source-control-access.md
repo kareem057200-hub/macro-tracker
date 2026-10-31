@@ -3,6 +3,17 @@ name: GitHub source-control access
 description: Distinguish source-control proxy access from general integration connections.
 ---
 
+Do not assume a push failed remotely when the shell reports a blocked local
+tracking-reference write.
+
+**Why:** The secure Git transport can create the remote branch before workspace
+Git protection rejects the local tracking-ref update.
+
+**How to apply:** Verify the remote branch and exact source revision with
+read-only `git ls-remote` before retrying or reporting a source-upload failure.
+A verified remote revision can be used by EAS without bypassing local protection
+just to update tracking metadata.
+
 Do not ask the owner to reconnect GitHub solely because the general integration helper supplies no callable connection.
 
 **Why:** In this workspace, that helper returned no connection while the configured Git remote and GitHub CLI both had working access through Replit's secure Git provider proxy. The owner correctly stated the account was already connected.
