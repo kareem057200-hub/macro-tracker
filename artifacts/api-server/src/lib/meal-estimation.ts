@@ -21,6 +21,15 @@ const normal = (text: string) => normalizeFoodText(text).replace(/ة/g, 'ه').re
 // USDA-certified serving sizes. Nutrients, separately, come from USDA records.
 const assumptions: Record<string, { grams: number; aliases: string[]; spoon?: number; cup?: number; plate?: number }> = {
   '173424': { grams: 50, aliases: ['بيض', 'بيضه', 'بيضات', 'بيض مسلوق', 'بيض مسلوقه', 'بيضه مسلوقه', 'بيضات مسلوقه', 'بيض مسلوق كامل', 'بيضه مسلوقه كامله'] },
+  '172183': { grams: 33, cup: 243, aliases: ['بياض بيض', 'بياض البيض', 'بياض بيضه', 'بياض بيضه نيء', 'زلال بيض', 'زلال البيض', 'egg white', 'egg whites'] },
+  '169098': { grams: 248, cup: 248, aliases: ['عصير برتقال', 'عصير البرتقال', 'orange juice'] },
+  '173933': { grams: 248, cup: 248, aliases: ['عصير تفاح', 'عصير التفاح', 'apple juice'] },
+  '171265': { grams: 244, cup: 244, spoon: 15, aliases: ['حليب كامل الدسم', 'حليب كامل', 'whole milk', 'full fat milk'] },
+  '167762': { grams: 12, cup: 144, aliases: ['فراولة', 'فراوله', 'فراولات', 'strawberry', 'strawberries'] },
+  '170457': { grams: 123, cup: 180, aliases: ['طماطم', 'بندورة', 'طماطم حمراء', 'tomato', 'tomatoes'] },
+  '168409': { grams: 104, cup: 104, aliases: ['خيار', 'الخيار', 'خيار بالقشر', 'cucumber', 'cucumbers'] },
+  '168191': { grams: 24, aliases: ['تمر مجدول', 'تمر مدجول', 'تمرة مجدول', 'medjool date', 'medjool dates'] },
+  '173904': { grams: 27, cup: 81, aliases: ['شوفان', 'شوفان جاف', 'oats', 'dry oats', 'rolled oats'] },
   '171688': { grams: 182, aliases: [] },
   '173944': { grams: 118, aliases: [] },
   '169097': { grams: 131, aliases: [] },
@@ -67,9 +76,9 @@ export function parseMealText(description: string): MealPart[] | null {
       text = text.replace(/^(\S+)\s+/, (full, word: string) => words[word] ? `${words[word]} ` : full);
       const count = text.match(/^(\d+(?:\.\d+)?)\s*/);
       if (count) { quantity = Number(count[1]); text = text.slice(count[0].length); }
-      const measure = text.match(/^(حبه|حبات|عدد|صحن|طبق|كوب|اكواب|ملعقه|معالق|ملاعق)\s+/);
+      const measure = text.match(/^(حبه|حبات|عدد|صحن|طبق|كوب|اكواب|كاسه|كاسات|كاس|ملعقه|معالق|ملاعق|cup|cups|glass|glasses)\s+(?:(?:من|of)\s+)?/);
       if (measure) {
-        unit = /صحن|طبق/.test(measure[1]) ? 'plate' : /كوب|اكواب/.test(measure[1]) ? 'cup' : /ملعقه|معالق|ملاعق/.test(measure[1]) ? 'spoon' : 'portion';
+        unit = /صحن|طبق/.test(measure[1]) ? 'plate' : /كوب|اكواب|كاس|cup|glass/.test(measure[1]) ? 'cup' : /ملعقه|معالق|ملاعق/.test(measure[1]) ? 'spoon' : 'portion';
         text = text.slice(measure[0].length);
       }
     }
@@ -78,6 +87,10 @@ export function parseMealText(description: string): MealPart[] | null {
     parts.push({ id: food.id, quantity, unit });
   }
   return parts;
+}
+
+export function isUnresolvedJuice(description: string) {
+  return /عصير|juice/.test(normal(description)) && parseMealText(description) === null;
 }
 
 export function calculateMeal(parts: MealPart[], visual = false, language: AppLanguage = 'ar') {
@@ -98,6 +111,12 @@ export function calculateMeal(parts: MealPart[], visual = false, language: AppLa
     Math.round(resolved.reduce((sum, part) => sum + part.food[key] * part.grams, 0) / grams * 10000) / 10000;
   const label = resolved.map(({ food, grams }) => `${referenceFoodDisplayName(food, language)}: ${Math.round(grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`).join(' + ');
   const firstName = referenceFoodDisplayName(resolved[0].food, language);
+  const ids = new Set(resolved.map(({ food }) => food.id));
+  const assumptionsNote = [
+    ...(ids.has('168878') ? [language === 'en' ? 'Rice is cooked.' : 'الأرز مطبوخ.'] : []),
+    ...(ids.has('171477') || ids.has('171077') ? [language === 'en' ? 'Chicken is skinless.' : 'الدجاج دون جلد.'] : []),
+    ...(!ids.has('171413') ? [language === 'en' ? 'Added oil is excluded unless stated.' : 'الزيت المضاف غير محسوب ما لم يُذكر.'] : []),
+  ].join(' ');
   return {
     status: 'ready' as const, productName: resolved.length === 1 ? firstName : language === 'en' ? 'Meal with multiple ingredients' : 'وجبة متعددة المكونات',
     brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
@@ -107,8 +126,8 @@ export function calculateMeal(parts: MealPart[], visual = false, language: AppLa
     sourceUrl: `https://fdc.nal.usda.gov/food-details/${resolved[0].food.id}/nutrients`,
     portionGrams: Math.round(grams * 10) / 10, portionDescription: label.slice(0, 300),
     notes: language === 'en'
-      ? `${visual ? 'Visual estimate of ingredients and portion weight. ' : ''}Values use fixed USDA references (${resolved.map(({ food }) => food.id).join(', ')}). ${label}. Serving weights are approximate and adjustable; rice is cooked, chicken is skinless, and oil is excluded unless stated or estimated.`
-      : `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل؛ الأرز مطبوخ والدجاج دون جلد والزيت غير محسوب ما لم يُذكر أو يُقدّر ضمن المكونات.`.slice(0, 500),
+      ? `${visual ? 'Visual estimate of ingredients and portion weight. ' : ''}Values use fixed USDA references (${resolved.map(({ food }) => food.id).join(', ')}). ${label}. Serving weights are approximate and adjustable. ${assumptionsNote}`.slice(0, 500)
+      : `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل. ${assumptionsNote}`.slice(0, 500),
     missingDetails: [],
   };
 }

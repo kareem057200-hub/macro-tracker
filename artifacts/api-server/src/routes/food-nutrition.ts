@@ -6,7 +6,7 @@ import {
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { referenceNutrition } from '../lib/reference-nutrition';
 import { requirePaidAi } from '../lib/subscriptions';
-import { cachedMeal, calculateMeal, explicitMealMass, parseMealText, rememberMeal } from '../lib/meal-estimation';
+import { cachedMeal, calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealText, rememberMeal } from '../lib/meal-estimation';
 import { estimateMeal } from '../lib/meal-ai';
 import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
 
@@ -58,14 +58,28 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       const parts = parseMealText(details);
       // Explicit weighed single-food captions can be resolved without visual guessing.
       if (parts && !imageBase64) {
-        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts)));
+        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts, false, requestLanguage(req))));
+        return;
+      }
+      const unspecifiedJuice = isUnresolvedJuice(details);
+      if (unspecifiedJuice && !imageBase64) {
+        const english = requestLanguage(req) === 'en';
+        res.json(AnalyzeFoodNutritionResponse.parse({
+          status: 'needs_details', productName: english ? 'Unspecified juice' : 'عصير غير محدد', brand: '',
+          calories: null, protein: null, carbs: null, fat: null, basis: '100g',
+          confidence: 'low', sourceType: 'unknown',
+          notes: english
+            ? 'Choose the juice type (for example orange or apple) and say whether sugar or milk was added. You do not need to enter calories.'
+            : 'حدد نوع العصير (مثل البرتقال أو التفاح)، واذكر إن أُضيف سكر أو حليب. لا تحتاج إلى كتابة السعرات.',
+          missingDetails: [english ? 'Specify the juice type and any additions' : 'حدد نوع العصير والإضافات'],
+        }));
         return;
       }
       let authorized = false;
       await requirePaidAi(req, res, () => { authorized = true; });
       if (!authorized) return;
       if (parts && imageBase64 && parts.length === 1 && explicitMealMass(details) !== null) {
-        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts)));
+        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts, false, requestLanguage(req))));
         return;
       }
       const cached = !imageBase64 ? cachedMeal(details) : undefined;
@@ -77,12 +91,18 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
         const result = await estimateMeal(details, imageBase64, imageMimeType, abort.signal);
         if (abort.signal.aborted) return;
         if (result && !imageBase64) rememberMeal(details, result);
+        const juiceNeedsDetails = isUnresolvedJuice(details);
+        const english = requestLanguage(req) === 'en';
         res.json(AnalyzeFoodNutritionResponse.parse(result ?? {
           status: 'needs_details', productName: productName || 'طعام غير واضح', brand: '',
           calories: null, protein: null, carbs: null, fat: null, basis: '100g',
           confidence: 'low', sourceType: 'unknown',
-          notes: 'لم يتضح نوع الطعام بما يكفي لاختيار مرجع ثابت. اذكر اسم الطعام أو مكوناته أو التقط صورة أوضح؛ لا تحتاج إلى كتابة السعرات.',
-          missingDetails: ['وضح اسم الطعام أو مكوناته'],
+          notes: juiceNeedsDetails
+            ? (english ? 'Choose the juice type and say whether sugar or milk was added. You do not need to enter calories.' : 'حدد نوع العصير واذكر إن أُضيف سكر أو حليب. لا تحتاج إلى كتابة السعرات.')
+            : (english ? 'The food is not clear enough for a fixed reference. Name it, list its ingredients, or add a clearer photo; you do not need to enter calories.' : 'لم يتضح نوع الطعام بما يكفي لاختيار مرجع ثابت. اذكر اسمه أو مكوناته أو أرفق صورة أوضح؛ لا تحتاج إلى كتابة السعرات.'),
+          missingDetails: juiceNeedsDetails
+            ? [english ? 'Specify the juice type and additions' : 'حدد نوع العصير والإضافات']
+            : [english ? 'Name the food or its ingredients' : 'وضح اسم الطعام أو مكوناته'],
         }));
       } finally { res.off('close', disconnect); }
     } catch (error) {

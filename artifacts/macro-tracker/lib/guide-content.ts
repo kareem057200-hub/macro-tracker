@@ -157,6 +157,16 @@ export const GUIDE: GuideGroup[] = [
         summary: { ar: 'زر EN / ع أعلى الشاشة يبدّل التطبيق كاملًا فورًا.', en: 'The EN / ع button at the top switches the app instantly.' },
         steps: [{ ar: 'اضغط الزر؛ لا تُفقد أي بيانات ولا يُعاد تشغيل التطبيق.', en: 'Tap it; no data is lost and the app does not restart.' }],
       },
+      {
+        id: 'updates', icon: 'download-cloud', keywords: 'cloud update OTA تحديث سحابي تحديثات',
+        title: { ar: 'التحديثات السحابية', en: 'Cloud updates' },
+        summary: { ar: 'تظهر التحديثات المتوافقة لتنزّلها وتثبتها بموافقتك.', en: 'Compatible updates are offered for download and installation with your approval.' },
+        steps: [
+          { ar: 'يفحص التطبيق التحديثات بعد فتحه وعلى فترات في نسخ المتجر المدعومة؛ لا تعمل هذه الميزة في Expo Go أو معاينة الويب.', en: 'Supported store builds check after launch and periodically; this does not run in Expo Go or the web preview.' },
+          { ar: 'إذا توفر تحديث، اضغط تنزيل ثم وافق على التثبيت وإعادة التشغيل. يمكنك التأجيل.', en: 'When an update is available, tap Download, then approve installation and restart. You can defer it.' },
+          { ar: 'تحديثات JavaScript والملفات المتوافقة يمكن تقديمها سحابيًا؛ تغييرات الصلاحيات أو المكتبات الأصلية تحتاج إصدار متجر جديد.', en: 'Compatible JavaScript and asset changes can ship over the air; permission or native-library changes need a new store build.' },
+        ],
+      },
     ],
   },
 ];

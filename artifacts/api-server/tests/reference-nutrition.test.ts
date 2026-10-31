@@ -59,10 +59,11 @@ test('English food presentation changes names and notes without changing sourced
 test('preparation, skin and enrichment never silently collapse to another food', () => {
   for (const text of [
     'rice', 'ارز', 'دجاج', 'chicken breast', 'egg', 'بيض', 'بطاطس',
-    'fried banana', 'banana bread', 'عصير برتقال', 'مانجو بالحليب',
+    'fried banana', 'banana bread', 'عصير برتقال محلى', 'عصير تفاح محلى', 'مانجو بالحليب',
     'cooked spinach', 'raw hard boiled egg', 'hard boiled egg raw',
     'fresh cooked enriched long grain white rice', 'رز كبسة', 'سلطة جزر',
     'تفاح بدون قشر', 'موز بالقشر', 'صدر دجاج مقلي', 'soft boiled egg',
+    'بياض بيض مقلي', 'عصير تفاح محلى', 'orange juice with sugar',
     'roasted skinless boneless chicken breast with oil',
     'banana 0g', 'banana -5g', 'banana +5g', 'banana .5g',
     'banana 1.2.3g', 'banana 1,500g', 'banana 1e3g',
@@ -73,6 +74,11 @@ test('preparation, skin and enrichment never silently collapse to another food',
   assert.equal(referenceNutrition('cooked enriched long grain white rice')?.calories, 130);
   assert.equal(referenceNutrition('raw skinless boneless chicken breast')?.calories, 120);
   assert.equal(referenceNutrition('roasted skinless boneless chicken breast')?.calories, 165);
+  assert.equal(referenceNutrition('بياض بيض 200 جرام')?.sourceId, 'USDA-FDC-172183');
+  assert.equal(referenceNutrition('بياض بيض 200 جرام')?.calories, 52);
+  assert.equal(referenceNutrition('كاسة عصير برتقال'), null);
+  assert.equal(referenceNutrition('apple juice')?.sourceId, 'USDA-FDC-173933');
+  assert.equal(referenceNutrition('عصير برتقال 100 غرام')?.calories, 45);
   assert.equal(referenceNutrition('  أَكَلْتُ   مَوْزَة  ١٥٠٫٥ غرام ')?.calories, 89);
 });
 
