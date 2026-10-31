@@ -12,7 +12,6 @@
 // Geometry: limbs solved with planar two-link IK so segment lengths stay constant.
 
 import { createExtraFamilies } from './exercise-motion-extra.mjs';
-import { createRegistry } from './motion-registry.mjs';
 
 const C = { ink: '#243D45', far: '#7F9792', teal: '#16847A', coral: '#EA875A', grey: '#A0B1AE', light: '#D1DCD6', bg: '#F6F1E8', band: '#C9644A' };
 const L = { th: 150, sh: 150, to: 215, ua: 120, fa: 115, neck: 65, head: 34 };
@@ -1175,7 +1174,6 @@ const has = (n, re) => re.test(n);
 const EXT = createExtraFamilies({ C, L, G, lerp, mix, add, sub, mul, polar, lean, unit, dist, clamp, seg, dot, ring, box, floor, EQ, load, scene, fig, r1, P });
 Object.assign(F, EXT.families);
 Object.assign(DESC, EXT.desc);
-const REG = createRegistry({ C, G, seg, dot, ring, box, add, lerp, mix, P, r1 });
 Object.assign(F, REG.families);
 Object.assign(DESC, REG.desc);
 const EXT_RULES = new Map(EXT.rules.map(([n, family, variant, extra]) => [n, { family, variant, extra }]));
@@ -1421,12 +1419,14 @@ export function renderMotionDiagram(ex, phase) {
   if (!spec) return null;
   let p = clamp(Number(phase) || 0, 0, 1);
   if (spec.motion === 'cyclic') {
-    const c = p >= 1 ? 0 : p, mode = REG.families[spec.family] ? 'native' : CYCLE_MODE[spec.family];
+    const c = p >= 1 ? 0 : p, mode = CYCLE_MODE[spec.family];
     if (!mode) throw new Error(`cyclic family ${spec.family} has no cycle mode`);
     p = mode === 'angle' ? 2 * c : mode === 'pp' ? (1 - Math.cos(2 * Math.PI * c)) / 2 : c;
   }
   const g = GRIP_FAMILIES.has(spec.family) ? gripOf(String(ex.englishName).toLowerCase()) : null;
-  const body = (REG.families[spec.family] ? REG.engine.render(REG.lookup(String(ex.englishName).toLowerCase().trim()).entry, p) : F[spec.family](p, spec.variant)) + (g ? gripGlyph(g) : '');
+  const renderFamily = F[spec.family];
+  if (!renderFamily) throw new Error(`motion family has no renderer: ${spec.family}`);
+  const body = renderFamily(p, spec.variant) + (g ? gripGlyph(g) : '');
   return `<g data-motion-family="${spec.family}" transform="${TRANSFORM}">${body}</g>`;
 }
 
