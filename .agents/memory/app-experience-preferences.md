@@ -20,3 +20,9 @@ The owner wants compatible cloud updates offered when opening the app, applied o
 **Why:** The owner requested avoiding repeated Expo releases for routine changes, with an update notification and an explicit acceptance action.
 
 **How to apply:** Explain native-build limitations honestly; never promise every possible native change can be delivered over the air or restart the app without approval.
+
+The navy-and-cyan appearance is the default for all users; botanical-and-coral is the previous appearance users can choose.
+
+**Why:** The owner corrected the theme labels and explicitly requested blue as the default appearance.
+
+**How to apply:** Default only users without a saved theme preference to navy; preserve explicit per-device theme choices.

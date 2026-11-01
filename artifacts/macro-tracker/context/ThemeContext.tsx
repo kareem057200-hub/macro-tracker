@@ -9,10 +9,10 @@ type ThemeContextValue = {
   setTheme: (theme: ThemeChoice) => void;
 };
 
-const ThemeContext = createContext<ThemeContextValue>({ theme: 'botanical', setTheme: () => {} });
+const ThemeContext = createContext<ThemeContextValue>({ theme: 'navy', setTheme: () => {} });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeChoice>('botanical');
+  const [theme, setThemeState] = useState<ThemeChoice>('navy');
 
   useEffect(() => {
     let active = true;

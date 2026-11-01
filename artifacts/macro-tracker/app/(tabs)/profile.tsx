@@ -406,8 +406,8 @@ export default function ProgressScreen() {
           </View>
         </View>
         {([
-          { id: 'botanical', title: tx('النباتي والمرجاني'), note: tx('المظهر الافتراضي') },
-          { id: 'navy', title: tx('الكحلي والسماوي'), note: tx('مظهر ماكروز السابق') },
+          { id: 'navy', title: tx('الكحلي والسماوي'), note: tx('المظهر الافتراضي') },
+          { id: 'botanical', title: tx('النباتي والمرجاني'), note: tx('مظهر ماكروز السابق') },
         ] as { id: ThemeChoice; title: string; note: string }[]).map((option) => {
           const selected = theme === option.id;
           return (
