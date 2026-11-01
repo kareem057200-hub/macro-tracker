@@ -32,3 +32,9 @@ The home nutrition summary should let users swipe between macro totals and addit
 **Why:** The owner asked to browse sodium, sugars, fiber, and similar values by swiping rather than stacking every group on the home screen.
 
 **How to apply:** Keep the two nutrient groups in a horizontal pager with a visible page indicator and an accessible way to switch pages.
+
+Macro cards should use lightweight food-themed drawings: chicken for protein, grains for carbohydrates, and an oil drop for fat.
+
+**Why:** The owner asked for illustrations rather than photos so each macro category is recognizable without adding heavy media.
+
+**How to apply:** Prefer small theme-aware vector graphics, keep the macro name visible, and avoid photo assets for these indicators.

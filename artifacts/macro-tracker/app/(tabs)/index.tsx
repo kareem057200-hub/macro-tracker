@@ -1,5 +1,6 @@
 'use no memo';
 import { Feather } from '@/components/SafeFeather';
+import { MacroIllustration, type MacroIllustrationKind } from '@/components/MacroIllustration';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
@@ -224,7 +225,7 @@ function QuickTile({
   );
 }
 
-type MacroRow = { key: string; label: string; value: number; goal: number; tint: string };
+type MacroRow = { key: MacroIllustrationKind; label: string; value: number; goal: number; tint: string };
 
 function NutritionPager({
   entries,
@@ -306,18 +307,23 @@ function NutritionPager({
                       style={logicalStyle({
                         flex: 1,
                         minWidth: 0,
-                        minHeight: 86,
+                        minHeight: 92,
                         borderRadius: 15,
                         padding: 10,
                         backgroundColor: colors.secondary,
                         justifyContent: 'center',
-                        gap: 7,
+                        gap: 6,
                       })}
                     >
-                      <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, fontWeight: '700', textAlign: 'right' })}>
-                        {row.label}
-                      </Text>
-                      <Text numberOfLines={1} style={logicalStyle({ color: colors.secondaryForeground, fontSize: 15, fontWeight: '800', textAlign: 'right' })}>
+                      <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 5 })}>
+                        <View style={logicalStyle({ width: 30, height: 30, borderRadius: 10, backgroundColor: colors.background, borderWidth: 1, borderColor: row.tint, alignItems: 'center', justifyContent: 'center' })}>
+                          <MacroIllustration kind={row.key} color={row.tint} outline={colors.secondaryForeground} size={25} />
+                        </View>
+                        <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.mutedForeground, fontSize: 11.5, fontWeight: '700', textAlign: 'right' })}>
+                          {row.label}
+                        </Text>
+                      </View>
+                      <Text numberOfLines={1} style={logicalStyle({ color: colors.secondaryForeground, fontSize: 12.5, fontWeight: '800', textAlign: 'right' })}>
                         {ready ? `${Math.round(row.value).toLocaleString(uiLocale())} / ${row.goal.toLocaleString(uiLocale())} ${tx('غ')}` : '—'}
                       </Text>
                       <View style={logicalStyle({ height: 6, borderRadius: 4, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
@@ -440,7 +446,7 @@ export default function TodayScreen() {
   });
   const water = waterLogs[selectedDiaryDate] ?? 0;
   const progress = Math.min(total.calories / Math.max(goals.calories, 1), 1);
-  const macroRows = [
+  const macroRows: MacroRow[] = [
     { key: 'protein', label: tx('بروتين'), value: total.protein, goal: goals.protein, tint: colors.protein },
     { key: 'carbs', label: tx('كارب'), value: total.carbs, goal: goals.carbs, tint: colors.carbs },
     { key: 'fat', label: tx('دهون'), value: total.fat, goal: goals.fat, tint: colors.fat },

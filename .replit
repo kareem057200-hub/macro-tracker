@@ -126,3 +126,6 @@ externalPort = 8081
 [[ports]]
 localPort = 19248
 externalPort = 80
+
+[objectStorage]
+defaultBucketID = "replit-objstore-1cac28f5-6b4d-437c-ba43-230a82f91814"
