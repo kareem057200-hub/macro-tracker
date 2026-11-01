@@ -11,7 +11,7 @@ async function batch(list) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const r = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model: 'gpt-4.1-mini', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: SYS }, { role: 'user', content: JSON.stringify(list) }] }) });
+        body: JSON.stringify({ model: 'gpt-5.4-mini', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: SYS }, { role: 'user', content: JSON.stringify(list) }] }) });
       const j = await r.json(); const obj = JSON.parse(j.choices[0].message.content);
       for (const k of list) {
         const v = obj[k];
