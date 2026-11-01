@@ -26,3 +26,9 @@ The navy-and-cyan appearance is the default for all users; botanical-and-coral i
 **Why:** The owner corrected the theme labels and explicitly requested blue as the default appearance.
 
 **How to apply:** Default only users without a saved theme preference to navy; preserve explicit per-device theme choices.
+
+The home nutrition summary should let users swipe between macro totals and additional nutrients to reduce vertical space.
+
+**Why:** The owner asked to browse sodium, sugars, fiber, and similar values by swiping rather than stacking every group on the home screen.
+
+**How to apply:** Keep the two nutrient groups in a horizontal pager with a visible page indicator and an accessible way to switch pages.

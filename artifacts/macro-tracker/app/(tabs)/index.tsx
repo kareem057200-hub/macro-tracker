@@ -2,8 +2,18 @@
 import { Feather } from '@/components/SafeFeather';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import { router } from 'expo-router';
-import React from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Card, Page, SectionTitle } from '@/components/MacroUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
@@ -214,53 +224,183 @@ function QuickTile({
   );
 }
 
-function NutrientTotals({ entries, ready }: { entries: DiaryEntry[]; ready: boolean }) {
+type MacroRow = { key: string; label: string; value: number; goal: number; tint: string };
+
+function NutritionPager({
+  entries,
+  ready,
+  macroRows,
+}: {
+  entries: DiaryEntry[];
+  ready: boolean;
+  macroRows: MacroRow[];
+}) {
   useUiLanguage();
   const colors = useColors();
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [pageWidth, setPageWidth] = useState(0);
+  const [activePage, setActivePage] = useState(0);
   const totals = sumMicronutrients(entries);
   const rows = [
-    { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber },
-    { key: 'sugar', label: tx('السكريات الكلية'), unit: tx('غ'), total: totals.sugar },
-    { key: 'sodium', label: tx('الصوديوم'), unit: tx('ملغ'), total: totals.sodium },
-    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium },
+    { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber, tint: colors.protein },
+    { key: 'sugar', label: tx('السكريات الكلية'), unit: tx('غ'), total: totals.sugar, tint: colors.fat },
+    { key: 'sodium', label: tx('الصوديوم'), unit: tx('ملغ'), total: totals.sodium, tint: colors.mutedForeground },
+    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium, tint: colors.carbs },
   ];
+  const pageLabels = [tx('عرض صفحة الماكروز {0} من {1}', 1, 2), tx('عرض صفحة المغذيات الإضافية {0} من {1}', 2, 2)];
+
+  const goToPage = (page: number) => {
+    const nextPage = Math.max(0, Math.min(page, 1));
+    setActivePage(nextPage);
+    if (pageWidth > 0) {
+      scrollRef.current?.scrollTo({ x: pageWidth * nextPage, y: 0, animated: true });
+    }
+  };
+
+  const handlePageChange = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!pageWidth) return;
+    const nextPage = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
+    setActivePage(Math.max(0, Math.min(nextPage, 1)));
+  };
+
   return (
-    <Card style={logicalStyle({ gap: 13, paddingVertical: 16 })}>
+    <Card style={logicalStyle({ gap: 11, paddingVertical: 16 })}>
       <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 })}>
         <View style={logicalStyle({ width: 36, height: 36, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' })}>
           <Feather name="activity" size={16} color={colors.accentForeground} />
         </View>
         <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
-          <Text style={logicalStyle({ color: colors.foreground, fontSize: 16, fontWeight: '800', textAlign: 'right' })}>{tx('مغذيات إضافية')}</Text>
-          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'right' })}>{tx('إجمالي اليوم المحدد')}</Text>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 16, fontWeight: '800', textAlign: 'right' })}>
+            {activePage === 0 ? tx('الماكروز') : tx('مغذيات إضافية')}
+          </Text>
+          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'right' })}>
+            {activePage === 0 ? tx('اسحب لرؤية المغذيات الإضافية') : tx('اسحب لرؤية الماكروز')}
+          </Text>
         </View>
       </View>
-      <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 })}>
-        {rows.map(({ key, label, unit, total: nutrient }) => {
-          const value = !ready || entries.length === 0 || nutrient.value === null
-            ? '—'
-            : `${nutrient.value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
-          const coverage = !ready
-            ? tx('جارٍ تحميل السجل')
-            : entries.length === 0
-              ? tx('لا توجد أصناف مسجلة')
-              : nutrient.knownEntries === 0
-                ? tx('غير متاح')
-                : nutrient.complete
-                  ? tx('مكتمل')
-                  : tx('بيانات جزئية · {0} من {1}', nutrient.knownEntries, nutrient.totalEntries);
-          return (
-            <View key={key} style={logicalStyle({ flexBasis: '47%', flexGrow: 1, minWidth: 125, minHeight: 76, borderRadius: 15, padding: 11, backgroundColor: colors.secondary, justifyContent: 'center', gap: 4, alignItems: 'flex-end' })}>
-              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, fontWeight: '700', textAlign: 'right' })}>{label}</Text>
-              <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 18, fontWeight: '800', textAlign: 'right' })}>{value}</Text>
-              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, textAlign: 'right' })}>{coverage}</Text>
+      <View
+        onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
+        style={logicalStyle({ overflow: 'hidden' })}
+      >
+        {pageWidth > 0 ? (
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            nestedScrollEnabled
+            directionalLockEnabled
+            decelerationRate="fast"
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={handlePageChange}
+            style={{ width: '100%', direction: 'ltr' }}
+            contentContainerStyle={{ flexDirection: 'row' }}
+            testID="nutrition-pages"
+          >
+            <View style={logicalStyle({ width: pageWidth, paddingHorizontal: 1, justifyContent: 'center' })}>
+              <View style={logicalStyle({ flexDirection: 'row-reverse', gap: 8 })}>
+                {macroRows.map((row) => {
+                  const progress = Math.min(row.value / Math.max(row.goal, 1), 1);
+                  return (
+                    <View
+                      key={row.key}
+                      style={logicalStyle({
+                        flex: 1,
+                        minWidth: 0,
+                        minHeight: 86,
+                        borderRadius: 15,
+                        padding: 10,
+                        backgroundColor: colors.secondary,
+                        justifyContent: 'center',
+                        gap: 7,
+                      })}
+                    >
+                      <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, fontWeight: '700', textAlign: 'right' })}>
+                        {row.label}
+                      </Text>
+                      <Text numberOfLines={1} style={logicalStyle({ color: colors.secondaryForeground, fontSize: 15, fontWeight: '800', textAlign: 'right' })}>
+                        {ready ? `${Math.round(row.value).toLocaleString(uiLocale())} / ${row.goal.toLocaleString(uiLocale())} ${tx('غ')}` : '—'}
+                      </Text>
+                      <View style={logicalStyle({ height: 6, borderRadius: 4, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
+                        <View style={logicalStyle({ width: `${progress * 100}%`, height: 6, borderRadius: 4, backgroundColor: row.tint })} />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
+            <View style={logicalStyle({ width: pageWidth, gap: 7 })}>
+              {rows.map(({ key, label, unit, total: nutrient, tint }) => {
+                const value = !ready || entries.length === 0 || nutrient.value === null
+                  ? '—'
+                  : `${nutrient.value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
+                const coverage = !ready
+                  ? tx('جارٍ تحميل السجل')
+                  : entries.length === 0
+                    ? tx('لا توجد أصناف مسجلة')
+                    : nutrient.knownEntries === 0
+                      ? tx('غير متاح')
+                      : nutrient.complete
+                        ? tx('مكتمل')
+                        : tx('بيانات جزئية · {0} من {1}', nutrient.knownEntries, nutrient.totalEntries);
+                return (
+                  <View
+                    key={key}
+                    style={logicalStyle({
+                      minHeight: 43,
+                      borderRadius: 13,
+                      paddingHorizontal: 11,
+                      paddingVertical: 6,
+                      backgroundColor: colors.secondary,
+                      flexDirection: 'row-reverse',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    })}
+                  >
+                    <View style={logicalStyle({ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 })}>
+                      <View style={logicalStyle({ width: 8, height: 8, borderRadius: 4, backgroundColor: tint })} />
+                      <Text numberOfLines={1} style={logicalStyle({ flexShrink: 1, color: colors.foreground, fontSize: 13, fontWeight: '700', textAlign: 'right' })}>
+                        {label}
+                      </Text>
+                    </View>
+                    <View style={logicalStyle({ minWidth: 105, alignItems: 'flex-start' })}>
+                      <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 14, fontWeight: '800', textAlign: 'left' })}>{value}</Text>
+                      <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'left' })}>{coverage}</Text>
+                    </View>
+                  </View>
+                );
+              })}
+              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, lineHeight: 15, textAlign: 'right' })}>
+                {tx('السكريات الكلية تشمل جميع السكريات، وليست السكريات المضافة فقط.')}
+              </Text>
+            </View>
+          </ScrollView>
+        ) : null}
+      </View>
+      <View style={logicalStyle({ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7 })}>
+        {pageLabels.map((label, index) => {
+          const selected = activePage === index;
+          return (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => goToPage(index)}
+              testID={`nutrition-page-indicator-${index}`}
+              hitSlop={8}
+              style={logicalStyle({ paddingVertical: 5, paddingHorizontal: 2 })}
+            >
+              <View style={logicalStyle({
+                width: selected ? 20 : 7,
+                height: 7,
+                borderRadius: 4,
+                backgroundColor: selected ? colors.primary : colors.muted,
+              })} />
+            </Pressable>
           );
         })}
       </View>
-      <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'right' })}>
-        {tx('السكريات الكلية تشمل جميع السكريات، وليست السكريات المضافة فقط.')}
-      </Text>
     </Card>
   );
 }
@@ -384,27 +524,9 @@ export default function TodayScreen() {
         <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted }])}>
           <View style={logicalStyle([styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? colors.destructive : colors.primary }])} />
         </View>
-        <View style={logicalStyle(styles.macroLeftRow)}>
-          {macroRows.map((row) => {
-            const left = Math.round(row.goal - row.value);
-            return (
-              <View key={row.key} style={logicalStyle(styles.macroLeft)}>
-                <View style={logicalStyle([styles.macroMiniTrack, { backgroundColor: colors.muted }])}>
-                  <View style={logicalStyle([styles.macroMiniFill, { width: `${Math.min(row.value / Math.max(row.goal, 1), 1) * 100}%`, backgroundColor: row.tint }])} />
-                </View>
-                <Text style={logicalStyle([styles.macroLeftValue, { color: colors.foreground }])}>
-                {left >= 0 ? tx('{0} غ', left) : tx('+{0} غ', -left)}
-                </Text>
-                <Text style={logicalStyle([styles.macroLeftLabel, { color: colors.mutedForeground }])}>
-                  {row.label} {left >= 0 ? tx('متبقي') : tx('زيادة')}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
       </Card>
 
-      <NutrientTotals entries={selectedEntries} ready={ready} />
+      <NutritionPager entries={selectedEntries} ready={ready} macroRows={macroRows} />
 
       <View style={logicalStyle(styles.quickGrid)}>
         <QuickTile strong icon="plus" label={tx('أضف أكل')} sub={tx('من مكتبة الأغذية')} onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
@@ -554,12 +676,6 @@ const styles = StyleSheet.create({
   heroBig: { fontSize: 50, lineHeight: 56, fontWeight: '800', letterSpacing: -1.5 },
   heroSmall: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   heroCaption: { fontSize: 12 },
-  macroLeftRow: { flexDirection: 'row-reverse', gap: 10, paddingTop: 2 },
-  macroLeft: { flex: 1, alignItems: 'flex-end', gap: 5, padding: 9, borderRadius: 14, backgroundColor: 'rgba(128,128,128,0.055)' },
-  macroMiniTrack: { width: '100%', height: 7, borderRadius: 4, overflow: 'hidden', flexDirection: 'row-reverse' },
-  macroMiniFill: { height: 6, borderRadius: 3 },
-  macroLeftValue: { fontSize: 15, fontWeight: '800' },
-  macroLeftLabel: { fontSize: 11.5 },
   quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 21, padding: 14, gap: 7, alignItems: 'flex-end', minHeight: 108 },
   quickIcon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
