@@ -38,3 +38,9 @@ Macro cards should use lightweight food-themed drawings: chicken for protein, gr
 **Why:** The owner asked for illustrations rather than photos so each macro category is recognizable without adding heavy media.
 
 **How to apply:** Prefer small theme-aware vector graphics, keep the macro name visible, and avoid photo assets for these indicators.
+
+The owner wants account creation to accept a normal password without demanding an unusually long or highly complex one.
+
+**Why:** The owner asked to make signup passwords easier for users.
+
+**How to apply:** Only adjust the actual Clerk password policy when authorized; do not add local checks that conflict with server-side requirements.
