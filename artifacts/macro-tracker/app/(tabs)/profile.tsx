@@ -39,7 +39,7 @@ import { parseDecimalInput } from '@/lib/number-input';
 import { enableDevicePush, PUSH_TOKEN_KEY } from '@/lib/device-permissions';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import themePalettes, { accentSwatches } from '@/constants/colors';
-import { useThemePreference, type AccentChoice, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
+import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
 
 const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'navy', title: 'الكحلي والسماوي', note: 'المظهر الافتراضي' },
@@ -63,6 +63,11 @@ const ACCENT_OPTIONS: { id: AccentChoice; title: string }[] = [
   { id: 'coral', title: 'مرجاني' },
   { id: 'mint', title: 'نعناعي' },
   { id: 'amber', title: 'ذهبي' },
+];
+
+const DASHBOARD_LAYOUT_OPTIONS: { id: DashboardLayout; title: string; note: string }[] = [
+  { id: 'compact', title: 'الواجهة المختصرة', note: 'السعرات والماكروز دون تكرار' },
+  { id: 'classic', title: 'الواجهة التفصيلية', note: 'تحافظ على تفاصيل العرض الحالي' },
 ];
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
@@ -144,7 +149,7 @@ function WeightTrend({ entries, width, color, muted }: {
 export default function ProgressScreen() {
   useUiLanguage();
   const colors = useColors();
-  const { theme, setTheme, colorMode, setColorMode, accent, setAccent } = useThemePreference();
+  const { theme, setTheme, colorMode, setColorMode, accent, setAccent, dashboardLayout, setDashboardLayout } = useThemePreference();
   const systemScheme = useColorScheme();
   const previewMode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
   const i18n = useI18n();
@@ -469,6 +474,53 @@ export default function ProgressScreen() {
           );
         })}
         </View>
+
+        <View style={logicalStyle(styles.themeSectionHeader)}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('تخطيط الصفحة الرئيسية')}</Text>
+          <Feather name="layout" size={15} color={colors.mutedForeground} />
+        </View>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', gap: 8 })}>
+          {DASHBOARD_LAYOUT_OPTIONS.map((option) => {
+            const selected = dashboardLayout === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${tx(option.title)}، ${tx(option.note)}`}
+                onPress={() => {
+                  setDashboardLayout(option.id);
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+                testID={`dashboard-layout-${option.id}`}
+                style={logicalStyle(({ pressed }) => ({
+                  flex: 1,
+                  minHeight: 72,
+                  justifyContent: 'center',
+                  gap: 7,
+                  paddingHorizontal: 10,
+                  paddingVertical: 9,
+                  borderRadius: 15,
+                  borderWidth: 1,
+                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.secondary : colors.card,
+                  opacity: pressed ? 0.78 : 1,
+                }))}
+              >
+                <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 })}>
+                  <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 11, fontWeight: '800', textAlign: 'right' })}>{tx(option.title)}</Text>
+                  <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
+                    {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
+                  </View>
+                </View>
+                <Text numberOfLines={2} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, lineHeight: 15, textAlign: 'right' })}>{tx(option.note)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'right' })}>
+          {tx('اختر تخطيطًا مستقلًا عن ألوان الثيم ووضع الشاشة.')}
+        </Text>
 
         <View style={logicalStyle(styles.themeSectionHeader)}>
           <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('وضع الشاشة')}</Text>

@@ -22,6 +22,7 @@ import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import { useThemePreference } from '@/context/ThemeContext';
 import { foodAmountUnit } from '@/lib/foods';
 import { parseDecimalInput } from '@/lib/number-input';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
@@ -261,6 +262,7 @@ function NutritionPager({
   remainingCalories,
   overCalories,
   onEditGoals,
+  compact = false,
 }: {
   entries: DiaryEntry[];
   ready: boolean;
@@ -270,6 +272,7 @@ function NutritionPager({
   remainingCalories: number;
   overCalories: number;
   onEditGoals: () => void;
+  compact?: boolean;
 }) {
   useUiLanguage();
   const colors = useColors();
@@ -301,10 +304,10 @@ function NutritionPager({
   };
 
   return (
-    <Card style={logicalStyle({ gap: 11, paddingVertical: 16 })}>
+    <Card style={logicalStyle({ gap: compact ? 8 : 11, paddingVertical: compact ? 12 : 16 })}>
       <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 })}>
-        <View style={logicalStyle({ width: 36, height: 36, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' })}>
-          <Feather name="activity" size={16} color={colors.accentForeground} />
+        <View style={logicalStyle({ width: compact ? 32 : 36, height: compact ? 32 : 36, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' })}>
+          <Feather name="activity" size={compact ? 15 : 16} color={colors.accentForeground} />
         </View>
         <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
           <Text style={logicalStyle({ color: colors.foreground, fontSize: 16, fontWeight: '800', textAlign: 'right' })}>
@@ -362,7 +365,7 @@ function NutritionPager({
                     <View
                       key={row.key}
                       style={logicalStyle({
-                        minHeight: 42,
+                        minHeight: compact ? 38 : 42,
                         borderRadius: 12,
                         paddingHorizontal: 10,
                         paddingVertical: 6,
@@ -390,7 +393,7 @@ function NutritionPager({
                   );
                 })}
               </View>
-              <View style={logicalStyle([styles.calorieSummary, { backgroundColor: colors.background, borderColor: colors.border }])}>
+              {!compact ? <View style={logicalStyle([styles.calorieSummary, { backgroundColor: colors.background, borderColor: colors.border }])}>
                 <View style={logicalStyle(styles.calorieSummaryMetrics)}>
                   <View style={logicalStyle(styles.calorieMetric)}>
                     <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
@@ -427,7 +430,7 @@ function NutritionPager({
                       : tx('باقٍ للوصول إلى الهدف')}
                   </Text>
                 ) : null}
-              </View>
+              </View> : null}
             </View>
             <View style={logicalStyle({ width: pageWidth, gap: 7 })}>
               {rows.map(({ key, label, unit, total: nutrient, tint }) => {
@@ -509,6 +512,7 @@ function NutritionPager({
 export default function TodayScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { dashboardLayout } = useThemePreference();
   const { t } = useI18n();
   const {
     entries,
@@ -737,6 +741,7 @@ export default function TodayScreen() {
         remainingCalories={remaining}
         overCalories={over}
         onEditGoals={() => router.push('/(tabs)/profile')}
+        compact={dashboardLayout === 'compact'}
       />
 
       <View style={logicalStyle(styles.quickGrid)}>

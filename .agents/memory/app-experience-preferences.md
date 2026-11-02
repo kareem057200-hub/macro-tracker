@@ -33,6 +33,12 @@ The home nutrition summary should let users swipe between macro totals and addit
 
 **How to apply:** Keep the two nutrient groups in a horizontal pager with a visible page indicator and an accessible way to switch pages.
 
+Users should be able to choose between a compact home dashboard and the detailed layout, independently of palette and light/dark mode.
+
+**Why:** The owner wants both presentation styles available so each user can keep the home screen that suits them.
+
+**How to apply:** Store the layout preference on the device; compact mode removes duplicate calorie details from the nutrient card while keeping calories and remaining amount visible on the main summary.
+
 The owner also wants a last-seven-days macro-distribution donut with grams, energy-share percentages, and daily averages.
 
 **Why:** The owner supplied a reference screen with protein, carbohydrate, and fat shares plus a daily-average panel.
