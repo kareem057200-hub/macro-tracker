@@ -20,7 +20,7 @@ import * as Haptics from 'expo-haptics';
 import { Card, Page, SectionTitle } from '@/components/MacroUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
-import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
+import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
 import { parseDecimalInput } from '@/lib/number-input';
@@ -228,16 +228,47 @@ function QuickTile({
 }
 
 type MacroRow = { key: MacroIllustrationKind; label: string; value: number; goal: number; tint: string };
+type DiaryNutritionKey = keyof DiaryNutritionValues;
+type DiaryNutritionDraft = Record<DiaryNutritionKey, string>;
+type DiaryNutritionBaseline = { amount: number; values: DiaryNutritionValues };
+
+const DIARY_NUTRITION_KEYS: DiaryNutritionKey[] = ['calories', 'protein', 'carbs', 'fat'];
+
+function nutritionToDraft(values: DiaryNutritionValues): DiaryNutritionDraft {
+  return {
+    calories: String(values.calories),
+    protein: String(values.protein),
+    carbs: String(values.carbs),
+    fat: String(values.fat),
+  };
+}
+
+function scaleNutritionDraft(values: DiaryNutritionValues, ratio: number): DiaryNutritionDraft {
+  return {
+    calories: String(Math.max(0, Math.round(values.calories * ratio))),
+    protein: String(Math.max(0, Math.round(values.protein * ratio * 10) / 10)),
+    carbs: String(Math.max(0, Math.round(values.carbs * ratio * 10) / 10)),
+    fat: String(Math.max(0, Math.round(values.fat * ratio * 10) / 10)),
+  };
+}
 
 function NutritionPager({
   entries,
   ready,
   macroRows,
+  calories,
+  calorieGoal,
+  remainingCalories,
+  overCalories,
   onEditGoals,
 }: {
   entries: DiaryEntry[];
   ready: boolean;
   macroRows: MacroRow[];
+  calories: number;
+  calorieGoal: number;
+  remainingCalories: number;
+  overCalories: number;
   onEditGoals: () => void;
 }) {
   useUiLanguage();
@@ -245,6 +276,7 @@ function NutritionPager({
   const scrollRef = useRef<ScrollView | null>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const [activePage, setActivePage] = useState(0);
+  const calorieProgress = Math.min(calories / Math.max(calorieGoal, 1), 1);
   const totals = sumMicronutrients(entries);
   const rows = [
     { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber, tint: colors.protein },
@@ -358,6 +390,44 @@ function NutritionPager({
                   );
                 })}
               </View>
+              <View style={logicalStyle([styles.calorieSummary, { backgroundColor: colors.background, borderColor: colors.border }])}>
+                <View style={logicalStyle(styles.calorieSummaryMetrics)}>
+                  <View style={logicalStyle(styles.calorieMetric)}>
+                    <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
+                      {tx('السعرات المستهلكة')}
+                    </Text>
+                    <Text style={logicalStyle({ color: colors.foreground, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'right' })}>
+                      {ready ? calories.toLocaleString(uiLocale()) : '—'} <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700' })}>{tx('سعرة')}</Text>
+                    </Text>
+                  </View>
+                  <View style={logicalStyle([styles.calorieSummaryDivider, { backgroundColor: colors.border }])} />
+                  <View style={logicalStyle(styles.calorieMetric)}>
+                    <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
+                      {tx('السعرات المتبقية')}
+                    </Text>
+                    <Text style={logicalStyle({ color: overCalories > 0 ? colors.destructive : colors.primary, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'right' })}>
+                      {ready ? remainingCalories.toLocaleString(uiLocale()) : '—'} <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700' })}>{tx('سعرة')}</Text>
+                    </Text>
+                  </View>
+                </View>
+                <View style={logicalStyle([styles.calorieSummaryTrack, { backgroundColor: colors.muted }])}>
+                  <View style={logicalStyle([
+                    styles.calorieSummaryProgress,
+                    { width: `${calorieProgress * 100}%`, backgroundColor: overCalories > 0 ? colors.destructive : colors.primary },
+                  ])} />
+                </View>
+                {ready ? (
+                  <Text style={logicalStyle({
+                    color: overCalories > 0 ? colors.destructive : colors.mutedForeground,
+                    fontSize: 10,
+                    textAlign: 'right',
+                  })}>
+                    {overCalories > 0
+                      ? tx('تجاوزت الهدف بـ {0} سعرة', overCalories.toLocaleString(uiLocale()))
+                      : tx('باقٍ للوصول إلى الهدف')}
+                  </Text>
+                ) : null}
+              </View>
             </View>
             <View style={logicalStyle({ width: pageWidth, gap: 7 })}>
               {rows.map(({ key, label, unit, total: nutrient, tint }) => {
@@ -455,7 +525,21 @@ export default function TodayScreen() {
   } = useMacro();
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [entryAmountDraft, setEntryAmountDraft] = useState('');
+  const [entryNutritionDraft, setEntryNutritionDraft] = useState<DiaryNutritionDraft>({
+    calories: '',
+    protein: '',
+    carbs: '',
+    fat: '',
+  });
   const [entryAmountError, setEntryAmountError] = useState('');
+  const entryAmountDraftRef = useRef('');
+  const entryNutritionDraftRef = useRef<DiaryNutritionDraft>({
+    calories: '',
+    protein: '',
+    carbs: '',
+    fat: '',
+  });
+  const entryNutritionBaselineRef = useRef<DiaryNutritionBaseline | null>(null);
   const selectedEntries = entries.filter((entry) => entry.date === selectedDiaryDate);
   const total = sumEntries(selectedEntries);
   const remaining = Math.max(goals.calories - total.calories, 0);
@@ -493,13 +577,59 @@ export default function TodayScreen() {
   };
 
   const startAmountEdit = (entry: DiaryEntry) => {
+    const values: DiaryNutritionValues = {
+      calories: entry.calories,
+      protein: entry.protein,
+      carbs: entry.carbs,
+      fat: entry.fat,
+    };
+    const nutritionDraft = nutritionToDraft(values);
+    entryAmountDraftRef.current = String(entry.grams);
+    entryNutritionDraftRef.current = nutritionDraft;
+    entryNutritionBaselineRef.current = { amount: entry.grams, values };
     setEditingEntryId(entry.id);
-    setEntryAmountDraft(String(entry.grams));
+    setEntryAmountDraft(entryAmountDraftRef.current);
+    setEntryNutritionDraft(nutritionDraft);
     setEntryAmountError('');
   };
 
+  const changeEntryAmountDraft = (value: string) => {
+    entryAmountDraftRef.current = value;
+    setEntryAmountDraft(value);
+    setEntryAmountError('');
+
+    const amount = parseDecimalInput(value);
+    const baseline = entryNutritionBaselineRef.current;
+    if (amount === null || amount <= 0 || amount > 100000 || !baseline || baseline.amount <= 0) return;
+
+    const nextNutritionDraft = scaleNutritionDraft(baseline.values, amount / baseline.amount);
+    entryNutritionDraftRef.current = nextNutritionDraft;
+    setEntryNutritionDraft(nextNutritionDraft);
+  };
+
+  const changeEntryNutritionDraft = (key: DiaryNutritionKey, value: string) => {
+    const nextDraft = { ...entryNutritionDraftRef.current, [key]: value };
+    entryNutritionDraftRef.current = nextDraft;
+    setEntryNutritionDraft(nextDraft);
+    setEntryAmountError('');
+
+    const amount = parseDecimalInput(entryAmountDraftRef.current);
+    const baseline = entryNutritionBaselineRef.current;
+    if (amount === null || amount <= 0 || !baseline || baseline.amount <= 0) return;
+
+    const amountScaledDraft = scaleNutritionDraft(baseline.values, amount / baseline.amount);
+    const nextValues = Object.fromEntries(
+      DIARY_NUTRITION_KEYS.map((nutritionKey) => {
+        const parsed = parseDecimalInput(nextDraft[nutritionKey]);
+        const fallback = parseDecimalInput(amountScaledDraft[nutritionKey]) ?? baseline.values[nutritionKey];
+        return [nutritionKey, parsed ?? fallback];
+      }),
+    ) as DiaryNutritionValues;
+    entryNutritionBaselineRef.current = { amount, values: nextValues };
+  };
+
   const saveEntryAmount = (entry: DiaryEntry) => {
-    const amount = parseDecimalInput(entryAmountDraft);
+    const amount = parseDecimalInput(entryAmountDraftRef.current);
     if (amount === null || amount <= 0) {
       setEntryAmountError(tx('أدخل كمية أكبر من صفر.'));
       return;
@@ -508,9 +638,24 @@ export default function TodayScreen() {
       setEntryAmountError(tx('الحد الأقصى 100000.'));
       return;
     }
-    updateEntryAmount(entry.id, amount);
+
+    const nutrition = Object.fromEntries(
+      DIARY_NUTRITION_KEYS.map((key) => [key, parseDecimalInput(entryNutritionDraftRef.current[key])]),
+    ) as Record<DiaryNutritionKey, number | null>;
+    if (DIARY_NUTRITION_KEYS.some((key) => nutrition[key] === null || nutrition[key]! < 0 || nutrition[key]! > 100000)) {
+      setEntryAmountError(tx('أدخل قيمًا صحيحة من صفر إلى 100000.'));
+      return;
+    }
+
+    updateEntryAmount(entry.id, amount, {
+      calories: nutrition.calories!,
+      protein: nutrition.protein!,
+      carbs: nutrition.carbs!,
+      fat: nutrition.fat!,
+    });
     setEditingEntryId(null);
     setEntryAmountError('');
+    entryNutritionBaselineRef.current = null;
     Haptics.selectionAsync().catch(() => {});
   };
 
@@ -521,7 +666,7 @@ export default function TodayScreen() {
   };
 
   return (
-    <Page>
+    <Page keyboardAware>
       <View style={logicalStyle(styles.topline)}>
           <View style={logicalStyle([styles.brandMark, { backgroundColor: colors.accent }])}>
           <Feather name="activity" size={19} color={colors.accentForeground} />
@@ -587,6 +732,10 @@ export default function TodayScreen() {
         entries={selectedEntries}
         ready={ready}
         macroRows={macroRows}
+        calories={total.calories}
+        calorieGoal={goals.calories}
+        remainingCalories={remaining}
+        overCalories={over}
         onEditGoals={() => router.push('/(tabs)/profile')}
       />
 
@@ -720,7 +869,7 @@ export default function TodayScreen() {
                     accessibilityRole="button"
                     onPress={() => startAmountEdit(entry)}
                     hitSlop={8}
-                    accessibilityLabel={tx('تعديل كمية الوجبة')}
+                    accessibilityLabel={tx('تعديل كمية وقيم الوجبة')}
                     testID={`edit-entry-${entry.id}`}
                     style={logicalStyle({ padding: 5 })}
                   >
@@ -740,13 +889,70 @@ export default function TodayScreen() {
                       keyboardType="decimal-pad"
                       returnKeyType="done"
                       value={entryAmountDraft}
-                      onChangeText={(value) => {
-                        setEntryAmountDraft(value);
-                        setEntryAmountError('');
-                      }}
+                      onChangeText={changeEntryAmountDraft}
                       style={logicalStyle([styles.amountInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }])}
                       testID={`entry-amount-${entry.id}`}
                     />
+                    <Text style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right', marginTop: 4 })}>
+                      {tx('القيم للكمية المحددة')}
+                    </Text>
+                    <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 16, textAlign: 'right' })}>
+                      {tx('هذه القيم تخص هذه الحصة؛ عدّلها إذا أضفت مكوّنًا مثل الزيت.')}
+                    </Text>
+                    <View style={logicalStyle(styles.entryNutritionGrid)}>
+                      <View style={logicalStyle(styles.entryNutritionRow)}>
+                        <View style={logicalStyle(styles.entryNutritionField)}>
+                          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>{tx('السعرات (kcal)')}</Text>
+                          <TextInput
+                            accessibilityLabel={tx('السعرات (kcal)')}
+                            keyboardType="number-pad"
+                            returnKeyType="done"
+                            value={entryNutritionDraft.calories}
+                            onChangeText={(value) => changeEntryNutritionDraft('calories', value)}
+                            style={logicalStyle([styles.amountInput, styles.entryNutritionInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }])}
+                            testID={`entry-calories-${entry.id}`}
+                          />
+                        </View>
+                        <View style={logicalStyle(styles.entryNutritionField)}>
+                          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>{tx('البروتين (غ)')}</Text>
+                          <TextInput
+                            accessibilityLabel={tx('البروتين (غ)')}
+                            keyboardType="decimal-pad"
+                            returnKeyType="done"
+                            value={entryNutritionDraft.protein}
+                            onChangeText={(value) => changeEntryNutritionDraft('protein', value)}
+                            style={logicalStyle([styles.amountInput, styles.entryNutritionInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }])}
+                            testID={`entry-protein-${entry.id}`}
+                          />
+                        </View>
+                      </View>
+                      <View style={logicalStyle(styles.entryNutritionRow)}>
+                        <View style={logicalStyle(styles.entryNutritionField)}>
+                          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>{tx('الكربوهيدرات (غ)')}</Text>
+                          <TextInput
+                            accessibilityLabel={tx('الكربوهيدرات (غ)')}
+                            keyboardType="decimal-pad"
+                            returnKeyType="done"
+                            value={entryNutritionDraft.carbs}
+                            onChangeText={(value) => changeEntryNutritionDraft('carbs', value)}
+                            style={logicalStyle([styles.amountInput, styles.entryNutritionInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }])}
+                            testID={`entry-carbs-${entry.id}`}
+                          />
+                        </View>
+                        <View style={logicalStyle(styles.entryNutritionField)}>
+                          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>{tx('الدهون (غ)')}</Text>
+                          <TextInput
+                            accessibilityLabel={tx('الدهون (غ)')}
+                            keyboardType="decimal-pad"
+                            returnKeyType="done"
+                            value={entryNutritionDraft.fat}
+                            onChangeText={(value) => changeEntryNutritionDraft('fat', value)}
+                            style={logicalStyle([styles.amountInput, styles.entryNutritionInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }])}
+                            testID={`entry-fat-${entry.id}`}
+                          />
+                        </View>
+                      </View>
+                    </View>
                     {entryAmountError ? (
                       <Text accessibilityLiveRegion="polite" style={logicalStyle({ color: colors.destructive, fontSize: 12, textAlign: 'right' })} testID="entry-amount-error">
                         {entryAmountError}
@@ -756,16 +962,17 @@ export default function TodayScreen() {
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => saveEntryAmount(entry)}
-                        testID={`save-entry-amount-${entry.id}`}
+                        testID={`save-entry-edit-${entry.id}`}
                         style={logicalStyle([styles.amountAction, { backgroundColor: colors.primary }])}
                       >
-                        <Text style={logicalStyle({ color: colors.primaryForeground, fontSize: 12, fontWeight: '800' })}>{tx('حفظ الكمية')}</Text>
+                        <Text style={logicalStyle({ color: colors.primaryForeground, fontSize: 12, fontWeight: '800' })}>{tx('حفظ التعديلات')}</Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => {
                           setEditingEntryId(null);
                           setEntryAmountError('');
+                          entryNutritionBaselineRef.current = null;
                         }}
                         style={logicalStyle([styles.amountAction, { backgroundColor: colors.muted }])}
                       >
@@ -794,6 +1001,12 @@ const styles = StyleSheet.create({
   heroBig: { fontSize: 50, lineHeight: 56, fontWeight: '800', letterSpacing: -1.5 },
   heroSmall: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   heroCaption: { fontSize: 12 },
+  calorieSummary: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, gap: 8, marginTop: 3 },
+  calorieSummaryMetrics: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  calorieMetric: { flex: 1, gap: 3, alignItems: 'flex-end' },
+  calorieSummaryDivider: { width: 1, height: 36 },
+  calorieSummaryTrack: { height: 4, borderRadius: 2, overflow: 'hidden', flexDirection: 'row-reverse' },
+  calorieSummaryProgress: { height: 4, borderRadius: 2 },
   quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 21, padding: 14, gap: 7, alignItems: 'flex-end', minHeight: 108 },
   quickIcon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -866,5 +1079,9 @@ const styles = StyleSheet.create({
   foodDot: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   amountEditor: { marginTop: 9, marginHorizontal: 38, padding: 11, borderRadius: 14, gap: 8 },
   amountInput: { minHeight: 43, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, textAlign: 'right', fontSize: 16 },
+  entryNutritionGrid: { gap: 8, marginTop: 2 },
+  entryNutritionRow: { flexDirection: 'row-reverse', gap: 8 },
+  entryNutritionField: { flex: 1, gap: 4 },
+  entryNutritionInput: { minHeight: 40, fontSize: 14 },
   amountAction: { minHeight: 36, paddingHorizontal: 13, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

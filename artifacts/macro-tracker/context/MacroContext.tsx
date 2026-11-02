@@ -47,6 +47,7 @@ export type DiaryEntry = {
   sodium?: number | null;
   potassium?: number | null;
 };
+export type DiaryNutritionValues = Pick<DiaryEntry, 'calories' | 'protein' | 'carbs' | 'fat'>;
 export type MicronutrientKey = 'fiber' | 'sugar' | 'sodium' | 'potassium';
 export type MicronutrientTotal = {
   value: number | null;
@@ -174,7 +175,7 @@ type MacroContextValue = {
   saveRecipe: (food: RecipeFood) => void;
   deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
-  updateEntryAmount: (id: string, amount: number) => void;
+  updateEntryAmount: (id: string, amount: number, nutrition?: DiaryNutritionValues) => void;
   addWeight: (kilograms: number) => void;
   addMeasurements: (measurements: BodyMeasurements) => void;
   addWater: (milliliters: number, date?: string) => void;
@@ -606,17 +607,37 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const removeEntry = useCallback((id: string) => {
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }, []);
-  const updateEntryAmount = useCallback((id: string, amount: number) => {
+  const updateEntryAmount = useCallback((id: string, amount: number, nutrition?: DiaryNutritionValues) => {
     if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return;
+    if (
+      nutrition &&
+      Object.values(nutrition).some((value) => !Number.isFinite(value) || value < 0 || value > 100000)
+    ) return;
+
+    const normalizedNutrition = nutrition ? {
+      calories: Math.round(nutrition.calories),
+      protein: Math.round(nutrition.protein * 10) / 10,
+      carbs: Math.round(nutrition.carbs * 10) / 10,
+      fat: Math.round(nutrition.fat * 10) / 10,
+    } : null;
+
     setEntries((current) => current.map((entry) => {
       if (entry.id !== id) return entry;
       const scale = amount / 100;
       const micronutrient = (value: number | undefined) =>
         value === undefined ? null : Math.round(value * scale * 10) / 10;
+      const food = normalizedNutrition ? {
+        ...entry.food,
+        calories: normalizedNutrition.calories * 100 / amount,
+        protein: normalizedNutrition.protein * 100 / amount,
+        carbs: normalizedNutrition.carbs * 100 / amount,
+        fat: normalizedNutrition.fat * 100 / amount,
+      } : entry.food;
       return {
         ...entry,
+        food,
         grams: amount,
-        ...macrosFor(entry.food, amount),
+        ...(normalizedNutrition ?? macrosFor(food, amount)),
         fiber: micronutrient(entry.food.fiber),
         sugar: micronutrient(entry.food.sugar),
         sodium: micronutrient(entry.food.sodium),

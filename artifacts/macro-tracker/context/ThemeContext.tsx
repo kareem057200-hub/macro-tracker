@@ -1,34 +1,83 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Appearance, Platform } from 'react-native';
+import colors, { accentSwatches } from '@/constants/colors';
 
-export type ThemeChoice = 'botanical' | 'navy';
+export type ThemeChoice = keyof typeof colors.themes;
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type AccentChoice = keyof typeof accentSwatches;
 const THEME_STORAGE_KEY = 'macro-tracker-device-theme-v1';
+const THEME_MODE_STORAGE_KEY = 'macro-tracker-device-theme-mode-v1';
+const THEME_ACCENT_STORAGE_KEY = 'macro-tracker-device-theme-accent-v1';
 
 type ThemeContextValue = {
   theme: ThemeChoice;
   setTheme: (theme: ThemeChoice) => void;
+  colorMode: ThemeMode;
+  setColorMode: (mode: ThemeMode) => void;
+  accent: AccentChoice;
+  setAccent: (accent: AccentChoice) => void;
 };
 
-const ThemeContext = createContext<ThemeContextValue>({ theme: 'navy', setTheme: () => {} });
+const ThemeContext = createContext<ThemeContextValue>({
+  theme: 'navy',
+  setTheme: () => {},
+  colorMode: 'system',
+  setColorMode: () => {},
+  accent: 'theme',
+  setAccent: () => {},
+});
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeChoice>('navy');
+  const [colorMode, setColorModeState] = useState<ThemeMode>('system');
+  const [accent, setAccentState] = useState<AccentChoice>('theme');
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(THEME_STORAGE_KEY)
-      .then((stored) => {
-        if (active && (stored === 'botanical' || stored === 'navy')) setThemeState(stored);
+    Promise.all([
+      AsyncStorage.getItem(THEME_STORAGE_KEY),
+      AsyncStorage.getItem(THEME_MODE_STORAGE_KEY),
+      AsyncStorage.getItem(THEME_ACCENT_STORAGE_KEY),
+    ])
+      .then(([storedTheme, storedMode, storedAccent]) => {
+        if (!active) return;
+        if (storedTheme && Object.prototype.hasOwnProperty.call(colors.themes, storedTheme)) {
+          setThemeState(storedTheme as ThemeChoice);
+        }
+        if (storedMode === 'system' || storedMode === 'light' || storedMode === 'dark') {
+          setColorModeState(storedMode);
+        }
+        if (storedAccent && Object.prototype.hasOwnProperty.call(accentSwatches, storedAccent)) {
+          setAccentState(storedAccent as AccentChoice);
+        }
       })
       .catch(() => {});
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      Appearance.setColorScheme(colorMode === 'system' ? 'unspecified' : colorMode);
+    }
+  }, [colorMode]);
+
   const setTheme = useCallback((next: ThemeChoice) => {
     setThemeState(next);
     AsyncStorage.setItem(THEME_STORAGE_KEY, next).catch(() => {});
   }, []);
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  const setColorMode = useCallback((next: ThemeMode) => {
+    setColorModeState(next);
+    AsyncStorage.setItem(THEME_MODE_STORAGE_KEY, next).catch(() => {});
+  }, []);
+  const setAccent = useCallback((next: AccentChoice) => {
+    setAccentState(next);
+    AsyncStorage.setItem(THEME_ACCENT_STORAGE_KEY, next).catch(() => {});
+  }, []);
+  const value = useMemo(
+    () => ({ theme, setTheme, colorMode, setColorMode, accent, setAccent }),
+    [theme, setTheme, colorMode, setColorMode, accent, setAccent],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

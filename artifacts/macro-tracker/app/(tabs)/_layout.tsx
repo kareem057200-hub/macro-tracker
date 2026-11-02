@@ -9,6 +9,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { SymbolView } from 'expo-symbols';
 import { useMacro } from '@/context/MacroContext';
+import { useThemePreference } from '@/context/ThemeContext';
 import { useI18n , logicalStyle} from '@/lib/i18n';
 
 // IMPORTANT: iOS 26 uses NativeTabs for native tabs with liquid glass support.
@@ -57,7 +58,8 @@ function ClassicTabLayout() {
   const { t } = useI18n();
   const colors = useColors();
   const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const { colorMode } = useThemePreference();
+  const isDark = colorMode === 'dark' || (colorMode === 'system' && colorScheme === 'dark');
   const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
 

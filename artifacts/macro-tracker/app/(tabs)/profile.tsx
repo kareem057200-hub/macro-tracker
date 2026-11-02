@@ -14,6 +14,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -37,7 +38,32 @@ import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 import { enableDevicePush, PUSH_TOKEN_KEY } from '@/lib/device-permissions';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
-import { useThemePreference, type ThemeChoice } from '@/context/ThemeContext';
+import themePalettes, { accentSwatches } from '@/constants/colors';
+import { useThemePreference, type AccentChoice, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
+
+const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
+  { id: 'navy', title: 'الكحلي والسماوي', note: 'المظهر الافتراضي' },
+  { id: 'botanical', title: 'النباتي والمرجاني', note: 'مظهر ماكروز السابق' },
+  { id: 'lilac', title: 'الليلكي الهادئ' },
+  { id: 'sunset', title: 'غروب دافئ' },
+  { id: 'forest', title: 'غابة هادئة' },
+  { id: 'graphite', title: 'الرمادي الأنيق' },
+];
+
+const THEME_MODE_OPTIONS: { id: ThemeMode; title: string; icon: 'smartphone' | 'sun' | 'moon' }[] = [
+  { id: 'system', title: 'حسب الجهاز', icon: 'smartphone' },
+  { id: 'light', title: 'فاتح', icon: 'sun' },
+  { id: 'dark', title: 'داكن', icon: 'moon' },
+];
+
+const ACCENT_OPTIONS: { id: AccentChoice; title: string }[] = [
+  { id: 'theme', title: 'لون الثيم' },
+  { id: 'cyan', title: 'سماوي' },
+  { id: 'violet', title: 'بنفسجي' },
+  { id: 'coral', title: 'مرجاني' },
+  { id: 'mint', title: 'نعناعي' },
+  { id: 'amber', title: 'ذهبي' },
+];
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), options);
@@ -118,7 +144,9 @@ function WeightTrend({ entries, width, color, muted }: {
 export default function ProgressScreen() {
   useUiLanguage();
   const colors = useColors();
-  const { theme, setTheme } = useThemePreference();
+  const { theme, setTheme, colorMode, setColorMode, accent, setAccent } = useThemePreference();
+  const systemScheme = useColorScheme();
+  const previewMode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
   const i18n = useI18n();
   const { width: windowWidth } = useWindowDimensions();
   const unregisterPushDevice = useUnregisterPushDevice();
@@ -405,36 +433,110 @@ export default function ProgressScreen() {
             <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('اختَر ألوان ماكروز على هذا الجهاز فقط')}</Text>
           </View>
         </View>
-        {([
-          { id: 'navy', title: tx('الكحلي والسماوي'), note: tx('المظهر الافتراضي') },
-          { id: 'botanical', title: tx('النباتي والمرجاني'), note: tx('مظهر ماكروز السابق') },
-        ] as { id: ThemeChoice; title: string; note: string }[]).map((option) => {
+        <View style={logicalStyle(styles.themeGrid)}>
+        {THEME_OPTIONS.map((option) => {
           const selected = theme === option.id;
+          const palette = themePalettes.themes[option.id][previewMode];
           return (
             <Pressable
               key={option.id}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={`${option.title}، ${option.note}`}
-              onPress={() => setTheme(option.id)}
+              accessibilityLabel={`${tx(option.title)}${option.note ? `، ${tx(option.note)}` : ''}`}
+              onPress={() => {
+                setTheme(option.id);
+                Haptics.selectionAsync().catch(() => {});
+              }}
               testID={`theme-choice-${option.id}`}
               style={logicalStyle(({ pressed }) => [
                 styles.themeChoice,
                 { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border, opacity: pressed ? 0.78 : 1 },
               ])}
             >
-              <View style={logicalStyle({ flex: 1, gap: 3, alignItems: 'flex-end' })}>
-                <Text style={logicalStyle({ color: colors.foreground, fontSize: 14, fontWeight: '800', textAlign: 'right' })}>{option.title}</Text>
-                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'right' })}>{option.note}</Text>
+              <View style={logicalStyle(styles.themeChoiceHeader)}>
+                <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>{tx(option.title)}</Text>
+                <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
+                  {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
+                </View>
               </View>
-              <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
-                {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
+              <View style={logicalStyle([styles.themePreview, { backgroundColor: palette.background, borderColor: palette.border }])}>
+                {[palette.primary, palette.protein, palette.carbs, palette.fat].map((swatch, index) => (
+                  <View key={`${option.id}-swatch-${index}`} style={logicalStyle([styles.themePreviewDot, { backgroundColor: swatch }])} />
+                ))}
               </View>
+              {option.note ? <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'right' })}>{tx(option.note)}</Text> : null}
             </Pressable>
           );
         })}
-        <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'right' })}>
-          {tx('يتبع الوضع الفاتح أو الداكن إعدادات جهازك.')}
+        </View>
+
+        <View style={logicalStyle(styles.themeSectionHeader)}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('وضع الشاشة')}</Text>
+          <Feather name="sun" size={15} color={colors.mutedForeground} />
+        </View>
+        <View style={logicalStyle(styles.themeModeRow)}>
+          {THEME_MODE_OPTIONS.map((option) => {
+            const selected = colorMode === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={tx(option.title)}
+                onPress={() => {
+                  setColorMode(option.id);
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+                testID={`theme-mode-${option.id}`}
+                style={logicalStyle([
+                  styles.themeModeButton,
+                  { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border },
+                ])}
+              >
+                <Feather name={option.icon} size={14} color={selected ? colors.primaryForeground : colors.mutedForeground} />
+                <Text style={logicalStyle({ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: selected ? '800' : '600' })}>{tx(option.title)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={logicalStyle(styles.themeSectionHeader)}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('لون التمييز')}</Text>
+          <Feather name="sliders" size={15} color={colors.mutedForeground} />
+        </View>
+        <View style={logicalStyle(styles.themeAccentRow)}>
+          {ACCENT_OPTIONS.map((option) => {
+            const selected = accent === option.id;
+            const swatch = option.id === 'theme'
+              ? themePalettes.themes[theme][previewMode]
+              : accentSwatches[option.id][previewMode];
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={tx(option.title)}
+                onPress={() => {
+                  setAccent(option.id);
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+                testID={`theme-accent-${option.id}`}
+                style={logicalStyle([
+                  styles.themeAccentOption,
+                  { backgroundColor: selected ? colors.secondary : 'transparent' },
+                ])}
+              >
+                <View style={logicalStyle([styles.themeAccentSwatch, { backgroundColor: swatch.primary, borderColor: selected ? colors.foreground : colors.border }])}>
+                  {selected ? <Feather name="check" size={13} color={swatch.primaryForeground} /> : null}
+                </View>
+                <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 9, textAlign: 'center' })}>{tx(option.title)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'right' })}>
+          {colorMode === 'system' ? tx('الوضع الحالي يتبع إعدادات الجهاز.') : tx('الوضع المختار يطبق على التطبيق كله.')}
         </Text>
       </Card>
 
@@ -949,7 +1051,17 @@ const styles = StyleSheet.create({
   goalFields: { gap: 11 },
   notice: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
   privacyNote: { fontSize: 10, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl', paddingHorizontal: 12 },
-  themeChoice: { minHeight: 68, borderWidth: 1, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  themeGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  themeChoice: { width: '48%', minHeight: 78, borderWidth: 1, borderRadius: 16, padding: 9, gap: 8 },
+  themeChoiceHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  themePreview: { minHeight: 25, borderWidth: 1, borderRadius: 9, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 7 },
+  themePreviewDot: { width: 12, height: 12, borderRadius: 6 },
   themeRadio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   themeRadioSelected: { width: 12, height: 12, borderRadius: 6 },
+  themeSectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7, marginTop: 2 },
+  themeModeRow: { flexDirection: 'row-reverse', gap: 6 },
+  themeModeButton: { flex: 1, minHeight: 41, borderRadius: 12, borderWidth: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
+  themeAccentRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 3 },
+  themeAccentOption: { minWidth: 42, alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 3, borderRadius: 10 },
+  themeAccentSwatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

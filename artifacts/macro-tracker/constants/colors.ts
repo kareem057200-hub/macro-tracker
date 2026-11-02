@@ -115,11 +115,107 @@ const colors = {
         protein: '#71c7b3', carbs: '#e2b874', fat: '#f08c91',
       },
     },
+    lilac: {
+      light: {
+        text: '#302744', tint: '#8b6bd1', background: '#f6f3fb', foreground: '#302744',
+        card: '#fdfbff', cardForeground: '#302744', primary: '#6d4bc3', primaryForeground: '#ffffff',
+        secondary: '#ebe4f7', secondaryForeground: '#4d3c6c', muted: '#eeeaf4', mutedForeground: '#756c81',
+        accent: '#e8def8', accentForeground: '#513c80', destructive: '#bb4f61',
+        destructiveForeground: '#ffffff', border: '#ded6ea', input: '#cec5df',
+        protein: '#6b8fbe', carbs: '#c18a43', fat: '#c36a88',
+      },
+      dark: {
+        text: '#f4eefb', tint: '#c0a5fa', background: '#171320', foreground: '#f4eefb',
+        card: '#211b2d', cardForeground: '#f4eefb', primary: '#c0a5fa', primaryForeground: '#271a40',
+        secondary: '#30263f', secondaryForeground: '#f0e7ff', muted: '#2a2338', mutedForeground: '#b5a9c5',
+        accent: '#45345f', accentForeground: '#f0e4ff', destructive: '#ed7d91',
+        destructiveForeground: '#25121a', border: '#473b56', input: '#554768',
+        protein: '#92b7ed', carbs: '#e2b874', fat: '#f09ab6',
+      },
+    },
+    sunset: {
+      light: {
+        text: '#422e2b', tint: '#e47751', background: '#fff7f1', foreground: '#422e2b',
+        card: '#fffdfa', cardForeground: '#422e2b', primary: '#cf5b38', primaryForeground: '#ffffff',
+        secondary: '#f5e4d8', secondaryForeground: '#73422f', muted: '#f3ede6', mutedForeground: '#856e65',
+        accent: '#ffe1cf', accentForeground: '#8c3e29', destructive: '#bd3e43',
+        destructiveForeground: '#ffffff', border: '#ead8ca', input: '#dfc4b4',
+        protein: '#398b8f', carbs: '#d3993c', fat: '#d96455',
+      },
+      dark: {
+        text: '#fff0e8', tint: '#ffad83', background: '#251814', foreground: '#fff0e8',
+        card: '#35221c', cardForeground: '#fff0e8', primary: '#ff9b74', primaryForeground: '#421f15',
+        secondary: '#4a2e24', secondaryForeground: '#fff0e8', muted: '#3d2a22', mutedForeground: '#d4b6a9',
+        accent: '#643627', accentForeground: '#ffe4d4', destructive: '#ff8585',
+        destructiveForeground: '#3b1313', border: '#604136', input: '#765243',
+        protein: '#79d2ce', carbs: '#ecc378', fat: '#ff9b90',
+      },
+    },
+    forest: {
+      light: {
+        text: '#24382d', tint: '#4e9b68', background: '#f2f7f1', foreground: '#24382d',
+        card: '#fbfef9', cardForeground: '#24382d', primary: '#35734c', primaryForeground: '#ffffff',
+        secondary: '#e3efe4', secondaryForeground: '#34523b', muted: '#eaf1ea', mutedForeground: '#69806d',
+        accent: '#dceee0', accentForeground: '#2f603f', destructive: '#c14348',
+        destructiveForeground: '#ffffff', border: '#d2e2d4', input: '#c3d8c7',
+        protein: '#49867d', carbs: '#b88642', fat: '#c96d68',
+      },
+      dark: {
+        text: '#e8f4eb', tint: '#81ce98', background: '#13221a', foreground: '#e8f4eb',
+        card: '#1d3025', cardForeground: '#e8f4eb', primary: '#81ce98', primaryForeground: '#173323',
+        secondary: '#294335', secondaryForeground: '#e7f5e9', muted: '#26382d', mutedForeground: '#afc2b2',
+        accent: '#31563c', accentForeground: '#e3f8e8', destructive: '#f17c7c',
+        destructiveForeground: '#351313', border: '#3c5a45', input: '#4c6a54',
+        protein: '#79c8b8', carbs: '#e4bf7d', fat: '#f09b8d',
+      },
+    },
+    graphite: {
+      light: {
+        text: '#28323d', tint: '#647f9a', background: '#f2f4f7', foreground: '#28323d',
+        card: '#ffffff', cardForeground: '#28323d', primary: '#4b6077', primaryForeground: '#ffffff',
+        secondary: '#e4e9ef', secondaryForeground: '#3d4e62', muted: '#e9edf1', mutedForeground: '#687482',
+        accent: '#dde5ee', accentForeground: '#3d5268', destructive: '#bd4b55',
+        destructiveForeground: '#ffffff', border: '#d6dde5', input: '#c5cfd9',
+        protein: '#4f8985', carbs: '#b18449', fat: '#bd6f75',
+      },
+      dark: {
+        text: '#edf1f5', tint: '#a4bdd5', background: '#171d24', foreground: '#edf1f5',
+        card: '#222b35', cardForeground: '#edf1f5', primary: '#a4bdd5', primaryForeground: '#1a2835',
+        secondary: '#303c49', secondaryForeground: '#e8eef3', muted: '#2b3540', mutedForeground: '#aeb9c4',
+        accent: '#3a4c5e', accentForeground: '#e9f1fa', destructive: '#f08084',
+        destructiveForeground: '#321416', border: '#40505e', input: '#526372',
+        protein: '#7cc3b7', carbs: '#e0bc7d', fat: '#ed999e',
+      },
+    },
   },
 
   // Border radius (in px). Sync from the sibling web artifact's --radius
   // CSS variable. This value applies to cards, buttons, inputs, and modals.
   radius: 20,
 };
+
+export const accentSwatches = {
+  theme: null,
+  cyan: {
+    light: { primary: '#0e7490', primaryForeground: '#ffffff', tint: '#0891b2', accent: '#ddf6fa', accentForeground: '#155e75' },
+    dark: { primary: '#58d5e8', primaryForeground: '#082733', tint: '#67e8f9', accent: '#12495b', accentForeground: '#daf8fd' },
+  },
+  violet: {
+    light: { primary: '#6d28d9', primaryForeground: '#ffffff', tint: '#8b5cf6', accent: '#eee7ff', accentForeground: '#5b21b6' },
+    dark: { primary: '#c4b5fd', primaryForeground: '#251a4a', tint: '#a78bfa', accent: '#41316c', accentForeground: '#f1eafe' },
+  },
+  coral: {
+    light: { primary: '#c2414c', primaryForeground: '#ffffff', tint: '#e05865', accent: '#fce7e7', accentForeground: '#9f1239' },
+    dark: { primary: '#fca5a5', primaryForeground: '#451a1a', tint: '#fb7185', accent: '#552c37', accentForeground: '#ffe4e6' },
+  },
+  mint: {
+    light: { primary: '#047857', primaryForeground: '#ffffff', tint: '#10b981', accent: '#ddf7ec', accentForeground: '#065f46' },
+    dark: { primary: '#6ee7b7', primaryForeground: '#07382d', tint: '#34d399', accent: '#15483a', accentForeground: '#dcfce7' },
+  },
+  amber: {
+    light: { primary: '#a16207', primaryForeground: '#ffffff', tint: '#d97706', accent: '#fff3d6', accentForeground: '#854d0e' },
+    dark: { primary: '#fcd34d', primaryForeground: '#362508', tint: '#fbbf24', accent: '#4a381a', accentForeground: '#fef3c7' },
+  },
+} as const;
 
 export default colors;

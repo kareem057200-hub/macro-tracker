@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 export type MacroIllustrationKind = 'protein' | 'carbs' | 'fat';
@@ -14,7 +15,7 @@ export function MacroIllustration({
   size?: number;
 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 48 48" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 48 48" accessible={Platform.OS !== 'web' ? false : undefined}>
       {kind === 'protein' ? (
         <G>
           <Path
