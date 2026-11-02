@@ -30,6 +30,7 @@ import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@works
 import { LanguageProvider, getCurrentLanguage, translate, useI18n , logicalStyle} from '@/lib/i18n';
 import { AppUpdateProvider } from '@/lib/app-updates';
 import { ThemeProvider, useThemePreference } from '@/context/ThemeContext';
+import { StepActivityProvider } from '@/components/StepActivity';
 import { useColors } from '@/hooks/useColors';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -98,14 +99,16 @@ function AuthenticatedApp() {
         <QueryClientProvider client={queryClient}>
           <MacroProvider key={userId ?? 'guest'} userId={isSignedIn ? userId ?? null : null}>
             <FavoritesProvider userId={isSignedIn ? userId ?? null : null}>
-              <GestureHandlerRootView>
-                <KeyboardProvider>
-                  <SubscriptionProvider>
-                    <RootLayoutNav />
-                    <WelcomeIntro />
-                  </SubscriptionProvider>
-                </KeyboardProvider>
-              </GestureHandlerRootView>
+              <StepActivityProvider>
+                <GestureHandlerRootView>
+                  <KeyboardProvider>
+                    <SubscriptionProvider>
+                      <RootLayoutNav />
+                      <WelcomeIntro />
+                    </SubscriptionProvider>
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </StepActivityProvider>
             </FavoritesProvider>
           </MacroProvider>
         </QueryClientProvider>

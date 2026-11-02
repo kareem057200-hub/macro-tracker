@@ -40,6 +40,7 @@ import { enableDevicePush, PUSH_TOKEN_KEY } from '@/lib/device-permissions';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import themePalettes, { accentSwatches } from '@/constants/colors';
 import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
+import { StepActivityCard } from '@/components/StepActivity';
 
 const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'navy', title: 'الكحلي والسماوي', note: 'المظهر الافتراضي' },
@@ -767,6 +768,8 @@ export default function ProgressScreen() {
           />
         </Card>
       ) : null}
+
+      <StepActivityCard editableGoal />
 
       <View onLayout={recordY('weight')}>
       <Card style={logicalStyle(styles.weightCard)}>

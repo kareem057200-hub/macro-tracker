@@ -4,6 +4,7 @@
 - [Native media permissions](native-media-permissions.md) — Media plugins share Android microphone permission; disabling it in the image picker can block voice recording.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
 - [Android Health Connect boundary](health-connect-android.md) — Expo Pedometer cannot read historical Android steps; never present live sensor counts as Health Connect sync.
+- [iPhone step source](ios-step-source.md) — The user chose local iPhone Core Motion steps instead of Apple Health; label the source accurately and never call it HealthKit sync.
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.
 - [Account sync privacy](account-sync-privacy.md) — Keep progress photos and AI photo history device-local unless the user explicitly opts into cloud backup.
 - [Mobile auth verification](mobile-auth-verification.md) — Browser checks cannot prove Expo Go OAuth handoff; keep auth diagnostics free of callback URLs and tokens.

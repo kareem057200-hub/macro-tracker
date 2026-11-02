@@ -27,6 +27,7 @@ import { foodAmountUnit } from '@/lib/foods';
 import { parseDecimalInput } from '@/lib/number-input';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
+import { StepActivityCard } from '@/components/StepActivity';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
@@ -804,6 +805,8 @@ export default function TodayScreen() {
           <View style={logicalStyle([styles.calorieProgress, { height: 8, width: `${Math.min(water / Math.max(waterGoal, 1), 1) * 100}%`, backgroundColor: colors.protein }])} />
         </View>
       </Card>
+
+      <StepActivityCard />
 
       <Pressable
         accessibilityRole="button"

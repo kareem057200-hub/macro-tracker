@@ -66,6 +66,12 @@
       ],
       "expo-notifications",
       [
+        "expo-sensors",
+        {
+          "motionPermission": "يستخدم ماكروز حركة الجهاز لعرض خطواتك اليومية محليًا على هذا الجهاز. Macros uses device motion to show your daily steps locally on this device."
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تختار تسجيل وصف وجبتك أو التحدث إلى مدرب التمرين.",

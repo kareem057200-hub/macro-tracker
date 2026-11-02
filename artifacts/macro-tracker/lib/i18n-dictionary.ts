@@ -42,6 +42,27 @@ export const DICTIONARY = {
   'home.remaining': { ar: 'سعرة متبقية', en: 'kcal left' },
   'home.eatenOfGoal': { ar: 'مستهلك / الهدف', en: 'eaten / goal' },
 
+  // device step tracking
+  'steps.title': { ar: 'خطوات اليوم', en: "Today's steps" },
+  'steps.source': { ar: 'من مستشعر حركة iPhone', en: 'From the iPhone motion sensor' },
+  'steps.deviceOnly': { ar: 'لا تُرفع خطواتك إلى حساب ماكروز؛ تُقرأ مباشرة من مستشعر iPhone، وليست اتصالًا بـ Apple Health.', en: 'Your steps are not uploaded to your Macros account; they are read from the iPhone sensor, not Apple Health.' },
+  'steps.unit': { ar: 'خطوة', en: 'steps' },
+  'steps.progress': { ar: '{current} من {goal} خطوة', en: '{current} of {goal} steps' },
+  'steps.goal': { ar: 'هدف الخطوات', en: 'Step goal' },
+  'steps.enable': { ar: 'تفعيل عداد الخطوات', en: 'Enable step counter' },
+  'steps.refresh': { ar: 'تحديث الخطوات', en: 'Refresh steps' },
+  'steps.loading': { ar: 'جارٍ قراءة خطوات اليوم…', en: "Reading today's steps…" },
+  'steps.permission': { ar: 'اسمح بالوصول إلى الحركة لقراءة خطوات اليوم.', en: 'Allow motion access to read today’s steps.' },
+  'steps.denied': { ar: 'لم تسمح بالوصول إلى الحركة. يمكنك تغييره من إعدادات الجهاز.', en: 'Motion access was denied. Change it in device settings.' },
+  'steps.openSettings': { ar: 'فتح إعدادات الجهاز', en: 'Open device settings' },
+  'steps.settingsError': { ar: 'تعذر فتح إعدادات الجهاز. افتح إعدادات iPhone يدويًا.', en: 'Could not open device settings. Open iPhone Settings manually.' },
+  'steps.unavailable': { ar: 'عداد الخطوات غير متاح على هذا الجهاز.', en: 'The step counter is unavailable on this device.' },
+  'steps.error': { ar: 'تعذر قراءة الخطوات الآن. حاول مرة أخرى.', en: 'Could not read steps right now. Try again.' },
+  'steps.saveGoal': { ar: 'حفظ الهدف', en: 'Save goal' },
+  'steps.goalRange': { ar: 'أدخل هدفًا بين 500 و100000 خطوة.', en: 'Enter a goal between 500 and 100,000 steps.' },
+  'steps.saved': { ar: 'تم حفظ هدف الخطوات.', en: 'Step goal saved.' },
+  'steps.saveFailed': { ar: 'تعذر حفظ الهدف على هذا الجهاز.', en: 'Could not save the goal on this device.' },
+
   // profile
   'profile.guideTitle': { ar: 'دليل التطبيق', en: 'App guide' },
   'profile.guideBody': { ar: 'شرح كل مهمة خطوة بخطوة مع رابط مباشر لها.', en: 'Every task explained step by step, with a direct link.' },
