@@ -33,6 +33,12 @@ The home nutrition summary should let users swipe between macro totals and addit
 
 **How to apply:** Keep the two nutrient groups in a horizontal pager with a visible page indicator and an accessible way to switch pages.
 
+The owner also wants a last-seven-days macro-distribution donut with grams, energy-share percentages, and daily averages.
+
+**Why:** The owner supplied a reference screen with protein, carbohydrate, and fat shares plus a daily-average panel.
+
+**How to apply:** Calculate shares from estimated macro energy (4 kcal/g for protein and carbs, 9 kcal/g for fat); calculate averages across logged days and state both assumptions clearly.
+
 Macro cards should use lightweight food-themed drawings: chicken for protein, grains for carbohydrates, and an oil drop for fat.
 
 **Why:** The owner asked for illustrations rather than photos so each macro category is recognizable without adding heavy media.

@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
-import { useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
+import { MacroDistributionCard } from '@/components/MacroDistributionCard';
+import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
 
@@ -20,6 +21,7 @@ export default function HistoryScreen() {
   return (
     <Page>
       <Heading title={tx('سجلّك')} subtitle={tx('تابع وجباتك وأيامك السابقة')} />
+      <MacroDistributionCard entries={entries} today={todayKey()} />
       {dayKeys.length === 0 ? (
         <Card style={logicalStyle(styles.empty)}>
           <View style={logicalStyle([styles.emptyIcon, { backgroundColor: colors.accent }])}>

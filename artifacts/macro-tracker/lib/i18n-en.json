@@ -1569,5 +1569,12 @@
   "المجموعات": "Sets",
   "لا توجد جلسة أقدم لهذا الجدول للمقارنة.": "There is no earlier session for this plan to compare.",
   "حجم الأوزان يجمع الوزن المسجل × التكرارات للمجموعات غير الزمنية فقط، ولا يشمل وزن الجسم.": "Weighted volume sums recorded load × reps for non-timed sets only; it excludes bodyweight.",
+  "توزيع العناصر الغذائية": "Macro distribution",
+  "آخر 7 أيام": "Last 7 days",
+  "المتوسط اليومي": "Daily average",
+  "أيام التسجيل: {0} من 7": "Logged days: {0} of 7",
+  "لا توجد بيانات ماكروز كافية خلال آخر 7 أيام.": "Not enough macro data from the last 7 days.",
+  "مخطط توزيع الماكروز خلال آخر 7 أيام": "Macro distribution chart for the last 7 days",
+  "النسب محسوبة من السعرات التقديرية للماكروز: 4 سعرات لكل غرام بروتين أو كارب، و9 للدهون. المتوسط للأيام المسجلة فقط.": "Percentages use estimated macro calories: 4 kcal per gram of protein or carbs and 9 per gram of fat. Daily averages use logged days only.",
  "۰۱۲۳۴۵۶۷۸۹": "0123456789"
 }
