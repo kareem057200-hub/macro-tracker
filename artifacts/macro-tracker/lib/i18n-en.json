@@ -1520,5 +1520,12 @@
   "مكتمل": "Complete",
   "بيانات جزئية · {0} من {1}": "Partial data · {0} of {1}",
   "السكريات الكلية تشمل جميع السكريات، وليست السكريات المضافة فقط.": "Total sugars includes all sugars, not only added sugars.",
+  "تعديل الأهداف": "Edit goals",
+  "تعديل كمية الوجبة": "Edit food amount",
+  "كمية الوجبة ({0})": "Food amount ({0})",
+  "حفظ الكمية": "Save amount",
+  "الحد الأقصى 100000.": "The maximum amount is 100,000.",
+  "تعذر تسجيل الدخول عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.": "Could not sign in with Google. Check your connection and try again, or use email.",
+  "تعذر إنشاء حساب عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.": "Could not create an account with Google. Check your connection and try again, or use email.",
  "۰۱۲۳۴۵۶۷۸۹": "0123456789"
 }

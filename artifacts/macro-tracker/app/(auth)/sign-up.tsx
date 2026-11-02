@@ -118,8 +118,8 @@ export default function SignUpScreen() {
         });
         setMessage(googleAuthFeedback(result));
       }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : tx('تعذر التسجيل عبر Google.'));
+    } catch {
+      setMessage(tx('تعذر إنشاء حساب عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.'));
     } finally {
       setGoogleBusy(false);
     }

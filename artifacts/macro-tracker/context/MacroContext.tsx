@@ -20,6 +20,7 @@ import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import { buildWorkoutSets } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
+import { macrosFor } from '@/lib/meal-draft';
 import { isRecipeFood, makeRecipeFood, type RecipeFood } from '@/lib/recipes';
 import { isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
 
@@ -173,6 +174,7 @@ type MacroContextValue = {
   saveRecipe: (food: RecipeFood) => void;
   deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
+  updateEntryAmount: (id: string, amount: number) => void;
   addWeight: (kilograms: number) => void;
   addMeasurements: (measurements: BodyMeasurements) => void;
   addWater: (milliliters: number, date?: string) => void;
@@ -604,6 +606,24 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const removeEntry = useCallback((id: string) => {
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }, []);
+  const updateEntryAmount = useCallback((id: string, amount: number) => {
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return;
+    setEntries((current) => current.map((entry) => {
+      if (entry.id !== id) return entry;
+      const scale = amount / 100;
+      const micronutrient = (value: number | undefined) =>
+        value === undefined ? null : Math.round(value * scale * 10) / 10;
+      return {
+        ...entry,
+        grams: amount,
+        ...macrosFor(entry.food, amount),
+        fiber: micronutrient(entry.food.fiber),
+        sugar: micronutrient(entry.food.sugar),
+        sodium: micronutrient(entry.food.sodium),
+        potassium: micronutrient(entry.food.potassium),
+      };
+    }));
+  }, []);
   const addWeight = useCallback((kilograms: number) => {
     const date = localDateKey();
     setPersonalProfile((current) => current ? { ...current, currentWeightKg: kilograms } : current);
@@ -777,6 +797,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       saveRecipe,
       deleteRecipe,
       removeEntry,
+      updateEntryAmount,
       addWeight,
       addMeasurements,
       addWater,
@@ -822,6 +843,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       saveRecipe,
       deleteRecipe,
       removeEntry,
+      updateEntryAmount,
       addWeight,
       addMeasurements,
       addWater,

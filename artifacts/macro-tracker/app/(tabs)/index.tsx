@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -22,6 +23,7 @@ import { MotivationBanner } from '@/components/MotivationBanner';
 import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
+import { parseDecimalInput } from '@/lib/number-input';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 
@@ -231,10 +233,12 @@ function NutritionPager({
   entries,
   ready,
   macroRows,
+  onEditGoals,
 }: {
   entries: DiaryEntry[];
   ready: boolean;
   macroRows: MacroRow[];
+  onEditGoals: () => void;
 }) {
   useUiLanguage();
   const colors = useColors();
@@ -278,6 +282,27 @@ function NutritionPager({
             {activePage === 0 ? tx('اسحب لرؤية المغذيات الإضافية') : tx('اسحب لرؤية الماكروز')}
           </Text>
         </View>
+        {activePage === 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tx('تعديل الأهداف')}
+            onPress={onEditGoals}
+            testID="edit-goals-shortcut"
+            style={logicalStyle(({ pressed }) => ({
+              flexDirection: 'row-reverse',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 9,
+              paddingVertical: 7,
+              borderRadius: 12,
+              backgroundColor: colors.secondary,
+              opacity: pressed ? 0.7 : 1,
+            }))}
+          >
+            <Feather name="edit-2" size={13} color={colors.secondaryForeground} />
+            <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 11, fontWeight: '800' })}>{tx('تعديل الأهداف')}</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View
         onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
@@ -298,34 +323,34 @@ function NutritionPager({
             testID="nutrition-pages"
           >
             <View style={logicalStyle({ width: pageWidth, paddingHorizontal: 1, justifyContent: 'center' })}>
-              <View style={logicalStyle({ flexDirection: 'row-reverse', gap: 8 })}>
+              <View style={logicalStyle({ gap: 7 })}>
                 {macroRows.map((row) => {
                   const progress = Math.min(row.value / Math.max(row.goal, 1), 1);
                   return (
                     <View
                       key={row.key}
                       style={logicalStyle({
-                        flex: 1,
-                        minWidth: 0,
-                        minHeight: 92,
-                        borderRadius: 15,
-                        padding: 10,
+                        minHeight: 42,
+                        borderRadius: 12,
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
                         backgroundColor: colors.secondary,
-                        justifyContent: 'center',
-                        gap: 6,
+                        gap: 4,
                       })}
                     >
-                      <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 5 })}>
-                        <View style={logicalStyle({ width: 30, height: 30, borderRadius: 10, backgroundColor: colors.background, borderWidth: 1, borderColor: row.tint, alignItems: 'center', justifyContent: 'center' })}>
-                          <MacroIllustration kind={row.key} color={row.tint} outline={colors.secondaryForeground} size={25} />
+                      <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 })}>
+                        <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 7 })}>
+                          <View style={logicalStyle({ width: 25, height: 25, borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: row.tint, alignItems: 'center', justifyContent: 'center' })}>
+                            <MacroIllustration kind={row.key} color={row.tint} outline={colors.secondaryForeground} size={21} />
+                          </View>
+                          <Text numberOfLines={1} style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '700', textAlign: 'right' })}>
+                            {row.label}
+                          </Text>
                         </View>
-                        <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.mutedForeground, fontSize: 11.5, fontWeight: '700', textAlign: 'right' })}>
-                          {row.label}
+                        <Text numberOfLines={1} style={logicalStyle({ color: colors.secondaryForeground, fontSize: 12, fontWeight: '800', textAlign: 'left' })}>
+                          {ready ? `${Math.round(row.value).toLocaleString(uiLocale())} / ${row.goal.toLocaleString(uiLocale())} ${tx('غ')}` : '—'}
                         </Text>
                       </View>
-                      <Text numberOfLines={1} style={logicalStyle({ color: colors.secondaryForeground, fontSize: 12.5, fontWeight: '800', textAlign: 'right' })}>
-                        {ready ? `${Math.round(row.value).toLocaleString(uiLocale())} / ${row.goal.toLocaleString(uiLocale())} ${tx('غ')}` : '—'}
-                      </Text>
                       <View style={logicalStyle({ height: 6, borderRadius: 4, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
                         <View style={logicalStyle({ width: `${progress * 100}%`, height: 6, borderRadius: 4, backgroundColor: row.tint })} />
                       </View>
@@ -420,6 +445,7 @@ export default function TodayScreen() {
     goals,
     ready,
     removeEntry,
+    updateEntryAmount,
     mealCountGoal,
     selectedDiaryDate,
     setSelectedDiaryDate,
@@ -427,6 +453,9 @@ export default function TodayScreen() {
     waterGoal,
     addWater,
   } = useMacro();
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [entryAmountDraft, setEntryAmountDraft] = useState('');
+  const [entryAmountError, setEntryAmountError] = useState('');
   const selectedEntries = entries.filter((entry) => entry.date === selectedDiaryDate);
   const total = sumEntries(selectedEntries);
   const remaining = Math.max(goals.calories - total.calories, 0);
@@ -461,6 +490,28 @@ export default function TodayScreen() {
       { text: tx('إلغاء'), style: 'cancel' },
       { text: tx('حذف'), style: 'destructive', onPress: () => removeEntry(entry.id) },
     ]);
+  };
+
+  const startAmountEdit = (entry: DiaryEntry) => {
+    setEditingEntryId(entry.id);
+    setEntryAmountDraft(String(entry.grams));
+    setEntryAmountError('');
+  };
+
+  const saveEntryAmount = (entry: DiaryEntry) => {
+    const amount = parseDecimalInput(entryAmountDraft);
+    if (amount === null || amount <= 0) {
+      setEntryAmountError(tx('أدخل كمية أكبر من صفر.'));
+      return;
+    }
+    if (amount > 100000) {
+      setEntryAmountError(tx('الحد الأقصى 100000.'));
+      return;
+    }
+    updateEntryAmount(entry.id, amount);
+    setEditingEntryId(null);
+    setEntryAmountError('');
+    Haptics.selectionAsync().catch(() => {});
   };
 
   const logWater = (ml: number) => {
@@ -532,7 +583,12 @@ export default function TodayScreen() {
         </View>
       </Card>
 
-      <NutritionPager entries={selectedEntries} ready={ready} macroRows={macroRows} />
+      <NutritionPager
+        entries={selectedEntries}
+        ready={ready}
+        macroRows={macroRows}
+        onEditGoals={() => router.push('/(tabs)/profile')}
+      />
 
       <View style={logicalStyle(styles.quickGrid)}>
         <QuickTile strong icon="plus" label={tx('أضف أكل')} sub={tx('من مكتبة الأغذية')} onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
@@ -653,16 +709,72 @@ export default function TodayScreen() {
               )}
             </View>
             {mealEntries.map((entry) => (
-              <View key={entry.id} style={logicalStyle([styles.foodLine, { borderTopColor: colors.border }])}>
-                <View style={logicalStyle([styles.foodDot, { backgroundColor: colors.accent }])}><Feather name="check" size={14} color={colors.accentForeground} /></View>
-                <View style={logicalStyle(styles.foodInfo)}>
-                  <Text numberOfLines={1} style={logicalStyle([styles.foodTitle, { color: colors.foreground }])}>{entry.food.name}</Text>
-                  <Text style={logicalStyle([styles.foodMeta, { color: colors.mutedForeground }])}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
+              <React.Fragment key={entry.id}>
+                <View style={logicalStyle([styles.foodLine, { borderTopColor: colors.border }])}>
+                  <View style={logicalStyle([styles.foodDot, { backgroundColor: colors.accent }])}><Feather name="check" size={14} color={colors.accentForeground} /></View>
+                  <View style={logicalStyle(styles.foodInfo)}>
+                    <Text numberOfLines={1} style={logicalStyle([styles.foodTitle, { color: colors.foreground }])}>{entry.food.name}</Text>
+                    <Text style={logicalStyle([styles.foodMeta, { color: colors.mutedForeground }])}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => startAmountEdit(entry)}
+                    hitSlop={8}
+                    accessibilityLabel={tx('تعديل كمية الوجبة')}
+                    testID={`edit-entry-${entry.id}`}
+                    style={logicalStyle({ padding: 5 })}
+                  >
+                    <Feather name="edit-2" size={15} color={colors.secondaryForeground} />
+                  </Pressable>
+                  <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={tx('حذف {0}', entry.food.name)} testID={`remove-${entry.id}`}>
+                    <Feather name="x" size={17} color={colors.mutedForeground} />
+                  </Pressable>
                 </View>
-                <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={tx('حذف {0}', entry.food.name)} testID={`remove-${entry.id}`}>
-                  <Feather name="x" size={17} color={colors.mutedForeground} />
-                </Pressable>
-              </View>
+                {editingEntryId === entry.id ? (
+                  <View style={logicalStyle([styles.amountEditor, { backgroundColor: colors.secondary }])}>
+                    <Text style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>
+                      {tx('كمية الوجبة ({0})', foodAmountUnit(entry.food))}
+                    </Text>
+                    <TextInput
+                      accessibilityLabel={tx('كمية الوجبة ({0})', foodAmountUnit(entry.food))}
+                      keyboardType="decimal-pad"
+                      returnKeyType="done"
+                      value={entryAmountDraft}
+                      onChangeText={(value) => {
+                        setEntryAmountDraft(value);
+                        setEntryAmountError('');
+                      }}
+                      style={logicalStyle([styles.amountInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }])}
+                      testID={`entry-amount-${entry.id}`}
+                    />
+                    {entryAmountError ? (
+                      <Text accessibilityLiveRegion="polite" style={logicalStyle({ color: colors.destructive, fontSize: 12, textAlign: 'right' })} testID="entry-amount-error">
+                        {entryAmountError}
+                      </Text>
+                    ) : null}
+                    <View style={logicalStyle({ flexDirection: 'row-reverse', gap: 8 })}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => saveEntryAmount(entry)}
+                        testID={`save-entry-amount-${entry.id}`}
+                        style={logicalStyle([styles.amountAction, { backgroundColor: colors.primary }])}
+                      >
+                        <Text style={logicalStyle({ color: colors.primaryForeground, fontSize: 12, fontWeight: '800' })}>{tx('حفظ الكمية')}</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setEditingEntryId(null);
+                          setEntryAmountError('');
+                        }}
+                        style={logicalStyle([styles.amountAction, { backgroundColor: colors.muted }])}
+                      >
+                        <Text style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '700' })}>{tx('إلغاء')}</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : null}
+              </React.Fragment>
             ))}
           </Card>
         );
@@ -752,4 +864,7 @@ const styles = StyleSheet.create({
   foodTitle: { fontSize: 14, fontWeight: '700' },
   foodMeta: { fontSize: 12 },
   foodDot: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  amountEditor: { marginTop: 9, marginHorizontal: 38, padding: 11, borderRadius: 14, gap: 8 },
+  amountInput: { minHeight: 43, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, textAlign: 'right', fontSize: 16 },
+  amountAction: { minHeight: 36, paddingHorizontal: 13, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

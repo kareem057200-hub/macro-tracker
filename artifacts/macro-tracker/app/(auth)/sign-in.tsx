@@ -123,8 +123,8 @@ export default function SignInScreen() {
         });
         setMessage(googleAuthFeedback(result));
       }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : tx('تعذر تسجيل الدخول عبر Google.'));
+    } catch {
+      setMessage(tx('تعذر تسجيل الدخول عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.'));
     } finally {
       setGoogleBusy(false);
     }
