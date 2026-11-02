@@ -22,6 +22,7 @@
     "scheme": "macro-tracker",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.macros.nutritiontracker",
       "supportsTablet": false
     },
     "android": {
