@@ -112,3 +112,13 @@ photo feature, where the user deliberately saves photos.
 **How to apply:** Require explicit consent before AI photo submission, clear
 assistant content on close/account change, and obtain a separate decision before
 adding saved conversation or photo history.
+
+During an active workout, the owner wants each set compared with that exercise's
+most recent prior completed session, including the actual load and repetitions (or
+hold duration).
+
+**Why:** The owner asked to compare the current workout with the previous one.
+
+**How to apply:** Match library exercises by ID and custom exercises by normalized
+name; compare corresponding set numbers only when the previous set was completed.
+Show the recorded difference without judging an increase as automatically better.

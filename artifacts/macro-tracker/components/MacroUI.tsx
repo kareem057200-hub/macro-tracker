@@ -2,6 +2,7 @@ import type React from 'react';
 import { type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   Platform,
   Pressable,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type ListRenderItem,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -67,6 +69,55 @@ export function Page({
       ) : (
         <View style={logicalStyle(contentContainerStyle)}>{children}</View>
       )}
+    </View>
+  );
+}
+
+export function VirtualizedPage<ItemT>({
+  data,
+  renderItem,
+  keyExtractor,
+  extraData,
+  ListHeaderComponent,
+  ListFooterComponent,
+  overlays,
+}: {
+  data: ItemT[];
+  renderItem: ListRenderItem<ItemT>;
+  keyExtractor: (item: ItemT, index: number) => string;
+  extraData?: unknown;
+  ListHeaderComponent?: React.ReactElement | null;
+  ListFooterComponent?: React.ReactElement | null;
+  overlays?: ReactNode;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+
+  return (
+    <View style={logicalStyle([styles.page, { backgroundColor: colors.background }])}>
+      <FlatList
+        data={data}
+        renderItem={renderItem}
+        keyExtractor={keyExtractor}
+        extraData={extraData}
+        ListHeaderComponent={ListHeaderComponent}
+        ListFooterComponent={ListFooterComponent}
+        contentContainerStyle={logicalStyle([
+          styles.pageContent,
+          { paddingTop: topInset + 14, paddingBottom: bottomInset + 112 },
+        ])}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        showsVerticalScrollIndicator={false}
+        removeClippedSubviews={Platform.OS === 'android'}
+        initialNumToRender={2}
+        maxToRenderPerBatch={3}
+        updateCellsBatchingPeriod={50}
+        windowSize={5}
+      />
+      {overlays}
     </View>
   );
 }

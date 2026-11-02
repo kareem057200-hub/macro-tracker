@@ -1551,5 +1551,13 @@
   "الحد الأقصى 100000.": "The maximum amount is 100,000.",
   "تعذر تسجيل الدخول عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.": "Could not sign in with Google. Check your connection and try again, or use email.",
   "تعذر إنشاء حساب عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.": "Could not create an account with Google. Check your connection and try again, or use email.",
+  "أكمل المجموعة لإظهار الفرق.": "Complete the set to see the difference.",
+  "الفرق": "Difference",
+  "ثابت": "No change",
+  "هذه المرة": "This time",
+  "لا يوجد سجل سابق لهذا التمرين. ستظهر المقارنة بعد حفظ جلسة.": "No previous record for this exercise. A comparison will appear after you save a session.",
+  "لا توجد مجموعة سابقة مكتملة بهذا الرقم.": "No completed set with this number was recorded last time.",
+  "مقارنة مع آخر جلسة · {0}": "Compared with last session · {0}",
+  "تكرار": "reps",
  "۰۱۲۳۴۵۶۷۸۹": "0123456789"
 }

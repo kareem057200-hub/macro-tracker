@@ -5,10 +5,9 @@ import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
+import { ActionButton, Card, Field, Heading, Page, SmallTag, VirtualizedPage } from '@/components/MacroUI';
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
-import { ErrorBoundary, type ErrorFallbackProps } from '@/components/ErrorBoundary';
-import { useMacro, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
+import { useMacro, type WorkoutSessionExercise, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise } from '@/lib/exercise-library';
@@ -32,11 +31,12 @@ function numericText(set: WorkoutSet, field: SetField) {
   return String(set[field]);
 }
 
-function formatSetPerformance(set: Pick<WorkoutSet, 'weightKg' | 'reps'>) {
+function formatSetPerformance(set: Pick<WorkoutSet, 'weightKg' | 'reps'>, holdExercise: boolean) {
   const weight = set.weightKg > 0
     ? tx('{0} كغ', set.weightKg.toLocaleString(uiLocale()))
     : tx('وزن الجسم');
-  return `${weight} × ${set.reps.toLocaleString(uiLocale())} ${tx('تكرار')}`;
+  const countLabel = holdExercise ? tx('ثواني') : tx('تكرار');
+  return `${weight} × ${set.reps.toLocaleString(uiLocale())} ${countLabel}`;
 }
 
 function formatDifference(current: number, previous: number, unit: string) {
@@ -44,33 +44,6 @@ function formatDifference(current: number, previous: number, unit: string) {
   if (difference === 0) return tx('ثابت');
   const sign = difference > 0 ? '+' : '−';
   return `${sign}${Math.abs(difference).toLocaleString(uiLocale())} ${tx(unit)}`;
-}
-
-function WorkoutCoachFallback({ resetError }: ErrorFallbackProps) {
-  useUiLanguage();
-  const colors = useColors();
-  return (
-    <Card style={logicalStyle([styles.coachFallback, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
-      <View style={logicalStyle(styles.coachFallbackHeader)}>
-        <View style={logicalStyle([styles.coachFallbackIcon, { backgroundColor: colors.card }])}>
-          <Feather name="alert-triangle" size={18} color={colors.destructive} />
-        </View>
-        <View style={logicalStyle(styles.alignEnd)}>
-          <Text style={logicalStyle([styles.exerciseTitle, { color: colors.foreground }])}>{tx('تعذر تشغيل مدرب التكنيك')}</Text>
-          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'right' })}>
-            {tx('جلسة التمرين باقية. أعد المحاولة أو أكمل التمرين دون الكاميرا.')}
-          </Text>
-        </View>
-      </View>
-      <ActionButton
-        title={tx('إعادة محاولة المدرب')}
-        secondary
-        onPress={resetError}
-        icon={<Feather name="refresh-cw" size={16} color={colors.secondaryForeground} />}
-        testID="retry-workout-coach"
-      />
-    </Card>
-  );
 }
 
 export default function WorkoutSessionScreen() {
@@ -245,8 +218,8 @@ export default function WorkoutSessionScreen() {
     liveCoachSetIndex >= 0 ? liveCoachSetIndex : liveCoachExercise.sets.length - 1
   ];
 
-  return (
-    <Page keyboardAware>
+  const listHeader = (
+    <View style={logicalStyle({ gap: 16 })}>
       <View style={logicalStyle(styles.topBar)}>
         <Pressable
           accessibilityRole="button"
@@ -283,14 +256,12 @@ export default function WorkoutSessionScreen() {
       </Card>
 
       {liveCoachExercise && liveCoachSet ? (
-        <ErrorBoundary key={activeWorkout.id} FallbackComponent={WorkoutCoachFallback}>
-          <WorkoutLiveCoach
-            exerciseName={liveCoachExercise.name}
-            setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
-            reps={liveCoachSet.reps}
-            weightKg={liveCoachSet.weightKg}
-          />
-        </ErrorBoundary>
+        <WorkoutLiveCoach
+          exerciseName={liveCoachExercise.name}
+          setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
+          reps={liveCoachSet.reps}
+          weightKg={liveCoachSet.weightKg}
+        />
       ) : null}
 
       {restEndsAt !== null ? (
@@ -310,35 +281,69 @@ export default function WorkoutSessionScreen() {
           <Feather name="clock" size={21} color={colors.accentForeground} />
         </Card>
       ) : null}
+    </View>
+  );
 
-      {activeWorkout.exercises.map((exercise, exerciseIndex) => (
-        <Card key={exercise.id} style={logicalStyle(styles.exerciseCard)}>
-          <View style={logicalStyle(styles.exerciseHeader)}>
-            <SmallTag label={`${exercise.sets.filter((set) => set.completed).length} / ${exercise.sets.length}`} />
-            <View style={logicalStyle(styles.alignEnd)}>
-              <Text style={logicalStyle([styles.exerciseIndex, { color: colors.mutedForeground }])}>{tx('تمرين ')}{exerciseIndex + 1}</Text>
-              <Text style={logicalStyle([styles.exerciseTitle, { color: colors.foreground }])}>{exercise.name}</Text>
-            </View>
-            {getLibraryExercise(exercise.libraryId) ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={tx('طريقة أداء {0}', exercise.name)}
-                onPress={() => setGuide({ id: exercise.libraryId!, seatNote: exercise.seatNote })}
-                style={logicalStyle([styles.guideButton, { backgroundColor: colors.secondary }])}
-                testID={`guide-${exerciseIndex + 1}`}
-              >
-                <Feather name="info" size={18} color={colors.secondaryForeground} />
-              </Pressable>
-            ) : null}
+  const renderExercise = ({ item: exercise, index: exerciseIndex }: { item: WorkoutSessionExercise; index: number }) => {
+    const previousPerformance = findPreviousExercisePerformance(workoutSessions, activeWorkout, exercise);
+    const previousDate = previousPerformance
+      ? new Date(previousPerformance.session.completedAt ?? previousPerformance.session.startedAt)
+          .toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })
+      : null;
+    const holdExercise = isHoldExercise(exercise.libraryId);
+    const repUnit = holdExercise ? 'ثواني' : 'تكرار';
+
+    return (
+      <Card style={logicalStyle(styles.exerciseCard)}>
+        <View style={logicalStyle(styles.exerciseHeader)}>
+          <SmallTag label={`${exercise.sets.filter((set) => set.completed).length} / ${exercise.sets.length}`} />
+          <View style={logicalStyle(styles.alignEnd)}>
+            <Text style={logicalStyle([styles.exerciseIndex, { color: colors.mutedForeground }])}>{tx('تمرين ')}{exerciseIndex + 1}</Text>
+            <Text style={logicalStyle([styles.exerciseTitle, { color: colors.foreground }])}>{exercise.name}</Text>
           </View>
-          {exercise.seatNote ? (
-            <View style={logicalStyle([styles.seatNote, { backgroundColor: colors.accent }])}>
-              <Feather name="bookmark" size={14} color={colors.accentForeground} />
-              <Text style={logicalStyle([styles.seatNoteText, { color: colors.accentForeground }])}>{tx('ضبطك: ')}{exercise.seatNote}</Text>
-            </View>
+          {getLibraryExercise(exercise.libraryId) ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tx('طريقة أداء {0}', exercise.name)}
+              onPress={() => setGuide({ id: exercise.libraryId!, seatNote: exercise.seatNote })}
+              style={logicalStyle([styles.guideButton, { backgroundColor: colors.secondary }])}
+              testID={`guide-${exerciseIndex + 1}`}
+            >
+              <Feather name="info" size={18} color={colors.secondaryForeground} />
+            </Pressable>
           ) : null}
+        </View>
+        <View style={logicalStyle([
+          styles.previousPerformance,
+          { backgroundColor: previousPerformance ? colors.secondary : colors.muted },
+        ])}>
+          <Feather
+            name={previousPerformance ? 'trending-up' : 'clock'}
+            size={15}
+            color={previousPerformance ? colors.primary : colors.mutedForeground}
+          />
+          <Text style={logicalStyle({
+            flex: 1,
+            color: previousPerformance ? colors.secondaryForeground : colors.mutedForeground,
+            fontSize: 11,
+            fontWeight: '700',
+            textAlign: 'right',
+          })}>
+            {previousPerformance
+              ? tx('مقارنة مع آخر جلسة · {0}', previousDate ?? '')
+              : tx('لا يوجد سجل سابق لهذا التمرين. ستظهر المقارنة بعد حفظ جلسة.')}
+          </Text>
+        </View>
+        {exercise.seatNote ? (
+          <View style={logicalStyle([styles.seatNote, { backgroundColor: colors.accent }])}>
+            <Feather name="bookmark" size={14} color={colors.accentForeground} />
+            <Text style={logicalStyle([styles.seatNoteText, { color: colors.accentForeground }])}>{tx('ضبطك: ')}{exercise.seatNote}</Text>
+          </View>
+        ) : null}
 
-          {exercise.sets.map((set, setIndex) => (
+        {exercise.sets.map((set, setIndex) => {
+          const previousSet = previousPerformance?.exercise.sets[setIndex];
+          return (
             <View key={set.id} style={logicalStyle([styles.setCard, {
               borderColor: setHasError(set.id) ? colors.destructive : set.completed ? colors.primary : colors.border,
               backgroundColor: set.completed ? colors.accent : 'transparent',
@@ -372,7 +377,7 @@ export default function WorkoutSessionScreen() {
               </View>
               <View style={logicalStyle(styles.setFields)}>
                 {([
-                  { field: 'reps' as const, label: isHoldExercise(exercise.libraryId) ? tx('ثواني') : tx('التكرار'), keyboardType: 'number-pad' as const },
+                  { field: 'reps' as const, label: holdExercise ? tx('ثواني') : tx('التكرار'), keyboardType: 'number-pad' as const },
                   { field: 'weightKg' as const, label: tx('الوزن كغ'), keyboardType: 'decimal-pad' as const },
                   { field: 'restMinutes' as const, label: tx('راحة د'), keyboardType: 'decimal-pad' as const },
                 ]).map(({ field, label, keyboardType }) => {
@@ -397,6 +402,35 @@ export default function WorkoutSessionScreen() {
                   );
                 })}
               </View>
+              {previousPerformance ? (
+                previousSet?.completed ? (
+                  <View style={logicalStyle([styles.comparisonCard, { backgroundColor: colors.card, borderColor: colors.border }])}>
+                    <View style={logicalStyle(styles.comparisonRow)}>
+                      <Text style={logicalStyle([styles.comparisonLabel, { color: colors.mutedForeground }])}>{tx('السابق')}</Text>
+                      <Text style={logicalStyle([styles.comparisonValue, { color: colors.foreground }])}>{formatSetPerformance(previousSet, holdExercise)}</Text>
+                    </View>
+                    {set.completed ? (
+                      <>
+                        <View style={logicalStyle(styles.comparisonRow)}>
+                          <Text style={logicalStyle([styles.comparisonLabel, { color: colors.mutedForeground }])}>{tx('هذه المرة')}</Text>
+                          <Text style={logicalStyle([styles.comparisonValue, { color: colors.foreground }])}>{formatSetPerformance(set, holdExercise)}</Text>
+                        </View>
+                        <Text style={logicalStyle({ color: colors.primary, fontSize: 11, fontWeight: '800', textAlign: 'right' })}>
+                          {tx('الفرق')}: {formatDifference(set.weightKg, previousSet.weightKg, 'كغ')} · {formatDifference(set.reps, previousSet.reps, repUnit)}
+                        </Text>
+                      </>
+                    ) : (
+                      <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'right' })}>
+                        {tx('أكمل المجموعة لإظهار الفرق.')}
+                      </Text>
+                    )}
+                  </View>
+                ) : (
+                  <Text style={logicalStyle([styles.comparisonHint, { color: colors.mutedForeground }])}>
+                    {tx('لا توجد مجموعة سابقة مكتملة بهذا الرقم.')}
+                  </Text>
+                )
+              ) : null}
               {exercise.sets.length > 1 ? (
                 <Pressable
                   accessibilityRole="button"
@@ -409,17 +443,21 @@ export default function WorkoutSessionScreen() {
                 </Pressable>
               ) : null}
             </View>
-          ))}
-          <ActionButton
-            title={tx('أضف مجموعة')}
-            secondary
-            onPress={() => addWorkoutSet(exercise.id)}
-            icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />}
-            testID={`add-set-${exerciseIndex + 1}`}
-          />
-        </Card>
-      ))}
+          );
+        })}
+        <ActionButton
+          title={tx('أضف مجموعة')}
+          secondary
+          onPress={() => addWorkoutSet(exercise.id)}
+          icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />}
+          testID={`add-set-${exerciseIndex + 1}`}
+        />
+      </Card>
+    );
+  };
 
+  const listFooter = (
+    <View style={logicalStyle({ gap: 16 })}>
       {invalidCount > 0 ? (
         <Text style={logicalStyle([styles.fieldError, { color: colors.destructive, textAlign: 'center' }])}>
           {tx('صحّح ')}{invalidCount} {tx(' مجموعة فيها أرقام غير صالحة قبل الإنهاء.')}</Text>
@@ -439,9 +477,24 @@ export default function WorkoutSessionScreen() {
       >
         <Text style={logicalStyle([styles.discardText, { color: colors.destructive }])}>{tx('إلغاء التمرين الجاري')}</Text>
       </Pressable>
-      <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
-      {confirmationDialog}
-    </Page>
+    </View>
+  );
+
+  return (
+    <VirtualizedPage
+      data={activeWorkout.exercises}
+      renderItem={renderExercise}
+      keyExtractor={(exercise) => exercise.id}
+      extraData={{ activeWorkout, inputDrafts, fieldErrors, colors }}
+      ListHeaderComponent={listHeader}
+      ListFooterComponent={listFooter}
+      overlays={
+        <>
+          <ExerciseGuideModal libraryId={guide?.id ?? null} seatNote={guide?.seatNote} onClose={() => setGuide(null)} />
+          {confirmationDialog}
+        </>
+      }
+    />
   );
 }
 
@@ -468,6 +521,12 @@ const styles = StyleSheet.create({
   skipRestText: { fontSize: 13, fontWeight: '800' },
   exerciseCard: { gap: 14 },
   exerciseHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  previousPerformance: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 12 },
+  comparisonCard: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 6 },
+  comparisonRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  comparisonLabel: { fontSize: 10, fontWeight: '700' },
+  comparisonValue: { fontSize: 11, fontWeight: '800', textAlign: 'right' },
+  comparisonHint: { fontSize: 10, textAlign: 'right' },
   exerciseIndex: { fontSize: 11, textAlign: 'right' },
   exerciseTitle: { fontSize: 17, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
   setCard: { borderWidth: 1, borderRadius: 17, padding: 12, gap: 12 },
