@@ -7,12 +7,14 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
+import { ErrorBoundary, type ErrorFallbackProps } from '@/components/ErrorBoundary';
 import { useMacro, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise } from '@/lib/exercise-library';
 import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 import { validateSessionField } from '@/lib/workout-set-targets';
+import { findPreviousExercisePerformance } from '@/lib/workout-comparison';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 
@@ -30,6 +32,47 @@ function numericText(set: WorkoutSet, field: SetField) {
   return String(set[field]);
 }
 
+function formatSetPerformance(set: Pick<WorkoutSet, 'weightKg' | 'reps'>) {
+  const weight = set.weightKg > 0
+    ? tx('{0} كغ', set.weightKg.toLocaleString(uiLocale()))
+    : tx('وزن الجسم');
+  return `${weight} × ${set.reps.toLocaleString(uiLocale())} ${tx('تكرار')}`;
+}
+
+function formatDifference(current: number, previous: number, unit: string) {
+  const difference = Math.round((current - previous) * 10) / 10;
+  if (difference === 0) return tx('ثابت');
+  const sign = difference > 0 ? '+' : '−';
+  return `${sign}${Math.abs(difference).toLocaleString(uiLocale())} ${tx(unit)}`;
+}
+
+function WorkoutCoachFallback({ resetError }: ErrorFallbackProps) {
+  useUiLanguage();
+  const colors = useColors();
+  return (
+    <Card style={logicalStyle([styles.coachFallback, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+      <View style={logicalStyle(styles.coachFallbackHeader)}>
+        <View style={logicalStyle([styles.coachFallbackIcon, { backgroundColor: colors.card }])}>
+          <Feather name="alert-triangle" size={18} color={colors.destructive} />
+        </View>
+        <View style={logicalStyle(styles.alignEnd)}>
+          <Text style={logicalStyle([styles.exerciseTitle, { color: colors.foreground }])}>{tx('تعذر تشغيل مدرب التكنيك')}</Text>
+          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'right' })}>
+            {tx('جلسة التمرين باقية. أعد المحاولة أو أكمل التمرين دون الكاميرا.')}
+          </Text>
+        </View>
+      </View>
+      <ActionButton
+        title={tx('إعادة محاولة المدرب')}
+        secondary
+        onPress={resetError}
+        icon={<Feather name="refresh-cw" size={16} color={colors.secondaryForeground} />}
+        testID="retry-workout-coach"
+      />
+    </Card>
+  );
+}
+
 export default function WorkoutSessionScreen() {
   useUiLanguage();
   const colors = useColors();
@@ -41,6 +84,7 @@ export default function WorkoutSessionScreen() {
     removeWorkoutSet,
     finishWorkout,
     discardWorkout,
+    workoutSessions,
   } = useMacro();
   const { confirm, dialog: confirmationDialog } = useWorkoutConfirmation(activeWorkout?.id ?? 'none');
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
@@ -239,12 +283,14 @@ export default function WorkoutSessionScreen() {
       </Card>
 
       {liveCoachExercise && liveCoachSet ? (
-        <WorkoutLiveCoach
-          exerciseName={liveCoachExercise.name}
-          setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
-          reps={liveCoachSet.reps}
-          weightKg={liveCoachSet.weightKg}
-        />
+        <ErrorBoundary key={activeWorkout.id} FallbackComponent={WorkoutCoachFallback}>
+          <WorkoutLiveCoach
+            exerciseName={liveCoachExercise.name}
+            setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
+            reps={liveCoachSet.reps}
+            weightKg={liveCoachSet.weightKg}
+          />
+        </ErrorBoundary>
       ) : null}
 
       {restEndsAt !== null ? (

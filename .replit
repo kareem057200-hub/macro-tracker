@@ -124,6 +124,11 @@ localPort = 8081
 externalPort = 8081
 
 [[ports]]
+localPort = 18775
+externalPort = 3000
+exposeLocalhost = true
+
+[[ports]]
 localPort = 19248
 externalPort = 80
 
