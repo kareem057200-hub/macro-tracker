@@ -9,6 +9,8 @@ import {
   useMacro,
   type WorkoutExercisePlan,
   type WorkoutPlan,
+  type WorkoutSession,
+  type WorkoutSessionExercise,
 } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import ExerciseLibraryModal from '@/components/ExerciseLibrary';
@@ -20,6 +22,7 @@ import {
 } from '@/lib/workout-set-targets';
 import { getLibraryExercise, exerciseMatchesLibrary as matchesLibrary, type LibraryExercise } from '@/lib/exercise-library';
 import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
+import { findPreviousWorkoutSession, pairWorkoutExercises } from '@/lib/workout-comparison';
 
 type ExerciseDraft = {
   id: string;
@@ -48,6 +51,11 @@ function makeExerciseDraft(): ExerciseDraft {
 
 const DEFAULT_TARGET: TargetDraft = { reps: '10', weightKg: '0', restMinutes: '2' };
 
+type SessionStatsExercise = {
+  libraryId?: string;
+  sets: { completed: boolean; reps: number; weightKg: number }[];
+};
+
 function targetSummary(exercise: WorkoutExercisePlan, hold: boolean) {
   const rows = exercise.setTargets && exercise.setTargets.length === exercise.sets ? exercise.setTargets : null;
   const unit = hold ? tx(' ث') : '';
@@ -61,6 +69,162 @@ function targetSummary(exercise: WorkoutExercisePlan, hold: boolean) {
 function minutesLabel(seconds: number) {
   const minutes = seconds / 60;
   return Number.isInteger(minutes) ? `${minutes}` : minutes.toFixed(1);
+}
+
+function exerciseSessionStats(exercise: SessionStatsExercise) {
+  const completed = exercise.sets.filter((set) => set.completed);
+  const holdExercise = isHoldExercise(exercise.libraryId);
+  return {
+    completedSets: completed.length,
+    count: completed.reduce((sum, set) => sum + set.reps, 0),
+    countUnit: holdExercise ? 'ثواني' : 'تكرار',
+    weightedVolume: holdExercise
+      ? 0
+      : completed.reduce((sum, set) => sum + (set.weightKg > 0 ? set.weightKg * set.reps : 0), 0),
+  };
+}
+
+function workoutSessionStats(session: WorkoutSession) {
+  const stats = session.exercises.map((exercise) => ({
+    exercise,
+    ...exerciseSessionStats(exercise),
+    isHold: isHoldExercise(exercise.libraryId),
+  }));
+  return {
+    totalSets: session.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0),
+    completedSets: stats.reduce((sum, item) => sum + item.completedSets, 0),
+    repetitions: stats.reduce((sum, item) => sum + (!item.isHold ? item.count : 0), 0),
+    holdSeconds: stats.reduce((sum, item) => sum + (item.isHold ? item.count : 0), 0),
+    weightedVolume: stats.reduce((sum, item) => sum + item.weightedVolume, 0),
+  };
+}
+
+function formatWorkoutDifference(current: number, previous: number) {
+  const difference = Math.round((current - previous) * 10) / 10;
+  if (difference === 0) return tx('ثابت');
+  return `${difference > 0 ? '+' : '−'}${Math.abs(difference).toLocaleString(uiLocale())}`;
+}
+
+function formatExerciseSessionStats(exercise: SessionStatsExercise) {
+  const stats = exerciseSessionStats(exercise);
+  const count = `${stats.count.toLocaleString(uiLocale())} ${tx(stats.countUnit)}`;
+  const volume = stats.weightedVolume > 0
+    ? ` · ${tx('حجم الأوزان')}: ${tx('{0} كغ', stats.weightedVolume.toLocaleString(uiLocale()))}`
+    : '';
+  return `${tx('{0} مجموعة مكتملة', stats.completedSets)} · ${count}${volume}`;
+}
+
+function WorkoutSessionComparison({ current, previous }: { current: WorkoutSession; previous: WorkoutSession }) {
+  const colors = useColors();
+  const currentStats = workoutSessionStats(current);
+  const previousStats = workoutSessionStats(previous);
+  const pairs = pairWorkoutExercises(current.exercises, previous.exercises);
+  const currentDate = new Date(current.startedAt).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
+  const previousDate = new Date(previous.startedAt).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
+  const metrics = [
+    {
+      key: 'sets',
+      label: tx('المجموعات المكتملة'),
+      current: `${currentStats.completedSets} / ${currentStats.totalSets}`,
+      previous: `${previousStats.completedSets} / ${previousStats.totalSets}`,
+      delta: formatWorkoutDifference(currentStats.completedSets, previousStats.completedSets),
+    },
+    {
+      key: 'reps',
+      label: tx('التكرارات'),
+      current: currentStats.repetitions.toLocaleString(uiLocale()),
+      previous: previousStats.repetitions.toLocaleString(uiLocale()),
+      delta: formatWorkoutDifference(currentStats.repetitions, previousStats.repetitions),
+    },
+    {
+      key: 'hold',
+      label: tx('ثواني التمارين الزمنية'),
+      current: `${currentStats.holdSeconds.toLocaleString(uiLocale())} ${tx('ثواني')}`,
+      previous: `${previousStats.holdSeconds.toLocaleString(uiLocale())} ${tx('ثواني')}`,
+      delta: formatWorkoutDifference(currentStats.holdSeconds, previousStats.holdSeconds),
+    },
+    {
+      key: 'volume',
+      label: tx('حجم الأوزان المسجل · كغ × تكرار'),
+      current: tx('{0} كغ', currentStats.weightedVolume.toLocaleString(uiLocale())),
+      previous: tx('{0} كغ', previousStats.weightedVolume.toLocaleString(uiLocale())),
+      delta: `${formatWorkoutDifference(currentStats.weightedVolume, previousStats.weightedVolume)} ${tx('كغ')}`,
+    },
+  ];
+
+  return (
+    <View style={logicalStyle([styles.sessionComparison, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+      <View style={logicalStyle(styles.comparisonHeading)}>
+        <Feather name="bar-chart-2" size={17} color={colors.primary} />
+        <View style={logicalStyle(styles.alignEnd)}>
+          <Text style={logicalStyle([styles.historyTitle, { color: colors.foreground }])}>{tx('مقارنة الجلستين')}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+            {tx('السابق')}: {previousDate} · {tx('هذه المرة')}: {currentDate}
+          </Text>
+        </View>
+      </View>
+
+      <View style={logicalStyle(styles.comparisonMetrics)}>
+        {metrics.map((metric) => (
+          <View key={metric.key} style={logicalStyle([styles.comparisonMetric, { backgroundColor: colors.card, borderColor: colors.border }])}>
+            <View style={logicalStyle(styles.rowBetween)}>
+              <Text style={logicalStyle([styles.comparisonDelta, { color: colors.primary }])}>{metric.delta}</Text>
+              <Text style={logicalStyle([styles.comparisonMetricLabel, { color: colors.foreground }])}>{metric.label}</Text>
+            </View>
+            <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.mutedForeground }])}>
+              {tx('هذه المرة')}: {metric.current} · {tx('السابق')}: {metric.previous}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground, textAlign: 'right' }])}>
+        {tx('مقارنة كل تمرين')}
+      </Text>
+      <View style={logicalStyle(styles.comparisonExerciseList)}>
+        {pairs.map(({ current: now, previous: before }, index) => {
+          const name = now?.name ?? before?.name ?? '';
+          const currentExerciseStats = now ? exerciseSessionStats(now) : null;
+          const previousExerciseStats = before ? exerciseSessionStats(before) : null;
+          return (
+            <View key={`${now?.libraryId ?? now?.name ?? ''}:${before?.libraryId ?? before?.name ?? ''}:${index}`} style={logicalStyle([styles.comparisonExercise, { borderTopColor: colors.border }])}>
+              <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground }])}>{name}</Text>
+              {now ? (
+                <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.foreground }])}>
+                  {tx('هذه المرة')}: {formatExerciseSessionStats(now)}
+                </Text>
+              ) : (
+                <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.mutedForeground }])}>
+                  {tx('لم يُسجل هذا التمرين في الجلسة الحالية.')}
+                </Text>
+              )}
+              {before ? (
+                <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.mutedForeground }])}>
+                  {tx('السابق')}: {formatExerciseSessionStats(before)}
+                </Text>
+              ) : (
+                <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.mutedForeground }])}>
+                  {tx('تمرين جديد في الجدول.')}
+                </Text>
+              )}
+              {currentExerciseStats && previousExerciseStats ? (
+                <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.primary }])}>
+                  {tx('الفرق')}: {tx('المجموعات')} {formatWorkoutDifference(currentExerciseStats.completedSets, previousExerciseStats.completedSets)}
+                  {' · '}{tx(currentExerciseStats.countUnit)} {formatWorkoutDifference(currentExerciseStats.count, previousExerciseStats.count)}
+                  {currentExerciseStats.weightedVolume > 0 || previousExerciseStats.weightedVolume > 0
+                    ? ` · ${tx('حجم الأوزان')} ${formatWorkoutDifference(currentExerciseStats.weightedVolume, previousExerciseStats.weightedVolume)} ${tx('كغ')}`
+                    : ''}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+      <Text style={logicalStyle([styles.comparisonFootnote, { color: colors.mutedForeground }])}>
+        {tx('حجم الأوزان يجمع الوزن المسجل × التكرارات للمجموعات غير الزمنية فقط، ولا يشمل وزن الجسم.')}
+      </Text>
+    </View>
+  );
 }
 
 
@@ -566,6 +730,7 @@ export default function WorkoutsScreen() {
               (sum, exercise) => sum + exercise.sets.filter((set) => set.completed).length,
               0,
             );
+            const previousSession = findPreviousWorkoutSession(workoutSessions, session);
             const expanded = expandedSessionId === session.id;
             return (
               <Card key={session.id} style={logicalStyle(styles.historyCard)}>
@@ -585,6 +750,16 @@ export default function WorkoutsScreen() {
                 </Pressable>
                 {expanded ? (
                   <View style={logicalStyle(styles.historyDetails)}>
+                    {previousSession ? (
+                      <WorkoutSessionComparison current={session} previous={previousSession} />
+                    ) : (
+                      <View style={logicalStyle([styles.noComparison, { backgroundColor: colors.muted }])}>
+                        <Feather name="info" size={15} color={colors.mutedForeground} />
+                        <Text style={logicalStyle([styles.comparisonMetricValue, { color: colors.mutedForeground }])}>
+                          {tx('لا توجد جلسة أقدم لهذا الجدول للمقارنة.')}
+                        </Text>
+                      </View>
+                    )}
                     {session.exercises.map((exercise) => (
                       <View key={exercise.id} style={logicalStyle([styles.historyExercise, { borderTopColor: colors.border }])}>
                         <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground }])}>{exercise.name}</Text>
@@ -661,4 +836,15 @@ const styles = StyleSheet.create({
   historyExercise: { gap: 7, borderTopWidth: 1, paddingTop: 10, marginTop: 7 },
   historySet: { fontSize: 12, textAlign: 'right', writingDirection: 'rtl' },
   historyTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  sessionComparison: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 12, marginBottom: 8 },
+  comparisonHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  comparisonMetrics: { gap: 7 },
+  comparisonMetric: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 5 },
+  comparisonMetricLabel: { flex: 1, fontSize: 11, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  comparisonMetricValue: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  comparisonDelta: { fontSize: 11, fontWeight: '800' },
+  comparisonExerciseList: { gap: 2 },
+  comparisonExercise: { gap: 5, borderTopWidth: 1, paddingTop: 9, marginTop: 7 },
+  comparisonFootnote: { fontSize: 10, lineHeight: 15, textAlign: 'right', writingDirection: 'rtl' },
+  noComparison: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, marginBottom: 8 },
 });

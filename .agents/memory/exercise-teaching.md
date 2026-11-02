@@ -122,3 +122,13 @@ hold duration).
 **How to apply:** Match library exercises by ID and custom exercises by normalized
 name; compare corresponding set numbers only when the previous set was completed.
 Show the recorded difference without judging an increase as automatically better.
+
+The owner also wants full workout sessions compared when the same plan is repeated,
+including a whole-session summary and an exercise-by-exercise comparison.
+
+**Why:** The owner confirmed that a chest workout today should be comparable with
+the same chest plan in a later week.
+
+**How to apply:** Compare each saved session with the latest earlier completed
+session for that plan. Separate repetitions from timed holds; label recorded
+weight-volume totals precisely, and do not present them as a universal score.

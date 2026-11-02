@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findPreviousExercisePerformance } from '../lib/workout-comparison.ts';
+import {
+  findPreviousExercisePerformance,
+  findPreviousWorkoutSession,
+  pairWorkoutExercises,
+} from '../lib/workout-comparison.ts';
 
 const target = { name: 'Leg extension', libraryId: 'leg-extension' };
 const completeExercise = (overrides = {}) => ({
@@ -86,4 +90,49 @@ test('returns no comparison when no past session has a matching exercise', () =>
     ),
     null,
   );
+});
+
+test('finds the most recent completed session from the same workout plan', () => {
+  const chestSession = (id, startedAt, planId = 'chest', completedAt = startedAt) => ({
+    id,
+    planId,
+    planName: 'Chest day',
+    startedAt,
+    completedAt,
+    exercises: [completeExercise()],
+  });
+  const sessions = [
+    chestSession('old', '2026-10-10T10:00:00.000Z'),
+    chestSession('other-plan', '2026-10-31T10:00:00.000Z', 'legs'),
+    chestSession('future', '2026-11-05T10:00:00.000Z'),
+    chestSession('latest', '2026-10-31T10:00:00.000Z'),
+    chestSession('active', '2026-11-02T10:00:00.000Z'),
+  ];
+
+  const result = findPreviousWorkoutSession(
+    sessions,
+    { id: 'active', planId: 'chest', planName: 'Chest day', startedAt: '2026-11-02T10:00:00.000Z' },
+  );
+  assert.equal(result?.id, 'latest');
+});
+
+test('pairs each workout exercise once and retains removed or newly added exercises', () => {
+  const current = [
+    completeExercise({ name: 'Bench Press', libraryId: 'bench' }),
+    completeExercise({ name: 'Cable Fly', libraryId: 'cable-fly' }),
+  ];
+  const previous = [
+    completeExercise({ name: 'Bench Press', libraryId: 'bench' }),
+    completeExercise({ name: 'Incline Press', libraryId: 'incline-press' }),
+  ];
+
+  const pairs = pairWorkoutExercises(current, previous);
+  assert.deepEqual(pairs.map(({ current: now, previous: before }) => [
+    now?.name ?? null,
+    before?.name ?? null,
+  ]), [
+    ['Bench Press', 'Bench Press'],
+    ['Cable Fly', null],
+    [null, 'Incline Press'],
+  ]);
 });
