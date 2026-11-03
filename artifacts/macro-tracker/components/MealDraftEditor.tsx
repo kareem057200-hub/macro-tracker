@@ -32,7 +32,8 @@ export function DateStepper({
   const colors = useColors();
   const text = date;
   const today = todayKey();
-  const valid = isValidDateKey(text) && text <= today;
+  const valid = isValidDateKey(text);
+  const isFuture = valid && text > today;
   const commit = (value: string) => {
     onChange(value);
   };
@@ -51,15 +52,14 @@ export function DateStepper({
         <View style={logicalStyle(styles.dateCenter)}>
           <Text style={logicalStyle([styles.dateLabel, { color: colors.foreground }])}>{formatDateKey(date)}</Text>
           <Text style={logicalStyle([styles.dateHint, { color: date === today ? colors.primary : colors.mutedForeground }])}>
-            {date === today ? tx('اليوم') : tx('يوم سابق')}
+            {date === today ? tx('اليوم') : isFuture ? tx('يوم قادم') : tx('يوم سابق')}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tx('اليوم التالي')}
-          disabled={date >= today}
           onPress={() => commit(shiftDateKey(isValidDateKey(date) ? date : today, 1))}
-          style={logicalStyle([styles.dateArrow, { backgroundColor: colors.muted, opacity: date >= today ? 0.35 : 1 }])}
+          style={logicalStyle([styles.dateArrow, { backgroundColor: colors.muted }])}
           testID={`${testIDPrefix}-next`}
         >
           <Feather name="chevron-left" size={18} color={colors.foreground} />
@@ -78,7 +78,7 @@ export function DateStepper({
       />
       {!valid ? (
         <Text style={logicalStyle([styles.error, { color: colors.destructive }])}>
-          {isValidDateKey(text) ? tx('لا يمكن الحفظ في يوم مستقبلي.') : tx('اكتب تاريخًا صحيحًا بصيغة 2025-01-31.')}
+          {tx('اكتب تاريخًا صحيحًا بصيغة 2025-01-31.')}
         </Text>
       ) : null}
     </View>
@@ -179,7 +179,7 @@ export function MealDraftEditor({
   const totals = sumDraft(validItems);
   const hasInvalid = validItems.length !== items.length;
   const cleanName = mealName.trim();
-  const dateOk = isValidDateKey(date) && date <= todayKey();
+  const dateOk = isValidDateKey(date);
   const canSave = items.length > 0 && !hasInvalid && cleanName.length > 0 && dateOk && !saving;
 
   const save = async () => {

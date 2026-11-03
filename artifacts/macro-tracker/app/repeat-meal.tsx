@@ -26,7 +26,7 @@ export default function RepeatMealScreen() {
   const [mealName, setMealName] = useState(sourceMeal || 'الغداء');
   const [date, setDate] = useState(() => {
     const preferred = selectedDiaryDate !== sourceDate ? selectedDiaryDate : todayKey();
-    return isValidDateKey(preferred) && preferred <= todayKey() ? preferred : todayKey();
+    return isValidDateKey(preferred) ? preferred : todayKey();
   });
   const savedRef = useRef(false);
   const topInset = Platform.OS === 'web' ? 67 : insets.top;

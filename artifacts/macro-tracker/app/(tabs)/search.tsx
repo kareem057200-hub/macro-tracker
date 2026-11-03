@@ -16,7 +16,6 @@ import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { draftId, formatDateKey, isValidDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
-import { todayKey } from '@/context/MacroContext';
 
 const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
 const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1.0/';
@@ -219,7 +218,7 @@ export default function CatalogScreen() {
   const addToDraft = (food: FoodProduct, grams: number) => {
     if (detailFromBarcode) {
       if (barcodeAddedRef.current) return;
-      if (!isValidDateKey(barcodeDate) || barcodeDate > todayKey() || !barcodeMeal.trim() ||
+      if (!isValidDateKey(barcodeDate) || !barcodeMeal.trim() ||
         !Number.isFinite(grams) || grams <= 0 || grams > 5000) {
         setDetailError(tx('راجع الكمية والتاريخ والوجبة قبل الإضافة.'));
         return;

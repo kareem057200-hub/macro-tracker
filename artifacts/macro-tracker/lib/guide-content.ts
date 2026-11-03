@@ -60,7 +60,7 @@ export const GUIDE: GuideGroup[] = [
         summary: { ar: 'من شاشة اليوم، اضغط أزرار الماء لإضافة الكمية.', en: 'On the Today screen, tap the water buttons to add an amount.' },
         steps: [
           { ar: 'افتح اليوم وانزل لبطاقة الماء.', en: 'Open Today and scroll to the water card.' },
-          { ar: 'اضغط الكمية التي شربتها؛ لا يمكن التسجيل في يوم قادم.', en: 'Tap the amount you drank; future days cannot be logged.' },
+          { ar: 'اختر اليوم المطلوب ثم اضغط كمية الماء لتسجيلها، ويمكنك التسجيل للأيام القادمة أيضًا.', en: 'Select the day, then tap an amount to log water. You can also log future days.' },
         ],
       },
     ],

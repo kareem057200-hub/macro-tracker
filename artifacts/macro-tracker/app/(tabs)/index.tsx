@@ -665,7 +665,6 @@ export default function TodayScreen() {
   };
 
   const logWater = (ml: number) => {
-    if (isFuture) return;
     addWater(ml, selectedDiaryDate);
     Haptics.selectionAsync().catch(() => {});
   };
@@ -782,20 +781,19 @@ export default function TodayScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('إنقاص 250 مل')}
-            disabled={isFuture || water <= 0}
+            disabled={water <= 0}
             onPress={() => logWater(-250)}
             testID="water-minus"
-            style={logicalStyle([styles.waterBtn, { backgroundColor: colors.muted, opacity: isFuture || water <= 0 ? 0.4 : 1 }])}
+            style={logicalStyle([styles.waterBtn, { backgroundColor: colors.muted, opacity: water <= 0 ? 0.4 : 1 }])}
           >
             <Feather name="minus" size={16} color={colors.foreground} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('أضف كوب ماء 250 مل')}
-            disabled={isFuture}
             onPress={() => logWater(250)}
             testID="water-add"
-            style={logicalStyle([styles.waterAdd, { backgroundColor: colors.primary, opacity: isFuture ? 0.4 : 1 }])}
+            style={logicalStyle([styles.waterAdd, { backgroundColor: colors.primary }])}
           >
             <Feather name="plus" size={15} color={colors.primaryForeground} />
             <Text style={logicalStyle([styles.waterAddText, { color: colors.primaryForeground }])}>250</Text>

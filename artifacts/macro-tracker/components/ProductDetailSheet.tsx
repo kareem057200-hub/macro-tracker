@@ -8,7 +8,6 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/MacroUI';
 import { DateStepper } from '@/components/MealDraftEditor';
-import { todayKey } from '@/context/MacroContext';
 import {
   ConfidenceBadge,
   FavoriteButton,
@@ -96,7 +95,7 @@ function SheetBody({
   const [text, setText] = useState(String(initialGrams));
   const amount = parseDecimalInput(text) ?? NaN;
   const valid = Number.isFinite(amount) && amount > 0 && amount <= 5000;
-  const targetValid = !diaryTarget || (isValidDateKey(diaryTarget.date) && diaryTarget.date <= todayKey() && !!diaryTarget.meal.trim());
+  const targetValid = !diaryTarget || (isValidDateKey(diaryTarget.date) && !!diaryTarget.meal.trim());
   const complete = food.nutritionComplete !== false;
   const unit = foodAmountUnit(complete ? food : {});
   const scaled = complete && valid ? macrosFor(food, amount) : null;
