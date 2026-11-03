@@ -394,7 +394,7 @@ function NutritionPager({
                   );
                 })}
               </View>
-              {!compact ? <View style={logicalStyle([styles.calorieSummary, { backgroundColor: colors.background, borderColor: colors.border }])}>
+              <View style={logicalStyle([styles.calorieSummary, { backgroundColor: colors.background, borderColor: colors.border }])}>
                 <View style={logicalStyle(styles.calorieSummaryMetrics)}>
                   <View style={logicalStyle(styles.calorieMetric)}>
                     <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
@@ -431,7 +431,7 @@ function NutritionPager({
                       : tx('باقٍ للوصول إلى الهدف')}
                   </Text>
                 ) : null}
-              </View> : null}
+              </View>
             </View>
             <View style={logicalStyle({ width: pageWidth, gap: 7 })}>
               {rows.map(({ key, label, unit, total: nutrient, tint }) => {
