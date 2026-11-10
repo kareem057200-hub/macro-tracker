@@ -10,6 +10,9 @@ jobs:
     name: Publish verified app changes
     type: update
     environment: production
+    defaults:
+      run:
+        working_directory: ./artifacts/macro-tracker
     params:
       channel: production
       platform: android
