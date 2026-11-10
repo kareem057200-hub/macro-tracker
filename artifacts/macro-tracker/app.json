@@ -6,7 +6,8 @@
     "extra": {
       "eas": {
         "projectId": "77f6f801-ef58-4cdb-b8e7-54673d74d9c8"
-      }
+      },
+      "replitClerkProxyUrl": "https://macro-tracker-kareem057200.replit.app/api/__clerk"
     },
     "version": "1.0.7",
     "runtimeVersion": {

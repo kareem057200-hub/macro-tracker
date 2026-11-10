@@ -23,6 +23,20 @@ test('production OTA embeds the native Clerk proxy and installed runtime', () =>
   assert.deepEqual(prepared.expo.extra.eas, { projectId: 'project-id' });
 });
 
+test('production OTA uses the published proxy when the EAS domain variable is absent', () => {
+  const config = {
+    expo: {
+      extra: { replitClerkProxyUrl: `https://${domain}/api/__clerk` },
+    },
+  };
+
+  const prepared = prepareOtaConfig(config, {
+    EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: runtimeVersion,
+  });
+
+  assert.equal(prepared.expo.extra.replitClerkProxyUrl, `https://${domain}/api/__clerk`);
+});
+
 test('production OTA refuses a development host or a missing runtime', () => {
   const config = { expo: {} };
   assert.throws(

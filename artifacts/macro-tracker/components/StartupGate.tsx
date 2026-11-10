@@ -5,6 +5,8 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
+import { UpdateBanner } from '@/components/AppChrome';
+import { updatesSupported } from '@/lib/app-updates';
 
 export function StartupGate({ children, onRetry }: { children: React.ReactNode; onRetry: () => void }) {
   useUiLanguage();
@@ -35,5 +37,6 @@ export function StartupGate({ children, onRetry }: { children: React.ReactNode; 
       style={logicalStyle({ padding: 16, backgroundColor: colors.primary, borderRadius: 12 })}>
       <Text style={logicalStyle({ color: colors.primaryForeground })}>{tx('إعادة المحاولة')}</Text>
     </Pressable>}
+    {slow && updatesSupported && <UpdateBanner alwaysShow />}
   </View>;
 }

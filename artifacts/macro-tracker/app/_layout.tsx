@@ -60,8 +60,8 @@ setRequestLanguageGetter(getCurrentLanguage);
 
 const queryClient = new QueryClient();
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL ||
-  Constants.expoConfig?.extra?.replitClerkProxyUrl || undefined;
+const clerkProxyUrl = Constants.expoConfig?.extra?.replitClerkProxyUrl ||
+  process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
 
 function RootLayoutNav() {
   const { t } = useI18n();

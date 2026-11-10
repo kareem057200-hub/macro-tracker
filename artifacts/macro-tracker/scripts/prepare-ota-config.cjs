@@ -2,7 +2,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function prepareOtaConfig(config, env) {
-  const domain = env.EXPO_PUBLIC_DOMAIN;
+  const configuredProxy = config?.expo?.extra?.replitClerkProxyUrl;
+  let configuredDomain;
+  if (typeof configuredProxy === 'string') {
+    try {
+      const parsedProxy = new URL(configuredProxy);
+      if (
+        parsedProxy.protocol === 'https:' &&
+        parsedProxy.pathname === '/api/__clerk' &&
+        !parsedProxy.search &&
+        !parsedProxy.hash
+      ) {
+        configuredDomain = parsedProxy.hostname;
+      }
+    } catch {
+      // Validate below and fail clearly if neither source is usable.
+    }
+  }
+  const domain = env.EXPO_PUBLIC_DOMAIN || configuredDomain;
   const runtimeVersion = env.EXPO_PUBLIC_ANDROID_RUNTIME_VERSION;
 
   if (
@@ -10,7 +27,7 @@ function prepareOtaConfig(config, env) {
     !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(domain) ||
     domain.includes('..') ||
     !domain.includes('.') ||
-    domain.endsWith('.replit.dev')
+    domain.toLowerCase().endsWith('.replit.dev')
   ) {
     throw new Error('Production OTA requires EXPO_PUBLIC_DOMAIN to be the published app hostname.');
   }
