@@ -7,13 +7,15 @@ defaults:
 
 jobs:
   publish_update:
-    name: Publish verified app changes
-    type: update
+    name: Publish verified Android app update
     environment: production
     defaults:
       run:
         working_directory: ./artifacts/macro-tracker
-    params:
-      channel: production
-      platform: android
-      message: "Reviewed production OTA update"
+    steps:
+      - name: Configure npm token
+        uses: eas/use_npm_token
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Publish Android OTA update
+        run: npx -y eas-cli@27.7.2 update --non-interactive --json --auto --message="Reviewed production OTA update" --channel="production" --platform="android"
