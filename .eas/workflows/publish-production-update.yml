@@ -1,5 +1,10 @@
 name: Publish reviewed production OTA update
 
+defaults:
+  tools:
+    node: "22.23.3"
+    pnpm: "10.26.1"
+
 jobs:
   publish_update:
     name: Publish verified app changes
@@ -7,4 +12,5 @@ jobs:
     environment: production
     params:
       channel: production
+      platform: android
       message: "Reviewed production OTA update"
