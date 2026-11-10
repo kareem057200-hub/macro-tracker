@@ -1,0 +1,10 @@
+name: Publish reviewed production OTA update
+
+jobs:
+  publish_update:
+    name: Publish verified app changes
+    type: update
+    environment: production
+    params:
+      channel: production
+      message: "Reviewed production OTA update"
