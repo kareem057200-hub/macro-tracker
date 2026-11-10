@@ -29,7 +29,12 @@ import {
   SectionTitle,
 } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
-import { bmiCategory, calculateBmi, isPersonalProfile } from '@/lib/nutrition-calculations';
+import {
+  bmiCategory,
+  calculateBmi,
+  calculateMacroCalories,
+  isPersonalProfile,
+} from '@/lib/nutrition-calculations';
 import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { MeasurementGuide } from '@/components/MeasurementGuide';
 import { useI18n, tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
@@ -177,7 +182,7 @@ export default function ProgressScreen() {
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
-  const [calories, setCalories] = useState(`${goals.calories}`);
+  const [calories, setCalories] = useState(`${calculateMacroCalories(goals)}`);
   const [proteinGoal, setProteinGoal] = useState(`${goals.protein}`);
   const [carbsGoal, setCarbsGoal] = useState(`${goals.carbs}`);
   const [fatGoal, setFatGoal] = useState(`${goals.fat}`);
@@ -268,7 +273,7 @@ export default function ProgressScreen() {
 
   useEffect(() => {
     if (!ready) return;
-    setCalories(`${goals.calories}`);
+    setCalories(`${calculateMacroCalories(goals)}`);
     setProteinGoal(`${goals.protein}`);
     setCarbsGoal(`${goals.carbs}`);
     setFatGoal(`${goals.fat}`);
@@ -332,18 +337,40 @@ export default function ProgressScreen() {
     setSavedNotice(tx('تم تعديل هدف شرب الماء؛ جارٍ حفظه.'));
   };
 
+  const updateGoalMacro = (key: 'protein' | 'carbs' | 'fat', value: string) => {
+    const next = { protein: proteinGoal, carbs: carbsGoal, fat: fatGoal, [key]: value };
+    if (key === 'protein') setProteinGoal(value);
+    if (key === 'carbs') setCarbsGoal(value);
+    if (key === 'fat') setFatGoal(value);
+    const values = [next.protein, next.carbs, next.fat].map(parseDecimalInput);
+    if (values.some((item) => item === null || item < 0)) {
+      setCalories('');
+      return;
+    }
+    setCalories(String(calculateMacroCalories({
+      protein: values[0]!,
+      carbs: values[1]!,
+      fat: values[2]!,
+    })));
+  };
+
   const saveNutritionGoals = () => {
-    const values = [calories, proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
+    const values = [proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
       reportInvalid('goals', tx('تحقق من الأرقام'), tx('أدخل أهدافًا أكبر من صفر وأقل من 10000.'));
       return;
     }
+    const calorieGoal = calculateMacroCalories({
+      protein: values[0],
+      carbs: values[1],
+      fat: values[2],
+    });
     setInputError(null);
     updateGoals({
-      calories: values[0],
-      protein: values[1],
-      carbs: values[2],
-      fat: values[3],
+      calories: calorieGoal,
+      protein: values[0],
+      carbs: values[1],
+      fat: values[2],
     });
     setSavedNotice(tx('تم تعديل أهداف التغذية؛ جارٍ حفظها.'));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -915,6 +942,26 @@ export default function ProgressScreen() {
         </Pressable>
       </Card>
 
+      <Card style={logicalStyle(styles.notificationsCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.secondary }])}>
+            <Feather name="clock" size={18} color={colors.secondaryForeground} />
+          </View>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('تذكيرات الماء والمكملات')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+              {tx('حدد الرسالة والتكرار والوقت من جهازك')}
+            </Text>
+          </View>
+        </View>
+        <ActionButton
+          title={tx('إدارة التذكيرات')}
+          onPress={() => router.push('/reminders')}
+          icon={<Feather name="bell" size={16} color={colors.primaryForeground} />}
+          testID="open-local-reminders"
+        />
+      </Card>
+
       <Card style={logicalStyle(styles.bodyCard)}>
         <View style={logicalStyle(styles.cardHeader)}>
           <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
@@ -975,10 +1022,16 @@ export default function ProgressScreen() {
         <MacroBar label={tx('كربوهيدرات')} value={todayMacros.carbs} goal={goals.carbs} tint={colors.carbs} />
         <MacroBar label={tx('دهون')} value={todayMacros.fat} goal={goals.fat} tint={colors.fat} />
         <View style={logicalStyle(styles.goalFields)}>
-          <Field label={tx('السعرات')} value={calories} onChangeText={setCalories} keyboardType="number-pad" testID="goal-calories" />
-          <Field label={tx('البروتين (غ)')} value={proteinGoal} onChangeText={setProteinGoal} keyboardType="number-pad" testID="goal-protein" />
-          <Field label={tx('الكربوهيدرات (غ)')} value={carbsGoal} onChangeText={setCarbsGoal} keyboardType="number-pad" testID="goal-carbs" />
-          <Field label={tx('الدهون (غ)')} value={fatGoal} onChangeText={setFatGoal} keyboardType="number-pad" testID="goal-fat" />
+          <Field
+            label={tx('السعرات')}
+            value={calories}
+            editable={false}
+            hint={tx('تُحسب تلقائيًا من البروتين والكربوهيدرات والدهون.')}
+            testID="goal-calories"
+          />
+          <Field label={tx('البروتين (غ)')} value={proteinGoal} onChangeText={(value) => updateGoalMacro('protein', value)} keyboardType="number-pad" testID="goal-protein" />
+          <Field label={tx('الكربوهيدرات (غ)')} value={carbsGoal} onChangeText={(value) => updateGoalMacro('carbs', value)} keyboardType="number-pad" testID="goal-carbs" />
+          <Field label={tx('الدهون (غ)')} value={fatGoal} onChangeText={(value) => updateGoalMacro('fat', value)} keyboardType="number-pad" testID="goal-fat" />
         </View>
         <ActionButton title={tx('حفظ الأهداف')} onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
         {inputError?.section === 'goals' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="goals-input-error">{inputError.message}</Text> : null}

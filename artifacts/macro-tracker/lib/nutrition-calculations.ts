@@ -22,6 +22,12 @@ export type NutritionEstimate = {
   goals: Goals;
 };
 
+export function calculateMacroCalories(macros: Pick<Goals, 'protein' | 'carbs' | 'fat'>): number {
+  const { protein, carbs, fat } = macros;
+  if (![protein, carbs, fat].every((value) => Number.isFinite(value) && value >= 0)) return 0;
+  return Math.round(protein * 4 + carbs * 4 + fat * 9);
+}
+
 const ACTIVITY_MULTIPLIERS: Record<PersonalProfile['activityLevel'], number> = {
   sedentary: 1.2,
   light: 1.375,
@@ -82,13 +88,14 @@ export function calculateNutritionEstimate(profile: PersonalProfile): NutritionE
     sexAdjustment;
   const maintenanceCalories = bmr * ACTIVITY_MULTIPLIERS[profile.activityLevel];
   const goalFactor = profile.goal === 'lose' ? 0.85 : profile.goal === 'gain' ? 1.08 : 1;
-  const calories = Math.max(1200, Math.round((maintenanceCalories * goalFactor) / 50) * 50);
+  const calorieTarget = Math.max(1200, Math.round((maintenanceCalories * goalFactor) / 50) * 50);
   const protein = Math.min(
     Math.round(profile.currentWeightKg * 1.6),
-    Math.floor((calories * 0.35) / 4),
+    Math.floor((calorieTarget * 0.35) / 4),
   );
-  const fat = Math.round((calories * 0.25) / 9);
-  const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4));
+  const fat = Math.round((calorieTarget * 0.25) / 9);
+  const carbs = Math.max(0, Math.round((calorieTarget - protein * 4 - fat * 9) / 4));
+  const calories = calculateMacroCalories({ protein, carbs, fat });
 
   return {
     bmi,

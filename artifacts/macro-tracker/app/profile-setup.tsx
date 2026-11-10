@@ -10,9 +10,11 @@ import { useMacro, type Goals } from '@/context/MacroContext';
 import {
   bmiCategory,
   calculateBmi,
+  calculateMacroCalories,
   calculateNutritionEstimate,
   type PersonalProfile,
 } from '@/lib/nutrition-calculations';
+import { parseDecimalInput } from '@/lib/number-input';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 
@@ -75,7 +77,7 @@ export default function ProfileSetupScreen() {
     personalProfile?.activityLevel ?? null,
   );
   const [goal, setGoal] = useState<PersonalProfile['goal'] | null>(personalProfile?.goal ?? null);
-  const [calories, setCalories] = useState(String(goals.calories));
+  const [calories, setCalories] = useState(String(calculateMacroCalories(goals)));
   const [protein, setProtein] = useState(String(goals.protein));
   const [carbs, setCarbs] = useState(String(goals.carbs));
   const [fat, setFat] = useState(String(goals.fat));
@@ -152,6 +154,24 @@ export default function ProfileSetupScreen() {
     setTargetsEdited(false);
   };
 
+  const updateMacroTarget = (key: 'protein' | 'carbs' | 'fat', value: string) => {
+    const next = { protein, carbs, fat, [key]: value };
+    if (key === 'protein') setProtein(value);
+    if (key === 'carbs') setCarbs(value);
+    if (key === 'fat') setFat(value);
+    const values = [next.protein, next.carbs, next.fat].map(parseDecimalInput);
+    if (values.some((item) => item === null || item < 0)) {
+      setCalories('');
+    } else {
+      setCalories(String(calculateMacroCalories({
+        protein: values[0]!,
+        carbs: values[1]!,
+        fat: values[2]!,
+      })));
+    }
+    setTargetsEdited(true);
+  };
+
   const save = () => {
     if (!ready) return;
     if (!sexForFormula || !activityLevel || !goal) {
@@ -169,16 +189,19 @@ export default function ProfileSetupScreen() {
       Alert.alert(tx('تحقق من الوزن المستهدف'), tx('أدخل وزنًا مستهدفًا بين 25 و350 كغ أو اتركه فارغًا.'));
       return;
     }
-    const values = [calories, protein, carbs, fat].map(Number);
-    if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
+    const values = [protein, carbs, fat].map(parseDecimalInput);
+    if (values.some((value) => value === null || !Number.isFinite(value) || value <= 0 || value > 10000)) {
       Alert.alert(tx('تحقق من أهدافك'), tx('أدخل أرقامًا أكبر من صفر وأقل من 10000، أو استخدم التقديرات المقترحة.'));
       return;
     }
+    const roundedProtein = Math.round(values[0]!);
+    const roundedCarbs = Math.round(values[1]!);
+    const roundedFat = Math.round(values[2]!);
     const nextGoals: Goals = {
-      calories: Math.round(values[0]),
-      protein: Math.round(values[1]),
-      carbs: Math.round(values[2]),
-      fat: Math.round(values[3]),
+      calories: calculateMacroCalories({ protein: roundedProtein, carbs: roundedCarbs, fat: roundedFat }),
+      protein: roundedProtein,
+      carbs: roundedCarbs,
+      fat: roundedFat,
     };
     savePersonalProfile(draftProfile, nextGoals);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -371,16 +394,22 @@ export default function ProfileSetupScreen() {
         </View>
         <View style={logicalStyle(styles.goalGrid)}>
           <View style={logicalStyle(styles.goalField)}>
-            <Field label={tx('السعرات (kcal)')} value={calories} onChangeText={(value) => { setCalories(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-calories" />
+            <Field
+              label={tx('السعرات (kcal)')}
+              value={calories}
+              editable={false}
+              hint={tx('تُحسب تلقائيًا من البروتين والكربوهيدرات والدهون.')}
+              testID="setup-goal-calories"
+            />
           </View>
           <View style={logicalStyle(styles.goalField)}>
-            <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => { setProtein(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-protein" />
+            <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => updateMacroTarget('protein', value)} keyboardType="decimal-pad" testID="setup-goal-protein" />
           </View>
           <View style={logicalStyle(styles.goalField)}>
-            <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => { setCarbs(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-carbs" />
+            <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => updateMacroTarget('carbs', value)} keyboardType="decimal-pad" testID="setup-goal-carbs" />
           </View>
           <View style={logicalStyle(styles.goalField)}>
-            <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => { setFat(value); setTargetsEdited(true); }} keyboardType="decimal-pad" testID="setup-goal-fat" />
+            <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => updateMacroTarget('fat', value)} keyboardType="decimal-pad" testID="setup-goal-fat" />
           </View>
         </View>
         <Text style={logicalStyle([styles.explainText, { color: colors.mutedForeground }])}>

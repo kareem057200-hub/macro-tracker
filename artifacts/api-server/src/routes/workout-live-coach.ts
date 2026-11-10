@@ -9,6 +9,7 @@ import {
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from '../lib/subscriptions';
 import { ensureCompatibleFormat, voiceChat } from "@workspace/integrations-openai-ai-server/audio";
+import { recordAiUsage } from '../lib/ai-usage';
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -66,6 +67,7 @@ router.post("/openai/workout-frame", async (req, res): Promise<void> => {
         },
       ],
     });
+    await recordAiUsage(req, { feature: "workout_frame", model: "gpt-5.6-terra", usage: completion.usage });
 
     const content = completion.choices[0]?.message?.content;
     if (typeof content !== "string" || content.length === 0) {
@@ -113,6 +115,7 @@ router.post("/openai/workout-voice", async (req, res): Promise<void> => {
     const audio = await ensureCompatibleFormat(audioBytes);
     const voiceInstructions = `أنت مدرب لياقة صوتي داخل تطبيق ماكروز. أجب بالعربية الواضحة وبجمل قصيرة تصلح للرد الصوتي. سياق الجلسة: التمرين ${parsed.data.exerciseName}؛ المجموعة ${parsed.data.setNumber ?? "غير محددة"}؛ التكرارات ${parsed.data.reps ?? "غير محددة"}؛ الوزن ${parsed.data.weightKg ?? "غير محدد"} كغ. آخر ملاحظة من لقطة الكاميرا: ${parsed.data.lastTechniqueCue?.trim() || "لا توجد ملاحظة بعد"}. جاوب على سؤال المستخدم. لا تدّعِ أنك شاهدت حركة كاملة؛ تحليل الكاميرا مبني على لقطات ثابتة متباعدة وقد يكون غير دقيق. إذا ذكر ألمًا أو دوخة، انصحه بالتوقف وطلب تقييم مختص. لا تشخّص إصابة ولا تصف علاجًا ولا تطلب زيادة حمل خطر.`;
     const reply = await voiceChat(audio.buffer, "alloy", audio.format, "mp3", voiceInstructions);
+    await recordAiUsage(req, { feature: "workout_voice", model: "gpt-audio", usage: reply.usage });
     const output = SendWorkoutVoiceTurnResponse.safeParse({
       transcript: reply.transcript.slice(0, 1000),
       replyAudioBase64: reply.audioResponse.toString("base64"),

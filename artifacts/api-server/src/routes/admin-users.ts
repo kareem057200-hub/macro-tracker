@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import { Router } from "express";
 import {
@@ -8,7 +8,7 @@ import {
   GrantAdminUserAccessBody,
   GrantAdminUserAccessResponse,
 } from "@workspace/api-zod";
-import { accessGrantsTable, db } from "@workspace/db";
+import { accessGrantsTable, aiUsageEventsTable, db } from "@workspace/db";
 import { adminSubscriptionSummary } from "../lib/subscriptions";
 import { grantPromotionalEntitlement, RevenueCatHttpError } from "../lib/revenuecat-access";
 import { requireAdmin } from "./admin";
@@ -42,6 +42,24 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
           gt(accessGrantsTable.expiresAt, new Date()),
         ))
       : [];
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    const usageRows = userIds.length
+      ? await db.select({
+          userId: aiUsageEventsTable.userId,
+          requestCount: sql<number>`count(*)::int`,
+          unpricedRequests: sql<number>`count(*) filter (where ${aiUsageEventsTable.estimatedCostUsd} is null)::int`,
+          totalTokens: sql<number>`coalesce(sum(${aiUsageEventsTable.inputTokens} + ${aiUsageEventsTable.outputTokens}), 0)::int`,
+          estimatedUsd: sql<number>`coalesce(sum(${aiUsageEventsTable.estimatedCostUsd}), 0)::float8`,
+          estimatedMonthUsd: sql<number>`coalesce(sum(${aiUsageEventsTable.estimatedCostUsd}) filter (where ${aiUsageEventsTable.createdAt} >= ${monthStart}), 0)::float8`,
+          lastUsedAt: sql<Date | null>`max(${aiUsageEventsTable.createdAt})`,
+        })
+          .from(aiUsageEventsTable)
+          .where(inArray(aiUsageEventsTable.userId, userIds))
+          .groupBy(aiUsageEventsTable.userId)
+      : [];
+    const usageByUser = new Map(usageRows.map((row) => [row.userId, row]));
     const grantsByUser = new Map<string, typeof activeGrants>();
     for (const grant of activeGrants) {
       grantsByUser.set(grant.userId, [...(grantsByUser.get(grant.userId) ?? []), grant]);
@@ -77,6 +95,17 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
             name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
             email,
             createdAt: new Date(user.createdAt).toISOString(),
+            aiSpend: (() => {
+              const usage = usageByUser.get(user.id);
+              return {
+                requestCount: usage?.requestCount ?? 0,
+                unpricedRequests: usage?.unpricedRequests ?? 0,
+                totalTokens: usage?.totalTokens ?? 0,
+                estimatedUsd: Number(usage?.estimatedUsd ?? 0),
+                estimatedMonthUsd: Number(usage?.estimatedMonthUsd ?? 0),
+                lastUsedAt: usage?.lastUsedAt?.toISOString() ?? null,
+              };
+            })(),
             subscription: {
               active,
               adjusted: subscription.adjusted,
@@ -96,6 +125,17 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
             name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
             email,
             createdAt: new Date(user.createdAt).toISOString(),
+            aiSpend: (() => {
+              const usage = usageByUser.get(user.id);
+              return {
+                requestCount: usage?.requestCount ?? 0,
+                unpricedRequests: usage?.unpricedRequests ?? 0,
+                totalTokens: usage?.totalTokens ?? 0,
+                estimatedUsd: Number(usage?.estimatedUsd ?? 0),
+                estimatedMonthUsd: Number(usage?.estimatedMonthUsd ?? 0),
+                lastUsedAt: usage?.lastUsedAt?.toISOString() ?? null,
+              };
+            })(),
             subscription: {
               active: false,
               adjusted: false,

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminAiSpend } from './adminAiSpend';
 import type { AdminUserSubscription } from './adminUserSubscription';
 
 export interface AdminUser {
@@ -13,4 +14,5 @@ export interface AdminUser {
   email: string;
   createdAt: Date;
   subscription: AdminUserSubscription;
+  aiSpend: AdminAiSpend;
 }

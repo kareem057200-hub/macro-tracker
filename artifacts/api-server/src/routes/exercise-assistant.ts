@@ -4,6 +4,7 @@ import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
 import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
 import { EXERCISE_ASSISTANT_INSTRUCTIONS, exerciseAssistantInputError, exerciseAssistantReply } from '../lib/exercise-assistant';
+import { recordAiUsage } from '../lib/ai-usage';
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -32,6 +33,7 @@ router.post('/openai/exercise-assistant', requirePaidAi, async (req, res): Promi
         ] },
       ],
     }, { signal: controller.signal, timeout: 45000, maxRetries: 0 });
+    await recordAiUsage(req, { feature: "exercise_assistant", model: "gpt-5.6-terra", usage: completion.usage });
     if (controller.signal.aborted || res.destroyed) return;
     const text = completion.choices[0]?.message?.content;
     if (!text) throw new Error('Empty assistant response');

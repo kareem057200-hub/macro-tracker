@@ -180,6 +180,106 @@ export const GenerateWorkoutPlanResponse = zod.object({
 
 
 /**
+ * @summary Suggest meals using the remaining macros and available saved foods
+ */
+export const createAiMealRecommendationsBodyRemainingCaloriesMin = 0;
+export const createAiMealRecommendationsBodyRemainingCaloriesMax = 100000;
+
+export const createAiMealRecommendationsBodyRemainingProteinMin = 0;
+export const createAiMealRecommendationsBodyRemainingProteinMax = 10000;
+
+export const createAiMealRecommendationsBodyRemainingCarbsMin = 0;
+export const createAiMealRecommendationsBodyRemainingCarbsMax = 10000;
+
+export const createAiMealRecommendationsBodyRemainingFatMin = 0;
+export const createAiMealRecommendationsBodyRemainingFatMax = 10000;
+
+export const createAiMealRecommendationsBodyFoodsItemIdMax = 120;
+
+export const createAiMealRecommendationsBodyFoodsItemNameMax = 160;
+
+export const createAiMealRecommendationsBodyFoodsItemCaloriesMin = 0;
+export const createAiMealRecommendationsBodyFoodsItemCaloriesMax = 1200;
+
+export const createAiMealRecommendationsBodyFoodsItemProteinMin = 0;
+export const createAiMealRecommendationsBodyFoodsItemProteinMax = 100;
+
+export const createAiMealRecommendationsBodyFoodsItemCarbsMin = 0;
+export const createAiMealRecommendationsBodyFoodsItemCarbsMax = 100;
+
+export const createAiMealRecommendationsBodyFoodsItemFatMin = 0;
+export const createAiMealRecommendationsBodyFoodsItemFatMax = 100;
+
+export const createAiMealRecommendationsBodyFoodsMax = 32;
+
+
+
+export const CreateAiMealRecommendationsBody = zod.object({
+  "sessionConsent": zod.boolean(),
+  "language": zod.enum(['ar', 'en']),
+  "remaining": zod.object({
+  "calories": zod.number().min(createAiMealRecommendationsBodyRemainingCaloriesMin).max(createAiMealRecommendationsBodyRemainingCaloriesMax),
+  "protein": zod.number().min(createAiMealRecommendationsBodyRemainingProteinMin).max(createAiMealRecommendationsBodyRemainingProteinMax),
+  "carbs": zod.number().min(createAiMealRecommendationsBodyRemainingCarbsMin).max(createAiMealRecommendationsBodyRemainingCarbsMax),
+  "fat": zod.number().min(createAiMealRecommendationsBodyRemainingFatMin).max(createAiMealRecommendationsBodyRemainingFatMax)
+}),
+  "foods": zod.array(zod.object({
+  "id": zod.string().min(1).max(createAiMealRecommendationsBodyFoodsItemIdMax),
+  "name": zod.string().min(1).max(createAiMealRecommendationsBodyFoodsItemNameMax),
+  "calories": zod.number().min(createAiMealRecommendationsBodyFoodsItemCaloriesMin).max(createAiMealRecommendationsBodyFoodsItemCaloriesMax).describe('Per 100 g.'),
+  "protein": zod.number().min(createAiMealRecommendationsBodyFoodsItemProteinMin).max(createAiMealRecommendationsBodyFoodsItemProteinMax).describe('Grams per 100 g.'),
+  "carbs": zod.number().min(createAiMealRecommendationsBodyFoodsItemCarbsMin).max(createAiMealRecommendationsBodyFoodsItemCarbsMax).describe('Grams per 100 g.'),
+  "fat": zod.number().min(createAiMealRecommendationsBodyFoodsItemFatMin).max(createAiMealRecommendationsBodyFoodsItemFatMax).describe('Grams per 100 g.'),
+  "recipe": zod.boolean().describe('This option is a saved user recipe.')
+})).min(1).max(createAiMealRecommendationsBodyFoodsMax)
+})
+
+export const createAiMealRecommendationsResponseSuggestionsItemTitleMax = 100;
+
+export const createAiMealRecommendationsResponseSuggestionsItemReasonMax = 240;
+
+export const createAiMealRecommendationsResponseSuggestionsItemItemsItemFoodIdMax = 120;
+
+export const createAiMealRecommendationsResponseSuggestionsItemItemsItemGramsMin = 10;
+export const createAiMealRecommendationsResponseSuggestionsItemItemsItemGramsMax = 1000;
+
+export const createAiMealRecommendationsResponseSuggestionsItemItemsMax = 4;
+
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsCaloriesMin = 0;
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsCaloriesMax = 100000;
+
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsProteinMin = 0;
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsProteinMax = 10000;
+
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsCarbsMin = 0;
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsCarbsMax = 10000;
+
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsFatMin = 0;
+export const createAiMealRecommendationsResponseSuggestionsItemTotalsFatMax = 10000;
+
+export const createAiMealRecommendationsResponseSuggestionsMax = 3;
+
+
+
+export const CreateAiMealRecommendationsResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "title": zod.string().min(1).max(createAiMealRecommendationsResponseSuggestionsItemTitleMax),
+  "reason": zod.string().min(1).max(createAiMealRecommendationsResponseSuggestionsItemReasonMax),
+  "items": zod.array(zod.object({
+  "foodId": zod.string().min(1).max(createAiMealRecommendationsResponseSuggestionsItemItemsItemFoodIdMax),
+  "grams": zod.number().min(createAiMealRecommendationsResponseSuggestionsItemItemsItemGramsMin).max(createAiMealRecommendationsResponseSuggestionsItemItemsItemGramsMax)
+})).min(1).max(createAiMealRecommendationsResponseSuggestionsItemItemsMax),
+  "totals": zod.object({
+  "calories": zod.number().min(createAiMealRecommendationsResponseSuggestionsItemTotalsCaloriesMin).max(createAiMealRecommendationsResponseSuggestionsItemTotalsCaloriesMax),
+  "protein": zod.number().min(createAiMealRecommendationsResponseSuggestionsItemTotalsProteinMin).max(createAiMealRecommendationsResponseSuggestionsItemTotalsProteinMax),
+  "carbs": zod.number().min(createAiMealRecommendationsResponseSuggestionsItemTotalsCarbsMin).max(createAiMealRecommendationsResponseSuggestionsItemTotalsCarbsMax),
+  "fat": zod.number().min(createAiMealRecommendationsResponseSuggestionsItemTotalsFatMin).max(createAiMealRecommendationsResponseSuggestionsItemTotalsFatMax)
+})
+})).min(1).max(createAiMealRecommendationsResponseSuggestionsMax)
+})
+
+
+/**
  * @summary Subscriber exercise guidance from text or a consented still photo
  */
 export const askExerciseAssistantBodyQuestionMax = 1000;
@@ -996,6 +1096,16 @@ export const getAdminUsersResponseUsersItemSubscriptionAdjustmentRevisionMin = 0
 
 export const getAdminUsersResponseUsersItemSubscriptionDaysRemainingMin = 0;
 
+export const getAdminUsersResponseUsersItemAiSpendRequestCountMin = 0;
+
+export const getAdminUsersResponseUsersItemAiSpendUnpricedRequestsMin = 0;
+
+export const getAdminUsersResponseUsersItemAiSpendTotalTokensMin = 0;
+
+export const getAdminUsersResponseUsersItemAiSpendEstimatedUsdMin = 0;
+
+export const getAdminUsersResponseUsersItemAiSpendEstimatedMonthUsdMin = 0;
+
 
 
 export const GetAdminUsersResponse = zod.object({
@@ -1016,6 +1126,14 @@ export const GetAdminUsersResponse = zod.object({
   "accessType": zod.enum(['none', 'store', 'promotional', 'combined', 'unknown', 'manual']),
   "periodDays": zod.number().int().min(1).nullable(),
   "daysRemaining": zod.number().int().min(getAdminUsersResponseUsersItemSubscriptionDaysRemainingMin).nullable()
+}),
+  "aiSpend": zod.object({
+  "requestCount": zod.number().int().min(getAdminUsersResponseUsersItemAiSpendRequestCountMin),
+  "unpricedRequests": zod.number().int().min(getAdminUsersResponseUsersItemAiSpendUnpricedRequestsMin),
+  "totalTokens": zod.number().int().min(getAdminUsersResponseUsersItemAiSpendTotalTokensMin),
+  "estimatedUsd": zod.number().min(getAdminUsersResponseUsersItemAiSpendEstimatedUsdMin),
+  "estimatedMonthUsd": zod.number().min(getAdminUsersResponseUsersItemAiSpendEstimatedMonthUsdMin),
+  "lastUsedAt": zod.coerce.date().nullable()
 })
 }))
 })

@@ -17,6 +17,7 @@ import accessCouponRouter from "./access-coupon";
 import exerciseMediaRouter from "./exercise-media";
 import exerciseAssistantRouter from "./exercise-assistant";
 import workoutPlannerRouter from "./workout-planner";
+import mealRecommendationsRouter from "./meal-recommendations";
 import recipeCollectionsRouter from "./recipe-collections";
 
 const router: IRouter = Router();
@@ -26,6 +27,7 @@ router.use(healthRouter);
 router.use(exerciseMediaRouter);
 router.use(exerciseAssistantRouter);
 router.use(workoutPlannerRouter);
+router.use(mealRecommendationsRouter);
 router.use(subscriptionRouter);
 router.use(adminAccessAdjustmentsRouter);
 router.use(barcodeRouter);

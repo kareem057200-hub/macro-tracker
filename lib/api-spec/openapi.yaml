@@ -107,6 +107,28 @@ paths:
         "429": { description: Another AI request is in progress }
         "502": { description: Model returned an unavailable or invalid proposal }
         "503": { description: Subscription verification unavailable }
+  /openai/meal-recommendations:
+    post:
+      operationId: createAiMealRecommendations
+      summary: Suggest meals using the remaining macros and available saved foods
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiMealRecommendationInput" }
+      responses:
+        "200":
+          description: Validated meal ideas calculated from the supplied food values
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiMealRecommendationReply" }
+        "400": { description: Invalid food list or remaining nutrition }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "429": { description: Another AI request is in progress }
+        "502": { description: No valid meal idea could be generated }
+        "503": { description: Subscription verification unavailable }
   /openai/exercise-assistant:
     post:
       operationId: askExerciseAssistant
@@ -1000,6 +1022,71 @@ components:
           minItems: 1
           maxItems: 6
           items: { $ref: "#/components/schemas/WorkoutPlannerDay" }
+    AiMealRecommendationFood:
+      type: object
+      required: [id, name, calories, protein, carbs, fat, recipe]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 120 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        calories: { type: number, minimum: 0, maximum: 1200, description: Per 100 g. }
+        protein: { type: number, minimum: 0, maximum: 100, description: Grams per 100 g. }
+        carbs: { type: number, minimum: 0, maximum: 100, description: Grams per 100 g. }
+        fat: { type: number, minimum: 0, maximum: 100, description: Grams per 100 g. }
+        recipe: { type: boolean, description: This option is a saved user recipe. }
+    AiMealRecommendationInput:
+      type: object
+      required: [sessionConsent, language, remaining, foods]
+      properties:
+        sessionConsent: { type: boolean }
+        language: { type: string, enum: [ar, en] }
+        remaining:
+          type: object
+          required: [calories, protein, carbs, fat]
+          properties:
+            calories: { type: number, minimum: 0, maximum: 100000 }
+            protein: { type: number, minimum: 0, maximum: 10000 }
+            carbs: { type: number, minimum: 0, maximum: 10000 }
+            fat: { type: number, minimum: 0, maximum: 10000 }
+        foods:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items: { $ref: "#/components/schemas/AiMealRecommendationFood" }
+    AiMealRecommendationItem:
+      type: object
+      required: [foodId, grams]
+      properties:
+        foodId: { type: string, minLength: 1, maxLength: 120 }
+        grams: { type: number, minimum: 10, maximum: 1000 }
+    AiMealRecommendationTotals:
+      type: object
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories: { type: number, minimum: 0, maximum: 100000 }
+        protein: { type: number, minimum: 0, maximum: 10000 }
+        carbs: { type: number, minimum: 0, maximum: 10000 }
+        fat: { type: number, minimum: 0, maximum: 10000 }
+    AiMealRecommendation:
+      type: object
+      required: [title, reason, items, totals]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        reason: { type: string, minLength: 1, maxLength: 240 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items: { $ref: "#/components/schemas/AiMealRecommendationItem" }
+        totals: { $ref: "#/components/schemas/AiMealRecommendationTotals" }
+    AiMealRecommendationReply:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: "#/components/schemas/AiMealRecommendation" }
     ExerciseAssistantInput:
       type: object
       properties:
@@ -1759,7 +1846,7 @@ components:
     AdminUser:
       type: object
       additionalProperties: false
-      required: [userId, name, email, createdAt, subscription]
+      required: [userId, name, email, createdAt, subscription, aiSpend]
       properties:
         userId:
           type: string
@@ -1772,6 +1859,31 @@ components:
           format: date-time
         subscription:
           $ref: "#/components/schemas/AdminUserSubscription"
+        aiSpend:
+          $ref: "#/components/schemas/AdminAiSpend"
+    AdminAiSpend:
+      type: object
+      additionalProperties: false
+      required: [requestCount, unpricedRequests, totalTokens, estimatedUsd, estimatedMonthUsd, lastUsedAt]
+      properties:
+        requestCount:
+          type: integer
+          minimum: 0
+        unpricedRequests:
+          type: integer
+          minimum: 0
+        totalTokens:
+          type: integer
+          minimum: 0
+        estimatedUsd:
+          type: number
+          minimum: 0
+        estimatedMonthUsd:
+          type: number
+          minimum: 0
+        lastUsedAt:
+          type: ["string", "null"]
+          format: date-time
     AdminUsersPage:
       type: object
       additionalProperties: false

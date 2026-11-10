@@ -2,6 +2,7 @@ import { Router, type IRouter } from 'express';
 import { TranscribeFoodBody, TranscribeFoodResponse } from '@workspace/api-zod';
 import { ensureCompatibleFormat, speechToText } from '@workspace/integrations-openai-ai-server/audio';
 import { requirePaidAi } from '../lib/subscriptions';
+import { recordAiUsage } from '../lib/ai-usage';
 
 const router: IRouter = Router();
 router.post('/openai/food-transcription', requirePaidAi, async (req, res): Promise<void> => {
@@ -19,7 +20,13 @@ router.post('/openai/food-transcription', requirePaidAi, async (req, res): Promi
   }
   try {
     const audio = await ensureCompatibleFormat(bytes);
-    const text = (await speechToText(audio.buffer, audio.format)).trim().slice(0, 1200);
+    const transcription = await speechToText(audio.buffer, audio.format);
+    await recordAiUsage(req, {
+      feature: 'food_transcription',
+      model: 'gpt-4o-mini-transcribe',
+      audioDurationSeconds: transcription.durationSeconds,
+    });
+    const text = transcription.text.trim().slice(0, 1200);
     if (!text) {
       res.status(422).json({ error: 'لم يتضح الكلام في التسجيل. حاول مجددًا أو اكتب الوصف.' });
       return;

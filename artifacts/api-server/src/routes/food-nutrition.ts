@@ -9,6 +9,7 @@ import { requirePaidAi } from '../lib/subscriptions';
 import { cachedMeal, calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealText, rememberMeal } from '../lib/meal-estimation';
 import { estimateMeal } from '../lib/meal-ai';
 import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
+import { recordAiUsage } from '../lib/ai-usage';
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -88,7 +89,13 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       const disconnect = () => { if (!res.writableEnded) abort.abort(); };
       res.once('close', disconnect);
       try {
-        const result = await estimateMeal(details, imageBase64, imageMimeType, abort.signal);
+        const result = await estimateMeal(
+          details,
+          imageBase64,
+          imageMimeType,
+          abort.signal,
+          (model, usage) => recordAiUsage(req, { feature: 'meal_estimate', model, usage }),
+        );
         if (abort.signal.aborted) return;
         if (result && !imageBase64) rememberMeal(details, result);
         const juiceNeedsDetails = isUnresolvedJuice(details);
@@ -161,6 +168,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
         },
       ],
     });
+    await recordAiUsage(req, { feature: "food_label", model: "gpt-5.6-terra", usage: completion.usage });
 
     const content = completion.choices[0]?.message?.content;
     if (typeof content !== "string" || content.length === 0) {

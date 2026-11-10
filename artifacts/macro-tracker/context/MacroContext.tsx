@@ -12,7 +12,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
-import { useSession } from '@clerk/expo';
+import { useSession, useUser } from '@clerk/expo';
 import { AppState, Platform, View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
@@ -22,7 +22,13 @@ import { buildWorkoutSets } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
 import { macrosFor } from '@/lib/meal-draft';
 import { isRecipeFood, makeRecipeFood, type RecipeFood } from '@/lib/recipes';
-import { isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import { calculateMacroCalories, isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import {
+  mergeOnboardingProfile,
+  matchesOnboardingProfileEmail,
+  ONBOARDING_PROFILE_DRAFT_KEY,
+  parseOnboardingProfileDraft,
+} from '@/lib/onboarding-profile-transfer';
 
 export type MealName = string;
 export type MealFoodInput = { food: FoodProduct; grams: number };
@@ -380,11 +386,17 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { session } = useSession();
+  const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
+  const accountEmail = clerkUser?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? null;
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const [, rerender] = useState(0);
   const [guestAvailable, setGuestAvailable] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
+  const [profileTransferPending, setProfileTransferPending] = useState(Boolean(userId));
+  const [profileTransferAttempt, setProfileTransferAttempt] = useState(0);
+  const profileTransferInFlight = useRef(false);
+  const profileTransferAppliedByThisMount = useRef(false);
   const storeChanged = useRef<() => void>(() => {});
   const [store] = useState(() => {
     const headers = async () => {
@@ -428,12 +440,109 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [loadSlow, setLoadSlow] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [syncFailureStage, setSyncFailureStage] = useState<SyncFailureStage | null>(null);
+  const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
+  useEffect(() => {
+    let active = true;
+    if (!userId) {
+      setProfileTransferPending(false);
+      return () => { active = false; };
+    }
+    setProfileTransferPending(true);
+    if (!clerkUserLoaded) return () => { active = false; };
+    if (!accountEmail) {
+      setProfileTransferPending(false);
+      return () => { active = false; };
+    }
+    AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY)
+      .then((raw) => {
+        if (!active) return;
+        const draft = parseOnboardingProfileDraft(raw);
+        setProfileTransferPending(Boolean(draft && matchesOnboardingProfileEmail(draft, accountEmail)));
+      })
+      .catch(() => {
+        if (active) setProfileTransferPending(false);
+      });
+    return () => { active = false; };
+  }, [userId, clerkUserLoaded, accountEmail]);
+
+  useEffect(() => {
+    if (
+      !userId ||
+      !accountEmail ||
+      !profileTransferPending ||
+      !ready ||
+      syncStatus !== 'synced' ||
+      profileTransferInFlight.current
+    ) return;
+
+    profileTransferInFlight.current = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY);
+        const draft = parseOnboardingProfileDraft(raw);
+        if (!draft || !matchesOnboardingProfileEmail(draft, accountEmail)) {
+          setProfileTransferPending(false);
+          return;
+        }
+        if (store.current.personalProfile) {
+          if (profileTransferAppliedByThisMount.current) {
+            if (!await store.persist()) throw new Error('Could not persist the profile handoff');
+            setProfileTransferPending(false);
+            await store.sync();
+            if (store.syncStatus === 'synced') {
+              await AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+            }
+            return;
+          }
+          await AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+          setProfileTransferPending(false);
+          return;
+        }
+
+        store.update(mergeOnboardingProfile(store.current, draft));
+        profileTransferAppliedByThisMount.current = true;
+        if (!await store.persist()) throw new Error('Could not persist the profile handoff');
+
+        store.notice = tx('تم ربط ملفك الصحي وأهدافك التي أدخلتها قبل التسجيل بحسابك.');
+        rerender((n) => n + 1);
+        setProfileTransferPending(false);
+        await store.sync();
+        if (store.syncStatus === 'synced') {
+          await AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+        }
+      } catch {
+        store.notice = tx('تعذر حفظ بياناتك السابقة على الحساب. تحقق من الاتصال ثم أعد المحاولة.');
+        rerender((n) => n + 1);
+      } finally {
+        profileTransferInFlight.current = false;
+      }
+    })();
+  }, [
+    userId,
+    accountEmail,
+    profileTransferPending,
+    ready,
+    syncStatus,
+    profileTransferAttempt,
+    store,
+  ]);
+
+  useEffect(() => {
+    if (!userId || !accountEmail || !ready || syncStatus !== 'synced' || !personalProfile) return;
+    void AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY).then((raw) => {
+      const draft = parseOnboardingProfileDraft(raw);
+      if (draft && matchesOnboardingProfileEmail(draft, accountEmail)) {
+        return AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+      }
+      return undefined;
+    }).catch(() => {});
+  }, [userId, accountEmail, ready, syncStatus, personalProfile]);
+
   useEffect(() => {
     if (ready) { startupMark('diary'); setLoadSlow(false); return; }
     const timer = setTimeout(() => setLoadSlow(true), 10000);
     return () => clearTimeout(timer);
   }, [ready, loadAttempt]);
-  const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
   const [slowSave, setSlowSave] = useState(false);
   // Automatic sync persists metadata every 15 seconds. Do not insert/remove a
   // layout row for these short saves: that moves the entire screen and keyboard.
@@ -679,7 +788,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const savePersonalProfile = useCallback((profile: PersonalProfile, nextGoals: Goals) => {
     const date = localDateKey();
     setPersonalProfile(profile);
-    setGoals(nextGoals);
+    setGoals({ ...nextGoals, calories: calculateMacroCalories(nextGoals) });
     setWeightLogs((current) => {
       const todayEntry = current.find((entry) => entry.date === date);
       return [
@@ -692,7 +801,9 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       ].slice(0, 365);
     });
   }, []);
-  const updateGoals = useCallback((nextGoals: Goals) => setGoals(nextGoals), []);
+  const updateGoals = useCallback((nextGoals: Goals) => {
+    setGoals({ ...nextGoals, calories: calculateMacroCalories(nextGoals) });
+  }, []);
   const saveWorkoutPlan = useCallback((plan: WorkoutPlan) => {
     setWorkoutPlans((current) => {
       if (!current.some((item) => item.id === plan.id)) return [plan, ...current];
@@ -921,7 +1032,27 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>{tx('نعم، استورد يومياتي')}</Text></Pressable>
         <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>{tx('لا، أبقها منفصلة')}</Text></Pressable>
       </View>}
-      {ready ? children : null}
+      {profileTransferPending ? (
+        <View
+          testID="profile-transfer-gate"
+          style={logicalStyle({ flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 14 })}
+        >
+          <Text style={logicalStyle({ textAlign: 'center', color: colors.foreground, fontWeight: '700', lineHeight: 22 })}>
+            {tx('جارٍ استعادة ملفك الصحي وأهدافك التي أدخلتها قبل إنشاء الحساب. لن تحتاج إلى إدخالها مرة أخرى.')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setProfileTransferAttempt((attempt) => attempt + 1);
+              retrySync();
+            }}
+            style={logicalStyle({ paddingVertical: 10, paddingHorizontal: 16 })}
+            testID="retry-profile-transfer"
+          >
+            <Text style={logicalStyle({ color: colors.primary, fontWeight: '800' })}>{tx('إعادة المحاولة')}</Text>
+          </Pressable>
+        </View>
+      ) : ready ? children : null}
     </View>
   </MacroContext.Provider>;
 }

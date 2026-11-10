@@ -3,6 +3,7 @@ import { calculateMeal, explicitMealMass, mealReferences, parseMealRecipe } from
 
 export async function estimateMeal(
   details: string, imageBase64?: string, imageMimeType?: string, signal?: AbortSignal,
+  onUsage?: (model: string, usage: unknown) => Promise<void>,
 ) {
   const catalog = mealReferences.map(({ id, name, grams, spoon, cup, plate }) => ({ id, name, defaultGrams: grams, spoon, cup, plate }));
   const completion = await openai.chat.completions.create({
@@ -25,6 +26,7 @@ export async function estimateMeal(
       ] },
     ],
   }, { signal, timeout: 45000, maxRetries: 0 });
+  await onUsage?.('gpt-5.6-terra', completion.usage);
   const items = parseMealRecipe(JSON.parse(completion.choices[0]?.message?.content ?? '{}'));
   if (!items.length) return null;
   // A caption specifying one food's weighed mass always wins over a visual guess.

@@ -2,6 +2,7 @@
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth, useSignUp, useSSO } from '@clerk/expo';
 import * as WebBrowser from 'expo-web-browser';
 import { Link, useRouter } from 'expo-router';
@@ -18,6 +19,8 @@ import {
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
 import { useColors } from '@/hooks/useColors';
+import { useMacro } from '@/context/MacroContext';
+import { ONBOARDING_PROFILE_DRAFT_KEY, type OnboardingProfileDraft } from '@/lib/onboarding-profile-transfer';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -29,6 +32,7 @@ export default function SignUpScreen() {
   const { signUp, errors, fetchStatus } = useSignUp();
   const { isSignedIn } = useAuth();
   const { startSSOFlow } = useSSO();
+  const { personalProfile, goals, weightLogs, ready: macroReady } = useMacro();
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -61,6 +65,20 @@ export default function SignUpScreen() {
     });
   };
 
+  const stageHealthProfileForAccount = async (targetEmail: string) => {
+    if (isSignedIn || !macroReady || !personalProfile || !targetEmail.trim()) return;
+    const startingWeight = [...weightLogs]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .find((entry) => entry.kilograms === personalProfile.currentWeightKg) ?? null;
+    const draft: OnboardingProfileDraft = {
+      emailAddress: targetEmail.trim().toLowerCase(),
+      personalProfile,
+      goals,
+      startingWeight,
+    };
+    await AsyncStorage.setItem(ONBOARDING_PROFILE_DRAFT_KEY, JSON.stringify(draft));
+  };
+
   const submitSignUp = async () => {
     setMessage('');
     const { error } = await signUp.password({
@@ -69,6 +87,12 @@ export default function SignUpScreen() {
     });
     if (error) {
       setMessage(error.message || tx('تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.'));
+      return;
+    }
+    try {
+      await stageHealthProfileForAccount(emailAddress);
+    } catch {
+      setMessage(tx('تعذر حفظ بيانات ملفك قبل التسجيل. أعد المحاولة قبل متابعة إنشاء الحساب.'));
       return;
     }
     const { error: verificationError } = await signUp.verifications.sendEmailCode();

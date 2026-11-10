@@ -17,6 +17,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
+import * as Notifications from 'expo-notifications';
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { StartupGate } from '@/components/StartupGate';
 import { startupMark } from '@/lib/startup-metrics';
@@ -35,6 +36,20 @@ import { useColors } from '@/hooks/useColors';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const isPersonalReminder = notification.request.content.data?.kind === 'personal_reminder';
+      return {
+        shouldShowBanner: isPersonalReminder,
+        shouldShowList: isPersonalReminder,
+        shouldPlaySound: isPersonalReminder,
+        shouldSetBadge: false,
+      };
+    },
+  });
+}
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
@@ -80,6 +95,7 @@ function RootLayoutNav() {
         <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
+        <Stack.Screen name="reminders" options={{ headerShown: false }} />
       </Stack>
     </>
   );

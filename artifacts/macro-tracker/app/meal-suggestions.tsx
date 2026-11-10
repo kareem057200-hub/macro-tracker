@@ -1,12 +1,15 @@
 'use no memo';
 import { tx, txArray, useUiLanguage, uiLocale, mealLabel , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
+import { useAuth } from '@clerk/expo';
+import { useCreateAiMealRecommendations, type AiMealRecommendationReply } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
 import { useMacro, type DiaryEntry } from '@/context/MacroContext';
-import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
+import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { isRecipeFood } from '@/lib/recipes';
 import { useColors } from '@/hooks/useColors';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
@@ -56,6 +59,29 @@ function qualityForEntries(entries: DiaryEntry[]): NutritionQuality {
 function qualityForFood(food: FoodProduct): NutritionQuality {
   if (food.source === 'manual') return 'manual';
   return food.nutritionConfidence ?? 'medium';
+}
+
+function isRecommendationFood(food: FoodSearchProduct): food is FoodProduct {
+  if (!('calories' in food) || typeof food.calories !== 'number') return false;
+  return food.nutritionBasis !== '100ml'
+    && food.nutritionConfidence !== 'low'
+    && [food.calories, food.protein, food.carbs, food.fat].every(Number.isFinite)
+    && food.calories >= 0 && food.calories <= 1200
+    && food.protein >= 0 && food.protein <= 100
+    && food.carbs >= 0 && food.carbs <= 100
+    && food.fat >= 0 && food.fat <= 100;
+}
+
+function aiMealError(error: unknown): string {
+  const status = error && typeof error === 'object' && 'status' in error
+    && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : undefined;
+  if (status === 401) return tx('سجّل الدخول لاستخدام اقتراح الوجبات.');
+  if (status === 402) return tx('اقتراح الوجبات بالذكاء الاصطناعي متاح للمشتركين.');
+  if (status === 429) return tx('هناك طلب ذكاء اصطناعي آخر قيد المعالجة. انتظر قليلًا ثم أعد المحاولة.');
+  if (status === 502 || status === 503) return tx('تعذر إعداد اقتراح مناسب الآن. حاول مجددًا بعد قليل.');
+  return tx('تعذر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.');
 }
 
 function fitScore(actual: Totals, target: Totals): number {
@@ -132,11 +158,15 @@ function MacroNumbers({
 }
 
 export default function MealSuggestionsScreen() {
-  useUiLanguage();
+  const language = useUiLanguage();
   const colors = useColors();
+  const { userId } = useAuth();
+  const aiMealMutation = useCreateAiMealRecommendations({ mutation: { gcTime: 0 } });
   const {
     entries,
     customFoods,
+    productLibrary,
+    ready,
     goals,
     mealCountGoal,
     setMealCountGoal,
@@ -145,6 +175,9 @@ export default function MealSuggestionsScreen() {
   } = useMacro();
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
   const [addedMessage, setAddedMessage] = useState('');
+  const [aiConsent, setAiConsent] = useState(false);
+  const [aiResult, setAiResult] = useState<{ key: string; reply: AiMealRecommendationReply } | null>(null);
+  const [aiProblem, setAiProblem] = useState<{ key: string; message: string } | null>(null);
   const currentDate = selectedDiaryDate;
   const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',
@@ -174,6 +207,41 @@ export default function MealSuggestionsScreen() {
     carbs: Math.max(selectedTotals.carbs - goals.carbs, 0),
     fat: Math.max(selectedTotals.fat - goals.fat, 0),
   };
+  const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
+  const availableAiFoods = useMemo(() => {
+    const pool: FoodSearchProduct[] = [
+      ...customFoods.filter(isRecipeFood),
+      ...entries.filter((entry) => entry.date === currentDate).map((entry) => entry.food),
+      ...customFoods,
+      ...entries.map((entry) => entry.food),
+      ...productLibrary,
+    ];
+    const unique = new Map<string, FoodProduct>();
+    for (const candidate of pool) {
+      if (!isRecommendationFood(candidate) || unique.has(candidate.id)) continue;
+      unique.set(candidate.id, candidate);
+      if (unique.size >= 32) break;
+    }
+    return [...unique.values()];
+  }, [customFoods, currentDate, entries, productLibrary]);
+  const aiFoodInputs = useMemo(() => availableAiFoods.map((food) => ({
+    id: food.id,
+    name: food.name,
+    calories: food.calories,
+    protein: food.protein,
+    carbs: food.carbs,
+    fat: food.fat,
+    recipe: isRecipeFood(food),
+  })), [availableAiFoods]);
+  const aiRequestKey = JSON.stringify({
+    date: currentDate, remaining, foods: aiFoodInputs, language, userId,
+  });
+  const aiSuggestions = aiResult?.key === aiRequestKey ? aiResult.reply.suggestions : [];
+  const currentAiProblem = aiProblem?.key === aiRequestKey ? aiProblem.message : '';
+  const aiFoodsById = useMemo(() => new Map(availableAiFoods.map((food) => [food.id, food])), [availableAiFoods]);
+  const aiRequestPending = aiMealMutation.isPending;
+  const canAskAi = ready && aiConsent && aiFoodInputs.length > 0
+    && !noRemainingMacros && !aiRequestPending;
 
   const mealGroups = useMemo(() => {
     const cutoffDate = new Date(`${currentDate}T12:00:00`);
@@ -252,8 +320,6 @@ export default function MealSuggestionsScreen() {
     while (selectedMealNames.includes(`وجبة إضافية ${suffix}`)) suffix += 1;
     nextMealName = tx('وجبة إضافية {0}', suffix);
   }
-  const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
-
   const addMealSuggestion = (option: MealOption) => {
     addFoods(option.entries.map((entry) => ({ food: entry.food, grams: entry.grams })), nextMealName);
     setAddedOptionIds((current) => [...current, option.id]);
@@ -264,6 +330,37 @@ export default function MealSuggestionsScreen() {
     addFoods([{ food: option.food, grams: option.grams }], nextMealName);
     setAddedOptionIds((current) => [...current, `food:${option.id}`]);
     setAddedMessage(tx('أُضيف {0} بكمية {1} {2} إلى «{3}».', option.food.name, option.grams, foodAmountUnit(option.food), nextMealName));
+  };
+
+  const requestAiMealSuggestions = async () => {
+    if (!canAskAi) return;
+    setAiProblem(null);
+    try {
+      const reply = await aiMealMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          language,
+          remaining,
+          foods: aiFoodInputs,
+        },
+      });
+      setAiResult({ key: aiRequestKey, reply });
+    } catch (error) {
+      setAiProblem({ key: aiRequestKey, message: aiMealError(error) });
+    }
+  };
+
+  const addAiMealSuggestion = (suggestion: AiMealRecommendationReply['suggestions'][number]) => {
+    const items = suggestion.items.flatMap((item) => {
+      const food = aiFoodsById.get(item.foodId);
+      return food ? [{ food, grams: item.grams }] : [];
+    });
+    if (items.length !== suggestion.items.length) {
+      setAiProblem({ key: aiRequestKey, message: tx('تعذر العثور على بعض الأصناف المحفوظة. أعد إنشاء الاقتراح.') });
+      return;
+    }
+    addFoods(items, nextMealName, currentDate);
+    setAddedMessage(tx('أُضيفت الوجبة باسم «{0}» إلى سجل {1}.', nextMealName, selectedDateLabel));
   };
 
   return (
@@ -336,6 +433,95 @@ export default function MealSuggestionsScreen() {
             {tx('وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.')}</Text>
         ) : null}
       </Card>
+
+      <View style={logicalStyle(styles.section)}>
+        <View style={logicalStyle(styles.sectionTitleRow)}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+            {tx('يقترح من الأطعمة والوصفات ذات القيم المكتملة')}</Text>
+          <SectionTitle>{tx('وجبة ذكية حسب المتبقي')}</SectionTitle>
+        </View>
+        <Card style={logicalStyle(styles.aiCard)}>
+          <View style={logicalStyle(styles.aiHeader)}>
+            <View style={logicalStyle([styles.aiIcon, { backgroundColor: colors.accent }])}>
+              <Feather name="zap" size={18} color={colors.accentForeground} />
+            </View>
+            <View style={logicalStyle(styles.aiHeaderCopy)}>
+              <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>
+                {tx('ماذا آكل بعد؟')}</Text>
+              <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+                {tx('اقتراح من المتبقي اليومي، وليس من ميزانية وجبة واحدة.')}</Text>
+            </View>
+          </View>
+          <MacroNumbers totals={remaining} compact />
+          <Text style={logicalStyle([styles.aiDescription, { color: colors.mutedForeground }])}>
+            {tx('تُحسب القيم من الأطعمة والوصفات المحفوظة لديك. لا نرسل سجل وجباتك أو صورًا.')}</Text>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: aiConsent }}
+            accessibilityLabel={tx('أوافق على إرسال المتبقي وقائمة أصنافي لهذه الجلسة إلى الذكاء الاصطناعي')}
+            onPress={() => setAiConsent((current) => !current)}
+            style={logicalStyle(styles.aiConsentRow)}
+            testID="ai-meal-consent"
+          >
+            <View style={logicalStyle([
+              styles.aiConsentBox,
+              { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : 'transparent' },
+            ])}>
+              {aiConsent ? <Feather name="check" size={14} color={colors.primaryForeground} /> : null}
+            </View>
+            <Text style={logicalStyle([styles.aiConsentText, { color: colors.foreground }])}>
+              {tx('أوافق على إرسال المتبقي وقائمة أصنافي لهذه الجلسة إلى الذكاء الاصطناعي. يستخدم رصيد الذكاء الاصطناعي.')}</Text>
+          </Pressable>
+          {!aiFoodInputs.length ? (
+            <Text style={logicalStyle([styles.aiNotice, { color: colors.mutedForeground }])}>
+              {tx('أضف أو سجّل أطعمة أو وصفات ببيانات مكتملة لتظهر اقتراحات مناسبة.')}</Text>
+          ) : null}
+          <ActionButton
+            title={aiRequestPending ? tx('جارٍ إعداد اقتراح الوجبة') : tx('اقترح وجبة بالذكاء الاصطناعي')}
+            onPress={requestAiMealSuggestions}
+            disabled={!canAskAi}
+            icon={aiRequestPending
+              ? <ActivityIndicator size="small" color={colors.primaryForeground} />
+              : <Feather name="zap" size={16} color={colors.primaryForeground} />}
+            testID="request-ai-meal-suggestions"
+          />
+          {currentAiProblem ? (
+            <Text accessibilityRole="alert" style={logicalStyle([styles.aiError, { color: colors.destructive }])}>
+              {currentAiProblem}</Text>
+          ) : null}
+          {aiSuggestions.map((suggestion, index) => (
+            <View key={`${suggestion.title}-${index}`} style={logicalStyle([styles.aiSuggestion, { backgroundColor: colors.secondary }])}>
+              <View style={logicalStyle(styles.aiSuggestionHeader)}>
+                <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{suggestion.title}</Text>
+                {suggestion.items.some((item) => aiFoodInputs.find((food) => food.id === item.foodId)?.recipe) ? (
+                  <SmallTag label={tx('تتضمن وصفة محفوظة')} active />
+                ) : null}
+                {suggestion.items.some((item) => aiFoodsById.get(item.foodId)?.nutritionIsApproximate) ? (
+                  <SmallTag label={tx('تتضمن قيمًا تقريبية')} />
+                ) : null}
+              </View>
+              <Text style={logicalStyle([styles.aiReason, { color: colors.mutedForeground }])}>{suggestion.reason}</Text>
+              <Text style={logicalStyle([styles.foodNames, { color: colors.foreground }])}>
+                {suggestion.items.map((item) => {
+                  const food = aiFoodsById.get(item.foodId);
+                  return food ? `${food.name} · ${amount(item.grams)} ${foodAmountUnit(food)}` : '';
+                }).filter(Boolean).join('  +  ')}
+              </Text>
+              <MacroNumbers totals={suggestion.totals} target={remaining} compact />
+              <Text style={logicalStyle([styles.aiNotice, { color: colors.mutedForeground }])}>
+                {tx('القيم محسوبة من بيانات أصنافك المحفوظة؛ راجعها قبل الإضافة.')}</Text>
+              <ActionButton
+                title={tx('أضف الوجبة إلى {0}', nextMealName)}
+                onPress={() => addAiMealSuggestion(suggestion)}
+                disabled={noRemainingMacros}
+                secondary
+                icon={<Feather name="plus" size={16} color={colors.secondaryForeground} />}
+                testID={`add-ai-meal-suggestion-${index + 1}`}
+              />
+            </View>
+          ))}
+        </Card>
+      </View>
 
       {selectedDateMealGroups.length > 0 ? (
         <View style={logicalStyle(styles.section)}>
@@ -476,7 +662,7 @@ export default function MealSuggestionsScreen() {
         </Text>
       ) : null}
       <Text style={logicalStyle([styles.footerNote, { color: colors.mutedForeground }])}>
-        {tx('الاقتراحات حسابية من بيانات وجباتك ومنتجاتك، وليست خطة طبية. أوزان الأطعمة مبنية على طريقة تسجيل المنتج في المكتبة.')}</Text>
+        {tx('اقتراحات السجل حسابية من بيانات وجباتك ومنتجاتك، واقتراحات الذكاء الاصطناعي تستخدم أصنافك المحفوظة. راجع القيم قبل الإضافة؛ هذه ليست خطة طبية.')}</Text>
     </Page>
   );
 }
@@ -522,6 +708,19 @@ const styles = StyleSheet.create({
   overGoalNote: { fontSize: 11, lineHeight: 17, textAlign: 'right' },
   section: { gap: 10 },
   sectionTitleRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  aiCard: { gap: 14 },
+  aiHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  aiIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  aiHeaderCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  aiDescription: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  aiConsentRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
+  aiConsentBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  aiConsentText: { flex: 1, fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  aiNotice: { fontSize: 10, lineHeight: 16, textAlign: 'right' },
+  aiError: { fontSize: 11, lineHeight: 18, fontWeight: '700', textAlign: 'right' },
+  aiSuggestion: { gap: 10, padding: 12, borderRadius: 16 },
+  aiSuggestionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  aiReason: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
   mealOptionCard: { gap: 12 },
   mealOptionHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   mealOptionName: { flex: 1, alignItems: 'flex-end', gap: 3 },

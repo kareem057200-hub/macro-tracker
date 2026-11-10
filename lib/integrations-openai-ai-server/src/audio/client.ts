@@ -115,7 +115,7 @@ export async function voiceChat(
   inputFormat: "wav" | "mp3" = "wav",
   outputFormat: "wav" | "mp3" = "mp3",
   instructions?: string
-): Promise<{ transcript: string; audioResponse: Buffer }> {
+): Promise<{ transcript: string; audioResponse: Buffer; usage: unknown }> {
   const audioBase64 = audioBuffer.toString("base64");
   const response = await openai.chat.completions.create({
     model: "gpt-audio",
@@ -137,6 +137,7 @@ export async function voiceChat(
   return {
     transcript,
     audioResponse: Buffer.from(audioData, "base64"),
+    usage: response.usage,
   };
 }
 
@@ -224,13 +225,19 @@ export async function textToSpeechStream(
 export async function speechToText(
   audioBuffer: Buffer,
   format: "wav" | "mp3" | "webm" = "wav"
-): Promise<string> {
+): Promise<{ text: string; durationSeconds: number | null }> {
   const file = await toFile(audioBuffer, `audio.${format}`);
   const response = await openai.audio.transcriptions.create({
     file,
     model: "gpt-4o-mini-transcribe",
+    response_format: "verbose_json",
   });
-  return response.text;
+  return {
+    text: response.text,
+    durationSeconds: response.usage?.type === "duration"
+      ? response.usage.seconds
+      : response.duration,
+  };
 }
 
 /** Streaming Speech-to-Text. */

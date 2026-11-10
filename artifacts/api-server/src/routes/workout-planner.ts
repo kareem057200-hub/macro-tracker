@@ -3,6 +3,7 @@ import { GenerateWorkoutPlanBody } from '@workspace/api-zod';
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { requirePaidAi } from '../lib/subscriptions';
 import { languageInstruction, localizeJsonResponses } from '../lib/request-language';
+import { recordAiUsage } from '../lib/ai-usage';
 import plannerCatalog from '../lib/workout-planner-catalog.json' with { type: 'json' };
 import { selectWorkoutCatalog, validateWorkoutProposal, WORKOUT_PLANNER_INSTRUCTIONS } from '../lib/workout-planner';
 
@@ -37,6 +38,7 @@ router.post('/openai/workout-plan', requirePaidAi, async (req, res): Promise<voi
         }) },
       ],
     }, { signal: controller.signal, timeout: 60000, maxRetries: 0 });
+    await recordAiUsage(req, { feature: "workout_plan", model: "gpt-5.6-terra", usage: completion.usage });
     if (controller.signal.aborted || res.destroyed) return;
     const content = completion.choices[0]?.message?.content;
     const plan = validateWorkoutProposal(JSON.parse(content ?? 'null'), input, candidates);

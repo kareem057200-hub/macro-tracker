@@ -163,7 +163,7 @@ export function UsersAccessPage() {
       <section className="panel users-panel">
         <div className="panel-heading users-heading">
           <div className="heading-icon sage"><UsersRound size={18} /></div>
-          <div><h2>الأعضاء والاشتراكات</h2><p>حالة الوصول التي تم التحقق منها لكل حساب</p></div>
+          <div><h2>الأعضاء والاشتراكات</h2><p>بيانات الحساب والاشتراك واستهلاك الذكاء الاصطناعي</p></div>
           <button className="icon-refresh" type="button" onClick={() => users.refetch()} disabled={users.isFetching} aria-label="تحديث قائمة المستخدمين"><RefreshCw size={16} className={users.isFetching ? 'spin' : ''} /></button>
         </div>
         {grantSuccess && <div className="inline-success" role="status"><Check size={16} />{grantSuccess}</div>}
@@ -171,16 +171,21 @@ export function UsersAccessPage() {
           <label className="user-search"><Search size={17} /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث بالاسم أو البريد الإلكتروني" aria-label="البحث عن مستخدم" /><kbd>بحث</kbd></label>
           {page && <span className="result-count">{page.total.toLocaleString('ar-SA')} عضو</span>}
         </div>
+        <div className="ai-spend-note">
+          <CircleAlert size={15} />
+          <span>المبالغ تقديرية بالدولار حسب أسعار OpenAI العامة، مع تحويل تقريبي للريال. يبدأ التسجيل من تفعيل هذه الميزة؛ لا تتوفر بيانات تاريخية لكل مستخدم.</span>
+        </div>
         {users.isLoading ? <UserTableSkeleton />
           : users.isError ? <div className="access-state"><span className="center-state-icon"><CircleAlert /></span><strong>تعذر تحميل الأعضاء</strong><p>{adminErrorMessage(users.error, 'تحقق من اتصالك ثم أعد المحاولة.')}</p><button className="text-action" onClick={() => users.refetch()}>إعادة المحاولة</button></div>
           : !page?.users.length ? <div className="access-empty"><div className="empty-icon"><UsersRound size={19} /></div><strong>{debouncedSearch ? 'لا توجد نتائج مطابقة' : 'لا يوجد أعضاء لعرضهم'}</strong><p>{debouncedSearch ? 'جرّب اسمًا أو بريدًا إلكترونيًا آخر.' : 'ستظهر الحسابات هنا عند توفرها.'}</p>{debouncedSearch && <button className="text-action" onClick={() => setSearch('')}>مسح البحث</button>}</div>
           : <div className="users-table-wrap"><table className="users-table">
-              <thead><tr><th>العضو</th><th>الحالة</th><th>نوع الوصول</th><th>الانتهاء</th><th><span className="sr-only">إجراء</span></th></tr></thead>
+               <thead><tr><th>العضو</th><th>الحالة</th><th>نوع الوصول</th><th>الانتهاء</th><th>صرف الذكاء الاصطناعي</th><th><span className="sr-only">إجراء</span></th></tr></thead>
               <tbody>{page.users.map((user) => <tr key={user.userId}>
                 <td><div className="member-cell"><span className="member-avatar">{(user.name.trim()[0] || user.email[0] || '؟').toLocaleUpperCase('ar')}</span><div className="member-details"><strong>{user.name || 'بدون اسم'}</strong><span dir="ltr">{user.email}</span></div></div></td>
                 <td><AccessStatus user={user} /></td>
                 <td><span className={`access-type type-${user.subscription.accessType}`}>{accessTypeLabel(user.subscription.accessType)}</span></td>
                  <td><div className="expiry-cell">{user.subscription.status === 'unavailable' ? 'غير متاح' : user.subscription.expiresAt ? <><span>{formatDate(user.subscription.expiresAt, false)}</span>{user.subscription.periodDays !== null && <small>المدة: {user.subscription.periodDays.toLocaleString('ar-SA')} يوم</small>}{user.subscription.daysRemaining !== null && <small>المتبقي: {user.subscription.daysRemaining.toLocaleString('ar-SA')} يوم</small>}</> : <span className="muted-dash">—</span>}</div></td>
+                  <td><AiSpendCell spend={user.aiSpend} /></td>
                 <td><button className="grant-button" type="button" disabled={user.subscription.status === 'unavailable'} onClick={() => { setGrantSuccess(''); setAdjustUser(user); }}><CalendarDays size={14} /> تعديل الأيام</button>
                   {!user.subscription.adjusted && <button className="grant-button" type="button" disabled={user.subscription.status === 'unavailable'} onClick={() => openGrant(user)}><KeyRound size={14} /> منح ترويجي</button>}</td>
               </tr>)}</tbody>
@@ -260,6 +265,22 @@ function AccessStatus({ user }: { user: AdminUser }) {
   if (status === 'unavailable') return <span className="status-pill status-unavailable"><i /> غير متاح</span>;
   if (active) return <span className="status-pill status-active"><i /> نشط{daysRemaining !== null ? ` · ${daysRemaining.toLocaleString('ar-SA')} يوم` : ''}</span>;
   return <span className="status-pill status-inactive"><i /> غير نشط</span>;
+}
+
+function AiSpendCell({ spend }: { spend: AdminUser['aiSpend'] }) {
+  const currency = (value: number, code: 'USD' | 'SAR') => new Intl.NumberFormat(
+    code === 'USD' ? 'en-US' : 'ar-SA',
+    { style: 'currency', currency: code, minimumFractionDigits: 4, maximumFractionDigits: 6 },
+  ).format(value);
+  return (
+    <div className="ai-spend-cell">
+      <strong>{currency(spend.estimatedUsd, 'USD')}</strong>
+      <span>هذا الشهر: {currency(spend.estimatedMonthUsd, 'USD')}</span>
+      <small>≈ {currency(spend.estimatedUsd * 3.75, 'SAR')} · {spend.requestCount.toLocaleString('ar-SA')} طلب</small>
+      <small>{spend.totalTokens.toLocaleString('ar-SA')} رمز استخدام</small>
+      {spend.unpricedRequests > 0 && <small className="ai-unpriced">{spend.unpricedRequests.toLocaleString('ar-SA')} طلب لم تتوفر له تسعيرة</small>}
+    </div>
+  );
 }
 
 function accessTypeLabel(type: AdminUser['subscription']['accessType']) {

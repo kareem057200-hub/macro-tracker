@@ -6,6 +6,7 @@ import {
 } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from '../lib/subscriptions';
+import { recordAiUsage } from '../lib/ai-usage';
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -76,6 +77,7 @@ router.post("/openai/body-progress", async (req, res): Promise<void> => {
         },
       ],
     });
+    await recordAiUsage(req, { feature: "body_progress", model: "gpt-5.6-terra", usage: completion.usage });
 
     const content = completion.choices[0]?.message?.content;
     if (typeof content !== "string" || content.length === 0) {

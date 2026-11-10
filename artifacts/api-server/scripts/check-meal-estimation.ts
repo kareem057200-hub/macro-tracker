@@ -7,8 +7,8 @@ import { readFile } from 'node:fs/promises';
 async function main() {
   if (process.argv[2]) {
     const audio = await ensureCompatibleFormat(await readFile(process.argv[2]));
-    const text = await speechToText(audio.buffer, audio.format);
-    assert(text.trim().length > 0 && /[\u0600-\u06ff]/.test(text), 'Expected Arabic transcription');
+    const transcription = await speechToText(audio.buffer, audio.format);
+    assert(transcription.text.trim().length > 0 && /[\u0600-\u06ff]/.test(transcription.text), 'Expected Arabic transcription');
     console.log('Live Arabic transcription and native audio-format conversion passed. No transcript retained.');
   } else {
     const result = await estimateMeal('بيضتين مسلوقتين مع كوب أرز');

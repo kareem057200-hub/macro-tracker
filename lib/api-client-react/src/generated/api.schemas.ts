@@ -122,6 +122,150 @@ export interface WorkoutPlannerInput {
   previousPlan?: WorkoutPlannerReply;
 }
 
+export interface AiMealRecommendationFood {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * Per 100 g.
+     * @minimum 0
+     * @maximum 1200
+     */
+  calories: number;
+  /**
+     * Grams per 100 g.
+     * @minimum 0
+     * @maximum 100
+     */
+  protein: number;
+  /**
+     * Grams per 100 g.
+     * @minimum 0
+     * @maximum 100
+     */
+  carbs: number;
+  /**
+     * Grams per 100 g.
+     * @minimum 0
+     * @maximum 100
+     */
+  fat: number;
+  /** This option is a saved user recipe. */
+  recipe: boolean;
+}
+
+export type AiMealRecommendationInputLanguage = typeof AiMealRecommendationInputLanguage[keyof typeof AiMealRecommendationInputLanguage];
+
+
+export const AiMealRecommendationInputLanguage = {
+  ar: 'ar',
+  en: 'en',
+} as const;
+
+export type AiMealRecommendationInputRemaining = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  fat: number;
+};
+
+export interface AiMealRecommendationInput {
+  sessionConsent: boolean;
+  language: AiMealRecommendationInputLanguage;
+  remaining: AiMealRecommendationInputRemaining;
+  /**
+     * @minItems 1
+     * @maxItems 32
+     */
+  foods: AiMealRecommendationFood[];
+}
+
+export interface AiMealRecommendationItem {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  foodId: string;
+  /**
+     * @minimum 10
+     * @maximum 1000
+     */
+  grams: number;
+}
+
+export interface AiMealRecommendationTotals {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  fat: number;
+}
+
+export interface AiMealRecommendation {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  reason: string;
+  /**
+     * @minItems 1
+     * @maxItems 4
+     */
+  items: AiMealRecommendationItem[];
+  totals: AiMealRecommendationTotals;
+}
+
+export interface AiMealRecommendationReply {
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  suggestions: AiMealRecommendation[];
+}
+
 export type ExerciseAssistantInputIntent = typeof ExerciseAssistantInputIntent[keyof typeof ExerciseAssistantInputIntent];
 
 
@@ -987,12 +1131,28 @@ export interface AdminUserSubscription {
   daysRemaining: number | null;
 }
 
+export interface AdminAiSpend {
+  /** @minimum 0 */
+  requestCount: number;
+  /** @minimum 0 */
+  unpricedRequests: number;
+  /** @minimum 0 */
+  totalTokens: number;
+  /** @minimum 0 */
+  estimatedUsd: number;
+  /** @minimum 0 */
+  estimatedMonthUsd: number;
+  /** @nullable */
+  lastUsedAt: string | null;
+}
+
 export interface AdminUser {
   userId: string;
   name: string;
   email: string;
   createdAt: string;
   subscription: AdminUserSubscription;
+  aiSpend: AdminAiSpend;
 }
 
 export interface AdminUsersPage {

@@ -5,4 +5,5 @@ export * from "./account-sync";
 export * from "./account-favorites";
 export * from "./access-coupon";
 export * from "./access-grants";
+export * from "./ai-usage";
 export * from "./recipe-collections";
