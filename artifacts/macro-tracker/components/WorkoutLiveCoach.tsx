@@ -26,6 +26,12 @@ import {
 import { useAnalyzeWorkoutFrame, useSendWorkoutVoiceTurn } from '@workspace/api-client-react';
 import { Card, SmallTag } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
+import {
+  appendTechniqueObservation,
+  type TechniqueFeedback,
+  type TechniqueObservation,
+  type TechniqueStatus,
+} from '@/lib/workout-technique-report';
 
 type Props = {
   exerciseName: string;
@@ -35,15 +41,6 @@ type Props = {
 };
 
 type CameraFacing = 'front' | 'back';
-type TechniqueStatus = 'looks_ok' | 'adjust' | 'unclear';
-
-type TechniqueFeedback = {
-  status: TechniqueStatus;
-  feedback: string;
-  cue: string;
-  confidence: 'low' | 'medium';
-  safetyNote: string;
-};
 
 const FRAME_INTERVAL_MS = 8_000;
 const MAX_RECORDING_MS = 8_000;
@@ -77,6 +74,8 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
   const liveRef = useRef(false);
   const speakingRef = useRef(false);
   const lastCueRef = useRef('');
+  const observationsRef = useRef<TechniqueObservation[]>([]);
+  const sessionExerciseNameRef = useRef('');
   const recordingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const replyAudioUriRef = useRef<string | null>(null);
 
@@ -85,7 +84,9 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('back');
   const [cameraStatus, setCameraStatus] = useState(tx('الكاميرا متوقفة'));
   const [isFrameAnalyzing, setIsFrameAnalyzing] = useState(false);
-  const [feedback, setFeedback] = useState<TechniqueFeedback | null>(null);
+  const [observations, setObservations] = useState<TechniqueObservation[]>([]);
+  const [reviewObservations, setReviewObservations] = useState<TechniqueObservation[] | null>(null);
+  const [reviewExerciseName, setReviewExerciseName] = useState('');
   const [recording, setRecording] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -162,7 +163,11 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
         );
         return;
       }
-      setFeedback(null);
+      observationsRef.current = [];
+      setObservations([]);
+      setReviewObservations(null);
+      setReviewExerciseName(exerciseName);
+      sessionExerciseNameRef.current = exerciseName;
       lastCueRef.current = '';
       setVoiceReply('');
       setErrorMessage('');
@@ -174,10 +179,35 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
     }
   };
 
+  const finishAndShowReport = useCallback(() => {
+    const report = [...observationsRef.current];
+    setReviewObservations(report);
+    setReviewExerciseName(sessionExerciseNameRef.current || exerciseName);
+    endSession();
+  }, [endSession, exerciseName]);
+
+  const closeReport = () => {
+    setReviewObservations(null);
+    setObservations([]);
+    observationsRef.current = [];
+    setReviewExerciseName('');
+    sessionExerciseNameRef.current = '';
+  };
+
+  useEffect(() => {
+    if (
+      liveEnabled &&
+      sessionExerciseNameRef.current &&
+      exerciseName !== sessionExerciseNameRef.current
+    ) {
+      finishAndShowReport();
+    }
+  }, [exerciseName, finishAndShowReport, liveEnabled]);
+
   const askToEnableSession = () => {
     Alert.alert(
       tx('قبل تشغيل المدرب المباشر'),
-      tx('ستُرسل لقطة من الكاميرا إلى Replit AI كل 8 ثوانٍ أثناء الجلسة، ولن يُسجّل الصوت إلا عند ضغط زر التحدث. لا يحفظ التطبيق اللقطات أو التسجيلات، وقد يستهلك كل تحليل رصيد AI. التقييم تقديري من صور ثابتة ولا يضمن سلامة الحركة.'),
+      tx('ستُرسل لقطة من الكاميرا إلى Replit AI كل 8 ثوانٍ أثناء الجلسة، ولن يُسجّل الصوت إلا عند ضغط زر التحدث. لا يحفظ التطبيق اللقطات أو التسجيلات؛ يحتفظ بملاحظات نصية مؤقتة حتى تغلق التقرير. قد يستهلك كل تحليل رصيد AI. التقييم تقديري من صور ثابتة ولا يضمن سلامة الحركة.'),
       [
         { text: tx('إلغاء'), style: 'cancel' },
         { text: tx('أوافق، شغّل الكاميرا'), onPress: () => void enableSession() },
@@ -222,9 +252,15 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
           },
         });
         if (!active || !liveRef.current) return;
-        setFeedback(result);
+        const nextObservations = appendTechniqueObservation(observationsRef.current, result, {
+          setNumber,
+          reps,
+          weightKg,
+        });
+        observationsRef.current = nextObservations;
+        setObservations(nextObservations);
         lastCueRef.current = result.cue;
-        setCameraStatus(tx('سيتم فحص لقطة أخرى بعد 8 ثوانٍ'));
+        setCameraStatus(tx('حُفظت {0} ملاحظات مؤقتة. أوقف التصوير لعرض التقرير.', nextObservations.length));
         setErrorMessage('');
       } catch (error) {
         if (active && liveRef.current) {
@@ -347,9 +383,9 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
     adjust: tx('يحتاج إلى تعديل'),
     unclear: tx('الصورة غير كافية للحكم'),
   };
-  const statusColor = feedback?.status === 'adjust'
+  const statusColor = (status: TechniqueStatus) => status === 'adjust'
     ? colors.destructive
-    : feedback?.status === 'looks_ok'
+    : status === 'looks_ok'
       ? colors.accentForeground
       : colors.mutedForeground;
 
@@ -360,14 +396,16 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
         <View style={logicalStyle(styles.headerText)}>
           <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('مدرب التكنيك المباشر')}</Text>
           <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
-            {exerciseName} {tx(' · المجموعة ')}{setNumber}
+            {reviewObservations !== null
+              ? reviewExerciseName
+              : <>{exerciseName} {tx(' · المجموعة ')}{setNumber}</>}
           </Text>
         </View>
         <Feather name="activity" size={20} color={colors.primary} />
       </View>
 
       <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
-        {tx('يراجع صورًا ثابتة كل 8 ثوانٍ، وليس فيديو الحركة كاملًا. ثبّت الجوال بحيث يظهر جسمك والتمرين. إذا شعرت بألم أو دوخة، أوقف التمرين.')}</Text>
+        {tx('يراجع صورًا ثابتة كل 8 ثوانٍ، وليس فيديو الحركة كاملًا. تُجمع الملاحظات وتظهر بعد إيقاف التصوير، وتبقى حتى تغلق التقرير. ثبّت الجوال بحيث يظهر جسمك والتمرين. إذا شعرت بألم أو دوخة، أوقف التمرين.')}</Text>
 
       {liveEnabled ? (
         <>
@@ -405,16 +443,12 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
             <Text style={logicalStyle([styles.cameraStatus, { color: colors.mutedForeground }])}>{cameraStatus}</Text>
           </View>
 
-          {feedback ? (
-            <View style={logicalStyle([styles.feedbackBox, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
-              <Text style={logicalStyle([styles.feedbackStatus, { color: statusColor }])}>{statusLabel[feedback.status]}</Text>
-              <Text style={logicalStyle([styles.feedbackText, { color: colors.foreground }])}>{feedback.feedback}</Text>
-              <Text style={logicalStyle([styles.cue, { color: colors.primary }])}>{tx('جرّب الآن: ')}{feedback.cue}</Text>
-              <Text style={logicalStyle([styles.safetyNote, { color: colors.mutedForeground }])}>
-                {feedback.safetyNote} {tx(' · ثقة التحليل ')}{feedback.confidence === 'medium' ? tx('متوسطة') : tx('منخفضة')}
-              </Text>
-            </View>
-          ) : null}
+          <View style={logicalStyle([styles.captureNote, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+            <Feather name="bookmark" size={16} color={colors.primary} />
+            <Text style={logicalStyle([styles.captureNoteText, { color: colors.foreground }])}>
+              {tx('تُجمع الملاحظات للعرض بعد إيقاف التصوير')}{observations.length ? ` · ${tx('{0} ملاحظات', observations.length)}` : ''}
+            </Text>
+          </View>
 
           <View style={logicalStyle(styles.voiceArea)}>
             <Pressable
@@ -453,13 +487,63 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
 
           <Pressable
             accessibilityRole="button"
-            onPress={endSession}
+            accessibilityLabel={tx('إنهاء التصوير وعرض الأخطاء')}
+            testID="finish-workout-coach-review"
+            onPress={finishAndShowReport}
             style={logicalStyle([styles.stopButton, { borderColor: colors.destructive }])}
           >
             <Feather name="square" size={15} color={colors.destructive} />
-            <Text style={logicalStyle([styles.stopText, { color: colors.destructive }])}>{tx('إيقاف الكاميرا والمدرب')}</Text>
+            <Text style={logicalStyle([styles.stopText, { color: colors.destructive }])}>{tx('إنهاء التصوير وعرض الأخطاء')}</Text>
           </Pressable>
         </>
+      ) : reviewObservations !== null ? (
+        <View style={logicalStyle(styles.reportArea)}>
+          <View style={logicalStyle(styles.reportHeader)}>
+            <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('تقرير التكنيك')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tx('إغلاق التقرير')}
+              testID="close-workout-coach-report"
+              onPress={closeReport}
+              style={logicalStyle([styles.reportClose, { backgroundColor: colors.muted }])}
+            >
+              <Feather name="x" size={17} color={colors.foreground} />
+            </Pressable>
+          </View>
+          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
+            {reviewExerciseName} · {tx('{0} ملاحظات', reviewObservations.length)}
+          </Text>
+          {reviewObservations.length === 0 ? (
+            <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
+              {tx('لم تكتمل أي لقطة تحليل. شغّل التصوير أثناء التمرين ثم أوقفه لعرض الملاحظات.')}
+            </Text>
+          ) : (
+            reviewObservations.map((item, index) => (
+              <View key={`${item.status}-${index}`} style={logicalStyle([styles.feedbackBox, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+                <Text style={logicalStyle([styles.feedbackStatus, { color: statusColor(item.status) }])}>
+                  {statusLabel[item.status]} · {tx('المجموعة')} {item.setNumber}
+                  {item.repeatCount > 1 ? ` · ${tx('تكررت {0} مرات', item.repeatCount)}` : ''}
+                </Text>
+                <Text style={logicalStyle([styles.feedbackText, { color: colors.foreground }])}>{item.feedback}</Text>
+                <Text style={logicalStyle([styles.cue, { color: colors.primary }])}>{tx('جرّب الآن: ')}{item.cue}</Text>
+                <Text style={logicalStyle([styles.safetyNote, { color: colors.mutedForeground }])}>
+                  {item.safetyNote} {tx(' · ثقة التحليل ')}{item.confidence === 'medium' ? tx('متوسطة') : tx('منخفضة')}
+                </Text>
+              </View>
+            ))
+          )}
+          <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
+            {tx('هذا التقرير ثابت حتى تغلقه. هو تقديري من لقطات منفصلة، وليس تقييمًا للحركة كاملة أو ضمانًا للسلامة.')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            testID="close-workout-coach-report-button"
+            onPress={closeReport}
+            style={logicalStyle([styles.stopButton, { borderColor: colors.border }])}
+          >
+            <Text style={logicalStyle([styles.stopText, { color: colors.foreground }])}>{tx('إغلاق التقرير')}</Text>
+          </Pressable>
+        </View>
       ) : (
         <Pressable
           accessibilityRole="button"
@@ -504,6 +588,11 @@ const styles = StyleSheet.create({
   cameraStatusRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
   cameraStatus: { flex: 1, fontSize: 11, textAlign: 'right' },
   feedbackBox: { borderWidth: 1, borderRadius: 16, padding: 13, gap: 7 },
+  captureNote: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  captureNoteText: { flex: 1, fontSize: 12, lineHeight: 18, textAlign: 'right' },
+  reportArea: { gap: 12 },
+  reportHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  reportClose: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   feedbackStatus: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   feedbackText: { fontSize: 13, lineHeight: 20, textAlign: 'right' },
   cue: { fontSize: 13, fontWeight: '800', lineHeight: 20, textAlign: 'right' },

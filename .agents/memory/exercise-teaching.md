@@ -102,6 +102,18 @@ or typing its name, and asking how to use it.
 visible posture. Ask for clarification when uncertain; a still photo never
 proves the full movement is correct or safe.
 
+For the workout camera coach, collect distinct still-frame feedback during the
+exercise, show it as a stable report after capture stops or the user moves to
+another exercise, and keep it visible until they close it. Group repeated notes
+instead of replacing the current message every eight seconds.
+
+**Why:** The owner needs enough time to read the technique feedback between
+exercises and explicitly asked that it not change when they move on.
+
+**How to apply:** Keep the report in session memory only, disclose that analysis
+uses still frames rather than full-motion video, and never save the camera
+images or report as a persistent history without a separate request.
+
 Treat this assistant's photos and conversation as transient, not a new saved
 photo archive or account backup.
 
