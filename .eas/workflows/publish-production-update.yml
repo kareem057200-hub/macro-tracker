@@ -19,5 +19,14 @@ jobs:
         uses: eas/use_npm_token
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
+      # Keep this aligned with the current Google Play build; update it after a new native release.
+      - name: Match installed Android runtime
+        run: |
+          cat > app.config.js <<'EOF'
+          module.exports = ({ config }) => ({
+            ...config,
+            runtimeVersion: '2c0935cc14f350dde4e044016d583eee5cc08c10',
+          });
+          EOF
       - name: Publish Android OTA update
         run: npx -y eas-cli@27.7.2 update --non-interactive --json --auto --message="Reviewed production OTA update" --channel="production" --platform="android"
