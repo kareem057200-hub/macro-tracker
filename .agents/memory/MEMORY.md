@@ -30,3 +30,4 @@
 - [Node nutrition test bundles](node-nutrition-test-bundles.md) — Keep React Native out of Node-bundled API nutrition tests because its package entry uses Flow syntax.
 - [AI usage accounting](ai-usage-accounting.md) — Admin per-user AI costs are estimates from logged provider usage, not exact Replit invoice entries.
 - [Mobile test runtime](mobile-test-runtime.md) — Node's strip-only TypeScript cannot run parameter-property modules; keep direct Node tests dependency-free or use a supported TS runner.
+- [Expo OTA delivery](expo-ota-delivery.md) — Check out source in custom workflows and match published runtime versions to the active store build.
