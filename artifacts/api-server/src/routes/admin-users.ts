@@ -11,6 +11,7 @@ import {
 import { accessGrantsTable, aiUsageEventsTable, db } from "@workspace/db";
 import { adminSubscriptionSummary } from "../lib/subscriptions";
 import { grantPromotionalEntitlement, RevenueCatHttpError } from "../lib/revenuecat-access";
+import { getAdminUserEmail, toIsoTimestamp } from "../lib/admin-user-data";
 import { requireAdmin } from "./admin";
 import { ADMIN_ADJUST_SOURCE } from "../lib/admin-access-policy";
 
@@ -27,13 +28,18 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
   const offset = parsed.data.offset ?? 0;
   const limit = parsed.data.limit ?? 25;
 
+  let failureStage = "clerk_user_list";
   try {
     const page = await clerkClient.users.getUserList({
       limit,
       offset,
       ...(query ? { query } : {}),
     });
+    if (!Array.isArray(page.data) || typeof page.totalCount !== "number") {
+      throw new Error("Invalid Clerk user-list response");
+    }
     const userIds = page.data.map((user) => user.id);
+    failureStage = "active_access_grants";
     const activeGrants = userIds.length
       ? await db.select().from(accessGrantsTable).where(and(
           inArray(accessGrantsTable.userId, userIds),
@@ -45,6 +51,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
     const monthStart = new Date();
     monthStart.setUTCDate(1);
     monthStart.setUTCHours(0, 0, 0, 0);
+    failureStage = "ai_usage_summary";
     const usageRows = userIds.length
       ? await db.select({
           userId: aiUsageEventsTable.userId,
@@ -67,6 +74,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
 
     let nextIndex = 0;
     const summaries = new Array(page.data.length);
+    failureStage = "subscription_summaries";
     const worker = async () => {
       while (nextIndex < page.data.length) {
         const index = nextIndex++;
@@ -79,8 +87,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
           const active = subscription.active;
           const promotionalActive = active && Boolean(activePromotionalGrant);
           const expiresAt = subscription.expiresAt ? Date.parse(subscription.expiresAt) : 0;
-          const email = user.emailAddresses.find((entry) => entry.id === user.primaryEmailAddressId)
-            ?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? "";
+          const email = getAdminUserEmail(user);
           const accessType = subscription.adjusted ? "manual" : subscription.storeActive && promotionalActive
             ? "combined"
             : promotionalActive
@@ -103,7 +110,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
                 totalTokens: usage?.totalTokens ?? 0,
                 estimatedUsd: Number(usage?.estimatedUsd ?? 0),
                 estimatedMonthUsd: Number(usage?.estimatedMonthUsd ?? 0),
-                lastUsedAt: usage?.lastUsedAt?.toISOString() ?? null,
+                lastUsedAt: toIsoTimestamp(usage?.lastUsedAt),
               };
             })(),
             subscription: {
@@ -118,8 +125,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
             },
           };
         } catch {
-          const email = user.emailAddresses.find((entry) => entry.id === user.primaryEmailAddressId)
-            ?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? "";
+          const email = getAdminUserEmail(user);
           summaries[index] = {
             userId: user.id,
             name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
@@ -133,7 +139,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
                 totalTokens: usage?.totalTokens ?? 0,
                 estimatedUsd: Number(usage?.estimatedUsd ?? 0),
                 estimatedMonthUsd: Number(usage?.estimatedMonthUsd ?? 0),
-                lastUsedAt: usage?.lastUsedAt?.toISOString() ?? null,
+                lastUsedAt: toIsoTimestamp(usage?.lastUsedAt),
               };
             })(),
             subscription: {
@@ -151,6 +157,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
       }
     };
     await Promise.all(Array.from({ length: Math.min(5, page.data.length) }, () => worker()));
+    failureStage = "response_validation";
     res.json(GetAdminUsersResponse.parse({
       total: page.totalCount,
       offset,
@@ -158,7 +165,10 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
       users: summaries,
     }));
   } catch (error) {
-    req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Admin user directory request failed");
+    req.log.error({
+      errorType: error instanceof Error ? error.name : "unknown",
+      failureStage,
+    }, "Admin user directory request failed");
     res.status(503).json({ error: "تعذر تحميل دليل المستخدمين الآن. حاول مرة أخرى." });
   }
 });
