@@ -22,6 +22,10 @@ export interface FavoriteFood {
   /** @maxLength 1000 */
   brand: string;
   source: FavoriteFoodSource;
+  /** @maxLength 200 */
+  sourceId?: string;
+  /** @maxLength 2000 */
+  sourceUrl?: string;
   /** @maxLength 500 */
   barcode?: string;
   /** @maxLength 2000 */

@@ -280,6 +280,104 @@ export const CreateAiMealRecommendationsResponse = zod.object({
 
 
 /**
+ * @summary Generate one recipe from nutrition references and the user's remaining macros
+ */
+export const createAiRecipeBodyIngredientPreferenceMax = 120;
+
+export const createAiRecipeBodyRemainingCaloriesMin = 0;
+export const createAiRecipeBodyRemainingCaloriesMax = 100000;
+
+export const createAiRecipeBodyRemainingProteinMin = 0;
+export const createAiRecipeBodyRemainingProteinMax = 10000;
+
+export const createAiRecipeBodyRemainingCarbsMin = 0;
+export const createAiRecipeBodyRemainingCarbsMax = 10000;
+
+export const createAiRecipeBodyRemainingFatMin = 0;
+export const createAiRecipeBodyRemainingFatMax = 10000;
+
+
+
+export const CreateAiRecipeBody = zod.object({
+  "sessionConsent": zod.boolean(),
+  "language": zod.enum(['ar', 'en']),
+  "ingredientPreference": zod.string().max(createAiRecipeBodyIngredientPreferenceMax).optional().describe('Optional requested ingredient; no diary foods are sent.'),
+  "remaining": zod.object({
+  "calories": zod.number().min(createAiRecipeBodyRemainingCaloriesMin).max(createAiRecipeBodyRemainingCaloriesMax),
+  "protein": zod.number().min(createAiRecipeBodyRemainingProteinMin).max(createAiRecipeBodyRemainingProteinMax),
+  "carbs": zod.number().min(createAiRecipeBodyRemainingCarbsMin).max(createAiRecipeBodyRemainingCarbsMax),
+  "fat": zod.number().min(createAiRecipeBodyRemainingFatMin).max(createAiRecipeBodyRemainingFatMax)
+})
+})
+
+export const createAiRecipeResponseRecipeTitleMax = 100;
+
+export const createAiRecipeResponseRecipeSummaryMax = 280;
+
+
+export const createAiRecipeResponseRecipeIngredientsItemCaloriesMin = 0;
+
+export const createAiRecipeResponseRecipeIngredientsItemProteinMin = 0;
+
+export const createAiRecipeResponseRecipeIngredientsItemCarbsMin = 0;
+
+export const createAiRecipeResponseRecipeIngredientsItemFatMin = 0;
+
+export const createAiRecipeResponseRecipeIngredientsMin = 2;
+export const createAiRecipeResponseRecipeIngredientsMax = 10;
+
+export const createAiRecipeResponseRecipeStepsItemMax = 500;
+
+export const createAiRecipeResponseRecipeStepsMin = 2;
+export const createAiRecipeResponseRecipeStepsMax = 8;
+
+export const createAiRecipeResponseRecipeTotalsCaloriesMin = 0;
+
+export const createAiRecipeResponseRecipeTotalsProteinMin = 0;
+
+export const createAiRecipeResponseRecipeTotalsCarbsMin = 0;
+
+export const createAiRecipeResponseRecipeTotalsFatMin = 0;
+
+export const createAiRecipeResponseRecipeSafetyNoteMax = 240;
+
+
+
+export const CreateAiRecipeResponse = zod.object({
+  "recipe": zod.object({
+  "title": zod.string().min(1).max(createAiRecipeResponseRecipeTitleMax),
+  "summary": zod.string().min(1).max(createAiRecipeResponseRecipeSummaryMax),
+  "servings": zod.literal(1),
+  "ingredients": zod.array(zod.object({
+  "foodId": zod.string(),
+  "name": zod.string(),
+  "grams": zod.number().min(1),
+  "calories": zod.number().min(createAiRecipeResponseRecipeIngredientsItemCaloriesMin),
+  "protein": zod.number().min(createAiRecipeResponseRecipeIngredientsItemProteinMin),
+  "carbs": zod.number().min(createAiRecipeResponseRecipeIngredientsItemCarbsMin),
+  "fat": zod.number().min(createAiRecipeResponseRecipeIngredientsItemFatMin),
+  "fiber": zod.number().nullish(),
+  "sugar": zod.number().nullish(),
+  "sodium": zod.number().nullish(),
+  "potassium": zod.number().nullish(),
+  "portion": zod.string(),
+  "sourceId": zod.string(),
+  "sourceUrl": zod.string().url(),
+  "preparation": zod.string().optional()
+})).min(createAiRecipeResponseRecipeIngredientsMin).max(createAiRecipeResponseRecipeIngredientsMax),
+  "steps": zod.array(zod.string().min(1).max(createAiRecipeResponseRecipeStepsItemMax)).min(createAiRecipeResponseRecipeStepsMin).max(createAiRecipeResponseRecipeStepsMax),
+  "totals": zod.object({
+  "calories": zod.number().min(createAiRecipeResponseRecipeTotalsCaloriesMin),
+  "protein": zod.number().min(createAiRecipeResponseRecipeTotalsProteinMin),
+  "carbs": zod.number().min(createAiRecipeResponseRecipeTotalsCarbsMin),
+  "fat": zod.number().min(createAiRecipeResponseRecipeTotalsFatMin)
+}),
+  "safetyNote": zod.string().min(1).max(createAiRecipeResponseRecipeSafetyNoteMax)
+})
+})
+
+
+/**
  * @summary Subscriber exercise guidance from text or a consented still photo
  */
 export const askExerciseAssistantBodyQuestionMax = 1000;
@@ -759,6 +857,10 @@ export const syncAccountFavoritesBodyEntriesItemFoodOneNameMax = 1000;
 
 export const syncAccountFavoritesBodyEntriesItemFoodOneBrandMax = 1000;
 
+export const syncAccountFavoritesBodyEntriesItemFoodOneSourceIdMax = 200;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOneSourceUrlMax = 2000;
+
 export const syncAccountFavoritesBodyEntriesItemFoodOneBarcodeMax = 500;
 
 export const syncAccountFavoritesBodyEntriesItemFoodOneImageMax = 2000;
@@ -795,7 +897,9 @@ export const SyncAccountFavoritesBody = zod.object({
   "id": zod.string().min(1).max(syncAccountFavoritesBodyEntriesItemFoodOneIdMax),
   "name": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneNameMax),
   "brand": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneBrandMax),
-  "source": zod.enum(['Open Food Facts', 'manual']),
+  "source": zod.enum(['Open Food Facts', 'USDA FoodData Central', 'manual']),
+  "sourceId": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneSourceIdMax).optional(),
+  "sourceUrl": zod.string().url().max(syncAccountFavoritesBodyEntriesItemFoodOneSourceUrlMax).optional(),
   "barcode": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneBarcodeMax).optional(),
   "image": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneImageMax).optional(),
   "serving": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneServingMax).optional(),
@@ -831,6 +935,10 @@ export const syncAccountFavoritesResponseEntriesItemFoodOneNameMax = 1000;
 
 export const syncAccountFavoritesResponseEntriesItemFoodOneBrandMax = 1000;
 
+export const syncAccountFavoritesResponseEntriesItemFoodOneSourceIdMax = 200;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneSourceUrlMax = 2000;
+
 export const syncAccountFavoritesResponseEntriesItemFoodOneBarcodeMax = 500;
 
 export const syncAccountFavoritesResponseEntriesItemFoodOneImageMax = 2000;
@@ -865,7 +973,9 @@ export const SyncAccountFavoritesResponse = zod.object({
   "id": zod.string().min(1).max(syncAccountFavoritesResponseEntriesItemFoodOneIdMax),
   "name": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneNameMax),
   "brand": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneBrandMax),
-  "source": zod.enum(['Open Food Facts', 'manual']),
+  "source": zod.enum(['Open Food Facts', 'USDA FoodData Central', 'manual']),
+  "sourceId": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneSourceIdMax).optional(),
+  "sourceUrl": zod.string().url().max(syncAccountFavoritesResponseEntriesItemFoodOneSourceUrlMax).optional(),
   "barcode": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneBarcodeMax).optional(),
   "image": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneImageMax).optional(),
   "serving": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneServingMax).optional(),

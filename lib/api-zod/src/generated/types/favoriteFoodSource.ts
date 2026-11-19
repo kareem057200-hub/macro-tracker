@@ -11,5 +11,6 @@ export type FavoriteFoodSource = typeof FavoriteFoodSource[keyof typeof Favorite
 
 export const FavoriteFoodSource = {
   Open_Food_Facts: 'Open Food Facts',
+  USDA_FoodData_Central: 'USDA FoodData Central',
   manual: 'manual',
 } as const;

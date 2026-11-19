@@ -12,6 +12,7 @@ export function foodSourceLabel(food: FoodSearchProduct): string {
       ? tx('إدخال بمساعدة AI')
       : tx('إدخال يدوي');
   }
+  if (food.source === 'USDA FoodData Central') return tx('مرجع USDA FoodData Central');
   return food.catalog === 'saudi' || food.marketCountry === 'Saudi Arabia'
     ? tx('Open Food Facts · السعودية')
     : tx('Open Food Facts · عالمي');
@@ -19,14 +20,14 @@ export function foodSourceLabel(food: FoodSearchProduct): string {
 
 /** Market availability and origin are reported separately and never merged. */
 export function foodMarketLabel(food: FoodSearchProduct): string {
-  if (food.source === 'manual') return '';
+  if (food.source !== 'Open Food Facts') return '';
   if (food.marketCountry === 'Saudi Arabia') return tx('متوفر في السعودية');
   if (food.marketCountries?.length) return tx('يباع في {0}', food.marketCountries[0]);
   return tx('سوق البيع غير محدد');
 }
 
 export function foodOriginLabel(food: FoodSearchProduct): string {
-  if (food.source === 'manual' || !food.originCountries?.length) return '';
+  if (food.source !== 'Open Food Facts' || !food.originCountries?.length) return '';
   return tx('بلد المنشأ: {0}', food.originCountries[0]);
 }
 
@@ -44,7 +45,7 @@ export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeo
       : aiAssistedManual && confidence === 'medium'
         ? tx('قراءة AI · تحقق')
         : confidence === 'high'
-          ? tx('ثقة عالية · مصدر الشركة')
+          ? food.source === 'USDA FoodData Central' ? tx('مرجع USDA موثوق') : tx('ثقة عالية · مصدر الشركة')
           : confidence === 'medium'
             ? tx('ثقة متوسطة · راجع الملصق')
             : confidence === 'low'

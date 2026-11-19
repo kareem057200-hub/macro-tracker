@@ -266,6 +266,129 @@ export interface AiMealRecommendationReply {
   suggestions: AiMealRecommendation[];
 }
 
+export type AiRecipeInputLanguage = typeof AiRecipeInputLanguage[keyof typeof AiRecipeInputLanguage];
+
+
+export const AiRecipeInputLanguage = {
+  ar: 'ar',
+  en: 'en',
+} as const;
+
+export type AiRecipeInputRemaining = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  fat: number;
+};
+
+export interface AiRecipeInput {
+  sessionConsent: boolean;
+  language: AiRecipeInputLanguage;
+  /**
+     * Optional requested ingredient; no diary foods are sent.
+     * @maxLength 120
+     */
+  ingredientPreference?: string;
+  remaining: AiRecipeInputRemaining;
+}
+
+export interface AiRecipeIngredient {
+  foodId: string;
+  name: string;
+  /** @minimum 1 */
+  grams: number;
+  /** @minimum 0 */
+  calories: number;
+  /** @minimum 0 */
+  protein: number;
+  /** @minimum 0 */
+  carbs: number;
+  /** @minimum 0 */
+  fat: number;
+  /** @nullable */
+  fiber?: number | null;
+  /** @nullable */
+  sugar?: number | null;
+  /** @nullable */
+  sodium?: number | null;
+  /** @nullable */
+  potassium?: number | null;
+  portion: string;
+  sourceId: string;
+  sourceUrl: string;
+  preparation?: string;
+}
+
+export interface AiRecipeTotals {
+  /** @minimum 0 */
+  calories: number;
+  /** @minimum 0 */
+  protein: number;
+  /** @minimum 0 */
+  carbs: number;
+  /** @minimum 0 */
+  fat: number;
+}
+
+export type AiRecipeServings = typeof AiRecipeServings[keyof typeof AiRecipeServings];
+
+
+export const AiRecipeServings = {
+  NUMBER_1: 1,
+} as const;
+
+export interface AiRecipe {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 280
+     */
+  summary: string;
+  servings: AiRecipeServings;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  ingredients: AiRecipeIngredient[];
+  /**
+     * @minItems 2
+     * @maxItems 8
+     * @items.minLength 1
+     * @items.maxLength 500
+     */
+  steps: string[];
+  totals: AiRecipeTotals;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  safetyNote: string;
+}
+
+export interface AiRecipeReply {
+  recipe: AiRecipe;
+}
+
 export type ExerciseAssistantInputIntent = typeof ExerciseAssistantInputIntent[keyof typeof ExerciseAssistantInputIntent];
 
 
@@ -879,6 +1002,7 @@ export type FavoriteFoodSource = typeof FavoriteFoodSource[keyof typeof Favorite
 
 export const FavoriteFoodSource = {
   Open_Food_Facts: 'Open Food Facts',
+  USDA_FoodData_Central: 'USDA FoodData Central',
   manual: 'manual',
 } as const;
 
@@ -925,6 +1049,10 @@ export interface FavoriteFood {
   /** @maxLength 1000 */
   brand: string;
   source: FavoriteFoodSource;
+  /** @maxLength 200 */
+  sourceId?: string;
+  /** @maxLength 2000 */
+  sourceUrl?: string;
   /** @maxLength 500 */
   barcode?: string;
   /** @maxLength 2000 */

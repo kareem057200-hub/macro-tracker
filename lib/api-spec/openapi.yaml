@@ -129,6 +129,29 @@ paths:
         "429": { description: Another AI request is in progress }
         "502": { description: No valid meal idea could be generated }
         "503": { description: Subscription verification unavailable }
+  /openai/ai-recipe:
+    post:
+      operationId: createAiRecipe
+      summary: Generate one recipe from nutrition references and the user's remaining macros
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiRecipeInput" }
+      responses:
+        "200":
+          description: A generated recipe with nutrition recalculated from USDA reference foods
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiRecipeReply" }
+        "400": { description: Invalid request or consent missing }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "422": { description: Ingredient not in reference catalog or no suitable recipe found }
+        "429": { description: Another AI request is in progress }
+        "502": { description: Model returned an invalid recipe }
+        "503": { description: Subscription verification unavailable }
   /openai/exercise-assistant:
     post:
       operationId: askExerciseAssistant
@@ -1087,6 +1110,75 @@ components:
           minItems: 1
           maxItems: 3
           items: { $ref: "#/components/schemas/AiMealRecommendation" }
+    AiRecipeInput:
+      type: object
+      required: [sessionConsent, language, remaining]
+      properties:
+        sessionConsent: { type: boolean }
+        language: { type: string, enum: [ar, en] }
+        ingredientPreference:
+          type: string
+          maxLength: 120
+          description: Optional requested ingredient; no diary foods are sent.
+        remaining:
+          type: object
+          required: [calories, protein, carbs, fat]
+          properties:
+            calories: { type: number, minimum: 0, maximum: 100000 }
+            protein: { type: number, minimum: 0, maximum: 10000 }
+            carbs: { type: number, minimum: 0, maximum: 10000 }
+            fat: { type: number, minimum: 0, maximum: 10000 }
+    AiRecipeIngredient:
+      type: object
+      required: [foodId, name, grams, calories, protein, carbs, fat, portion, sourceId, sourceUrl]
+      properties:
+        foodId: { type: string }
+        name: { type: string }
+        grams: { type: number, minimum: 1 }
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        carbs: { type: number, minimum: 0 }
+        fat: { type: number, minimum: 0 }
+        fiber: { type: number, nullable: true }
+        sugar: { type: number, nullable: true }
+        sodium: { type: number, nullable: true }
+        potassium: { type: number, nullable: true }
+        portion: { type: string }
+        sourceId: { type: string }
+        sourceUrl: { type: string, format: uri }
+        preparation: { type: string }
+    AiRecipeTotals:
+      type: object
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        carbs: { type: number, minimum: 0 }
+        fat: { type: number, minimum: 0 }
+    AiRecipe:
+      type: object
+      required: [title, summary, servings, ingredients, steps, totals, safetyNote]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        summary: { type: string, minLength: 1, maxLength: 280 }
+        servings: { type: integer, enum: [1] }
+        ingredients:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items: { $ref: "#/components/schemas/AiRecipeIngredient" }
+        steps:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items: { type: string, minLength: 1, maxLength: 500 }
+        totals: { $ref: "#/components/schemas/AiRecipeTotals" }
+        safetyNote: { type: string, minLength: 1, maxLength: 240 }
+    AiRecipeReply:
+      type: object
+      required: [recipe]
+      properties:
+        recipe: { $ref: "#/components/schemas/AiRecipe" }
     ExerciseAssistantInput:
       type: object
       properties:
@@ -1603,7 +1695,9 @@ components:
         id: { type: string, minLength: 1, maxLength: 500 }
         name: { type: string, maxLength: 1000 }
         brand: { type: string, maxLength: 1000 }
-        source: { type: string, enum: ["Open Food Facts", manual] }
+        source: { type: string, enum: ["Open Food Facts", "USDA FoodData Central", manual] }
+        sourceId: { type: string, maxLength: 200 }
+        sourceUrl: { type: string, format: uri, maxLength: 2000 }
         barcode: { type: string, maxLength: 500 }
         image: { type: string, maxLength: 2000 }
         serving: { type: string, maxLength: 500 }

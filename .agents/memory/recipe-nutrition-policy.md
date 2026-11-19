@@ -25,3 +25,9 @@ Recipe-code sharing is an explicit public snapshot, not automatic publication of
 **Why:** Anyone can look up a short code such as K1; a code is a public identifier, not a password or proof of ownership.
 
 **How to apply:** Require authenticated ownership and explicit disclosure/consent for publication, keep public output limited to recipe data, allow revocation, and require deliberate republishing after private edits.
+
+AI-generated recipes may accept broad preference words such as “egg,” but only resolve ingredients against fixed USDA references and calculate nutrition from those references. Keep broad preference aliases scoped to recipe generation; ordinary food logging must continue requiring preparation-specific matches when cooking state changes nutrition.
+
+**Why:** A generic “egg” preference is useful for generating a recipe, but treating bare “egg” as a logging reference would silently select raw egg values for boiled or cooked food.
+
+**How to apply:** Add permissive aliases in the recipe-preference matcher only. Do not add them to the shared food-reference matcher unless the nutrition is invariant across preparations.

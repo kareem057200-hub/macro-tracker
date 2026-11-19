@@ -30,7 +30,9 @@ export type FoodProduct = {
   nutritionConfidenceReason?: string;
   nutritionBasis?: '100g' | '100ml';
   nutritionComplete?: true;
-  source: 'Open Food Facts' | 'manual';
+  source: 'Open Food Facts' | 'USDA FoodData Central' | 'manual';
+  sourceId?: string;
+  sourceUrl?: string;
   recipe?: import('./recipes').RecipeDefinition;
 };
 
