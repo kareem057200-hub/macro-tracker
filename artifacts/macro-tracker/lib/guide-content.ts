@@ -135,10 +135,10 @@ export const GUIDE: GuideGroup[] = [
       {
         id: 'macro-chart', icon: 'pie-chart', href: '/history', keywords: 'macro distribution average chart pie ماكروز توزيع متوسط مخطط',
         title: { ar: 'شاهد توزيع الماكروز ومتوسطها', en: 'View macro distribution and averages' },
-        summary: { ar: 'مخطط آخر 7 أيام يعرض نسب البروتين والكارب والدهون ومتوسط القيم اليومية.', en: 'A 7-day chart shows protein, carbs and fat shares plus daily averages.' },
+        summary: { ar: 'اختر 7 أو 10 أو 14 أو 30 يومًا، أو حدّد تاريخ بداية ونهاية لرؤية توزيع الماكروز ومتوسطها.', en: 'Choose 7, 10, 14 or 30 days, or enter a start and end date to view macro distribution and averages.' },
         steps: [
           { ar: 'افتح السجل وانزل إلى بطاقة توزيع العناصر الغذائية.', en: 'Open History and scroll to Nutrition Distribution.' },
-          { ar: 'راجع النسب والغرامات وعدد أيام التسجيل؛ المتوسط يحسب الأيام المسجلة فقط.', en: 'Review percentages, grams and logged days; averages use logged days only.' },
+          { ar: 'اختر المدة من الأزرار أو أدخل تاريخي البداية والنهاية؛ المتوسط يحسب الأيام المسجلة فقط.', en: 'Choose a preset or enter start and end dates; averages use logged days only.' },
         ],
       },
     ],
@@ -190,10 +190,10 @@ export const GUIDE: GuideGroup[] = [
       {
         id: 'session-comparison', icon: 'bar-chart-2', href: '/workouts', keywords: 'compare workout sessions progress compare sets مقارنة جلسات تمرين تقدم',
         title: { ar: 'قارن جلسات التمرين', en: 'Compare workout sessions' },
-        summary: { ar: 'قارن الأوزان والتكرارات لكل تمرين مع جلستك السابقة للجدول نفسه.', en: 'Compare each exercise’s weights and reps with the previous session for that plan.' },
+        summary: { ar: 'قارن أوزان وعدات آخر محاولتين، ثم راجع أعلى وزن والعدات لكل تمرين خلال أسبوعين.', en: 'Compare your last two attempts, then review each exercise’s top weight and reps across two weeks.' },
         steps: [
           { ar: 'سجّل الجلسة واحفظها حتى تظهر في سجل الجدول.', en: 'Finish and save a session so it appears in the plan history.' },
-          { ar: 'افتح الجدول لمقارنة الجلسة بآخر مرة، أو راجع المقارنة أثناء الجلسة الحالية.', en: 'Open the plan to compare with last time, or view comparisons during a session.' },
+          { ar: 'افتح مقارنة الأداء أسبوعيًا للتنقل بين فترات الأسبوعين، أو راجع آخر محاولتين أثناء الجلسة.', en: 'Use Weekly Performance to browse two-week periods, or review the last two attempts during a session.' },
           { ar: 'تُقارن المجموعات المسجلة؛ لا تظهر مقارنة إذا لم يوجد سجل سابق.', en: 'Logged sets are compared; no comparison appears without an earlier session.' },
         ],
       },

@@ -4,7 +4,8 @@ import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { router, useNavigation } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SmallTag, VirtualizedPage } from '@/components/MacroUI';
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
 import { useMacro, type WorkoutSessionExercise, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
@@ -13,9 +14,20 @@ import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise } from '@/lib/exercise-library';
 import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 import { validateSessionField } from '@/lib/workout-set-targets';
-import { findPreviousExercisePerformance } from '@/lib/workout-comparison';
+import { findRecentExercisePerformances } from '@/lib/workout-comparison';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
+type CompletedWorkoutSummary = { planName: string; completedSets: number; totalSets: number; exerciseCount: number };
+
+function completionEncouragement(completedSets: number) {
+  switch (completedSets % 5) {
+    case 0: return tx('أحسنت! التزامك اليوم يصنع فرقًا أكبر من أي يوم مثالي.');
+    case 1: return tx('أنجزت ما وعدت به نفسك. خذ وقتك للتعافي وارجع أقوى.');
+    case 2: return tx('كل جلسة مكتملة خطوة واضحة نحو هدفك. عمل رائع.');
+    case 3: return tx('قوتك تظهر في الاستمرار، وليس في يوم واحد فقط.');
+    default: return tx('تمرينك اكتمل. احتفل بتقدمك واستعد للجلسة القادمة.');
+  }
+}
 
 function clockLabel(seconds: number) {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -66,9 +78,11 @@ export default function WorkoutSessionScreen() {
   confirmRef.current = confirm;
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  const restHapticEndRef = useRef<number | null>(null);
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
+  const [completionSummary, setCompletionSummary] = useState<CompletedWorkoutSummary | null>(null);
   useUnsavedWork('workout-session', !!activeWorkout);
 
   useEffect(() => {
@@ -97,7 +111,15 @@ export default function WorkoutSessionScreen() {
     const timer = setInterval(() => {
       const current = Date.now();
       setNow(current);
-      if (current >= restEndsAt) setRestEndsAt(null);
+      if (current >= restEndsAt) {
+        if (restHapticEndRef.current !== restEndsAt) {
+          restHapticEndRef.current = restEndsAt;
+          if (Platform.OS !== 'web') {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          }
+        }
+        setRestEndsAt(null);
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, [restEndsAt]);
@@ -181,6 +203,7 @@ export default function WorkoutSessionScreen() {
     if (set.restSeconds > 0) {
       const end = Date.now() + set.restSeconds * 1000;
       setNow(Date.now());
+      restHapticEndRef.current = null;
       setRestEndsAt(end);
     }
   };
@@ -200,8 +223,17 @@ export default function WorkoutSessionScreen() {
       label: tx('إنهاء وحفظ'),
       onConfirm: () => {
         allowRouteRemovalRef.current = true;
+        setCompletionSummary({
+          planName: activeWorkout!.planName,
+          completedSets,
+          totalSets,
+          exerciseCount: activeWorkout!.exercises.length,
+        });
+        if (Platform.OS !== 'web') {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        }
+        setRestEndsAt(null);
         finishWorkout();
-        router.replace('/workouts');
         setTimeout(() => { allowRouteRemovalRef.current = false; }, 0);
       },
     });
@@ -221,6 +253,32 @@ export default function WorkoutSessionScreen() {
   if (!activeWorkout) {
     return (
       <Page>
+        {completionSummary ? (
+          <>
+            <View style={logicalStyle(styles.completionHeader)}>
+              <View style={logicalStyle([styles.completionIcon, { backgroundColor: colors.primary }])}>
+                <Feather name="check" size={28} color={colors.primaryForeground} />
+              </View>
+              <Heading title={tx('أنهيت تمرينك!')} subtitle={completionSummary.planName} />
+            </View>
+            <Card style={logicalStyle([styles.completionCard, { borderColor: colors.primary }])}>
+              <Text style={logicalStyle([styles.completionMessage, { color: colors.foreground }])}>
+                {completionEncouragement(completionSummary.completedSets)}</Text>
+              <Text style={logicalStyle([styles.completionStats, { color: colors.mutedForeground }])}>
+                {tx('{0} مجموعة مكتملة', completionSummary.completedSets)} · {completionSummary.exerciseCount} {tx('تمارين')}
+              </Text>
+              <Text style={logicalStyle([styles.completionCaption, { color: colors.mutedForeground }])}>
+                {tx('تم حفظ أوزانك وعداتك للمقارنة في جلساتك القادمة.')}</Text>
+            </Card>
+            <ActionButton
+              title={tx('العودة إلى تماريني')}
+              onPress={() => router.replace('/workouts')}
+              icon={<Feather name="activity" size={18} color={colors.primaryForeground} />}
+              testID="completion-return-to-workouts"
+            />
+          </>
+        ) : (
+          <>
         <View style={logicalStyle(styles.topBar)}>
           <Pressable
             accessibilityRole="button"
@@ -242,6 +300,8 @@ export default function WorkoutSessionScreen() {
             icon={<Feather name="activity" size={18} color={colors.primaryForeground} />}
           />
         ) : null}
+          </>
+        )}
       </Page>
     );
   }
@@ -320,7 +380,9 @@ export default function WorkoutSessionScreen() {
   );
 
   const renderExercise = ({ item: exercise, index: exerciseIndex }: { item: WorkoutSessionExercise; index: number }) => {
-    const previousPerformance = findPreviousExercisePerformance(workoutSessions, activeWorkout, exercise);
+    const recentPerformances = findRecentExercisePerformances(workoutSessions, activeWorkout, exercise, 2);
+    const previousPerformance = recentPerformances[0] ?? null;
+    const earlierPerformance = recentPerformances[1] ?? null;
     const previousDate = previousPerformance
       ? new Date(previousPerformance.session.completedAt ?? previousPerformance.session.startedAt)
           .toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })
@@ -365,7 +427,10 @@ export default function WorkoutSessionScreen() {
             textAlign: 'right',
           })}>
             {previousPerformance
-              ? tx('مقارنة مع آخر جلسة · {0}', previousDate ?? '')
+              ? tx('آخر مرة {0} · قبلها {1}', previousDate ?? '', earlierPerformance
+                ? new Date(earlierPerformance.session.completedAt ?? earlierPerformance.session.startedAt)
+                    .toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })
+                : tx('لا يوجد سجل سابق'))
               : tx('لا يوجد سجل سابق لهذا التمرين. ستظهر المقارنة بعد حفظ جلسة.')}
           </Text>
         </View>
@@ -378,6 +443,7 @@ export default function WorkoutSessionScreen() {
 
         {exercise.sets.map((set, setIndex) => {
           const previousSet = previousPerformance?.exercise.sets[setIndex];
+          const earlierSet = earlierPerformance?.exercise.sets[setIndex];
           return (
             <View key={set.id} style={logicalStyle([styles.setCard, {
               borderColor: setHasError(set.id) ? colors.destructive : set.completed ? colors.primary : colors.border,
@@ -437,22 +503,32 @@ export default function WorkoutSessionScreen() {
                   );
                 })}
               </View>
-              {previousPerformance ? (
-                previousSet?.completed ? (
+              {previousPerformance || earlierPerformance ? (
+                previousSet?.completed || earlierSet?.completed ? (
                   <View style={logicalStyle([styles.comparisonCard, { backgroundColor: colors.card, borderColor: colors.border }])}>
-                    <View style={logicalStyle(styles.comparisonRow)}>
-                      <Text style={logicalStyle([styles.comparisonLabel, { color: colors.mutedForeground }])}>{tx('السابق')}</Text>
-                      <Text style={logicalStyle([styles.comparisonValue, { color: colors.foreground }])}>{formatSetPerformance(previousSet, holdExercise)}</Text>
-                    </View>
+                    {previousSet?.completed ? (
+                      <View style={logicalStyle(styles.comparisonRow)}>
+                        <Text style={logicalStyle([styles.comparisonLabel, { color: colors.mutedForeground }])}>{tx('آخر مرة')}</Text>
+                        <Text style={logicalStyle([styles.comparisonValue, { color: colors.foreground }])}>{formatSetPerformance(previousSet, holdExercise)}</Text>
+                      </View>
+                    ) : null}
+                    {earlierSet?.completed ? (
+                      <View style={logicalStyle(styles.comparisonRow)}>
+                        <Text style={logicalStyle([styles.comparisonLabel, { color: colors.mutedForeground }])}>{tx('المرة التي قبلها')}</Text>
+                        <Text style={logicalStyle([styles.comparisonValue, { color: colors.foreground }])}>{formatSetPerformance(earlierSet, holdExercise)}</Text>
+                      </View>
+                    ) : null}
                     {set.completed ? (
                       <>
                         <View style={logicalStyle(styles.comparisonRow)}>
                           <Text style={logicalStyle([styles.comparisonLabel, { color: colors.mutedForeground }])}>{tx('هذه المرة')}</Text>
                           <Text style={logicalStyle([styles.comparisonValue, { color: colors.foreground }])}>{formatSetPerformance(set, holdExercise)}</Text>
                         </View>
-                        <Text style={logicalStyle({ color: colors.primary, fontSize: 11, fontWeight: '800', textAlign: 'right' })}>
-                          {tx('الفرق')}: {formatDifference(set.weightKg, previousSet.weightKg, 'كغ')} · {formatDifference(set.reps, previousSet.reps, repUnit)}
-                        </Text>
+                        {previousSet?.completed ? (
+                          <Text style={logicalStyle({ color: colors.primary, fontSize: 11, fontWeight: '800', textAlign: 'right' })}>
+                            {tx('الفرق عن آخر مرة')}: {formatDifference(set.weightKg, previousSet.weightKg, 'كغ')} · {formatDifference(set.reps, previousSet.reps, repUnit)}
+                          </Text>
+                        ) : null}
                       </>
                     ) : (
                       <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'right' })}>
@@ -534,6 +610,12 @@ export default function WorkoutSessionScreen() {
 }
 
 const styles = StyleSheet.create({
+  completionHeader: { alignItems: 'center', gap: 12, marginVertical: 12 },
+  completionIcon: { width: 62, height: 62, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  completionCard: { alignItems: 'center', gap: 14, borderWidth: 1 },
+  completionMessage: { fontSize: 17, fontWeight: '800', lineHeight: 26, textAlign: 'center', writingDirection: 'rtl' },
+  completionStats: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  completionCaption: { fontSize: 11, lineHeight: 18, textAlign: 'center', writingDirection: 'rtl' },
   guideButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   seatNote: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
   seatNoteText: { flex: 1, fontSize: 13, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },

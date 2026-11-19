@@ -6,14 +6,18 @@ import {
   cancelLocalReminder,
   createLocalReminderId,
   ensureLocalReminderPermission,
+  getLocalReminderDiagnostics,
   formatLocalReminderTime,
   loadLocalReminders,
   LocalReminderError,
+  reconcileLocalReminderSchedules,
   MAX_LOCAL_REMINDERS,
   parseLocalReminderTime,
   REMINDER_INTERVAL_HOURS,
   saveLocalReminders,
   scheduleLocalReminder,
+  scheduleLocalReminderTest,
+  type LocalReminderDiagnostics,
   type LocalReminder,
   type ReminderInterval,
   type ReminderFrequency,
@@ -21,6 +25,7 @@ import {
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AppState,
   Alert,
   Linking,
   Platform,
@@ -67,6 +72,8 @@ export default function RemindersScreen() {
   const [busyReminderId, setBusyReminderId] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
+  const [notificationStatus, setNotificationStatus] = useState<LocalReminderDiagnostics | null>(null);
+  const [testPending, setTestPending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -74,20 +81,33 @@ export default function RemindersScreen() {
   const [intervalHours, setIntervalHours] = useState<ReminderInterval>(1);
   const [time, setTime] = useState('09:00');
 
-  const refreshReminders = useCallback(async () => {
-    setLoading(true);
-    setFormError('');
+  const refreshReminders = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    if (showLoading) setFormError('');
     try {
-      setReminders(await loadLocalReminders());
+      const stored = await loadLocalReminders();
+      const reconciled = await reconcileLocalReminderSchedules(stored);
+      setReminders(reconciled.reminders);
+      setNotificationStatus(await getLocalReminderDiagnostics());
+      if (reconciled.restored > 0) {
+        setNotice(tx('أعدنا جدولة {0} من التذكيرات التي لم تكن نشطة.', reconciled.restored));
+      }
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : tx('تعذر تحميل التذكيرات المحفوظة.'));
+      if (showLoading) setFormError(error instanceof Error ? error.message : tx('تعذر تحميل التذكيرات المحفوظة.'));
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refreshReminders();
+    void refreshReminders(true);
+  }, [refreshReminders]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshReminders(false);
+    });
+    return () => subscription.remove();
   }, [refreshReminders]);
 
   const handleError = (error: unknown) => {
@@ -185,6 +205,7 @@ export default function RemindersScreen() {
       setReminders(next);
       resetForm();
       setNotice(tx(previous ? 'تم تحديث التذكير.' : 'تم حفظ التذكير على هذا الجهاز.'));
+      void refreshReminders(false);
     } catch (error) {
       handleError(error);
     } finally {
@@ -220,6 +241,7 @@ export default function RemindersScreen() {
           throw error;
         }
         setReminders(next);
+        void refreshReminders(false);
         return;
       }
 
@@ -239,6 +261,7 @@ export default function RemindersScreen() {
         throw error;
       }
       setReminders(next);
+      void refreshReminders(false);
     } catch (error) {
       handleError(error);
     } finally {
@@ -269,6 +292,7 @@ export default function RemindersScreen() {
       setReminders(next);
       if (editingId === item.id) resetForm();
       setNotice(tx('تم حذف التذكير.'));
+      void refreshReminders(false);
     } catch (error) {
       handleError(error);
     } finally {
@@ -286,6 +310,26 @@ export default function RemindersScreen() {
       { text: tx('إلغاء'), style: 'cancel' },
       { text: tx('حذف'), style: 'destructive', onPress: remove },
     ]);
+  };
+
+  const testNotification = async () => {
+    setFormError('');
+    setNotice('');
+    setTestPending(true);
+    let scheduled = false;
+    try {
+      await scheduleLocalReminderTest();
+      scheduled = true;
+      setNotice(tx('جدولنا إشعارًا تجريبيًا ليظهر بعد 10 ثوانٍ.'));
+      setTimeout(() => {
+        setTestPending(false);
+        void refreshReminders(false);
+      }, 11000);
+    } catch (error) {
+      handleError(error);
+    } finally {
+      if (!scheduled) setTestPending(false);
+    }
   };
 
   const frequencyLabel = (item: LocalReminder) => item.frequency === 'daily'
@@ -327,6 +371,53 @@ export default function RemindersScreen() {
         <Text style={[styles.disclaimer, textDirection, { color: colors.mutedForeground }]}>
           {tx('هذه رسائل تذكير تختارها بنفسك، وليست نصيحة طبية أو توصية بجرعة.')}
         </Text>
+      </Card>
+
+      <Card style={styles.infoCard}>
+        <View style={[styles.infoRow, { flexDirection: rowDirection }]}>
+          <Feather name="bell" size={17} color={colors.primary} />
+          <Text style={[styles.infoTitle, textDirection, { color: colors.foreground }]}>
+            {tx('فحص وصول الإشعارات')}</Text>
+        </View>
+        <Text style={[styles.infoText, textDirection, { color: notificationStatus?.androidChannelBlocked || !notificationStatus?.permissionGranted ? colors.destructive : colors.mutedForeground }]}>
+          {loading && !notificationStatus
+            ? tx('جارٍ فحص الإشعارات...')
+            : !notificationStatus?.supported
+            ? tx('افتح التطبيق المثبت على الهاتف لفحص الإشعارات.')
+            : notificationStatus.androidChannelBlocked
+              ? tx('قناة التذكيرات مكتومة من إعدادات الهاتف. افتح الإعدادات وفعّل صوت وظهور الإشعارات.')
+              : !notificationStatus.permissionGranted
+                ? tx('إذن الإشعارات غير مفعّل. اضغط اختبار الإشعار واسمح به.')
+                : tx('الإذن مفعّل · {0} تذكيرات مجدولة من {1}', notificationStatus.scheduledCount, reminders.filter((item) => item.enabled).length)}
+        </Text>
+        <ActionButton
+          title={testPending ? tx('جارٍ جدولة الاختبار') : tx('اختبر إشعارًا بعد 10 ثوانٍ')}
+          onPress={() => { void testNotification(); }}
+          loading={testPending}
+          disabled={Platform.OS === 'web' || loading || busy || testPending}
+          secondary
+          icon={<Feather name="bell" size={16} color={colors.secondaryForeground} />}
+          testID="test-local-reminder-notification"
+        />
+        <ActionButton
+          title={tx('أعد فحص جدول التذكيرات')}
+          onPress={() => { void refreshReminders(false); }}
+          secondary
+          disabled={loading || testPending || busyReminderId !== null}
+          icon={<Feather name="refresh-cw" size={16} color={colors.secondaryForeground} />}
+          testID="refresh-local-reminder-status"
+        />
+        {notificationStatus && ((!notificationStatus.canAskAgain && !notificationStatus.permissionGranted) || notificationStatus.androidChannelBlocked) ? (
+          <ActionButton
+            title={tx('افتح إعدادات الإشعارات')}
+            onPress={() => {
+              void Linking.openSettings().catch(() => setFormError(tx('تعذر فتح إعدادات الهاتف. افتحها يدويًا وفعّل الإشعارات.')));
+            }}
+            secondary
+            icon={<Feather name="settings" size={16} color={colors.secondaryForeground} />}
+            testID="open-notification-settings"
+          />
+        ) : null}
       </Card>
 
       <Card style={styles.formCard}>

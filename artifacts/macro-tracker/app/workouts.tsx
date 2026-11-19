@@ -11,6 +11,7 @@ import {
   type WorkoutPlan,
   type WorkoutSession,
   type WorkoutSessionExercise,
+  todayKey,
 } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import ExerciseLibraryModal from '@/components/ExerciseLibrary';
@@ -22,7 +23,13 @@ import {
 } from '@/lib/workout-set-targets';
 import { getLibraryExercise, exerciseMatchesLibrary as matchesLibrary, type LibraryExercise } from '@/lib/exercise-library';
 import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
-import { findPreviousWorkoutSession, pairWorkoutExercises } from '@/lib/workout-comparison';
+import {
+  findPreviousWorkoutSession,
+  getWorkoutWeekRange,
+  pairWeeklyExerciseSummaries,
+  pairWorkoutExercises,
+  summarizeWorkoutWeek,
+} from '@/lib/workout-comparison';
 
 type ExerciseDraft = {
   id: string;
@@ -224,6 +231,106 @@ function WorkoutSessionComparison({ current, previous }: { current: WorkoutSessi
         {tx('حجم الأوزان يجمع الوزن المسجل × التكرارات للمجموعات غير الزمنية فقط، ولا يشمل وزن الجسم.')}
       </Text>
     </View>
+  );
+}
+
+function WeeklyWorkoutComparison({ sessions }: { sessions: WorkoutSession[] }) {
+  const colors = useColors();
+  const [weekOffset, setWeekOffset] = useState(0);
+  const anchor = todayKey();
+  const newerRange = getWorkoutWeekRange(anchor, weekOffset - 1);
+  const olderRange = getWorkoutWeekRange(anchor, weekOffset - 2);
+  const newerWeek = summarizeWorkoutWeek(sessions, newerRange);
+  const olderWeek = summarizeWorkoutWeek(sessions, olderRange);
+  const pairs = pairWeeklyExerciseSummaries(newerWeek, olderWeek);
+  const dateLabel = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(uiLocale(), {
+    day: 'numeric',
+    month: 'short',
+  });
+  const rangeLabel = (start: string, end: string) => `${dateLabel(start)} – ${dateLabel(end)}`;
+  const formatWeight = (weight: number) => weight > 0
+    ? tx('{0} كغ', weight.toLocaleString(uiLocale()))
+    : tx('وزن الجسم');
+
+  return (
+    <Card style={logicalStyle([styles.weeklyComparisonCard, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+      <View style={logicalStyle(styles.comparisonHeading)}>
+        <Feather name="bar-chart-2" size={18} color={colors.primary} />
+        <View style={logicalStyle(styles.alignEnd)}>
+          <Text style={logicalStyle([styles.historyTitle, { color: colors.foreground }])}>{tx('مقارنة الأداء أسبوعيًا')}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+            {tx('قارن الأوزان والعدات أسبوعًا بأسبوع؛ لا تحكم من يوم واحد.')}</Text>
+        </View>
+      </View>
+
+      <View style={logicalStyle(styles.weekNavigation)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tx('عرض الأسبوعين الأقدم')}
+          onPress={() => setWeekOffset((current) => Math.max(current - 1, -12))}
+          disabled={weekOffset <= -12}
+          style={logicalStyle([styles.weekNavButton, { backgroundColor: colors.card, opacity: weekOffset <= -12 ? 0.4 : 1 }])}
+          testID="older-workout-weeks"
+        >
+          <Feather name="chevron-right" size={17} color={colors.foreground} />
+        </Pressable>
+        <View style={logicalStyle(styles.weekRangeLabels)}>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.foreground }])}>
+            {weekOffset === 1 ? tx('الأسبوع الجاري حتى اليوم') : tx('الأسبوع الأحدث')}: {rangeLabel(newerRange.start, newerRange.end)}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+            {weekOffset === 1 ? tx('الأسبوع السابق') : tx('الأسبوع الأسبق')}: {rangeLabel(olderRange.start, olderRange.end)}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tx('عرض الأسبوعين الأحدث')}
+          onPress={() => setWeekOffset((current) => Math.min(current + 1, 1))}
+          disabled={weekOffset >= 1}
+          style={logicalStyle([styles.weekNavButton, { backgroundColor: colors.card, opacity: weekOffset >= 1 ? 0.4 : 1 }])}
+          testID="newer-workout-weeks"
+        >
+          <Feather name="chevron-left" size={17} color={colors.foreground} />
+        </Pressable>
+      </View>
+
+      {!pairs.length ? (
+        <Text style={logicalStyle([styles.comparisonFootnote, { color: colors.mutedForeground }])}>
+          {tx('لا توجد تمارين مكتملة في هذين الأسبوعين بعد.')}</Text>
+      ) : (
+        <View style={logicalStyle(styles.weekExerciseList)}>
+          {pairs.map(({ current, previous }) => {
+            const name = current?.name ?? previous?.name ?? '';
+            const repUnit = isHoldExercise(current?.libraryId ?? previous?.libraryId) ? tx('ثواني') : tx('عدة');
+            return (
+              <View key={current?.key ?? previous?.key} style={logicalStyle([styles.weekExercise, { borderTopColor: colors.border }])}>
+                <Text style={logicalStyle([styles.exerciseName, { color: colors.foreground }])}>{name}</Text>
+                {current ? (
+                  <Text style={logicalStyle([styles.weekExerciseValue, { color: colors.foreground }])}>
+                    {tx('الأحدث')}: {formatWeight(current.maxWeightKg)} · {current.reps} {repUnit} · {current.completedSets} {tx('مجموعة')}
+                  </Text>
+                ) : (
+                  <Text style={logicalStyle([styles.weekExerciseValue, { color: colors.mutedForeground }])}>
+                    {tx('لم يُسجل هذا التمرين في الأسبوع الأحدث.')}</Text>
+                )}
+                {previous ? (
+                  <Text style={logicalStyle([styles.weekExerciseValue, { color: colors.mutedForeground }])}>
+                    {tx('الأسبق')}: {formatWeight(previous.maxWeightKg)} · {previous.reps} {repUnit} · {previous.completedSets} {tx('مجموعة')}
+                  </Text>
+                ) : (
+                  <Text style={logicalStyle([styles.weekExerciseValue, { color: colors.mutedForeground }])}>
+                    {tx('لا يوجد أداء سابق لهذا التمرين في الأسبوع الأسبق.')}</Text>
+                )}
+                {current && previous ? (
+                  <Text style={logicalStyle([styles.weekDifference, { color: colors.primary }])}>
+                    {tx('فرق أعلى وزن')}: {formatWorkoutDifference(current.maxWeightKg, previous.maxWeightKg)} {tx('كغ')}
+                    {' · '}{tx('فرق العدات')}: {formatWorkoutDifference(current.reps, previous.reps)}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Card>
   );
 }
 
@@ -453,6 +560,7 @@ export default function WorkoutsScreen() {
 
       <WorkoutPlannerEntry onPress={() => setPlannerOpen(true)} />
       <ExerciseAssistantEntry onPress={() => setAssistantOpen(true)} />
+      <WeeklyWorkoutComparison sessions={workoutSessions} />
 
       {!editorVisible ? (
         <>
@@ -846,5 +954,13 @@ const styles = StyleSheet.create({
   comparisonExerciseList: { gap: 2 },
   comparisonExercise: { gap: 5, borderTopWidth: 1, paddingTop: 9, marginTop: 7 },
   comparisonFootnote: { fontSize: 10, lineHeight: 15, textAlign: 'right', writingDirection: 'rtl' },
+  weeklyComparisonCard: { gap: 12, borderWidth: 1 },
+  weekNavigation: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  weekRangeLabels: { flex: 1, alignItems: 'center', gap: 4 },
+  weekNavButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  weekExerciseList: { gap: 2 },
+  weekExercise: { gap: 6, borderTopWidth: 1, paddingTop: 10, marginTop: 8 },
+  weekExerciseValue: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  weekDifference: { fontSize: 11, fontWeight: '800', lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
   noComparison: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, marginBottom: 8 },
 });

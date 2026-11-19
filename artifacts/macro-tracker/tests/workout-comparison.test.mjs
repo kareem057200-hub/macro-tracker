@@ -2,8 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   findPreviousExercisePerformance,
+  findRecentExercisePerformances,
   findPreviousWorkoutSession,
+  getWorkoutWeekRange,
   pairWorkoutExercises,
+  pairWeeklyExerciseSummaries,
+  summarizeWorkoutWeek,
 } from '../lib/workout-comparison.ts';
 
 const target = { name: 'Leg extension', libraryId: 'leg-extension' };
@@ -30,6 +34,21 @@ test('chooses the newest completed prior session for the same exercise', () => {
   const result = findPreviousExercisePerformance(sessions, { id: 'active', startedAt: '2026-11-02T10:00:00.000Z' }, target);
   assert.equal(result?.session.id, 'latest');
   assert.equal(result?.exercise.sets[0].weightKg, 37.5);
+});
+
+test('returns the latest two exercise performances so a low-energy day has context', () => {
+  const sessions = [
+    session('older', '2026-10-20T10:00:00.000Z', [completeExercise({ sets: [{ completed: true, reps: 10, weightKg: 30 }] })]),
+    session('latest', '2026-10-30T10:00:00.000Z', [completeExercise({ sets: [{ completed: true, reps: 12, weightKg: 37.5 }] })]),
+    session('active', '2026-11-02T10:00:00.000Z', [completeExercise({ sets: [{ completed: false, reps: 10, weightKg: 35 }] })]),
+  ];
+  const result = findRecentExercisePerformances(
+    sessions,
+    { id: 'active', startedAt: '2026-11-02T10:00:00.000Z' },
+    target,
+  );
+  assert.deepEqual(result.map((item) => item.session.id), ['latest', 'older']);
+  assert.deepEqual(result.map((item) => item.exercise.sets[0].weightKg), [37.5, 30]);
 });
 
 test('matches custom exercises by normalized name when a library ID is absent', () => {
@@ -135,4 +154,30 @@ test('pairs each workout exercise once and retains removed or newly added exerci
     ['Cable Fly', null],
     [null, 'Incline Press'],
   ]);
+});
+
+test('compares completed exercise volume across adjacent calendar weeks and can browse older weeks', () => {
+  const range = getWorkoutWeekRange('2026-11-18');
+  assert.deepEqual(range, { start: '2026-11-15', end: '2026-11-21' });
+  assert.deepEqual(getWorkoutWeekRange('2026-11-18', -1), { start: '2026-11-08', end: '2026-11-14' });
+  const sessions = [
+    session('w1-a', '2026-11-09T10:00:00.000Z', [completeExercise({ sets: [
+      { completed: true, reps: 10, weightKg: 30 },
+      { completed: true, reps: 8, weightKg: 35 },
+    ] })]),
+    session('w1-b', '2026-11-13T10:00:00.000Z', [completeExercise({ sets: [
+      { completed: true, reps: 8, weightKg: 35 },
+    ] })]),
+    session('w2', '2026-11-16T10:00:00.000Z', [completeExercise({ sets: [
+      { completed: true, reps: 10, weightKg: 37.5 },
+    ] })]),
+  ];
+  const previous = summarizeWorkoutWeek(sessions, getWorkoutWeekRange('2026-11-18', -1));
+  const current = summarizeWorkoutWeek(sessions, getWorkoutWeekRange('2026-11-18'));
+  const [pair] = pairWeeklyExerciseSummaries(current, previous);
+  assert.equal(pair.previous?.completedSets, 3);
+  assert.equal(pair.previous?.reps, 26);
+  assert.equal(pair.previous?.maxWeightKg, 35);
+  assert.equal(pair.current?.maxWeightKg, 37.5);
+  assert.equal(pair.current?.weightedVolume, 375);
 });

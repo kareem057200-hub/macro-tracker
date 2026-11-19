@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { summarizeMacroDistribution } from '../lib/macro-distribution.ts';
+import {
+  getMacroDistributionDateKeys,
+  getMacroDistributionRangeError,
+  summarizeMacroDistribution,
+} from '../lib/macro-distribution.ts';
 
 const entry = (date, calories, protein, carbs, fat) => ({ date, calories, protein, carbs, fat });
 
@@ -31,4 +35,24 @@ test('returns zero shares for an empty week', () => {
   assert.equal(result.loggedDays, 0);
   assert.equal(result.macroEnergyKcal, 0);
   assert.deepEqual(result.shares, { protein: 0, carbs: 0, fat: 0 });
+});
+
+test('summarizes selectable 10, 14, and 30 day periods plus explicit date ranges', () => {
+  const allEntries = [
+    entry('2026-10-05', 100, 10, 10, 5),
+    entry('2026-10-15', 200, 20, 20, 10),
+    entry('2026-10-25', 300, 30, 30, 15),
+  ];
+  assert.equal(summarizeMacroDistribution(allEntries, '2026-10-25', 10).entryCount, 1);
+  assert.equal(summarizeMacroDistribution(allEntries, '2026-10-25', 14).entryCount, 2);
+  assert.equal(summarizeMacroDistribution(allEntries, '2026-10-25', 30).entryCount, 3);
+  const range = { start: '2026-10-12', end: '2026-10-20' };
+  assert.deepEqual(getMacroDistributionDateKeys(range.start, range.end), [
+    '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15',
+    '2026-10-16', '2026-10-17', '2026-10-18', '2026-10-19', '2026-10-20',
+  ]);
+  assert.equal(summarizeMacroDistribution(allEntries, '2026-10-25', range).entryCount, 1);
+  assert.equal(getMacroDistributionRangeError('2026-10-12', '2026-10-20', '2026-10-25'), null);
+  assert.equal(getMacroDistributionRangeError('2026-10-20', '2026-10-12', '2026-10-25'), 'order');
+  assert.equal(getMacroDistributionRangeError('2026-10-12', '2026-10-26', '2026-10-25'), 'future');
 });

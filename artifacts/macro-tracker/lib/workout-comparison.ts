@@ -31,8 +31,84 @@ export type WorkoutExercisePair = {
   previous: ComparableExercise | null;
 };
 
+export type WeekRange = { start: string; end: string };
+
+export type WeeklyExerciseSummary = {
+  key: string;
+  name: string;
+  libraryId?: string;
+  completedSets: number;
+  reps: number;
+  maxWeightKg: number;
+  weightedVolume: number;
+};
+
 function normalizedName(name: string) {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function dateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function getWorkoutWeekRange(anchorDate: string, offset = 0): WeekRange {
+  const [year, month, day] = anchorDate.split('-').map(Number);
+  const start = new Date(year, month - 1, day, 12);
+  start.setDate(start.getDate() - start.getDay() + offset * 7);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  return { start: dateKey(start), end: dateKey(end) };
+}
+
+export function summarizeWorkoutWeek(
+  sessions: readonly ComparableSession[],
+  range: WeekRange,
+): WeeklyExerciseSummary[] {
+  const summaries = new Map<string, WeeklyExerciseSummary>();
+  for (const session of sessions) {
+    const timestamp = Date.parse(session.completedAt ?? session.startedAt);
+    if (!Number.isFinite(timestamp)) continue;
+    const key = dateKey(new Date(timestamp));
+    if (key < range.start || key > range.end) continue;
+
+    for (const exercise of session.exercises) {
+      const completed = exercise.sets.filter((set) => set.completed);
+      if (!completed.length) continue;
+      const key = exercise.libraryId ? `library:${exercise.libraryId}` : `name:${normalizedName(exercise.name)}`;
+      const summary = summaries.get(key) ?? {
+        key,
+        name: exercise.name,
+        libraryId: exercise.libraryId,
+        completedSets: 0,
+        reps: 0,
+        maxWeightKg: 0,
+        weightedVolume: 0,
+      };
+      for (const set of completed) {
+        summary.completedSets += 1;
+        summary.reps += set.reps;
+        summary.maxWeightKg = Math.max(summary.maxWeightKg, set.weightKg);
+        summary.weightedVolume += set.weightKg > 0 ? set.weightKg * set.reps : 0;
+      }
+      summaries.set(key, summary);
+    }
+  }
+  return [...summaries.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function pairWeeklyExerciseSummaries(
+  current: readonly WeeklyExerciseSummary[],
+  previous: readonly WeeklyExerciseSummary[],
+) {
+  const previousByKey = new Map(previous.map((item) => [item.key, item]));
+  const currentByKey = new Map(current.map((item) => [item.key, item]));
+  const keys = [...new Set([...currentByKey.keys(), ...previousByKey.keys()])];
+  return keys.map((key) => ({
+    current: currentByKey.get(key) ?? null,
+    previous: previousByKey.get(key) ?? null,
+  })).sort((a, b) =>
+    (a.current?.name ?? a.previous?.name ?? '').localeCompare(b.current?.name ?? b.previous?.name ?? ''),
+  );
 }
 
 function sameExercise(target: ExerciseIdentity, candidate: ExerciseIdentity) {
@@ -110,4 +186,32 @@ export function findPreviousExercisePerformance(
     if (exercise) return { session, exercise };
   }
   return null;
+}
+
+export function findRecentExercisePerformances(
+  sessions: readonly ComparableSession[],
+  activeSession: Pick<ComparableSession, 'id' | 'startedAt'>,
+  target: Pick<ComparableExercise, 'name' | 'libraryId'>,
+  limit = 2,
+): PreviousExercisePerformance[] {
+  const activeStart = Date.parse(activeSession.startedAt);
+  if (!Number.isFinite(activeStart) || limit < 1) return [];
+  return sessions
+    .filter((session) => session.id !== activeSession.id)
+    .map((session) => ({
+      session,
+      completedAt: Date.parse(session.completedAt ?? session.startedAt),
+    }))
+    .filter(({ session, completedAt }) =>
+      Number.isFinite(completedAt) && completedAt < activeStart &&
+      session.exercises.some((exercise) => sameExercise(target, exercise) && exercise.sets.some((set) => set.completed)),
+    )
+    .sort((a, b) => b.completedAt - a.completedAt)
+    .map(({ session }) => ({
+      session,
+      exercise: session.exercises.find(
+        (exercise) => sameExercise(target, exercise) && exercise.sets.some((set) => set.completed),
+      )!,
+    }))
+    .slice(0, limit);
 }

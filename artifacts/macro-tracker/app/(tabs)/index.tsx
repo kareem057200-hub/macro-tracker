@@ -28,6 +28,7 @@ import { parseDecimalInput } from '@/lib/number-input';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { StepActivityCard } from '@/components/StepActivity';
+import { calculateFoodLoggingStreak } from '@/lib/logging-streak';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
@@ -546,6 +547,7 @@ export default function TodayScreen() {
   });
   const entryNutritionBaselineRef = useRef<DiaryNutritionBaseline | null>(null);
   const selectedEntries = entries.filter((entry) => entry.date === selectedDiaryDate);
+  const loggingStreak = calculateFoodLoggingStreak(entries, todayKey());
   const total = sumEntries(selectedEntries);
   const remaining = Math.max(goals.calories - total.calories, 0);
   const over = Math.max(total.calories - goals.calories, 0);
@@ -703,6 +705,24 @@ export default function TodayScreen() {
       <DevicePermissionCard />
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
+      <Card style={logicalStyle([styles.streakCard, { backgroundColor: colors.secondary }])}>
+        <View style={logicalStyle([styles.streakIcon, { backgroundColor: colors.accent }])}>
+          <Feather name="zap" size={18} color={colors.accentForeground} />
+        </View>
+        <View style={logicalStyle(styles.streakCopy)}>
+          <Text style={logicalStyle([styles.streakTitle, { color: colors.foreground }])}>{tx('سلسلة تسجيل أكلك')}</Text>
+          <Text style={logicalStyle([styles.streakHint, { color: colors.mutedForeground }])}>
+            {loggingStreak.days === 0
+              ? tx('سجّل وجبة اليوم لبدء سلسلتك.')
+              : loggingStreak.loggedToday
+                ? tx('رائع! سجّل غدًا لتحافظ على سلسلتك.')
+                : tx('سجّل وجبة اليوم لتحافظ على سلسلتك.')}</Text>
+        </View>
+        <View style={logicalStyle(styles.streakCountWrap)}>
+          <Text style={logicalStyle([styles.streakCount, { color: colors.primary }])}>{loggingStreak.days}</Text>
+          <Text style={logicalStyle([styles.streakDays, { color: colors.mutedForeground }])}>{tx('يوم')}</Text>
+        </View>
+      </Card>
 
       <Card style={logicalStyle([styles.heroCard, { borderColor: colors.accent }])}>
         <View style={logicalStyle(styles.heroTop)}>
@@ -998,6 +1018,14 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
+  streakCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, paddingVertical: 12 },
+  streakIcon: { width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  streakCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  streakTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  streakHint: { fontSize: 10, lineHeight: 15, textAlign: 'right', writingDirection: 'rtl' },
+  streakCountWrap: { minWidth: 43, alignItems: 'center' },
+  streakCount: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  streakDays: { fontSize: 9, fontWeight: '700' },
   heroCard: { gap: 16, padding: 20, borderWidth: 1.5 },
   heroTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heroDate: { fontSize: 13, fontWeight: '700', textAlign: 'right' },

@@ -23,6 +23,13 @@ export type LocalReminder = {
 };
 
 export type ReminderErrorCode = 'unsupported' | 'settings' | 'denied' | 'invalid' | 'storage';
+export type LocalReminderDiagnostics = {
+  supported: boolean;
+  permissionGranted: boolean;
+  canAskAgain: boolean;
+  scheduledCount: number;
+  androidChannelBlocked: boolean;
+};
 
 export class LocalReminderError extends Error {
   constructor(readonly code: ReminderErrorCode, message: string) {
@@ -130,6 +137,67 @@ export async function scheduleLocalReminder(reminder: LocalReminder): Promise<st
   } catch {
     throw new LocalReminderError('invalid', tx('تعذر جدولة التذكير. تحقق من إذن الإشعارات وحاول مجددًا.'));
   }
+}
+
+export async function reconcileLocalReminderSchedules(reminders: LocalReminder[]) {
+  if (Platform.OS === 'web') return { reminders, restored: 0 };
+  const permission = await Notifications.getPermissionsAsync();
+  if (!permission.granted) return { reminders, restored: 0 };
+
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const scheduledIds = new Set(scheduled.map((request) => request.identifier));
+  let restored = 0;
+  const next = await Promise.all(reminders.map(async (reminder) => {
+    if (!reminder.enabled || (reminder.notificationId && scheduledIds.has(reminder.notificationId))) return reminder;
+    try {
+      const notificationId = await scheduleLocalReminder({ ...reminder, notificationId: null });
+      restored += 1;
+      return { ...reminder, notificationId };
+    } catch {
+      return reminder;
+    }
+  }));
+  if (restored > 0) await saveLocalReminders(next);
+  return { reminders: next, restored };
+}
+
+export async function getLocalReminderDiagnostics(): Promise<LocalReminderDiagnostics> {
+  if (Platform.OS === 'web') {
+    return { supported: false, permissionGranted: false, canAskAgain: false, scheduledCount: 0, androidChannelBlocked: false };
+  }
+  const permission = await Notifications.getPermissionsAsync();
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const channel = Platform.OS === 'android'
+    ? await Notifications.getNotificationChannelAsync(LOCAL_REMINDER_CHANNEL)
+    : null;
+  return {
+    supported: true,
+    permissionGranted: permission.granted,
+    canAskAgain: permission.canAskAgain,
+    scheduledCount: scheduled.filter((request) =>
+      request.content.data?.kind === 'personal_reminder' && request.content.data?.reminderId !== 'test',
+    ).length,
+    androidChannelBlocked: channel?.importance === Notifications.AndroidImportance.NONE,
+  };
+}
+
+export async function scheduleLocalReminderTest(): Promise<string> {
+  await ensureLocalReminderPermission();
+  const channelId = Platform.OS === 'android' ? LOCAL_REMINDER_CHANNEL : undefined;
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: tx('اختبار إشعارات التذكير'),
+      body: tx('إذا ظهر هذا الإشعار، فإشعارات التطبيق تعمل على هذا الجهاز.'),
+      sound: 'default',
+      data: { kind: 'personal_reminder', reminderId: 'test' },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 10,
+      repeats: false,
+      ...(channelId ? { channelId } : {}),
+    },
+  });
 }
 
 export async function cancelLocalReminder(notificationId: string | null): Promise<void> {
