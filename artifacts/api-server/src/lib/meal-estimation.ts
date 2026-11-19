@@ -31,6 +31,8 @@ const assumptions: Record<string, { grams: number; aliases: string[]; spoon?: nu
   '168409': { grams: 104, cup: 104, aliases: ['خيار', 'الخيار', 'خيار بالقشر', 'cucumber', 'cucumbers'] },
   '168191': { grams: 24, aliases: ['تمر مجدول', 'تمر مدجول', 'تمرة مجدول', 'medjool date', 'medjool dates'] },
   '173904': { grams: 27, cup: 81, aliases: ['شوفان', 'شوفان جاف', 'oats', 'dry oats', 'rolled oats'] },
+  '169593': { grams: 5.4, spoon: 5.4, cup: 86, aliases: [] },
+  '173180': { grams: 32, aliases: ['سكوب بروتين', 'مكيال بروتين', 'سكوب واي بروتين', 'مكيال واي بروتين', 'scoop of whey protein', 'scoop protein powder'] },
   '171688': { grams: 182, aliases: [] },
   '173944': { grams: 118, aliases: [] },
   '169097': { grams: 131, aliases: [] },
@@ -81,7 +83,7 @@ export function explicitMealMass(text: string): number | null {
 
 export function parseMealText(description: string): MealPart[] | null {
   const chunks = normal(description).replace(/^(?:اكلت|تناولت|هذه|هذا)\s+/, '')
-    .split(/\s+مع\s+|\s+و\s*|\s*\+\s*/);
+    .split(/\s+مع\s+|\s+و\s+|\s*\+\s*/);
   if (!chunks.length || chunks.length > 12) return null;
   const parts: MealPart[] = [];
   for (let text of chunks) {
@@ -98,9 +100,9 @@ export function parseMealText(description: string): MealPart[] | null {
       text = text.replace(/^(\S+)\s+/, (full, word: string) => words[word] ? `${words[word]} ` : full);
       const count = text.match(/^(\d+(?:\.\d+)?)\s*/);
       if (count) { quantity = Number(count[1]); text = text.slice(count[0].length); }
-      const measure = text.match(/^(حبه|حبات|عدد|صحن|طبق|كوب|اكواب|كاسه|كاسات|كاس|ملعقه|معالق|ملاعق|cup|cups|glass|glasses)\s+(?:(?:من|of)\s+)?/);
+      const measure = text.match(/^(حبه|حبات|عدد|صحن|طبق|كوب|اكواب|كاسه|كاسات|كاس|ملعقه|معالق|ملاعق|سكوب|سكوبات|مكيال|مكاييل|scoop|scoops|cup|cups|glass|glasses)\s+(?:(?:من|of)\s+)?/);
       if (measure) {
-        unit = /صحن|طبق/.test(measure[1]) ? 'plate' : /كوب|اكواب|كاس|cup|glass/.test(measure[1]) ? 'cup' : /ملعقه|معالق|ملاعق/.test(measure[1]) ? 'spoon' : 'portion';
+        unit = /صحن|طبق/.test(measure[1]) ? 'plate' : /سكوب|سكوبات|مكيال|مكاييل|scoop/.test(measure[1]) ? 'portion' : /كوب|اكواب|كاس|cup|glass/.test(measure[1]) ? 'cup' : /ملعقه|معالق|ملاعق/.test(measure[1]) ? 'spoon' : 'portion';
         text = text.slice(measure[0].length);
       }
     }
@@ -109,6 +111,57 @@ export function parseMealText(description: string): MealPart[] | null {
     parts.push({ id: food.id, quantity, unit });
   }
   return parts;
+}
+
+/** Use only complete user-supplied per-scoop macros; scoop weight is an explicit USDA reference assumption. */
+export function proteinPowderLabelEstimate(description: string, language: AppLanguage = 'ar') {
+  const text = normal(description);
+  if (!/(?:سكوب|سكوبات|مكيال|مكاييل|scoop|scoops)/.test(text)
+    || !/(?:بروتين|protein|whey|واي)/.test(text)) return null;
+
+  const proteinMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:جرام|غرام|غ|grams?|g)\s*(?:من\s*)?(?:بروتين|protein)/);
+  const zeroCarbs = /(?:زيرو|صفر|بدون|0)\s*(?:كارب|كربوهيدرات|carbs?|carbohydrates?)/.test(text);
+  const zeroFat = /(?:زيرو|صفر|بدون|0)\s*(?:دهون|دهن|fat)/.test(text);
+  if (!proteinMatch || !zeroCarbs || !zeroFat) return null;
+  const proteinPerScoop = Number(proteinMatch[1]);
+  if (!Number.isFinite(proteinPerScoop) || proteinPerScoop <= 0 || proteinPerScoop > 100) return null;
+
+  const scoopCountMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:سكوب|سكوبات|مكيال|مكاييل|scoops?)/);
+  const scoopCount = scoopCountMatch ? Number(scoopCountMatch[1]) : 1;
+  if (!Number.isFinite(scoopCount) || scoopCount <= 0 || scoopCount > 10) return null;
+
+  const servingGrams = 32; // USDA FoodData Central FDC 173180 reference measure.
+  const caloriesMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:سعره|سعرات|كيلو.?سعره|kcal|calories?)/);
+  const caloriesPerScoop = caloriesMatch ? Number(caloriesMatch[1]) : proteinPerScoop * 4;
+  if (!Number.isFinite(caloriesPerScoop) || caloriesPerScoop < 0 || caloriesPerScoop > 1200) return null;
+  const portionGrams = servingGrams * scoopCount;
+  const english = language === 'en';
+  return {
+    status: 'ready' as const,
+    productName: english ? 'Protein powder (user-provided label values)' : 'مسحوق بروتين (قيم الملصق التي أدخلتها)',
+    brand: '',
+    basis: '100g' as const,
+    calories: Math.round(caloriesPerScoop / servingGrams * 100 * 10000) / 10000,
+    protein: Math.round(proteinPerScoop / servingGrams * 100 * 10000) / 10000,
+    carbs: 0,
+    fat: 0,
+    fiber: null,
+    sugar: null,
+    sodium: null,
+    potassium: null,
+    confidence: 'low' as const,
+    sourceType: 'estimate' as const,
+    sourceId: 'USDA-FDC-173180',
+    sourceUrl: 'https://fdc.nal.usda.gov/food-details/173180/nutrients',
+    portionGrams,
+    portionDescription: english
+      ? `${scoopCount} scoop(s); assumed ${servingGrams} g per scoop`
+      : `${scoopCount} مكيال؛ وزن مرجعي تقريبي ${servingGrams} غ لكل مكيال`,
+    notes: english
+      ? `Protein, zero carbohydrate and zero fat are user-provided values per scoop. Calories are calculated from those macros unless the user supplied calories. Scoop mass is an adjustable 32 g USDA reference assumption (FDC 173180), not this product's verified label.`
+      : `البروتين وصفر الكربوهيدرات وصفر الدهون قيم أدخلها المستخدم لكل مكيال. حُسبت السعرات منها ما لم يذكر المستخدم سعرات. وزن المكيال افتراض مرجعي تقريبي قابل للتعديل (32 غ من USDA، FDC 173180)، وليس وزن هذا المنتج المؤكد.`,
+    missingDetails: [],
+  };
 }
 
 export function isUnresolvedJuice(description: string) {

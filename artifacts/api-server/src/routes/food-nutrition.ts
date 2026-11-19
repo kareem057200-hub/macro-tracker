@@ -6,7 +6,7 @@ import {
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { referenceNutrition } from '../lib/reference-nutrition';
 import { requirePaidAi } from '../lib/subscriptions';
-import { cachedMeal, calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealText, rememberMeal } from '../lib/meal-estimation';
+import { cachedMeal, calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealText, proteinPowderLabelEstimate, rememberMeal } from '../lib/meal-estimation';
 import { estimateMeal } from '../lib/meal-ai';
 import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
 import { recordAiUsage } from '../lib/ai-usage';
@@ -56,6 +56,11 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
 
   if (mealEstimate === true) {
     try {
+      const proteinPowder = !imageBase64 ? proteinPowderLabelEstimate(details, requestLanguage(req)) : null;
+      if (proteinPowder) {
+        res.json(AnalyzeFoodNutritionResponse.parse(proteinPowder));
+        return;
+      }
       const parts = parseMealText(details);
       // Explicit weighed single-food captions can be resolved without visual guessing.
       if (parts && !imageBase64) {

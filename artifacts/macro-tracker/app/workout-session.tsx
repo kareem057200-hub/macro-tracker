@@ -2,8 +2,8 @@
 import { tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
-import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SmallTag, VirtualizedPage } from '@/components/MacroUI';
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
@@ -49,6 +49,7 @@ function formatDifference(current: number, previous: number, unit: string) {
 export default function WorkoutSessionScreen() {
   useUiLanguage();
   const colors = useColors();
+  const navigation = useNavigation();
   const {
     ready,
     activeWorkout,
@@ -60,12 +61,36 @@ export default function WorkoutSessionScreen() {
     workoutSessions,
   } = useMacro();
   const { confirm, dialog: confirmationDialog } = useWorkoutConfirmation(activeWorkout?.id ?? 'none');
+  const confirmRef = useRef(confirm);
+  const allowRouteRemovalRef = useRef(false);
+  confirmRef.current = confirm;
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
   useUnsavedWork('workout-session', !!activeWorkout);
+
+  useEffect(() => {
+    if (!activeWorkout) return undefined;
+    return navigation.addListener('beforeRemove', (event) => {
+      if (allowRouteRemovalRef.current) {
+        allowRouteRemovalRef.current = false;
+        return;
+      }
+      event.preventDefault();
+      confirmRef.current({
+        title: tx('مغادرة جلسة التدريب؟'),
+        message: tx('سيُحفظ تقدمك تلقائيًا، ويمكنك العودة وإكمال التمرين من صفحة تماريني.'),
+        label: tx('مغادرة مع حفظ التقدم'),
+        onConfirm: () => {
+          allowRouteRemovalRef.current = true;
+          navigation.dispatch(event.data.action);
+          setTimeout(() => { allowRouteRemovalRef.current = false; }, 0);
+        },
+      });
+    });
+  }, [activeWorkout, navigation]);
 
   useEffect(() => {
     if (restEndsAt === null) return undefined;
@@ -173,14 +198,24 @@ export default function WorkoutSessionScreen() {
       title: tx('إنهاء التمرين؟'),
       message: tx('أكملت {0} من {1} مجموعة. سيُحفظ التمرين وسجلات المجموعات كما هي.', completedSets, totalSets),
       label: tx('إنهاء وحفظ'),
-      onConfirm: () => { finishWorkout(); router.replace('/workouts'); },
+      onConfirm: () => {
+        allowRouteRemovalRef.current = true;
+        finishWorkout();
+        router.replace('/workouts');
+        setTimeout(() => { allowRouteRemovalRef.current = false; }, 0);
+      },
     });
   };
 
   const askDiscard = () => confirm({
     title: tx('إلغاء التمرين؟'), message: tx('سيتم حذف الجلسة الحالية دون إضافتها إلى سجل التمارين.'),
     label: tx('إلغاء التمرين'), destructive: true,
-    onConfirm: () => { discardWorkout(); router.replace('/workouts'); },
+    onConfirm: () => {
+      allowRouteRemovalRef.current = true;
+      discardWorkout();
+      router.replace('/workouts');
+      setTimeout(() => { allowRouteRemovalRef.current = false; }, 0);
+    },
   });
 
   if (!activeWorkout) {

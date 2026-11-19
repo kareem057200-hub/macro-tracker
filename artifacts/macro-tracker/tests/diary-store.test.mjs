@@ -80,6 +80,24 @@ test('profile targets and weight persist without changing historical nutrition o
   assert.equal(guest.current.goals.calories, 2000);
   assert.equal(guest.current.waterGoal, 2000);
 });
+test('an active workout and edited sets survive leaving and reopening the app', async () => {
+  const io = storage();
+  const store = new DiaryStore('owner', io, empty(), value => value, null, () => {});
+  await store.load();
+  const activeWorkout = {
+    id: 'workout-active', planName: 'Push day',
+    exercises: [{
+      id: 'exercise-1', name: 'Chest press',
+      sets: [{ id: 'set-1', reps: 10, weightKg: 20, restSeconds: 90, completed: true }],
+    }],
+  };
+  store.update({ ...store.current, activeWorkout });
+  assert.equal(await store.persist(), true);
+
+  const reopened = new DiaryStore('owner', io, empty(), value => value, null, () => {});
+  await reopened.load();
+  assert.deepEqual(reopened.current.activeWorkout, activeWorkout);
+});
 test('a superseded local read or read error cannot replace the successful retry', async () => {
   let rejectOld;
   let reads = 0;

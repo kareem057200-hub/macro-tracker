@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealRecipe, parseMealText } from '../src/lib/meal-estimation';
+import { calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealRecipe, parseMealText, proteinPowderLabelEstimate } from '../src/lib/meal-estimation';
 import { normalizeFoodText, referenceFoods, referenceNutrition } from '../src/lib/reference-nutrition';
 
 const resolve = (text: string) => {
@@ -38,6 +38,8 @@ test('stable count portions support Arabic digits and ordinary foods', () => {
     ['كوب حليب كامل الدسم', 244], ['حبة فراولة', 12],
     ['طماطم', 123], ['كوب خيار', 104],
     ['تمرة مجدول', 24], ['كوب شوفان', 81],
+    ['10 جرام كاكاو باودر', 10], ['ملعقة كاكاو بودرة', 5.4],
+    ['سكوب بروتين بودرة', 32], ['مكيال واي بروتين', 32],
   ] as const) {
     const first = resolve(text);
     assert.equal(first.portionGrams, grams, text);
@@ -55,8 +57,25 @@ test('weighed foods preserve quantity, units and cooking state', () => {
   assert.equal(resolve('بياض بيض 200 جرام').sourceId, 'USDA-FDC-172183');
   assert.equal(resolve('البرقوق 100 غرام').sourceId, 'USDA-FDC-169949');
   assert.equal(resolve('كاسة عصير برتقال').calories, 45);
+  assert.equal(resolve('10 جرام كاكاو باودر').sourceId, 'USDA-FDC-169593');
+  assert.equal(resolve('10 جرام كاكاو باودر').calories, 228);
+  assert.equal(resolve('10 جرام كاكاو باودر').calories * 0.1, 22.8);
+  assert.equal(resolve('سكوب بروتين بودرة').sourceId, 'USDA-FDC-173180');
+  assert.equal(resolve('سكوب بروتين بودرة').portionGrams, 32);
   assert.match(resolve('كاسة عصير برتقال').notes, /USDA/);
   assert.equal(explicitMealMass('100 غرام رز مع 150 غرام دجاج'), null);
+});
+test('complete protein scoop label is parsed without inventing its macros', () => {
+  const result = proteinPowderLabelEstimate('سكوب بروتين 27 جرام بروتين زيرو كارب زيرو دهون');
+  assert(result);
+  assert.equal(result.portionGrams, 32);
+  assert.equal(result.protein * 0.32, 27);
+  assert.equal(result.calories * 0.32, 108);
+  assert.equal(result.carbs, 0);
+  assert.equal(result.fat, 0);
+  assert.equal(result.sourceId, 'USDA-FDC-173180');
+  assert.match(result.notes, /قيم أدخلها المستخدم/);
+  assert.equal(proteinPowderLabelEstimate('سكوب بروتين 27 جرام بروتين'), null);
 });
 test('mixed meal per100 values scale exactly once to component totals', () => {
   const mixed = resolve('100 غرام رز مع 150 غرام صدر دجاج');

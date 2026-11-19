@@ -88,6 +88,33 @@ test('quick meal supplies a reference portion without AI or manual calories', as
   assert.deepEqual(await (await meal('حبة بيض مسلوقة')).json(), result);
 });
 
+test('cocoa powder resolves by USDA reference without an AI request', async () => {
+  const before = callCount;
+  const response = await meal('10 جرام كاكاو باودر');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceId, 'USDA-FDC-169593');
+  assert.equal(body.portionGrams, 10);
+  assert.equal(body.calories, 228);
+  assert.equal(callCount, before);
+});
+
+test('protein scoop macros supplied by the user are calculated transparently', async () => {
+  const before = callCount;
+  const response = await meal('سكوب بروتين 27 جرام بروتين زيرو كارب زيرو دهون');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceId, 'USDA-FDC-173180');
+  assert.equal(body.portionGrams, 32);
+  assert.equal(body.protein * 0.32, 27);
+  assert.equal(body.calories * 0.32, 108);
+  assert.equal(body.carbs, 0);
+  assert.equal(body.fat, 0);
+  assert.equal(callCount, before);
+});
+
 test('photo alone counts five eggs but never accepts AI-generated nutrients', async () => {
   setResponse({ items: [{ id: '173424', quantity: 5, unit: 'portion' }], calories: 9999 });
   const response = await meal('', true);

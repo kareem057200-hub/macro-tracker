@@ -10,6 +10,7 @@ import {
   useAudioRecorder,
 } from 'expo-audio';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useKeepAwake } from 'expo-keep-awake';
 import * as FileSystem from 'expo-file-system/legacy';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -44,6 +45,11 @@ type CameraFacing = 'front' | 'back';
 
 const FRAME_INTERVAL_MS = 8_000;
 const MAX_RECORDING_MS = 8_000;
+
+function KeepWorkoutScreenAwake() {
+  useKeepAwake('workout-live-camera');
+  return null;
+}
 
 function friendlyError(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.includes('429')) {
@@ -391,6 +397,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
 
   return (
     <Card style={logicalStyle(styles.card)}>
+      {liveEnabled ? <KeepWorkoutScreenAwake /> : null}
       <View style={logicalStyle(styles.header)}>
         <SmallTag label={tx('مدرب AI')} active={liveEnabled} />
         <View style={logicalStyle(styles.headerText)}>
