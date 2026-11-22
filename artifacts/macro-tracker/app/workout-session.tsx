@@ -15,9 +15,41 @@ import { getLibraryExercise } from '@/lib/exercise-library';
 import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 import { validateSessionField } from '@/lib/workout-set-targets';
 import { findRecentExercisePerformances } from '@/lib/workout-comparison';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 type CompletedWorkoutSummary = { planName: string; completedSets: number; totalSets: number; exerciseCount: number };
+
+function WorkoutCoachFallback() {
+  const colors = useColors();
+  return (
+    <Card style={logicalStyle({ gap: 8 })}>
+      <Text style={logicalStyle({ color: colors.foreground, fontWeight: '800', textAlign: 'right' })}>
+        {tx('تعذر تشغيل مدرب الكاميرا')}
+      </Text>
+      <Text style={logicalStyle({ color: colors.mutedForeground, lineHeight: 20, textAlign: 'right' })}>
+        {tx('جلسة التمرين محفوظة. يمكنك متابعة تسجيل الأوزان والعدات بدون المدرب المباشر.')}
+      </Text>
+    </Card>
+  );
+}
+
+function WorkoutSessionFallback() {
+  const colors = useColors();
+  return (
+    <Page>
+      <Card style={logicalStyle({ gap: 14, alignItems: 'center' })}>
+        <Text style={logicalStyle({ color: colors.foreground, fontSize: 18, fontWeight: '800', textAlign: 'center' })}>
+          {tx('تعذر عرض جلسة التمرين')}
+        </Text>
+        <Text style={logicalStyle({ color: colors.mutedForeground, lineHeight: 21, textAlign: 'center' })}>
+          {tx('تقدمك محفوظ تلقائيًا. ارجع إلى تماريني ثم افتح الجلسة من جديد.')}
+        </Text>
+        <ActionButton title={tx('العودة إلى تماريني')} onPress={() => router.replace('/workouts')} />
+      </Card>
+    </Page>
+  );
+}
 
 function completionEncouragement(completedSets: number) {
   switch (completedSets % 5) {
@@ -59,6 +91,17 @@ function formatDifference(current: number, previous: number, unit: string) {
 }
 
 export default function WorkoutSessionScreen() {
+  return (
+    <ErrorBoundary
+      FallbackComponent={WorkoutSessionFallback}
+      onError={(error) => console.error('Workout session screen error:', error.name)}
+    >
+      <WorkoutSessionContent />
+    </ErrorBoundary>
+  );
+}
+
+function WorkoutSessionContent() {
   useUiLanguage();
   const colors = useColors();
   const navigation = useNavigation();
@@ -351,12 +394,17 @@ export default function WorkoutSessionScreen() {
       </Card>
 
       {liveCoachExercise && liveCoachSet ? (
-        <WorkoutLiveCoach
-          exerciseName={liveCoachExercise.name}
-          setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
-          reps={liveCoachSet.reps}
-          weightKg={liveCoachSet.weightKg}
-        />
+        <ErrorBoundary
+          FallbackComponent={WorkoutCoachFallback}
+          onError={(error) => console.error('Workout live coach error:', error.name)}
+        >
+          <WorkoutLiveCoach
+            exerciseName={liveCoachExercise.name}
+            setNumber={liveCoachSetIndex >= 0 ? liveCoachSetIndex + 1 : liveCoachExercise.sets.length}
+            reps={liveCoachSet.reps}
+            weightKg={liveCoachSet.weightKg}
+          />
+        </ErrorBoundary>
       ) : null}
 
       {restEndsAt !== null ? (

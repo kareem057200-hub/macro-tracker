@@ -168,7 +168,12 @@ export function isUnresolvedJuice(description: string) {
   return /عصير|juice/.test(normal(description)) && parseMealText(description) === null;
 }
 
-export function calculateMeal(parts: MealPart[], visual = false, language: AppLanguage = 'ar') {
+export function calculateMeal(
+  parts: MealPart[],
+  visual = false,
+  language: AppLanguage = 'ar',
+  omittedComponents: string[] = [],
+) {
   if (!parts.length || parts.length > 12) throw new Error('Invalid component count');
   const resolved = parts.map(part => {
     const food = mealReferences.find(food => food.id === part.id);
@@ -200,6 +205,11 @@ export function calculateMeal(parts: MealPart[], visual = false, language: AppLa
     ...(ids.has('171477') || ids.has('171077') ? [language === 'en' ? 'Chicken is skinless.' : 'الدجاج دون جلد.'] : []),
     ...(!ids.has('171413') ? [language === 'en' ? 'Added oil is excluded unless stated.' : 'الزيت المضاف غير محسوب ما لم يُذكر.'] : []),
   ].join(' ');
+  const omittedNote = omittedComponents.length
+    ? language === 'en'
+      ? `Not included in this estimate because no reliable food reference matched: ${omittedComponents.join(', ')}. Add these items separately or provide their ingredients for a more complete result.`
+      : `لم تدخل في التقدير لعدم وجود مرجع غذائي مطابق: ${omittedComponents.join('، ')}. أضفها منفصلة أو اذكر مكوناتها لتحسين التقدير.`
+    : '';
   return {
     status: 'ready' as const, productName: resolved.length === 1 ? firstName : language === 'en' ? 'Meal with multiple ingredients' : 'وجبة متعددة المكونات',
     brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
@@ -211,8 +221,8 @@ export function calculateMeal(parts: MealPart[], visual = false, language: AppLa
     sourceUrl: `https://fdc.nal.usda.gov/food-details/${resolved[0].food.id}/nutrients`,
     portionGrams: Math.round(grams * 10) / 10, portionDescription: label.slice(0, 300),
     notes: language === 'en'
-      ? `${visual ? 'Visual estimate of ingredients and portion weight. ' : ''}Values use fixed USDA references (${resolved.map(({ food }) => food.id).join(', ')}). ${label}. Serving weights are approximate and adjustable. ${assumptionsNote}`.slice(0, 500)
-      : `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل. ${assumptionsNote}`.slice(0, 500),
+      ? `${visual ? 'Visual estimate of ingredients and portion weight. ' : ''}${omittedNote} ${assumptionsNote} Values use fixed USDA references (${resolved.map(({ food }) => food.id).join(', ')}). ${label}. Serving weights are approximate and adjustable.`.slice(0, 500)
+      : `${visual ? 'تقدير بصري للمكونات والوزن؛ ' : ''}${omittedNote} ${assumptionsNote} القيم من مراجع USDA ثابتة (${resolved.map(({ food }) => food.id).join('، ')}). ${label}. أوزان الحصص افتراضات تقريبية قابلة للتعديل.`.slice(0, 500),
     missingDetails: [],
   };
 }

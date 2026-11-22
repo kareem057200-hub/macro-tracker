@@ -69,7 +69,9 @@ export function calculateBmi(weightKg: number, heightCm: number): number {
 }
 
 export function bmiCategory(bmi: number, age: number): string {
-  if (age < 18) return tx('يحتاج تفسيرًا حسب العمر');
+  // Adult BMI cutoffs are not a valid category for people under 18.
+  // Keep the display stable and informative without implying a diagnosis.
+  if (age < 18) return tx('مؤشر متابعة عام');
   if (bmi < 18.5) return tx('أقل من النطاق المعتاد');
   if (bmi < 25) return tx('ضمن النطاق المعتاد');
   if (bmi < 30) return tx('أعلى من النطاق المعتاد');

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from 'express';
 import { TranscribeFoodBody, TranscribeFoodResponse } from '@workspace/api-zod';
-import { ensureCompatibleFormat, speechToText } from '@workspace/integrations-openai-ai-server/audio';
+import { detectAudioFormat, ensureCompatibleFormat, speechToText } from '@workspace/integrations-openai-ai-server/audio';
 import { requirePaidAi } from '../lib/subscriptions';
 import { recordAiUsage } from '../lib/ai-usage';
 
@@ -18,8 +18,14 @@ router.post('/openai/food-transcription', requirePaidAi, async (req, res): Promi
     res.status(400).json({ error: 'التسجيل فارغ أو طويل جدًا. سجّل وصفًا قصيرًا للوجبة.' });
     return;
   }
+  const detectedFormat = detectAudioFormat(bytes);
   try {
-    const audio = await ensureCompatibleFormat(bytes);
+    // Expo records AAC audio in an M4A/MP4 container. OpenAI accepts M4A
+    // directly; keeping it avoids an unnecessary ffmpeg conversion that can
+    // fail on otherwise valid phone recordings.
+    const audio = detectedFormat === 'mp4'
+      ? { buffer: bytes, format: 'm4a' as const }
+      : await ensureCompatibleFormat(bytes);
     const transcription = await speechToText(audio.buffer, audio.format);
     await recordAiUsage(req, {
       feature: 'food_transcription',
@@ -34,7 +40,11 @@ router.post('/openai/food-transcription', requirePaidAi, async (req, res): Promi
     res.setHeader('Cache-Control', 'no-store');
     res.json(TranscribeFoodResponse.parse({ text }));
   } catch (error) {
-    req.log.warn({ category: error instanceof Error ? error.name : 'audio' }, 'Meal transcription failed');
+    req.log.warn({
+      category: error instanceof Error ? error.name : 'audio',
+      format: detectedFormat,
+      audioBytes: bytes.length,
+    }, 'Meal transcription failed');
     res.status(503).json({ error: 'تعذر تحويل الصوت الآن. يمكنك كتابة الوصف أو المحاولة لاحقًا.' });
   }
 });

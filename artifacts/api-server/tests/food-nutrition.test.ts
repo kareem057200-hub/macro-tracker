@@ -127,6 +127,28 @@ test('photo alone counts five eggs but never accepts AI-generated nutrients', as
   assert.equal(body.sourceType, 'estimate');
 });
 
+test('mixed photo estimates preserve matched foods and disclose excluded ingredients', async () => {
+  setResponse({
+    items: [
+      { id: '169249', quantity: 70, unit: 'g' },
+      { id: '170457', quantity: 60, unit: 'g' },
+      { id: '168409', quantity: 50, unit: 'g' },
+      { id: '171413', quantity: 5, unit: 'g' },
+    ],
+    omittedComponents: ['صوص غير معروف', 'مكسرات غير محددة'],
+  });
+  const response = await meal('سلطة مشكلة', true);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'estimate');
+  assert.equal(body.confidence, 'low');
+  assert.match(body.notes, /تقدير بصري/);
+  assert.match(body.notes, /صوص غير معروف/);
+  assert.match(body.notes, /مكسرات غير محددة/);
+  assert.equal(body.calories, 39.4595);
+});
+
 test('written weight overrides the photo and mixed meals are aggregated once', async () => {
   setResponse({ items: [{ id: '171688', quantity: 150, unit: 'g' }] });
   const apple = await (await meal('هذه 100 غرام تفاح', true)).json();

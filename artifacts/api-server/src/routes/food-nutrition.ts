@@ -100,6 +100,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           imageMimeType,
           abort.signal,
           (model, usage) => recordAiUsage(req, { feature: 'meal_estimate', model, usage }),
+          requestLanguage(req),
         );
         if (abort.signal.aborted) return;
         if (result && !imageBase64) rememberMeal(details, result);
