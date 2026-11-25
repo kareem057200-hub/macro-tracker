@@ -40,11 +40,14 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
-      const isPersonalReminder = notification.request.content.data?.kind === 'personal_reminder';
+      const notificationKind = notification.request.content.data?.kind;
+      const isPersonalReminder = notificationKind === 'personal_reminder';
+      const isWorkoutRestAlert = notificationKind === 'workout_rest';
+      const shouldPresent = isPersonalReminder || isWorkoutRestAlert;
       return {
-        shouldShowBanner: isPersonalReminder,
-        shouldShowList: isPersonalReminder,
-        shouldPlaySound: isPersonalReminder,
+        shouldShowBanner: shouldPresent,
+        shouldShowList: shouldPresent,
+        shouldPlaySound: shouldPresent,
         shouldSetBadge: false,
       };
     },

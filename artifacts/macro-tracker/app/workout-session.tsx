@@ -5,7 +5,7 @@ import { Feather } from '@/components/SafeFeather';
 import { router, useNavigation } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SmallTag, VirtualizedPage } from '@/components/MacroUI';
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
 import { useMacro, type WorkoutSessionExercise, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
@@ -16,6 +16,7 @@ import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 import { validateSessionField } from '@/lib/workout-set-targets';
 import { findRecentExercisePerformances } from '@/lib/workout-comparison';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { cancelWorkoutRestAlert, scheduleWorkoutRestAlert } from '@/lib/workout-rest-alerts';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 type CompletedWorkoutSummary = { planName: string; completedSets: number; totalSets: number; exerciseCount: number };
@@ -122,6 +123,10 @@ function WorkoutSessionContent() {
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const restHapticEndRef = useRef<number | null>(null);
+  const restEndRef = useRef<number | null>(null);
+  const restNotificationIdRef = useRef<string | null>(null);
+  const restNotificationGenerationRef = useRef(0);
+  const restPermissionNoticeShownRef = useRef(false);
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
@@ -161,11 +166,73 @@ function WorkoutSessionContent() {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
           }
         }
+        restEndRef.current = null;
+        const notificationId = restNotificationIdRef.current;
+        restNotificationIdRef.current = null;
+        restNotificationGenerationRef.current += 1;
+        if (notificationId) void cancelWorkoutRestAlert(notificationId).catch(() => {});
         setRestEndsAt(null);
       }
     }, 1000);
     return () => clearInterval(timer);
   }, [restEndsAt]);
+
+  const cancelRestNotification = () => {
+    restNotificationGenerationRef.current += 1;
+    const notificationId = restNotificationIdRef.current;
+    restNotificationIdRef.current = null;
+    if (notificationId) void cancelWorkoutRestAlert(notificationId).catch(() => {});
+  };
+
+  const stopRestTimer = () => {
+    restEndRef.current = null;
+    cancelRestNotification();
+    setRestEndsAt(null);
+    setNow(Date.now());
+  };
+
+  const startRestTimer = (seconds: number) => {
+    const endsAt = Date.now() + seconds * 1000;
+    restEndRef.current = endsAt;
+    setNow(Date.now());
+    restHapticEndRef.current = null;
+    setRestEndsAt(endsAt);
+    cancelRestNotification();
+    const generation = restNotificationGenerationRef.current;
+    void scheduleWorkoutRestAlert(endsAt).then((result) => {
+      if (generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) {
+        if (result.kind === 'scheduled') void cancelWorkoutRestAlert(result.notificationId).catch(() => {});
+        return;
+      }
+      if (result.kind === 'unsupported') return;
+      if (result.kind === 'permission-denied') {
+        if (!restPermissionNoticeShownRef.current) {
+          restPermissionNoticeShownRef.current = true;
+          Alert.alert(
+            tx('إشعارات الراحة غير مفعلة'),
+            tx('المؤقت سيعمل، لكن يلزم السماح بالإشعارات ليصلك تنبيه عند انتهاء الراحة خارج التطبيق.'),
+            [
+              { text: tx('إغلاق'), style: 'cancel' },
+              ...(!result.canAskAgain
+                ? [{ text: tx('افتح إعدادات الإشعارات'), onPress: () => { void Linking.openSettings().catch(() => {}); } }]
+                : []),
+            ],
+          );
+        }
+        return;
+      }
+      restNotificationIdRef.current = result.notificationId;
+    }).catch(() => {
+      if (generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) return;
+      if (!restPermissionNoticeShownRef.current) {
+        restPermissionNoticeShownRef.current = true;
+        Alert.alert(
+          tx('تعذر جدولة تنبيه الراحة'),
+          tx('تحقق من إذن الإشعارات وإعدادات الهاتف. سيبقى مؤقت الراحة ظاهرًا داخل التطبيق.'),
+        );
+      }
+    });
+  };
 
   const totalSets = activeWorkout?.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0) ?? 0;
   const completedSets = activeWorkout?.exercises.reduce(
@@ -230,7 +297,7 @@ function WorkoutSessionContent() {
   const markSetComplete = (exerciseId: string, set: WorkoutSet) => {
     if (set.completed) {
       updateWorkoutSet(exerciseId, set.id, { completed: false });
-      setRestEndsAt(null);
+      stopRestTimer();
       return;
     }
     if (setHasError(set.id)) {
@@ -244,10 +311,7 @@ function WorkoutSessionContent() {
     }
     updateWorkoutSet(exerciseId, set.id, { completed: true });
     if (set.restSeconds > 0) {
-      const end = Date.now() + set.restSeconds * 1000;
-      setNow(Date.now());
-      restHapticEndRef.current = null;
-      setRestEndsAt(end);
+      startRestTimer(set.restSeconds);
     }
   };
 
@@ -275,7 +339,7 @@ function WorkoutSessionContent() {
         if (Platform.OS !== 'web') {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         }
-        setRestEndsAt(null);
+        stopRestTimer();
         finishWorkout();
         setTimeout(() => { allowRouteRemovalRef.current = false; }, 0);
       },
@@ -287,6 +351,7 @@ function WorkoutSessionContent() {
     label: tx('إلغاء التمرين'), destructive: true,
     onConfirm: () => {
       allowRouteRemovalRef.current = true;
+      stopRestTimer();
       discardWorkout();
       router.replace('/workouts');
       setTimeout(() => { allowRouteRemovalRef.current = false; }, 0);
@@ -412,7 +477,7 @@ function WorkoutSessionContent() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tx('تخطي وقت الراحة')}
-            onPress={() => setRestEndsAt(null)}
+            onPress={stopRestTimer}
             style={logicalStyle(styles.skipRest)}
           >
             <Text style={logicalStyle([styles.skipRestText, { color: colors.accentForeground }])}>{tx('تخطي')}</Text>

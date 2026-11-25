@@ -65,7 +65,7 @@ const assumptions: Record<string, { grams: number; aliases: string[]; spoon?: nu
   '173709': { grams: 100, aliases: ['تونه', 'تونا', 'سمك تونه', 'تونه بالماء', 'تونه معلبه'] },
   '173708': { grams: 100, aliases: ['تونه بالزيت'] },
   '171413': { grams: 14, spoon: 14, aliases: ['زيت'] },
-  '172686': { grams: 28, aliases: ['خبز', 'شريحه خبز'] },
+  '172686': { grams: 28, aliases: ['خبز', 'شريحه خبز', 'توست', 'شريحه توست', 'خبز توست', 'toast', 'toast bread'] },
 };
 export const mealReferences = referenceFoods.map(food => ({
   ...food, grams: assumptions[food.id]?.grams ?? 100,
@@ -83,7 +83,7 @@ export function explicitMealMass(text: string): number | null {
 
 export function parseMealText(description: string): MealPart[] | null {
   const chunks = normal(description).replace(/^(?:اكلت|تناولت|هذه|هذا)\s+/, '')
-    .split(/\s+مع\s+|\s+و\s+|\s*\+\s*/);
+    .split(/\s+مع\s+|\s+و\s+|\s+و(?=\S)|\s*\+\s*/);
   if (!chunks.length || chunks.length > 12) return null;
   const parts: MealPart[] = [];
   for (let text of chunks) {
@@ -198,7 +198,8 @@ export function calculateMeal(
     return Math.round(partsWithValues.reduce((sum, part) => sum + (part.value ?? 0) * part.grams, 0) / grams * 10000) / 10000;
   };
   const label = resolved.map(({ food, grams }) => `${referenceFoodDisplayName(food, language)}: ${Math.round(grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`).join(' + ');
-  const firstName = referenceFoodDisplayName(resolved[0].food, language);
+  const componentNames = [...new Set(resolved.map(({ food }) => referenceFoodDisplayName(food, language)))];
+  const productName = componentNames.join(language === 'en' ? ' + ' : ' مع ').slice(0, 120);
   const ids = new Set(resolved.map(({ food }) => food.id));
   const assumptionsNote = [
     ...(ids.has('168878') ? [language === 'en' ? 'Rice is cooked.' : 'الأرز مطبوخ.'] : []),
@@ -211,7 +212,7 @@ export function calculateMeal(
       : `لم تدخل في التقدير لعدم وجود مرجع غذائي مطابق: ${omittedComponents.join('، ')}. أضفها منفصلة أو اذكر مكوناتها لتحسين التقدير.`
     : '';
   return {
-    status: 'ready' as const, productName: resolved.length === 1 ? firstName : language === 'en' ? 'Meal with multiple ingredients' : 'وجبة متعددة المكونات',
+    status: 'ready' as const, productName,
     brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
     carbs: weighted('carbs'), fat: weighted('fat'),
     fiber: weightedMicro('fiber'), sugar: weightedMicro('sugar'),

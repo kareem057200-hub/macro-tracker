@@ -88,7 +88,8 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
         res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts, false, requestLanguage(req))));
         return;
       }
-      const cached = !imageBase64 ? cachedMeal(details) : undefined;
+      const language = requestLanguage(req);
+      const cached = !imageBase64 ? cachedMeal(details, language) : undefined;
       if (cached) { res.json(AnalyzeFoodNutritionResponse.parse(cached)); return; }
       const abort = new AbortController();
       const disconnect = () => { if (!res.writableEnded) abort.abort(); };
@@ -103,7 +104,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           requestLanguage(req),
         );
         if (abort.signal.aborted) return;
-        if (result && !imageBase64) rememberMeal(details, result);
+        if (result && !imageBase64) rememberMeal(details, result, language);
         const juiceNeedsDetails = isUnresolvedJuice(details);
         const english = requestLanguage(req) === 'en';
         res.json(AnalyzeFoodNutritionResponse.parse(result ?? {

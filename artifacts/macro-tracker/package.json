@@ -10,7 +10,8 @@
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:manual-input": "node --test tests/manual-input.test.mjs",
-    "test:bmi": "node --test tests/bmi-category.test.mjs"
+    "test:bmi": "node --test tests/bmi-category.test.mjs",
+    "test:workout-rest-alerts": "node --test tests/workout-rest-alerts.test.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

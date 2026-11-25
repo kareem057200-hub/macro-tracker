@@ -160,6 +160,31 @@ test('written weight overrides the photo and mixed meals are aggregated once', a
   assert.equal(mixed.calories * mixed.portionGrams / 100, 377.5);
 });
 
+test('mixed text names each food instead of the generic composite-meal label', async () => {
+  const body = await (await meal('بيض مع توست وتونة')).json();
+  assert.equal(body.status, 'ready');
+  assert.match(body.productName, /بيض/);
+  assert.match(body.productName, /خبز/);
+  assert.match(body.productName, /تونة/);
+  assert.doesNotMatch(body.productName, /وجبة متعددة المكونات/);
+});
+
+test('mixed photo names the recognized ingredients in the diary entry', async () => {
+  setResponse({
+    items: [
+      { id: '173424', quantity: 1, unit: 'portion' },
+      { id: '172686', quantity: 1, unit: 'portion' },
+      { id: '173709', quantity: 1, unit: 'portion' },
+    ],
+  });
+  const body = await (await meal('بيض مع توست وتونة', true)).json();
+  assert.equal(body.status, 'ready');
+  assert.match(body.productName, /بيض/);
+  assert.match(body.productName, /خبز/);
+  assert.match(body.productName, /تونة/);
+  assert.doesNotMatch(body.productName, /وجبة متعددة المكونات/);
+});
+
 test('unrecognized dishes ask for identity, not invented calories; unsafe IDs fail', async () => {
   setResponse({ items: [] });
   const unknown = await (await meal('طعام غير معروف Q_unknown')).json();
