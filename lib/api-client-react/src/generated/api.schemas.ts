@@ -774,6 +774,13 @@ export interface FoodNutritionAnalysis {
   status: FoodNutritionAnalysisStatus;
   /** @maxLength 120 */
   productName: string;
+  /**
+     * Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.
+     * @maxItems 12
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
+  identifiedFoods?: string[];
   /** @maxLength 120 */
   brand: string;
   /**

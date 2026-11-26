@@ -1471,6 +1471,14 @@ components:
         productName:
           type: string
           maxLength: 120
+        identifiedFoods:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+          description: Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.
         brand:
           type: string
           maxLength: 120

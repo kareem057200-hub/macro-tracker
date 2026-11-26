@@ -657,6 +657,18 @@ export default function QuickFoodScreen() {
                   </Text>
                 </View>
               </View>
+              {analysis.identifiedFoods?.length ? (
+                <View style={logicalStyle(styles.identifiedFoodsBlock)}>
+                  <Text style={logicalStyle([styles.identifiedFoodsTitle, { color: colors.mutedForeground }])}>
+                    {tx('الأطعمة التي تعرّفنا عليها')}
+                  </Text>
+                  <View style={logicalStyle(styles.identifiedFoodsList)}>
+                    {analysis.identifiedFoods.slice(0, 12).map((food, index) => (
+                      <SmallTag key={`${food}-${index}`} label={food} />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
               <SmallTag label={sourceLabel} active={!edited && analysis.status === 'ready' && analysis.confidence !== 'low'} />
               {analysis.notes ? <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{analysis.notes}</Text> : null}
               {analysis.missingDetails.length > 0 ? (
@@ -793,6 +805,9 @@ const styles = StyleSheet.create({
   resultHeadingText: { flex: 1, alignItems: 'flex-end', gap: 3 },
   foodName: { fontSize: 16, fontWeight: '800', textAlign: 'right' },
   basisText: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
+  identifiedFoodsBlock: { gap: 7, alignItems: 'flex-end' },
+  identifiedFoodsTitle: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
+  identifiedFoodsList: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6 },
   analysisNote: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   warning: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   massRow: { borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 10, gap: 6 },

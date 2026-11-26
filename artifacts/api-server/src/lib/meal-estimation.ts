@@ -17,6 +17,21 @@ export function parseMealRecipe(value: unknown): MealPart[] {
     return { id: item.id, quantity: item.quantity, unit: item.unit as Unit };
   });
 }
+export function sanitizeMealFoodNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const name = item.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60);
+    const key = normal(name);
+    if (!name || !key || seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+    if (names.length === 12) break;
+  }
+  return names;
+}
 const normal = (text: string) => normalizeFoodText(text).replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 // Household weights are explicit APP ASSUMPTIONS, not measured weights or
 // USDA-certified serving sizes. Nutrients, separately, come from USDA records.
@@ -83,7 +98,17 @@ export function explicitMealMass(text: string): number | null {
 
 export function parseMealText(description: string): MealPart[] | null {
   const chunks = normal(description).replace(/^(?:اكلت|تناولت|هذه|هذا)\s+/, '')
-    .split(/\s+مع\s+|\s+و\s+|\s+و(?=\S)|\s*\+\s*/);
+    .split(/\s+مع\s+|\s+و\s+|\s*\+\s*/)
+    .flatMap(chunk => {
+      // Split a waw-attached conjunction only when its suffix is a known food.
+      // Otherwise words such as "واي بروتين" and "ورق عنب" would be corrupted.
+      const attached = chunk.match(/^(.*\S)\s+و(\S.*)$/);
+      if (!attached) return [chunk];
+      const suffix = attached[2].replace(/^ال/, '');
+      return mealReferences.some(food => food.mealAliases.includes(suffix))
+        ? [attached[1], attached[2]]
+        : [chunk];
+    });
   if (!chunks.length || chunks.length > 12) return null;
   const parts: MealPart[] = [];
   for (let text of chunks) {
@@ -173,6 +198,7 @@ export function calculateMeal(
   visual = false,
   language: AppLanguage = 'ar',
   omittedComponents: string[] = [],
+  identifiedFoods: string[] = [],
 ) {
   if (!parts.length || parts.length > 12) throw new Error('Invalid component count');
   const resolved = parts.map(part => {
@@ -199,7 +225,19 @@ export function calculateMeal(
   };
   const label = resolved.map(({ food, grams }) => `${referenceFoodDisplayName(food, language)}: ${Math.round(grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`).join(' + ');
   const componentNames = [...new Set(resolved.map(({ food }) => referenceFoodDisplayName(food, language)))];
-  const productName = componentNames.join(language === 'en' ? ' + ' : ' مع ').slice(0, 120);
+  const canonicalizeKnownFoods = (names: string[]) => names.map(name => {
+    const key = normal(name).replace(/^ال/, '');
+    const match = mealReferences.find(food => food.mealAliases.includes(key));
+    return match ? referenceFoodDisplayName(match, language) : name;
+  });
+  const listedFoods = sanitizeMealFoodNames([
+    ...canonicalizeKnownFoods(identifiedFoods),
+    ...componentNames,
+    ...canonicalizeKnownFoods(omittedComponents),
+  ]);
+  const productName = (identifiedFoods.length
+    ? listedFoods.join(language === 'en' ? ', ' : '، ')
+    : componentNames.join(language === 'en' ? ' + ' : ' مع ')).slice(0, 120);
   const ids = new Set(resolved.map(({ food }) => food.id));
   const assumptionsNote = [
     ...(ids.has('168878') ? [language === 'en' ? 'Rice is cooked.' : 'الأرز مطبوخ.'] : []),
@@ -212,7 +250,7 @@ export function calculateMeal(
       : `لم تدخل في التقدير لعدم وجود مرجع غذائي مطابق: ${omittedComponents.join('، ')}. أضفها منفصلة أو اذكر مكوناتها لتحسين التقدير.`
     : '';
   return {
-    status: 'ready' as const, productName,
+    status: 'ready' as const, productName, identifiedFoods: listedFoods,
     brand: '', basis: '100g' as const, calories: weighted('calories'), protein: weighted('protein'),
     carbs: weighted('carbs'), fat: weighted('fat'),
     fiber: weightedMicro('fiber'), sugar: weightedMicro('sugar'),

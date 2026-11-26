@@ -1690,6 +1690,7 @@
   "جارٍ إعداد اقتراح الوجبة": "Preparing a meal suggestion",
   "أدخل كمية أكبر من صفر.": "Enter an amount greater than zero.",
   "أضف مكونات الوصفة إلى {0}": "Add recipe ingredients to {0}",
+  "الأطعمة التي تعرّفنا عليها": "Foods identified",
   "أطعمة من مكتبتك قد تناسب المتبقي": "Foods from your library that may fit what remains",
   "أوافق على إرسال المتبقي من أهدافي ومكوّني المفضل إلى الذكاء الاصطناعي لهذه الجلسة. لا يُرسل سجل وجباتي، ويستخدم ذلك رصيد الذكاء الاصطناعي.": "I agree to send my remaining targets and preferred ingredient to AI for this session. My food diary will not be sent. This uses AI credits.",
   "أوافق على إرسال المتبقي ومكوّني المفضل إلى الذكاء الاصطناعي لهذه الجلسة": "I agree to send my remaining targets and preferred ingredient to AI for this session.",

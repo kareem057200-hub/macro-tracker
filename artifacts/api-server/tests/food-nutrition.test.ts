@@ -163,6 +163,10 @@ test('written weight overrides the photo and mixed meals are aggregated once', a
 test('mixed text names each food instead of the generic composite-meal label', async () => {
   const body = await (await meal('بيض مع توست وتونة')).json();
   assert.equal(body.status, 'ready');
+  assert.equal(body.identifiedFoods.length, 3);
+  assert.match(body.identifiedFoods.join(' '), /بيض/);
+  assert.match(body.identifiedFoods.join(' '), /خبز/);
+  assert.match(body.identifiedFoods.join(' '), /تونة/);
   assert.match(body.productName, /بيض/);
   assert.match(body.productName, /خبز/);
   assert.match(body.productName, /تونة/);
@@ -183,6 +187,36 @@ test('mixed photo names the recognized ingredients in the diary entry', async ()
   assert.match(body.productName, /خبز/);
   assert.match(body.productName, /تونة/);
   assert.doesNotMatch(body.productName, /وجبة متعددة المكونات/);
+});
+
+test('photo lists identified foods even when some do not have a nutrition reference', async () => {
+  setResponse({
+    items: [
+      { id: '171477', quantity: 90, unit: 'g' },
+      { id: '168878', quantity: 120, unit: 'g' },
+    ],
+    identifiedFoods: ['دجاج مشوي', 'أرز أبيض', 'صلصة ثوم'],
+    omittedComponents: ['صلصة ثوم'],
+  });
+  const body = await (await meal('', true)).json();
+  assert.equal(body.status, 'ready');
+  assert.deepEqual(body.identifiedFoods, ['صدر دجاج محمص بالفرن دون جلد أو عظم', 'أرز أبيض طويل الحبة مطبوخ مدعم', 'صلصة ثوم']);
+  assert.match(body.productName, /صلصة ثوم/);
+  assert.match(body.notes, /صلصة ثوم/);
+});
+
+test('unmatched foods are still listed without making up nutrition values', async () => {
+  setResponse({
+    items: [],
+    identifiedFoods: ['ساندويتش شاورما دجاج', 'خبز عربي', 'صوص ثوم'],
+  });
+  const body = await (await meal('ساندويتش شاورما دجاج مع خبز عربي وصوص ثوم')).json();
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.calories, null);
+  assert.equal(body.protein, null);
+  assert.deepEqual(body.identifiedFoods, ['ساندويتش شاورما دجاج', 'خبز عربي', 'صوص ثوم']);
+  assert.match(body.productName, /شاورما/);
+  assert.match(body.notes, /لم نخمن القيم/);
 });
 
 test('unrecognized dishes ask for identity, not invented calories; unsafe IDs fail', async () => {

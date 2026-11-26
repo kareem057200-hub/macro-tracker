@@ -656,6 +656,10 @@ export const AnalyzeFoodNutritionBody = zod.object({
 
 export const analyzeFoodNutritionResponseProductNameMax = 120;
 
+export const analyzeFoodNutritionResponseIdentifiedFoodsItemMax = 60;
+
+export const analyzeFoodNutritionResponseIdentifiedFoodsMax = 12;
+
 export const analyzeFoodNutritionResponseBrandMax = 120;
 
 export const analyzeFoodNutritionResponseCaloriesMin = 0;
@@ -698,6 +702,7 @@ export const analyzeFoodNutritionResponseMissingDetailsMax = 6;
 export const AnalyzeFoodNutritionResponse = zod.object({
   "status": zod.enum(['ready', 'needs_details', 'unreadable']),
   "productName": zod.string().max(analyzeFoodNutritionResponseProductNameMax),
+  "identifiedFoods": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseIdentifiedFoodsItemMax)).max(analyzeFoodNutritionResponseIdentifiedFoodsMax).optional().describe('Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.'),
   "brand": zod.string().max(analyzeFoodNutritionResponseBrandMax),
   "calories": zod.number().min(analyzeFoodNutritionResponseCaloriesMin).max(analyzeFoodNutritionResponseCaloriesMax).nullable(),
   "protein": zod.number().min(analyzeFoodNutritionResponseProteinMin).max(analyzeFoodNutritionResponseProteinMax).nullable(),

@@ -84,10 +84,6 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       let authorized = false;
       await requirePaidAi(req, res, () => { authorized = true; });
       if (!authorized) return;
-      if (parts && imageBase64 && parts.length === 1 && explicitMealMass(details) !== null) {
-        res.json(AnalyzeFoodNutritionResponse.parse(calculateMeal(parts, false, requestLanguage(req))));
-        return;
-      }
       const language = requestLanguage(req);
       const cached = !imageBase64 ? cachedMeal(details, language) : undefined;
       if (cached) { res.json(AnalyzeFoodNutritionResponse.parse(cached)); return; }
@@ -104,7 +100,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           requestLanguage(req),
         );
         if (abort.signal.aborted) return;
-        if (result && !imageBase64) rememberMeal(details, result, language);
+        if (result?.status === 'ready' && !imageBase64) rememberMeal(details, result, language);
         const juiceNeedsDetails = isUnresolvedJuice(details);
         const english = requestLanguage(req) === 'en';
         res.json(AnalyzeFoodNutritionResponse.parse(result ?? {
