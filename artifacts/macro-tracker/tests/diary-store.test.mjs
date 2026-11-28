@@ -190,6 +190,30 @@ test('independent diary changes do not create a device-conflict notice', () => {
     { ...base, entries: [{ id: 'same', meal: 'lunch' }] },
     { ...base, entries: [{ id: 'same', meal: 'snack' }] }), true);
 });
+test('sync notice is shown for a real same-record conflict, not separate additions', async () => {
+  const base = { ...empty(), entries: [{ id: 'seed', meal: 'breakfast', calories: 100 }] };
+  const localOnly = { ...base, entries: [...base.entries, { id: 'local', meal: 'lunch', calories: 200 }] };
+  const remoteOnly = { ...base, entries: [...base.entries, { id: 'remote', meal: 'dinner', calories: 300 }] };
+  const makeStore = async (current, remote) => {
+    const local = storage();
+    local.values.set('diary', JSON.stringify({ format: 2, current, base, version: 'v1' }));
+    const store = new DiaryStore('diary', local, empty(), (value) => value, {
+      get: async () => ({ snapshot: remote, updatedAt: 'v1' }),
+      put: async (snapshot) => ({ snapshot, updatedAt: 'v2' }),
+    }, () => {});
+    await store.load();
+    await store.sync();
+    return store;
+  };
+
+  const independentStore = await makeStore(localOnly, remoteOnly);
+  assert.equal(independentStore.notice, '');
+  const conflictingStore = await makeStore(
+    { ...base, entries: [{ id: 'seed', meal: 'breakfast', calories: 110 }] },
+    { ...base, entries: [{ id: 'seed', meal: 'breakfast', calories: 120 }] },
+  );
+  assert.match(conflictingStore.notice, /تُعتمد نسخة الحساب/);
+});
 test('separate workout-set edits merge without overwriting either device', () => {
   const workout = {
     id: 'active-1', planName: 'Push', exercises: [{

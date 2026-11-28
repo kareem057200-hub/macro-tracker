@@ -897,6 +897,18 @@ export default function TodayScreen() {
                   <Feather name="plus" size={14} color={colors.primary} />
                 </Pressable>
               )}
+              {mealEntries.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tx('أضف {0} لوصفاتي', mealLabel(meal))}
+                  hitSlop={6}
+                  onPress={() => router.push({ pathname: '/recipes', params: { fromDate: selectedDiaryDate, fromMeal: meal } })}
+                  testID={`home-save-recipe-${meal}`}
+                  style={logicalStyle([styles.mealRepeat, { backgroundColor: colors.muted }])}
+                >
+                  <Feather name="book-open" size={13} color={colors.primary} />
+                </Pressable>
+              ) : null}
             </View>
             {mealEntries.map((entry) => (
               <React.Fragment key={entry.id}>

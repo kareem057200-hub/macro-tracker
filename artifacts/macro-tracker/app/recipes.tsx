@@ -2,18 +2,19 @@
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { ActionButton, Card, Page } from '@/components/MacroUI';
 import { RecipeCard } from '@/components/recipes/RecipeCard';
 import { RecipeEditor } from '@/components/recipes/RecipeEditor';
 import { RecipeSharing } from '@/components/recipes/RecipeSharing';
-import { MAX_AMOUNT, MAX_PORTIONS, emptyForm, styles, type AddPanel, type Form } from '@/components/recipes/shared';
-import { useMacro } from '@/context/MacroContext';
+import { MAX_AMOUNT, MAX_PORTIONS, emptyForm, newId, styles, type AddPanel, type Form } from '@/components/recipes/shared';
+import { useMacro, type DiaryEntry } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { isRecipeFood, recipePortionGrams, type RecipeFood } from '@/lib/recipes';
 import { parseDecimalInRange } from '@/lib/number-input';
+import type { FoodProduct } from '@/lib/foods';
 
 type Pending = { kind: 'new' } | { kind: 'edit'; recipe: RecipeFood };
 
@@ -26,10 +27,43 @@ const formFromRecipe = (recipe: RecipeFood): Form => ({
   ingredients: recipe.recipe.ingredients.map((i) => ({ id: i.id, food: i.food, amountText: String(i.amount) })),
 });
 
+function formFromDiaryMeal(items: DiaryEntry[], date: string, meal: string): Form {
+  return {
+    editingId: null,
+    name: tx('وصفة {0} · {1}', meal, date),
+    notes: '',
+    servingsText: '1',
+    yieldText: '',
+    ingredients: items.map((entry) => {
+      const scale = 100 / entry.grams;
+      const { recipe: _recipe, ...sourceFood } = entry.food;
+      const food: FoodProduct = {
+        ...sourceFood,
+        calories: Math.round(entry.calories * scale * 100) / 100,
+        protein: Math.round(entry.protein * scale * 100) / 100,
+        carbs: Math.round(entry.carbs * scale * 100) / 100,
+        fat: Math.round(entry.fat * scale * 100) / 100,
+      };
+      for (const key of ['fiber', 'sugar', 'sodium', 'potassium'] as const) {
+        const value = entry[key];
+        if (typeof value === 'number' && Number.isFinite(value)) {
+          food[key] = Math.round(value * scale * 100) / 100;
+        } else {
+          delete food[key];
+        }
+      }
+      return { id: newId('ing'), food, amountText: String(entry.grams) };
+    }),
+  };
+}
+
 export default function RecipesScreen() {
   useUiLanguage();
   const colors = useColors();
   const { customFoods, productLibrary, entries, saveRecipe, deleteRecipe, addFood, selectedDiaryDate, setSelectedDiaryDate } = useMacro();
+  const { fromDate: requestedDate, fromMeal: requestedMeal } = useLocalSearchParams<{ fromDate?: string; fromMeal?: string }>();
+  const fromDate = Array.isArray(requestedDate) ? requestedDate[0] : requestedDate;
+  const fromMeal = Array.isArray(requestedMeal) ? requestedMeal[0] : requestedMeal;
 
   const recipes = useMemo(() => customFoods.filter(isRecipeFood) as RecipeFood[], [customFoods]);
   const [mode, setMode] = useState<'list' | 'edit'>('list');
@@ -42,7 +76,9 @@ export default function RecipesScreen() {
   const [addPanel, setAddPanel] = useState<AddPanel | null>(null);
   const [addError, setAddError] = useState('');
   const [toast, setToast] = useState('');
+  const [sourceMealNotice, setSourceMealNotice] = useState(false);
   const addingRef = useRef(false);
+  const handledSourceRef = useRef('');
   // Stays locked after a successful save until the user explicitly opens a new/existing form.
   const savedRef = useRef(false);
 
@@ -73,11 +109,24 @@ export default function RecipesScreen() {
     setAddPanel(null);
     setMode('edit');
   };
+  useEffect(() => {
+    if (!fromDate || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !fromMeal) return;
+    const sourceKey = `${fromDate}:${fromMeal}`;
+    if (handledSourceRef.current === sourceKey) return;
+    const sourceEntries = entries.filter((entry) => entry.date === fromDate && entry.meal === fromMeal);
+    if (sourceEntries.length === 0) return;
+    handledSourceRef.current = sourceKey;
+    setSelectedDiaryDate(fromDate);
+    openForm(formFromDiaryMeal(sourceEntries, fromDate, fromMeal));
+    setSourceMealNotice(true);
+  }, [fromDate, fromMeal, entries]);
   const startNew = () => {
+    setSourceMealNotice(false);
     if (dirty && form.editingId) { setPending({ kind: 'new' }); return; }
     openForm(dirty ? null : emptyForm());
   };
   const startEdit = (recipe: RecipeFood) => {
+    setSourceMealNotice(false);
     if (dirty && form.editingId === recipe.id) { openForm(null); return; }
     if (dirty) { setPending({ kind: 'edit', recipe }); return; }
     openForm(formFromRecipe(recipe));
@@ -86,7 +135,7 @@ export default function RecipesScreen() {
     if (!pending) return;
     openForm(pending.kind === 'new' ? emptyForm() : formFromRecipe(pending.recipe));
   };
-  const discard = () => { setForm(emptyForm()); setDirty(false); setSubmitted(false); setPending(null); setMode('list'); };
+  const discard = () => { setForm(emptyForm()); setDirty(false); setSubmitted(false); setPending(null); setMode('list'); setSourceMealNotice(false); };
 
   const openAdd = (recipe: RecipeFood) => {
     addingRef.current = false;
@@ -142,6 +191,7 @@ export default function RecipesScreen() {
     setDirty(false);
     setSubmitted(false);
     setMode('list');
+    setSourceMealNotice(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
@@ -247,15 +297,24 @@ export default function RecipesScreen() {
             )}
           </>
         ) : (
-          <RecipeEditor
-            form={form}
-            submitted={submitted}
-            onChange={(next) => { setForm(next); setDirty(true); }}
-            onSubmitAttempt={() => setSubmitted(true)}
-            onSave={onSave}
-            onCancel={discard}
-            pickFrom={{ customFoods, productLibrary, entries }}
-          />
+          <>
+            {sourceMealNotice ? (
+              <Card style={logicalStyle({ gap: 7, borderColor: colors.accent })}>
+                <Text style={logicalStyle({ color: colors.foreground, textAlign: 'right', lineHeight: 21 })}>
+                  {tx('أخذنا المكونات من الوجبة المسجلة. راجع الكميات وأدخل وزن الوصفة بعد الطبخ؛ لم نجمع الأوزان تلقائيًا.')}
+                </Text>
+              </Card>
+            ) : null}
+            <RecipeEditor
+              form={form}
+              submitted={submitted}
+              onChange={(next) => { setForm(next); setDirty(true); }}
+              onSubmitAttempt={() => setSubmitted(true)}
+              onSave={onSave}
+              onCancel={discard}
+              pickFrom={{ customFoods, productLibrary, entries }}
+            />
+          </>
         )}
       </Page>
       {toast ? (

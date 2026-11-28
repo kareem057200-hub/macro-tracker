@@ -57,7 +57,8 @@ function mergeWorkoutRecords(
   for (const id of new Set([...remote.keys(), ...local.keys(), ...base.keys()])) {
     const before = base.get(id), here = local.get(id), there = remote.get(id);
     if (!before) {
-      result.push(there ?? here);
+      const value = there ?? here;
+      if (value) result.push(value);
       continue;
     }
     // A removed exercise or set must not be restored by an older device.

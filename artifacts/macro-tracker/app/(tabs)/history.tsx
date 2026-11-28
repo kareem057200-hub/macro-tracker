@@ -85,6 +85,18 @@ export default function HistoryScreen() {
                         <Feather name="repeat" size={13} color={colors.secondaryForeground} />
                         <Text style={logicalStyle([styles.repeatText, { color: colors.secondaryForeground }])}>{tx('كرر')}</Text>
                       </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={tx('أضف {0} لوصفاتي', mealLabel(meal.name))}
+                        onPress={() => router.push({ pathname: '/recipes', params: { fromDate: date, fromMeal: meal.name } })}
+                        testID={`save-recipe-${date}-${meal.name}`}
+                        style={logicalStyle(({ pressed }) => [
+                          styles.repeatBtn,
+                          { backgroundColor: colors.muted, paddingHorizontal: 9, opacity: pressed ? 0.7 : 1 },
+                        ])}
+                      >
+                        <Feather name="book-open" size={13} color={colors.primary} />
+                      </Pressable>
                       <Text style={logicalStyle([styles.mealCalories, { color: colors.mutedForeground }])}>
                         {meal.items.reduce((total, entry) => total + entry.calories, 0)} {tx(' سعرة')}</Text>
                       <Text style={logicalStyle([styles.mealName, { color: colors.foreground, flex: 1 }])}>{mealLabel(meal.name)}</Text>
