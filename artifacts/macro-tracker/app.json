@@ -28,7 +28,8 @@
     },
     "android": {
       "package": "com.macros.nutritiontracker",
-      "versionCode": 14
+      "versionCode": 14,
+      "permissions": ["SCHEDULE_EXACT_ALARM"]
     },
     "web": {
       "favicon": "./assets/images/icon.png"

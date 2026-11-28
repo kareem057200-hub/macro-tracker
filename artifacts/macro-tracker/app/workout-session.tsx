@@ -5,7 +5,7 @@ import { Feather } from '@/components/SafeFeather';
 import { router, useNavigation } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SmallTag, VirtualizedPage } from '@/components/MacroUI';
 import WorkoutLiveCoach from '@/components/WorkoutLiveCoach';
 import { useMacro, type WorkoutSessionExercise, type WorkoutSet, type WorkoutSetUpdate } from '@/context/MacroContext';
@@ -17,6 +17,7 @@ import { validateSessionField } from '@/lib/workout-set-targets';
 import { findRecentExercisePerformances } from '@/lib/workout-comparison';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { cancelWorkoutRestAlert, scheduleWorkoutRestAlert } from '@/lib/workout-rest-alerts';
+import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 type CompletedWorkoutSummary = { planName: string; completedSets: number; totalSets: number; exerciseCount: number };
@@ -181,27 +182,18 @@ function WorkoutSessionContent() {
     restNotificationGenerationRef.current += 1;
     const notificationId = restNotificationIdRef.current;
     restNotificationIdRef.current = null;
-    if (notificationId) void cancelWorkoutRestAlert(notificationId).catch(() => {});
+    return notificationId ? cancelWorkoutRestAlert(notificationId).catch(() => {}) : Promise.resolve();
   };
 
-  const stopRestTimer = () => {
-    restEndRef.current = null;
-    cancelRestNotification();
-    setRestEndsAt(null);
-    setNow(Date.now());
-  };
-
-  const startRestTimer = (seconds: number) => {
-    const endsAt = Date.now() + seconds * 1000;
-    restEndRef.current = endsAt;
-    setNow(Date.now());
-    restHapticEndRef.current = null;
-    setRestEndsAt(endsAt);
-    cancelRestNotification();
+  const scheduleRestNotification = (endsAt: number) => {
+    const cancellation = cancelRestNotification();
     const generation = restNotificationGenerationRef.current;
-    void scheduleWorkoutRestAlert(endsAt).then((result) => {
-      if (generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) {
-        if (result.kind === 'scheduled') void cancelWorkoutRestAlert(result.notificationId).catch(() => {});
+    void cancellation.then(() => {
+      if (generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) return null;
+      return scheduleWorkoutRestAlert(endsAt);
+    }).then((result) => {
+      if (!result || generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) {
+        if (result?.kind === 'scheduled') void cancelWorkoutRestAlert(result.notificationId).catch(() => {});
         return;
       }
       if (result.kind === 'unsupported') return;
@@ -215,6 +207,9 @@ function WorkoutSessionContent() {
               { text: tx('إغلاق'), style: 'cancel' },
               ...(!result.canAskAgain
                 ? [{ text: tx('افتح إعدادات الإشعارات'), onPress: () => { void Linking.openSettings().catch(() => {}); } }]
+                : []),
+              ...(Platform.OS === 'android'
+                ? [{ text: tx('ضبط التنبيه الدقيق'), onPress: () => { void openAndroidExactAlarmSettings().catch(() => {}); } }]
                 : []),
             ],
           );
@@ -232,6 +227,33 @@ function WorkoutSessionContent() {
         );
       }
     });
+  };
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      const endsAt = restEndRef.current;
+      if (state === 'active' && endsAt !== null && endsAt > Date.now()) {
+        // Recreate the alarm after returning from Android settings or another app.
+        scheduleRestNotification(endsAt);
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const stopRestTimer = () => {
+    restEndRef.current = null;
+    cancelRestNotification();
+    setRestEndsAt(null);
+    setNow(Date.now());
+  };
+
+  const startRestTimer = (seconds: number) => {
+    const endsAt = Date.now() + seconds * 1000;
+    restEndRef.current = endsAt;
+    setNow(Date.now());
+    restHapticEndRef.current = null;
+    setRestEndsAt(endsAt);
+    scheduleRestNotification(endsAt);
   };
 
   const totalSets = activeWorkout?.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0) ?? 0;
@@ -485,6 +507,18 @@ function WorkoutSessionContent() {
           <View style={logicalStyle(styles.restTimerInfo)}>
             <Text style={logicalStyle([styles.restTimerValue, { color: colors.accentForeground }])}>{clockLabel(remainingRest)}</Text>
             <Text style={logicalStyle([styles.restTimerLabel, { color: colors.accentForeground }])}>{tx('وقت الراحة')}</Text>
+            {Platform.OS === 'android' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tx('ضبط التنبيه الدقيق')}
+                onPress={() => { void openAndroidExactAlarmSettings().catch(() => {}); }}
+                testID="open-workout-exact-alarm-settings"
+                style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 4, paddingVertical: 3 })}
+              >
+                <Feather name="settings" size={11} color={colors.accentForeground} />
+                <Text style={logicalStyle({ color: colors.accentForeground, fontSize: 10, fontWeight: '700' })}>{tx('تنبيه أدق')}</Text>
+              </Pressable>
+            ) : null}
           </View>
           <Feather name="clock" size={21} color={colors.accentForeground} />
         </Card>

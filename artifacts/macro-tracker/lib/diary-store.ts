@@ -33,6 +33,158 @@ export function importGuestDiary(account: Snapshot, guest: Snapshot): Snapshot {
   return next;
 }
 
+function mergeWorkoutFields(base: Snapshot, local: Snapshot, remote: Snapshot, nestedKey: string): Snapshot {
+  const next: Snapshot = { ...remote };
+  const keys = new Set([...Object.keys(base ?? {}), ...Object.keys(local ?? {}), ...Object.keys(remote ?? {})]);
+  for (const key of keys) {
+    if (key === nestedKey) continue;
+    const before = base?.[key], here = local?.[key], there = remote?.[key];
+    next[key] = same(here, before) ? there : same(there, before) ? here : there;
+  }
+  return next;
+}
+
+function mergeWorkoutRecords(
+  baseItems: Snapshot[] = [],
+  localItems: Snapshot[] = [],
+  remoteItems: Snapshot[] = [],
+  mergeRecord: (base: Snapshot, local: Snapshot, remote: Snapshot) => Snapshot,
+): Snapshot[] {
+  const base = new Map(baseItems.map((item) => [item.id, item]));
+  const local = new Map(localItems.map((item) => [item.id, item]));
+  const remote = new Map(remoteItems.map((item) => [item.id, item]));
+  const result: Snapshot[] = [];
+  for (const id of new Set([...remote.keys(), ...local.keys(), ...base.keys()])) {
+    const before = base.get(id), here = local.get(id), there = remote.get(id);
+    if (!before) {
+      result.push(there ?? here);
+      continue;
+    }
+    // A removed exercise or set must not be restored by an older device.
+    if (!here || !there) continue;
+    if (same(here, before)) result.push(there);
+    else if (same(there, before)) result.push(here);
+    else result.push(mergeRecord(before, here, there));
+  }
+  return result;
+}
+
+function mergeWorkoutSet(base: Snapshot, local: Snapshot, remote: Snapshot): Snapshot {
+  return mergeWorkoutFields(base, local, remote, '');
+}
+
+function mergeWorkoutExercise(base: Snapshot, local: Snapshot, remote: Snapshot): Snapshot {
+  const next = mergeWorkoutFields(base, local, remote, 'sets');
+  next.sets = mergeWorkoutRecords(base.sets, local.sets, remote.sets, mergeWorkoutSet);
+  return next;
+}
+
+function mergeWorkout(base: Snapshot, local: Snapshot, remote: Snapshot): Snapshot {
+  const next = mergeWorkoutFields(base, local, remote, 'exercises');
+  next.exercises = mergeWorkoutRecords(base.exercises, local.exercises, remote.exercises, mergeWorkoutExercise);
+  return next;
+}
+
+function hasWorkoutRecordConflict(
+  base: Snapshot | null | undefined,
+  local: Snapshot | null | undefined,
+  remote: Snapshot | null | undefined,
+): boolean {
+  if (same(local, base) || same(remote, base) || same(local, remote)) return false;
+  if (!base || !local || !remote || base.id !== local.id || base.id !== remote.id) return true;
+
+  const conflictsOutsideExercises = [...new Set([
+    ...Object.keys(base), ...Object.keys(local), ...Object.keys(remote),
+  ])].some((key) => {
+    if (key === 'exercises') return false;
+    const before = base[key];
+    const localChanged = !same(local[key], before);
+    const remoteChanged = !same(remote[key], before);
+    return localChanged && remoteChanged && !same(local[key], remote[key]);
+  });
+  if (conflictsOutsideExercises) return true;
+
+  return hasKeyedRecordConflict(base.exercises, local.exercises, remote.exercises, hasWorkoutExerciseConflict);
+}
+
+function hasWorkoutExerciseConflict(base: Snapshot, local: Snapshot, remote: Snapshot): boolean {
+  const conflictsOutsideSets = [...new Set([
+    ...Object.keys(base), ...Object.keys(local), ...Object.keys(remote),
+  ])].some((key) => {
+    if (key === 'sets') return false;
+    const before = base[key];
+    const localChanged = !same(local[key], before);
+    const remoteChanged = !same(remote[key], before);
+    return localChanged && remoteChanged && !same(local[key], remote[key]);
+  });
+  return conflictsOutsideSets || hasKeyedRecordConflict(base.sets, local.sets, remote.sets, hasWorkoutSetConflict);
+}
+
+function hasWorkoutSetConflict(base: Snapshot, local: Snapshot, remote: Snapshot): boolean {
+  return [...new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])].some((key) => {
+    const before = base[key];
+    const localChanged = !same(local[key], before);
+    const remoteChanged = !same(remote[key], before);
+    return localChanged && remoteChanged && !same(local[key], remote[key]);
+  });
+}
+
+function hasKeyedRecordConflict(
+  baseItems: Snapshot[] = [],
+  localItems: Snapshot[] = [],
+  remoteItems: Snapshot[] = [],
+  hasRecordConflict: (base: Snapshot, local: Snapshot, remote: Snapshot) => boolean,
+): boolean {
+  const base = new Map(baseItems.map((item) => [item.id, item]));
+  const local = new Map(localItems.map((item) => [item.id, item]));
+  const remote = new Map(remoteItems.map((item) => [item.id, item]));
+  for (const id of new Set([...base.keys(), ...local.keys(), ...remote.keys()])) {
+    const before = base.get(id), here = local.get(id), there = remote.get(id);
+    if (!before) {
+      if (here && there && !same(here, there)) return true;
+      continue;
+    }
+    const localChanged = !same(here, before);
+    const remoteChanged = !same(there, before);
+    if (localChanged && remoteChanged && !same(here, there)) {
+      if (!here || !there || hasRecordConflict(before, here, there)) return true;
+    }
+  }
+  return false;
+}
+
+/** True only when both devices changed the same value in different ways. */
+export function hasConcurrentDiaryConflict(base: Snapshot, local: Snapshot, remote: Snapshot): boolean {
+  for (const key of new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])) {
+    if (key === 'waterLogs') continue; // Independent water additions are combined.
+    if (collections[key]) {
+      if (key === 'workoutSessions') {
+        if (hasKeyedRecordConflict(base[key], local[key], remote[key], hasWorkoutRecordConflict)) return true;
+      } else {
+        const before = new Map((base[key] ?? []).map((item: any) => [item.id ?? item.date, item]));
+        const here = new Map((local[key] ?? []).map((item: any) => [item.id ?? item.date, item]));
+        const there = new Map((remote[key] ?? []).map((item: any) => [item.id ?? item.date, item]));
+        for (const id of new Set([...before.keys(), ...here.keys(), ...there.keys()])) {
+          const prior = before.get(id), localValue = here.get(id), remoteValue = there.get(id);
+          if (!prior) {
+            if (localValue && remoteValue && !same(localValue, remoteValue)) return true;
+          } else if (!same(localValue, prior) && !same(remoteValue, prior) && !same(localValue, remoteValue)) {
+            return true;
+          }
+        }
+      }
+      continue;
+    }
+    if (key === 'activeWorkout') {
+      if (hasWorkoutRecordConflict(base[key], local[key], remote[key])) return true;
+      continue;
+    }
+    const before = base[key];
+    if (!same(local[key], before) && !same(remote[key], before) && !same(local[key], remote[key])) return true;
+  }
+  return false;
+}
+
 export function mergeDiary(base: Snapshot, local: Snapshot, remote: Snapshot): Snapshot {
   const next: Snapshot = { ...remote };
   for (const key of Object.keys(local)) {
@@ -49,10 +201,16 @@ export function mergeDiary(base: Snapshot, local: Snapshot, remote: Snapshot): S
         if (b.has(recordId) && (!l.has(recordId) || !r.has(recordId))) continue;
         const value = same(l.get(recordId), b.get(recordId))
           ? r.get(recordId)
-          : same(r.get(recordId), b.get(recordId)) ? l.get(recordId) : r.get(recordId) ?? l.get(recordId);
+          : same(r.get(recordId), b.get(recordId)) ? l.get(recordId)
+            : key === 'workoutSessions' && b.has(recordId) && l.has(recordId) && r.has(recordId)
+              ? mergeWorkout(b.get(recordId), l.get(recordId), r.get(recordId))
+              : r.get(recordId) ?? l.get(recordId);
         if (value !== undefined) result.push(value);
       }
       next[key] = result;
+    } else if (key === 'activeWorkout' && base[key] && local[key] && remote[key] &&
+      base[key].id === local[key].id && base[key].id === remote[key].id) {
+      next[key] = mergeWorkout(base[key], local[key], remote[key]);
     } else if (key === 'waterLogs') {
       const dates = new Set([...Object.keys(local[key] ?? {}), ...Object.keys(remote[key] ?? {})]);
       next[key] = Object.fromEntries([...dates].map((date) => [
@@ -205,7 +363,7 @@ export class DiaryStore {
             ? mergeDiary(this.loadedSnapshot, this.current, server)
             : server;
         } else if (server && this.base) {
-          if (!same(this.base, server) && !same(this.base, this.current)) {
+          if (hasConcurrentDiaryConflict(this.base, this.current, server)) {
             this.notice = tx('دُمجت تغييرات الأجهزة. عند تعديل السجل نفسه في جهازين تُعتمد نسخة الحساب، والحذف له الأولوية.');
           }
           this.current = mergeDiary(this.base, this.current, server);

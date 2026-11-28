@@ -6,7 +6,9 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
 import { MacroDistributionCard } from '@/components/MacroDistributionCard';
+import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/MacroContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
 
@@ -16,6 +18,7 @@ export default function HistoryScreen() {
   useUiLanguage();
   const colors = useColors();
   const { entries } = useMacro();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const dayKeys = [...new Set(entries.map((entry) => entry.date))].sort((a, b) => b.localeCompare(a));
 
   return (
@@ -87,7 +90,12 @@ export default function HistoryScreen() {
                       <Text style={logicalStyle([styles.mealName, { color: colors.foreground, flex: 1 }])}>{mealLabel(meal.name)}</Text>
                     </View>
                     {meal.items.map((entry) => (
-                      <HistoryFoodRow key={entry.id} entry={entry} />
+                      <HistoryFoodRow
+                        key={entry.id}
+                        entry={entry}
+                        favorite={isFavorite(entry.food)}
+                        onToggleFavorite={() => toggleFavorite(entry.food)}
+                      />
                     ))}
                   </View>
                 ))}
@@ -100,7 +108,15 @@ export default function HistoryScreen() {
   );
 }
 
-function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
+function HistoryFoodRow({
+  entry,
+  favorite,
+  onToggleFavorite,
+}: {
+  entry: DiaryEntry;
+  favorite: boolean;
+  onToggleFavorite: () => void;
+}) {
   useUiLanguage();
   const colors = useColors();
   return (
@@ -119,6 +135,12 @@ function HistoryFoodRow({ entry }: { entry: DiaryEntry }) {
           {entry.grams} {foodAmountUnit(entry.food)} {tx(' · بروتين ')}{Math.round(entry.protein)} {tx(' · كربوهيدرات ')}{Math.round(entry.carbs)} {tx(' · دهون ')}{Math.round(entry.fat)}
         </Text>
       </View>
+      <FavoriteButton
+        active={favorite}
+        onPress={onToggleFavorite}
+        size={28}
+        testID={`favorite-history-${entry.id}`}
+      />
       <Text style={logicalStyle([styles.foodCalories, { color: colors.primary }])}>{entry.calories} {tx(' سعرة')}</Text>
     </View>
   );

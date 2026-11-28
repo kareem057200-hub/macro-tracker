@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { reloadAppAsync } from 'expo';
-import { Alert, Platform, useColorScheme } from 'react-native';
+import { Alert, AppState, Platform, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -43,7 +43,9 @@ if (Platform.OS !== 'web') {
       const notificationKind = notification.request.content.data?.kind;
       const isPersonalReminder = notificationKind === 'personal_reminder';
       const isWorkoutRestAlert = notificationKind === 'workout_rest';
-      const shouldPresent = isPersonalReminder || isWorkoutRestAlert;
+      // The active workout timer already vibrates at the deadline; suppress its
+      // notification banner while foregrounded to avoid a duplicate alert.
+      const shouldPresent = isPersonalReminder || (isWorkoutRestAlert && AppState.currentState !== 'active');
       return {
         shouldShowBanner: shouldPresent,
         shouldShowList: shouldPresent,

@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Card, Page, SectionTitle } from '@/components/MacroUI';
+import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
@@ -29,6 +30,7 @@ import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { StepActivityCard } from '@/components/StepActivity';
 import { calculateFoodLoggingStreak } from '@/lib/logging-streak';
+import { useFavorites } from '@/context/FavoritesContext';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
@@ -514,6 +516,7 @@ function NutritionPager({
 export default function TodayScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { dashboardLayout } = useThemePreference();
   const { t } = useI18n();
   const {
@@ -851,6 +854,18 @@ export default function TodayScreen() {
       <View style={logicalStyle(styles.mealsHeader)}>
         <SectionTitle>{t('home.mealsTitle')}</SectionTitle>
         <Text style={logicalStyle([styles.mutedText, { color: colors.mutedForeground }])}>{selectedEntries.length} {tx(' عناصر')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tx('افتح المفضلة')}
+          onPress={() => router.push({ pathname: '/(tabs)/search', params: { view: 'favorites' } })}
+          testID="open-food-favorites"
+          style={logicalStyle(({ pressed }) => [
+            styles.mealRepeat,
+            { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 },
+          ])}
+        >
+          <Feather name="heart" size={14} color={colors.primary} />
+        </Pressable>
       </View>
       {meals.map((meal) => {
         const mealEntries = selectedEntries.filter((entry) => entry.meal === meal);
@@ -891,6 +906,12 @@ export default function TodayScreen() {
                     <Text numberOfLines={1} style={logicalStyle([styles.foodTitle, { color: colors.foreground }])}>{entry.food.name}</Text>
                     <Text style={logicalStyle([styles.foodMeta, { color: colors.mutedForeground }])}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
                   </View>
+                  <FavoriteButton
+                    active={isFavorite(entry.food)}
+                    onPress={() => toggleFavorite(entry.food)}
+                    size={28}
+                    testID={`favorite-diary-${entry.id}`}
+                  />
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => startAmountEdit(entry)}

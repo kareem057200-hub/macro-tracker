@@ -2,7 +2,7 @@
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +51,7 @@ export default function CatalogScreen() {
   useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { view: requestedView } = useLocalSearchParams<{ view?: string }>();
   const {
     entries,
     selectedFood,
@@ -96,6 +97,10 @@ export default function CatalogScreen() {
   const library = useMemo(() => uniqueByKey([...customFoods, ...productLibrary]), [customFoods, productLibrary]);
   const recent = useMemo(() => recentFoodsFromEntries(entries), [entries]);
   const draftTotals = sumDraft(draft.filter((item) => Number.isFinite(item.grams)));
+
+  useEffect(() => {
+    if (requestedView === 'favorites' || requestedView === 'recent') setView(requestedView);
+  }, [requestedView]);
 
   // Barcode scanner hands back a product through context; open it in detail.
   useEffect(() => {

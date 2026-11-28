@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DiaryStore, mergeDiary, importGuestDiary } from '../lib/diary-store.ts';
+import { DiaryStore, mergeDiary, importGuestDiary, hasConcurrentDiaryConflict } from '../lib/diary-store.ts';
 import { isStoredPersonalProfile, isPersonalProfile, calculateNutritionEstimate } from '../lib/nutrition-calculations.ts';
 const empty = () => ({ entries: [], waterLogs: {}, goals: {calories: 2000} });
 const storage = () => {
@@ -180,6 +180,66 @@ test('separate additions merge and water increments add', () => {
   const result = mergeDiary(empty(), {...empty(),entries:[{id:'a'}],waterLogs:{today:250}},
     {...empty(),entries:[{id:'b'}],waterLogs:{today:500}});
   assert.equal(result.entries.length,2); assert.equal(result.waterLogs.today,750);
+});
+test('independent diary changes do not create a device-conflict notice', () => {
+  const base = { ...empty(), entries: [{ id: 'same', meal: 'breakfast' }] };
+  const local = { ...base, entries: [...base.entries, { id: 'local', meal: 'lunch' }] };
+  const remote = { ...base, entries: [...base.entries, { id: 'remote', meal: 'dinner' }] };
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), false);
+  assert.equal(hasConcurrentDiaryConflict(base,
+    { ...base, entries: [{ id: 'same', meal: 'lunch' }] },
+    { ...base, entries: [{ id: 'same', meal: 'snack' }] }), true);
+});
+test('separate workout-set edits merge without overwriting either device', () => {
+  const workout = {
+    id: 'active-1', planName: 'Push', exercises: [{
+      id: 'exercise-1', name: 'Press', sets: [
+        { id: 'set-1', reps: 10, weightKg: 20, completed: false },
+        { id: 'set-2', reps: 10, weightKg: 22, completed: false },
+      ],
+    }],
+  };
+  const base = { ...empty(), activeWorkout: workout };
+  const local = structuredClone(base);
+  local.activeWorkout.exercises[0].sets[0].weightKg = 24;
+  const remote = structuredClone(base);
+  remote.activeWorkout.exercises[0].sets[1].reps = 12;
+
+  const merged = mergeDiary(base, local, remote);
+  assert.equal(merged.activeWorkout.exercises[0].sets[0].weightKg, 24);
+  assert.equal(merged.activeWorkout.exercises[0].sets[1].reps, 12);
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), false);
+});
+test('same workout set conflicts keep the account copy and are reported', () => {
+  const workout = { id: 'active-1', exercises: [{
+    id: 'exercise-1', sets: [{ id: 'set-1', reps: 10, weightKg: 20 }],
+  }] };
+  const base = { ...empty(), activeWorkout: workout };
+  const local = structuredClone(base);
+  local.activeWorkout.exercises[0].sets[0].weightKg = 25;
+  const remote = structuredClone(base);
+  remote.activeWorkout.exercises[0].sets[0].weightKg = 27;
+
+  const merged = mergeDiary(base, local, remote);
+  assert.equal(merged.activeWorkout.exercises[0].sets[0].weightKg, 27);
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), true);
+});
+test('deleted workout sets do not reappear when another device edits them', () => {
+  const workout = { id: 'active-1', exercises: [{
+    id: 'exercise-1', sets: [
+      { id: 'set-1', reps: 10, weightKg: 20 },
+      { id: 'set-2', reps: 8, weightKg: 15 },
+    ],
+  }] };
+  const base = { ...empty(), activeWorkout: workout };
+  const local = structuredClone(base);
+  local.activeWorkout.exercises[0].sets = local.activeWorkout.exercises[0].sets.filter((set) => set.id !== 'set-1');
+  const remote = structuredClone(base);
+  remote.activeWorkout.exercises[0].sets[0].weightKg = 25;
+
+  const merged = mergeDiary(base, local, remote);
+  assert.deepEqual(merged.activeWorkout.exercises[0].sets.map((set) => set.id), ['set-2']);
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), true);
 });
 test('server tombstone suppresses pre-baseline stale record', () => {
   assert.deepEqual(mergeDiary(empty(), {...empty(),entries:[{id:'a'}]},

@@ -2,6 +2,7 @@ import { Feather } from '@/components/SafeFeather';
 import { ActionButton, Card, Field, Heading, Page } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 import { useUiLanguage, tx, logicalStyle } from '@/lib/i18n';
+import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
 import {
   cancelLocalReminder,
   createLocalReminderId,
@@ -123,6 +124,16 @@ export default function RemindersScreen() {
           },
         },
       ]);
+    }
+  };
+
+  const openPreciseAlarmSettings = async () => {
+    setFormError('');
+    try {
+      await openAndroidExactAlarmSettings();
+      setNotice(tx('ارجع إلى التطبيق بعد السماح بالتنبيهات الدقيقة؛ قد يحد توفير الطاقة من وصولها في الوقت المحدد.'));
+    } catch {
+      setFormError(tx('تعذر فتح إعدادات التنبيه الدقيق. افتح إعدادات التطبيق يدويًا.'));
     }
   };
 
@@ -407,6 +418,20 @@ export default function RemindersScreen() {
           icon={<Feather name="refresh-cw" size={16} color={colors.secondaryForeground} />}
           testID="refresh-local-reminder-status"
         />
+        {Platform.OS === 'android' ? (
+          <>
+            <Text style={[styles.infoText, textDirection, { color: colors.mutedForeground }]}>
+              {tx('قد يؤخر Android التذكيرات عند إغلاق الشاشة. السماح بالتنبيه الدقيق يحسن التوقيت، لكن إعدادات البطارية قد تظل مؤثرة.')}
+            </Text>
+            <ActionButton
+              title={tx('ضبط التنبيه الدقيق')}
+              onPress={() => { void openPreciseAlarmSettings(); }}
+              secondary
+              icon={<Feather name="clock" size={16} color={colors.secondaryForeground} />}
+              testID="open-exact-alarm-settings"
+            />
+          </>
+        ) : null}
         {notificationStatus && ((!notificationStatus.canAskAgain && !notificationStatus.permissionGranted) || notificationStatus.androidChannelBlocked) ? (
           <ActionButton
             title={tx('افتح إعدادات الإشعارات')}
