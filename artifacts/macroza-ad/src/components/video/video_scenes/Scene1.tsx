@@ -16,9 +16,9 @@ export function Scene1() {
     <motion.section
       className="film-stage film-grain absolute inset-0 overflow-hidden"
       style={{ background: 'var(--macroza-paper)', color: 'var(--macroza-ink)' }}
-      initial={{ opacity: 0, clipPath: 'circle(0% at 74% 45%)' }}
-      animate={{ opacity: 1, clipPath: 'circle(150% at 74% 45%)' }}
-      exit={{ opacity: 0, scale: 1.08, clipPath: 'circle(18% at 72% 55%)' }}
+      initial={{ opacity: 0, scale: .985, x: 12 }}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      exit={{ opacity: 0, scale: 1.025, x: -8 }}
       transition={{ duration: .55, ease: [.22, 1, .36, 1] }}
     >
       <motion.div className="absolute" style={{ width: '78vmin', height: '78vmin', right: '-15vmin', top: '-8vmin', borderRadius: '50%', background: 'var(--macroza-coral)' }} animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2.4, repeat: Infinity }} />

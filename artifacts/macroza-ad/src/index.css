@@ -57,6 +57,9 @@ body {
 .film-stage {
   font-family: var(--font-body);
   isolation: isolate;
+  contain: layout paint;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .film-grain::after {
@@ -64,8 +67,9 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: .08;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
+  opacity: .24;
+  background-image: radial-gradient(rgba(24, 33, 41, .16) .5px, transparent .75px);
+  background-size: 4px 4px;
 }
 
 .arabic-display { font-weight: 800; letter-spacing: -.055em; }

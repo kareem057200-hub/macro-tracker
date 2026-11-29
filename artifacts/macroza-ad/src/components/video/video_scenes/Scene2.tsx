@@ -14,9 +14,9 @@ export function Scene2() {
     <motion.section
       className="film-stage absolute inset-0 overflow-hidden"
       style={{ background: '#132b3a', color: 'var(--macroza-paper)' }}
-      initial={{ opacity: 0, scale: 1.04, x: 18 }}
+      initial={{ opacity: 0, scale: .985, x: 12 }}
       animate={{ opacity: 1, scale: 1, x: 0 }}
-      exit={{ opacity: 0, scale: 1.08, x: -16 }}
+      exit={{ opacity: 0, scale: 1.025, x: -8 }}
       transition={{ duration:.5, ease:[.22,1,.36,1] }}
     >
       <motion.div className="absolute" style={{ left: '-21vmin', top: '-33vmin', width: '82vmin', height: '82vmin', border: '1px solid rgba(88,209,221,.48)', borderRadius: '50%' }} animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: 'linear' }} />

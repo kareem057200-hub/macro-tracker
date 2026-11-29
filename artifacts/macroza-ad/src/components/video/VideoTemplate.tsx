@@ -98,7 +98,7 @@ export default function VideoTemplate({
         </AnimatePresence>
         <audio
           ref={audioRef}
-          src={`${import.meta.env.BASE_URL}audio/bg_music.mp3`}
+          src={`${import.meta.env.BASE_URL}audio/bg_music_60s.mp3`}
           preload="auto"
           autoPlay
           muted={muted}

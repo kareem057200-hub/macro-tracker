@@ -14,9 +14,9 @@ export function Scene3() {
     <motion.section
       className="film-stage film-grain absolute inset-0 overflow-hidden"
       style={{ background: '#f2e9d8', color: '#182129' }}
-      initial={{ opacity: 0, clipPath: 'inset(0 0 0 100%)' }}
-      animate={{ opacity: 1, clipPath: 'inset(0 0 0 0%)' }}
-      exit={{ opacity: 0, scale: 1.07, clipPath: 'circle(15% at 50% 50%)' }}
+      initial={{ opacity: 0, scale: .985, x: 12 }}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      exit={{ opacity: 0, scale: 1.025, x: -8 }}
       transition={{ duration:.55, ease:[.22,1,.36,1] }}
     >
       <div className="absolute" style={{ left: '8%', top: '13%', width: '36%', height: '76%' }}>

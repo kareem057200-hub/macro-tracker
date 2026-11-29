@@ -10,9 +10,9 @@ export function Scene7() {
     <motion.section
       className="film-stage absolute inset-0 overflow-hidden"
       style={{ background: '#132b3a', color: 'var(--macroza-paper)' }}
-      initial={{ opacity: 0, clipPath: 'circle(10% at 48% 48%)', scale: 1.03 }}
-      animate={{ opacity: 1, clipPath: 'circle(150% at 48% 48%)', scale: 1 }}
-      exit={{ opacity: 0, scale: 1.05, clipPath: 'inset(0 0 0 100%)' }}
+      initial={{ opacity: 0, scale: .985, x: 12 }}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      exit={{ opacity: 0, scale: 1.025, x: -8 }}
       transition={{ duration: .55, ease: [.22, 1, .36, 1] }}
     >
       <motion.div className="absolute" style={{ left: '10%', top: '12%', width: '35%', height: '77%' }} animate={privacy ? { scale: 1, y: -4 } : { scale: .97, y: 0 }} transition={{ duration: .5 }}>

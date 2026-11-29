@@ -18,10 +18,10 @@ export function Scene5() {
   return (
     <motion.section
       className="film-stage absolute inset-0 overflow-hidden"
-      style={{ background: '#f3ead9', color: '#182129', perspective: 1000 }}
-      initial={{ opacity: 0, rotateX: 6, scale: 1.04 }}
-      animate={{ opacity: 1, rotateX: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 1.08, rotateX: -8 }}
+      style={{ background: '#f3ead9', color: '#182129' }}
+      initial={{ opacity: 0, scale: .985, x: 12 }}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      exit={{ opacity: 0, scale: 1.025, x: -8 }}
       transition={{ duration: .5, ease: [.22, 1, .36, 1] }}
     >
       <motion.div className="absolute" style={{ left: '7%', top: '12%', width: '30%', height: '80%', transformOrigin: 'bottom center' }} animate={leave ? { x: -30, rotate: -5, scale: .96 } : { x: 0, rotate: -2, scale: 1 }} transition={{ duration: .55 }}>

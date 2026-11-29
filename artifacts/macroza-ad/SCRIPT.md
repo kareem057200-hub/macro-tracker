@@ -116,8 +116,9 @@
 
 ## Audio spec
 - Runtime: 60 s (9 shots; durations 4/5/5/8/6/7/7/8/10 s).
-- Music: الاحتفاظ بالمسار المحلي الحالي `public/audio/bg_music.mp3` كما هو؛ موسيقى إلكترونية عضوية آلية، بلا غناء. لا تعديل للصوت في هذه المراجعة.
-- Playback file: `bg_music.mp3`.
+- Music: استخدام الموسيقى المحلية الحالية فقط، مع تمديدها إلى دقيقة عبر تكرار متداخل بنعومة؛ لا توليد أو إضافة موسيقى جديدة.
+- Source: `public/audio/bg_music.mp3` (30.04 s، محفوظ دون تعديل).
+- Playback file: `bg_music_60s.mp3` (60 s).
 
 ## Asset inventory / privacy
 - Existing safe captures in `public/images/`: `food-summary-demo.png`, `food-diary-demo.png`, `food-ai-entry.png`, `food-favorites-demo.png`, `workout-planner-top.png`, `workout-planner.png`, `exercise-library.png`, `workout-session-rest.png`.

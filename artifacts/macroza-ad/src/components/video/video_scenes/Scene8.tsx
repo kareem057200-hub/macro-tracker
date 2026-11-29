@@ -10,9 +10,9 @@ export function Scene8() {
     <motion.section
       className="film-stage film-grain absolute inset-0 overflow-hidden"
       style={{ background: '#f3ead9', color: '#182129' }}
-      initial={{ opacity: 0, clipPath: 'circle(0% at 27% 49%)' }}
-      animate={{ opacity: 1, clipPath: 'circle(150% at 27% 49%)' }}
-      exit={{ opacity: 0, scale: 1.06, clipPath: 'circle(12% at 50% 50%)' }}
+      initial={{ opacity: 0, scale: .985, x: 12 }}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      exit={{ opacity: 0, scale: 1.025, x: -8 }}
       transition={{ duration: .6, ease: [.22, 1, .36, 1] }}
     >
       <motion.div className="absolute" style={{ left: '7%', top: '14%', width: '29%', height: '73%' }} animate={summary ? { opacity: .45, scale: .92, x: -7 } : { opacity: 1, scale: 1, x: 0 }} transition={{ duration: .5 }}>
