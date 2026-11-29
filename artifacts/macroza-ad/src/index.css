@@ -1,0 +1,183 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+Arabic:wght@400;500;600;700;800;900&display=swap');
+@import 'tailwindcss';
+
+/* REPLACE THESE -- define your own palette and fonts for each video */
+:root {
+  --color-primary: #182129;
+  --color-secondary: #43515a;
+  --color-accent: #58d1dd;
+  --color-bg-light: #f3ead9;
+  --color-bg-dark: #171e25;
+  --color-bg-muted: #26313a;
+  --color-text-primary: #172129;
+  --color-text-secondary: #77838a;
+  --color-text-muted: #9ba4a6;
+  --color-text-inverse: #f8f1e4;
+  --color-success: #95c93d;
+  --color-warning: #e7b96b;
+  --color-error: #ee5747;
+  --font-display: 'Noto Sans Arabic', sans-serif;
+  --font-body: 'Noto Sans Arabic', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --macroza-ink: #182129;
+  --macroza-paper: #f3ead9;
+  --macroza-coral: #f25343;
+  --macroza-cyan: #58d1dd;
+  --macroza-muted: #28343e;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-accent: var(--color-accent);
+  --color-bg-light: var(--color-bg-light);
+  --color-bg-dark: var(--color-bg-dark);
+  --color-bg-muted: var(--color-bg-muted);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-inverse: var(--color-text-inverse);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-error: var(--color-error);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--macroza-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+
+.film-stage {
+  font-family: var(--font-body);
+  isolation: isolate;
+}
+
+.film-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .08;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
+}
+
+.arabic-display { font-weight: 800; letter-spacing: -.055em; }
+.latin-mark { font-family: var(--font-mono); letter-spacing: -.07em; }
+.ui-shot {
+  position: relative;
+  border: .35vmin solid rgba(242, 241, 231, .82);
+  background: #172028;
+  border-radius: 4.2vmin;
+  padding: .75vmin;
+  box-shadow: 0 2.4vmin 6vmin rgba(5, 13, 18, .34), 0 0 0 1px rgba(10,20,30,.16);
+  overflow: hidden;
+}
+.ui-shot img {
+  display:block; width:100%; height:100%; object-fit:cover; border-radius:3.4vmin;
+}
+.ui-shot.ai img { object-position: 50% 27%; }
+.ui-shot.meals img { object-position: 50% 43%; }
+.ui-shot.workout img { object-position: 50% 40%; }
+.ui-shot.favorites img { object-position: 50% 35%; }
+
+.micro-label {
+  font-family: var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.film-bar {
+  position:absolute;
+  bottom:0;
+  right:0;
+  z-index:30;
+  display:flex;
+  gap:.55rem;
+  padding:.6rem .7rem;
+  border-radius:1rem 0 0 0;
+  background:rgba(14,22,28,.72);
+  opacity:.2;
+  transition:opacity .2s ease;
+}
+.film-bar:hover { opacity:1; }
+.film-bar button {
+  border:1px solid rgba(255,255,255,.28);
+  color:#f3ead9;
+  background:rgba(255,255,255,.09);
+  border-radius:.55rem;
+  padding:.32rem .55rem;
+  font:500 12px var(--font-mono);
+  cursor:pointer;
+}
+
+.video-controlled-root { position:relative; width:100%; height:100dvh; overflow:hidden; }
+.video-control-sensor { position:absolute; z-index:50; inset:auto 0 0; height:26%; display:flex; flex-direction:column; justify-content:flex-end; }
+.video-control-filler { width:100%; flex:1; }
+.video-control-bar {
+  display:flex; align-items:center; gap:.65rem; padding:.45rem .65rem;
+  background:rgba(20,29,35,.78); border-top:1px solid rgba(243,234,217,.18);
+  backdrop-filter:blur(12px); color:#f3ead9;
+  transform:translateY(105%); opacity:0; pointer-events:none;
+  transition:transform .22s ease, opacity .22s ease;
+}
+.video-control-bar.is-visible { transform:translateY(0); opacity:1; pointer-events:auto; }
+.video-control-bar > button {
+  width:2rem; height:2rem; flex:none; border:1px solid rgba(243,234,217,.2);
+  background:rgba(243,234,217,.07); color:inherit; border-radius:.55rem;
+  cursor:pointer; font:500 15px var(--font-mono);
+}
+.video-control-bar > button[aria-pressed="true"] { background:rgba(88,209,221,.24); }
+.video-control-bar > i { width:1px; align-self:stretch; background:rgba(243,234,217,.18); }
+.video-progress-segments { display:flex; align-items:center; gap:.3rem; flex:1; }
+.video-progress-segments button { position:relative; height:.45rem; flex:1; padding:0; border:0; border-radius:99px; overflow:hidden; background:rgba(243,234,217,.2); cursor:pointer; }
+.video-progress-segments span { position:absolute; inset:0 auto 0 0; background:var(--macroza-cyan); border-radius:inherit; }
+.video-time { color:rgba(243,234,217,.66); white-space:nowrap; font:400 11px var(--font-mono); }
+.video-clock { min-width:7.2rem; text-align:right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .film-stage *, .film-stage *::before, .film-stage *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
+.video-media-frame {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.video-media-frame > :is(img, video) {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  width: 100%;
+}
+
+.video-media-frame[data-media-fit='contain'] > :is(img, video) {
+  object-fit: contain;
+}
+
+.video-media-frame[data-media-position='top'] > :is(img, video) {
+  object-position: top;
+}
+
+.video-media-frame[data-media-position='right'] > :is(img, video) {
+  object-position: right;
+}
+
+.video-media-frame[data-media-position='bottom'] > :is(img, video) {
+  object-position: bottom;
+}
+
+.video-media-frame[data-media-position='left'] > :is(img, video) {
+  object-position: left;
+}
