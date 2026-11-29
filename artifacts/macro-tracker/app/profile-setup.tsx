@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BmiInterpretation } from '@/components/BmiInterpretation';
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
 import { useMacro, type Goals } from '@/context/MacroContext';
 import {
@@ -360,6 +361,9 @@ export default function ProfileSetupScreen() {
             <Text style={logicalStyle([styles.metricName, { color: colors.mutedForeground }])}>{tx('سعرات المحافظة')}</Text>
           </View>
         </View>
+        {bmi !== null && numericAge >= 13 && numericAge <= 100 ? (
+          <BmiInterpretation bmi={bmi} age={numericAge} />
+        ) : null}
         {numericAge > 0 && numericAge < 18 ? (
           <Text style={logicalStyle([styles.explainText, { color: colors.mutedForeground }])}>
             {tx('للذين أعمارهم أقل من 18 سنة، لا نستخدم معادلة السعرات للبالغين؛ أدخل أهدافك يدويًا بمساعدة مختص.')}</Text>

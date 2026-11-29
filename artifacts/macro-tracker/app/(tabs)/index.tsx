@@ -17,7 +17,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Card, Page, SectionTitle } from '@/components/MacroUI';
+import { Card, Field, Page, SectionTitle } from '@/components/MacroUI';
 import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
@@ -31,6 +31,7 @@ import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { StepActivityCard } from '@/components/StepActivity';
 import { calculateFoodLoggingStreak } from '@/lib/logging-streak';
 import { useFavorites } from '@/context/FavoritesContext';
+import { normalizeFoodDisplayName } from '@/lib/food-name-alias';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
@@ -533,6 +534,7 @@ export default function TodayScreen() {
     addWater,
   } = useMacro();
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [entryNameDraft, setEntryNameDraft] = useState('');
   const [entryAmountDraft, setEntryAmountDraft] = useState('');
   const [entryNutritionDraft, setEntryNutritionDraft] = useState<DiaryNutritionDraft>({
     calories: '',
@@ -541,6 +543,7 @@ export default function TodayScreen() {
     fat: '',
   });
   const [entryAmountError, setEntryAmountError] = useState('');
+  const entryNameDraftRef = useRef('');
   const entryAmountDraftRef = useRef('');
   const entryNutritionDraftRef = useRef<DiaryNutritionDraft>({
     calories: '',
@@ -594,10 +597,12 @@ export default function TodayScreen() {
       fat: entry.fat,
     };
     const nutritionDraft = nutritionToDraft(values);
+    entryNameDraftRef.current = entry.food.name;
     entryAmountDraftRef.current = String(entry.grams);
     entryNutritionDraftRef.current = nutritionDraft;
     entryNutritionBaselineRef.current = { amount: entry.grams, values };
     setEditingEntryId(entry.id);
+    setEntryNameDraft(entryNameDraftRef.current);
     setEntryAmountDraft(entryAmountDraftRef.current);
     setEntryNutritionDraft(nutritionDraft);
     setEntryAmountError('');
@@ -615,6 +620,12 @@ export default function TodayScreen() {
     const nextNutritionDraft = scaleNutritionDraft(baseline.values, amount / baseline.amount);
     entryNutritionDraftRef.current = nextNutritionDraft;
     setEntryNutritionDraft(nextNutritionDraft);
+  };
+
+  const changeEntryNameDraft = (value: string) => {
+    entryNameDraftRef.current = value;
+    setEntryNameDraft(value);
+    setEntryAmountError('');
   };
 
   const changeEntryNutritionDraft = (key: DiaryNutritionKey, value: string) => {
@@ -639,6 +650,11 @@ export default function TodayScreen() {
   };
 
   const saveEntryAmount = (entry: DiaryEntry) => {
+    const foodName = normalizeFoodDisplayName(entryNameDraftRef.current);
+    if (!foodName) {
+      setEntryAmountError(tx('أدخل اسمًا من حرف واحد إلى 120 حرفًا.'));
+      return;
+    }
     const amount = parseDecimalInput(entryAmountDraftRef.current);
     if (amount === null || amount <= 0) {
       setEntryAmountError(tx('أدخل كمية أكبر من صفر.'));
@@ -662,8 +678,9 @@ export default function TodayScreen() {
       protein: nutrition.protein!,
       carbs: nutrition.carbs!,
       fat: nutrition.fat!,
-    });
+    }, foodName);
     setEditingEntryId(null);
+    setEntryNameDraft('');
     setEntryAmountError('');
     entryNutritionBaselineRef.current = null;
     Haptics.selectionAsync().catch(() => {});
@@ -928,7 +945,7 @@ export default function TodayScreen() {
                     accessibilityRole="button"
                     onPress={() => startAmountEdit(entry)}
                     hitSlop={8}
-                    accessibilityLabel={tx('تعديل كمية وقيم الوجبة')}
+                    accessibilityLabel={tx('تعديل اسم وكمية وقيم الطعام')}
                     testID={`edit-entry-${entry.id}`}
                     style={logicalStyle({ padding: 5 })}
                   >
@@ -940,6 +957,15 @@ export default function TodayScreen() {
                 </View>
                 {editingEntryId === entry.id ? (
                   <View style={logicalStyle([styles.amountEditor, { backgroundColor: colors.secondary }])}>
+                    <Field
+                      label={tx('اسم الطعام')}
+                      value={entryNameDraft}
+                      onChangeText={changeEntryNameDraft}
+                      maxLength={120}
+                      returnKeyType="done"
+                      hint={tx('سيُحفظ الاسم الجديد للاستخدام القادم؛ السجلات السابقة تبقى كما سُجلت.')}
+                      testID={`entry-name-${entry.id}`}
+                    />
                     <Text style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>
                       {tx('كمية الوجبة ({0})', foodAmountUnit(entry.food))}
                     </Text>
@@ -1030,6 +1056,7 @@ export default function TodayScreen() {
                         accessibilityRole="button"
                         onPress={() => {
                           setEditingEntryId(null);
+                          setEntryNameDraft('');
                           setEntryAmountError('');
                           entryNutritionBaselineRef.current = null;
                         }}

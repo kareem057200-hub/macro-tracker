@@ -27,6 +27,7 @@
 - [Barcode diary expectations](barcode-diary-expectations.md) — Scanned-product confirmation records directly in the chosen diary day and meal, not an undisclosed draft.
 - [Recipe nutrition policy](recipe-nutrition-policy.md) — Preserve ingredient units and accepted diary values; mixed units cannot imply a prepared recipe weight.
 - [App experience requirements](app-experience-preferences.md) — Full Arabic/English UI and narration, visible first-use help and permissions, and user-approved cloud updates.
+- [Personal food-name aliases](food-name-aliases.md) — Save diary renames as account-synced aliases for future selection while preserving old diary snapshots.
 - [Node nutrition test bundles](node-nutrition-test-bundles.md) — Keep React Native out of Node-bundled API nutrition tests because its package entry uses Flow syntax.
 - [AI usage accounting](ai-usage-accounting.md) — Admin per-user AI costs are estimates from logged provider usage, not exact Replit invoice entries.
 - [Mobile test runtime](mobile-test-runtime.md) — Node's strip-only TypeScript cannot run parameter-property modules; keep direct Node tests dependency-free or use a supported TS runner.

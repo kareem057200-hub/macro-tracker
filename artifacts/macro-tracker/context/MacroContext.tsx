@@ -23,6 +23,7 @@ import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
 import { macrosFor } from '@/lib/meal-draft';
 import { isRecipeFood, makeRecipeFood, type RecipeFood } from '@/lib/recipes';
 import { calculateMacroCalories, isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import { normalizeFoodDisplayName, saveFoodNameAlias, withSavedFoodName } from '@/lib/food-name-alias';
 import {
   mergeOnboardingProfile,
   matchesOnboardingProfileEmail,
@@ -181,7 +182,7 @@ type MacroContextValue = {
   saveRecipe: (food: RecipeFood) => void;
   deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
-  updateEntryAmount: (id: string, amount: number, nutrition?: DiaryNutritionValues) => void;
+  updateEntryAmount: (id: string, amount: number, nutrition?: DiaryNutritionValues, foodName?: string) => void;
   addWeight: (kilograms: number) => void;
   addMeasurements: (measurements: BodyMeasurements) => void;
   addWater: (milliliters: number, date?: string) => void;
@@ -673,7 +674,11 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   }, []);
 
   const addFoods = useCallback((items: MealFoodInput[], meal: MealName, date = selectedDiaryDate) => {
-    const newEntries = items.map(({ food, grams }): DiaryEntry => {
+    const namedItems = items.map(({ food, grams }) => ({
+      food: withSavedFoodName(food, customFoods),
+      grams,
+    }));
+    const newEntries = namedItems.map(({ food, grams }): DiaryEntry => {
       const scale = grams / 100;
       return {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -692,7 +697,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       };
     });
     setEntries((current) => [...newEntries, ...current]);
-    const manualFoods = items
+    const manualFoods = namedItems
       .map(({ food }) => food)
       .filter((food) => food.source === 'manual');
     if (manualFoods.length > 0) {
@@ -707,7 +712,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         return next;
       });
     }
-  }, [selectedDiaryDate]);
+  }, [selectedDiaryDate, customFoods]);
   const addFood = useCallback(
     (food: FoodProduct, meal: MealName, grams: number, date?: string) => addFoods([{ food, grams }], meal, date),
     [addFoods],
@@ -716,7 +721,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const removeEntry = useCallback((id: string) => {
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }, []);
-  const updateEntryAmount = useCallback((id: string, amount: number, nutrition?: DiaryNutritionValues) => {
+  const updateEntryAmount = useCallback((id: string, amount: number, nutrition?: DiaryNutritionValues, foodName?: string) => {
     if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return;
     if (
       nutrition &&
@@ -729,19 +734,32 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       carbs: Math.round(nutrition.carbs * 10) / 10,
       fat: Math.round(nutrition.fat * 10) / 10,
     } : null;
+    const entry = entries.find((value) => value.id === id);
+    if (!entry) return;
+    const normalizedName = foodName === undefined ? undefined : normalizeFoodDisplayName(foodName);
+    if (normalizedName === null) return;
+    const renamed = normalizedName !== undefined && normalizedName !== entry.food.name;
+    if (renamed && normalizedName !== undefined) {
+      const aliases = saveFoodNameAlias(entry.food, normalizedName, customFoods, productLibrary);
+      setCustomFoods(aliases.customFoods);
+      setProductLibrary(aliases.productLibrary);
+    }
 
     setEntries((current) => current.map((entry) => {
       if (entry.id !== id) return entry;
       const scale = amount / 100;
       const micronutrient = (value: number | undefined) =>
         value === undefined ? null : Math.round(value * scale * 10) / 10;
-      const food = normalizedNutrition ? {
+      const food = {
         ...entry.food,
-        calories: normalizedNutrition.calories * 100 / amount,
-        protein: normalizedNutrition.protein * 100 / amount,
-        carbs: normalizedNutrition.carbs * 100 / amount,
-        fat: normalizedNutrition.fat * 100 / amount,
-      } : entry.food;
+        ...(normalizedNutrition ? {
+          calories: normalizedNutrition.calories * 100 / amount,
+          protein: normalizedNutrition.protein * 100 / amount,
+          carbs: normalizedNutrition.carbs * 100 / amount,
+          fat: normalizedNutrition.fat * 100 / amount,
+        } : {}),
+        ...(renamed && normalizedName !== undefined ? { name: normalizedName } : {}),
+      };
       return {
         ...entry,
         food,
@@ -753,7 +771,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         potassium: micronutrient(entry.food.potassium),
       };
     }));
-  }, []);
+  }, [entries, customFoods, productLibrary]);
   const addWeight = useCallback((kilograms: number) => {
     const date = localDateKey();
     setPersonalProfile((current) => current ? { ...current, currentWeightKg: kilograms } : current);

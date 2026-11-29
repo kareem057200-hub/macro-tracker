@@ -37,6 +37,7 @@ import {
 } from '@/lib/nutrition-calculations';
 import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { MeasurementGuide } from '@/components/MeasurementGuide';
+import { BmiInterpretation } from '@/components/BmiInterpretation';
 import { useI18n, tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { useColors } from '@/hooks/useColors';
@@ -786,6 +787,7 @@ export default function ProgressScreen() {
               <Text style={logicalStyle([styles.profileStatLabel, { color: colors.mutedForeground }])}>{tx('الوزن المستهدف')}</Text>
             </View>
           </View>
+          <BmiInterpretation bmi={profileBmi} age={personalProfile.age} />
           <ActionButton
             title={tx('تعديل بياناتي وحساب الأهداف')}
             onPress={() => router.push({ pathname: '/profile-setup', params: { returnTo: 'profile' } })}

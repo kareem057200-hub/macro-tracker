@@ -78,6 +78,22 @@ export function bmiCategory(bmi: number, age: number): string {
   return tx('مرتفع');
 }
 
+export function bmiExplanation(bmi: number, age: number): string {
+  if (age < 18) {
+    return tx('لمن هم دون 18 سنة، يتغير تفسير BMI مع العمر والنمو؛ لا تنطبق عليهم حدود البالغين.');
+  }
+  if (bmi < 18.5) {
+    return tx('للبالغين، BMI أقل من 18.5 دون النطاق المعتاد. هذا مؤشر عام وليس تشخيصًا.');
+  }
+  if (bmi < 25) {
+    return tx('للبالغين، BMI {0} ضمن النطاق المعتاد (18.5 إلى أقل من 25)، وليس ضمن فئة زيادة الوزن. المؤشر لا يشخّص ولا يميّز العضلات عن الدهون.', bmi.toFixed(1));
+  }
+  if (bmi < 30) {
+    return tx('للبالغين، BMI من 25 إلى أقل من 30 ضمن فئة زيادة الوزن. هذا تصنيف فحص وليس تشخيصًا.');
+  }
+  return tx('للبالغين، BMI 30 أو أكثر ضمن فئة السمنة حسب التصنيف العام. هذا فحص لا تشخيص، ولا يميّز العضلات عن الدهون.');
+}
+
 export function calculateNutritionEstimate(profile: PersonalProfile): NutritionEstimate | null {
   if (!isPersonalProfile(profile) || profile.age < 18 || profile.sexForFormula === 'manual') return null;
 

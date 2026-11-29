@@ -148,7 +148,7 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
     <View
       style={logicalStyle([
         styles.card,
-        { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.foreground },
+        { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, shadowColor: colors.foreground },
         style,
       ])}
     >
@@ -184,6 +184,7 @@ export function ActionButton({
       <Pressable
         accessibilityRole="button"
         disabled={disabled || loading}
+        accessibilityState={{ disabled: disabled || loading, busy: loading }}
         onPress={() => {
           Haptics.selectionAsync().catch(() => {});
           onPress();
@@ -192,7 +193,12 @@ export function ActionButton({
         style={logicalStyle(({ pressed }) => [
           styles.actionButton,
           { flexDirection: row },
-          { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.88 : 1, transform: [{ scale: pressed && !disabled ? 0.985 : 1 }] },
+          {
+            backgroundColor: bg,
+            borderRadius: Math.max(12, colors.radius - 4),
+            opacity: disabled || loading ? 0.5 : pressed ? 0.88 : 1,
+            transform: [{ scale: pressed && !disabled && !loading ? 0.985 : 1 }],
+          },
         ])}
       >
         {loading ? <ActivityIndicator color={fg} /> : icon}
@@ -215,17 +221,24 @@ export function Field({
     <View style={logicalStyle(styles.fieldWrap)}>
       <Text style={logicalStyle([styles.fieldLabel, dir, { color: colors.foreground }])}>{label}</Text>
       <TextInput
-        placeholderTextColor={colors.mutedForeground}
         {...props}
+        placeholderTextColor={props.placeholderTextColor ?? colors.mutedForeground}
+        accessibilityLabel={props.accessibilityLabel ?? label}
+        accessibilityHint={props.accessibilityHint ?? error ?? hint}
         style={logicalStyle([
           styles.input,
           dir,
-          { backgroundColor: colors.card, borderColor: error ? colors.destructive : colors.input, color: colors.foreground },
+          {
+            backgroundColor: colors.card,
+            borderColor: error ? colors.destructive : colors.input,
+            borderRadius: Math.max(12, colors.radius - 4),
+            color: colors.foreground,
+          },
           props.style,
         ])}
       />
       {error ? (
-        <Text style={logicalStyle([styles.fieldNote, dir, { color: colors.destructive }])}>{error}</Text>
+        <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.fieldNote, dir, { color: colors.destructive }])}>{error}</Text>
       ) : hint ? (
         <Text style={logicalStyle([styles.fieldNote, dir, { color: colors.mutedForeground }])}>{hint}</Text>
       ) : null}

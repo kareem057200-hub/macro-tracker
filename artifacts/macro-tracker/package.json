@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:manual-input": "node --test tests/manual-input.test.mjs",
     "test:bmi": "node --test tests/bmi-category.test.mjs",
+    "test:food-name-alias": "node --test tests/food-name-alias.test.mjs",
     "test:workout-rest-alerts": "node --test tests/workout-rest-alerts.test.mjs",
     "test:android-notification-settings": "node --test tests/android-notification-settings.test.mjs"
   },

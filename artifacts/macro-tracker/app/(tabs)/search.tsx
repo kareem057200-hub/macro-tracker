@@ -15,6 +15,7 @@ import { useFavorites } from '@/context/FavoritesContext';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { withSavedFoodName } from '@/lib/food-name-alias';
 import { draftId, formatDateKey, isValidDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
 
 const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
@@ -105,7 +106,7 @@ export default function CatalogScreen() {
   // Barcode scanner hands back a product through context; open it in detail.
   useEffect(() => {
     if (!selectedFood) return;
-    setDetail(selectedFood);
+    setDetail(withSavedFoodName(selectedFood, customFoods));
     setDetailGrams(100);
     setDetailFromBarcode(true);
     setBarcodeDate(selectedDiaryDate);
@@ -113,7 +114,7 @@ export default function CatalogScreen() {
     setDetailError('');
     barcodeAddedRef.current = false;
     setSelectedFood(null);
-  }, [selectedFood, setSelectedFood, selectedDiaryDate]);
+  }, [selectedFood, setSelectedFood, selectedDiaryDate, customFoods]);
 
   useEffect(() => {
     if (!draftOpen && draft.length === 0) setDraftDate(selectedDiaryDate);
@@ -147,7 +148,7 @@ export default function CatalogScreen() {
         const found = await getFoodByBarcode(cleaned);
         if (requestId !== requestIdRef.current) return;
         if (found) cacheProductResults([found]);
-        const combined = uniqueByKey(found ? [found, ...localMatches] : localMatches);
+        const combined = uniqueByKey(found ? [withSavedFoodName(found, customFoods), ...localMatches] : localMatches);
         setResults(combined);
         if (combined.length === 0) setNotice(tx('لم نجد هذا الباركود. أضفه يدويًا من الملصق.'));
         return;
@@ -155,7 +156,7 @@ export default function CatalogScreen() {
       const found = await searchFoods(cleaned, 1, catalog);
       if (requestId !== requestIdRef.current) return;
       cacheProductResults(found.foods);
-      setResults(uniqueByKey([...localMatches, ...found.foods]));
+      setResults(uniqueByKey([...localMatches, ...found.foods.map((food) => withSavedFoodName(food, customFoods))]));
       setPage(found.page);
       setPageCount(found.pageCount);
       setTotal(found.total);
@@ -182,7 +183,7 @@ export default function CatalogScreen() {
       const next = await searchFoods(searchedTerm, page + 1, scope);
       if (requestId !== requestIdRef.current) return;
       cacheProductResults(next.foods);
-      setResults((current) => uniqueByKey([...current, ...next.foods]));
+      setResults((current) => uniqueByKey([...current, ...next.foods.map((food) => withSavedFoodName(food, customFoods))]));
       setPage(next.page);
       setPageCount(next.pageCount);
       setTotal(next.total);
@@ -215,7 +216,7 @@ export default function CatalogScreen() {
   const openDetail = (food: FoodSearchProduct, grams = 100) => {
     setDetailFromBarcode(false);
     setDetailError('');
-    setDetail(food);
+    setDetail(withSavedFoodName(food, customFoods));
     setDetailGrams(grams);
     Haptics.selectionAsync().catch(() => {});
   };
@@ -258,9 +259,9 @@ export default function CatalogScreen() {
   const showCatalogHome = view === 'catalog' && !searchedTerm;
   const gridItems: { food: FoodSearchProduct; caption?: string; grams?: number }[] =
     view === 'favorites'
-      ? favorites.map((food) => ({ food }))
+      ? favorites.map((food) => ({ food: withSavedFoodName(food, customFoods) }))
       : view === 'recent'
-        ? recent.map((item) => ({ food: item.food, grams: item.lastGrams, caption: tx('آخر مرة {0} · {1}', formatDateKey(item.lastUsed), item.lastGrams) }))
+        ? recent.map((item) => ({ food: withSavedFoodName(item.food, customFoods), grams: item.lastGrams, caption: tx('آخر مرة {0} · {1}', formatDateKey(item.lastUsed), item.lastGrams) }))
         : showCatalogHome
           ? library.slice(0, 12).map((food) => ({ food }))
           : results.map((food) => ({ food }));
