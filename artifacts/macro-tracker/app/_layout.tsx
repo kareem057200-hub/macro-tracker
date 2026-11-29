@@ -29,6 +29,7 @@ import { FavoritesProvider } from '@/context/FavoritesContext';
 import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
 import { LanguageProvider, getCurrentLanguage, translate, useI18n , logicalStyle} from '@/lib/i18n';
+import { resolveClerkProxyUrl } from '@/lib/clerk-proxy-url';
 import { AppUpdateProvider } from '@/lib/app-updates';
 import { ThemeProvider, useThemePreference } from '@/context/ThemeContext';
 import { StepActivityProvider } from '@/components/StepActivity';
@@ -65,8 +66,11 @@ setRequestLanguageGetter(getCurrentLanguage);
 
 const queryClient = new QueryClient();
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-const clerkProxyUrl = Constants.expoConfig?.extra?.replitClerkProxyUrl ||
-  process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
+const clerkProxyUrl = resolveClerkProxyUrl(
+  Platform.OS === 'web' ? 'web' : 'native',
+  process.env.EXPO_PUBLIC_CLERK_PROXY_URL,
+  Constants.expoConfig?.extra?.replitClerkProxyUrl,
+);
 
 function RootLayoutNav() {
   const { t } = useI18n();
