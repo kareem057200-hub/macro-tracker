@@ -14,3 +14,9 @@ Resolve the test-account identity in the same Clerk environment as the failing r
 **Why:** Development and production can hold the same email under different IDs; a historical production row for the development ID can make a wrong-account lookup appear valid.
 
 **How to apply:** Match the production request's account identity to the authorized test action, not merely an email lookup through the workspace's development Clerk client.
+
+For production native OAuth, use one stable app-scheme redirect across sign-in and sign-up, and verify that exact redirect is allowed in the Production Clerk instance. Enabling a social provider alone does not establish the native redirect configuration.
+
+**Why:** Clerk's production Expo guidance requires allowlisted mobile SSO redirect URLs; route-specific callback URLs can differ from the configured app scheme.
+
+**How to apply:** Keep Expo's redirect URL and the Production Clerk allowlist in sync. Validate the actual published Android build; a web preview cannot confirm native callback behavior.

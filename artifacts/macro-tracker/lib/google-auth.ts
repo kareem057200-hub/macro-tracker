@@ -5,10 +5,10 @@ const tx = (source: string, ...values: unknown[]): string => {
   return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
 };
 
-export function googleRedirectUri(screen: 'sign-in' | 'sign-up') {
-  // A route gives Expo Go its /--/ separator. OAuth parameters must not be
-  // attached to the experience/manifest URL itself.
-  return AuthSession.makeRedirectUri({ scheme: 'macro-tracker', path: screen });
+export function googleRedirectUri() {
+  // Use one scheme-only callback for both flows. Production Clerk must allow
+  // the app scheme; route-specific paths create distinct redirect resources.
+  return AuthSession.makeRedirectUri({ scheme: 'macro-tracker' });
 }
 
 type GoogleResult = {

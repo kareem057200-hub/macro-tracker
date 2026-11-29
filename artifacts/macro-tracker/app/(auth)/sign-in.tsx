@@ -102,7 +102,7 @@ export default function SignInScreen() {
     try {
       const result = await startSSOFlow({
         strategy: 'oauth_google',
-        redirectUrl: googleRedirectUri('sign-in'),
+        redirectUrl: googleRedirectUri(),
       });
       const { createdSessionId, setActive } = result;
       if (createdSessionId && setActive) {
