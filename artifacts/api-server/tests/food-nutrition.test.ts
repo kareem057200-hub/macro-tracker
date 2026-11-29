@@ -189,6 +189,37 @@ test('mixed photo names the recognized ingredients in the diary entry', async ()
   assert.doesNotMatch(body.productName, /وجبة متعددة المكونات/);
 });
 
+test('does not substitute 90/10 ground beef for explicitly requested 5% veal', async () => {
+  setResponse({
+    items: [
+      { id: '169291', quantity: 400, unit: 'g' },
+      { id: '174030', quantity: 200, unit: 'g' },
+    ],
+    identifiedFoods: ['كوسة نيئة بالقشر', 'لحم بقري مفروم نيء 90% قليل الدهن'],
+  });
+  const body = await (await meal('400 جرام كوسة نية بالقشر، 200 جرام لحم عجل قليل الدهن 5%')).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.portionGrams, 400);
+  assert.equal(body.calories, 17);
+  assert.deepEqual(body.identifiedFoods, ['كوسة نيئة بالقشر', 'لحم عجل قليل الدهن 5%']);
+  assert.match(body.notes, /لم تدخل في التقدير/);
+  assert.match(body.notes, /لحم عجل قليل الدهن 5%/);
+  assert.doesNotMatch(body.productName, /بقري مفروم/);
+});
+
+test('unsupported specific meat estimate asks for details instead of returning substitute macros', async () => {
+  setResponse({
+    items: [{ id: '174030', quantity: 200, unit: 'g' }],
+    identifiedFoods: ['لحم بقري مفروم نيء 90% قليل الدهن'],
+  });
+  const body = await (await meal('200 جرام لحم عجل قليل الدهن 5%')).json();
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.calories, null);
+  assert.equal(body.protein, null);
+  assert.deepEqual(body.identifiedFoods, ['لحم عجل قليل الدهن 5%']);
+  assert.doesNotMatch(body.productName, /بقري مفروم/);
+});
+
 test('photo lists identified foods even when some do not have a nutrition reference', async () => {
   setResponse({
     items: [

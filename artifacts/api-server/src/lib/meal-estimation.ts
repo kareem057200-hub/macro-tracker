@@ -96,6 +96,29 @@ export function explicitMealMass(text: string): number | null {
   return amount > 0 && amount <= 10000 ? amount : null;
 }
 
+/**
+ * The model may choose only a close-looking catalog record for a food that
+ * does not have a matching reference. Block known high-impact substitutions
+ * when the user gave a more specific meat type or fat percentage.
+ */
+export function incompatibleMealReferenceIds(description: string, parts: MealPart[]): Set<string> {
+  const text = normal(description);
+  const asksForVeal = /لحم\s*عجل|بتلو|\bveal\b/.test(text);
+  const percentages = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|٪|بالمئه|percent)/g)]
+    .map(match => Number(match[1]));
+  const groundBeefIds = new Set(['174030', '171794']);
+  const hasSpecificPercentage = percentages.length > 0;
+  return new Set(parts
+    .filter(part => groundBeefIds.has(part.id)
+      && (asksForVeal || (hasSpecificPercentage && percentages.some(value => value !== 90 && value !== 10))))
+    .map(part => part.id));
+}
+
+export function unsupportedRequestedFoodName(description: string): string | null {
+  const match = description.match(/(?:لحم\s*)?(?:عجل|بتلو|veal)[^،,;+؛\n]{0,60}/i);
+  return match?.[0]?.trim().replace(/^[و\s]+/, '').slice(0, 60) || null;
+}
+
 export function parseMealText(description: string): MealPart[] | null {
   const chunks = normal(description).replace(/^(?:اكلت|تناولت|هذه|هذا)\s+/, '')
     .split(/\s+مع\s+|\s+و\s+|\s*\+\s*/)

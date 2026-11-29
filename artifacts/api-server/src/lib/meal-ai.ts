@@ -1,5 +1,13 @@
 import { openai } from '@workspace/integrations-openai-ai-server';
-import { calculateMeal, explicitMealMass, mealReferences, parseMealRecipe, sanitizeMealFoodNames } from './meal-estimation';
+import {
+  calculateMeal,
+  explicitMealMass,
+  incompatibleMealReferenceIds,
+  mealReferences,
+  parseMealRecipe,
+  sanitizeMealFoodNames,
+  unsupportedRequestedFoodName,
+} from './meal-estimation';
 import type { AppLanguage } from './request-language';
 
 export async function estimateMeal(
@@ -17,6 +25,7 @@ export async function estimateMeal(
 اختر المكونات من قائمة المراجع فقط: ${JSON.stringify(catalog)}.
 أعد JSON فقط {"items":[{"id":"معرف من القائمة","quantity":1,"unit":"portion"}],"identifiedFoods":["اسم كل طعام أو مكوّن تعرفت عليه"],"omittedComponents":["اسم مكوّن لم يجد مرجعًا مناسبًا"]}.
 افهم أسماء الأطعمة والأطباق باللهجة العربية أو الإنجليزية حتى إذا لم تكن ضمن قائمة المراجع. في identifiedFoods اسرد كل الأطعمة التي ذكرها المستخدم أو التي تراها بوضوح في الصورة؛ في الصور افصل عناصر الطبق والإضافات الظاهرة قدر الإمكان، ولا تخمّن المكونات المخفية أو الأشياء الملتبسة. أعد أسماء الأطعمة كما تُعرف عادة، وليس وصفًا عامًا مثل «وجبة مركبة». لا تضع الطعام نفسه مرتين.
+لا تختَر مرجعًا لمجرد أنه الأقرب: يجب أن يطابق النوع الحيواني والقطعة وطريقة التحضير ونسبة الدهن المذكورة. لحم العجل ليس لحمًا بقريًا مفرومًا، و5% دهن لا يطابق لحمًا بنسبة 90/10. عند غياب تطابق موثوق، اذكر المكوّن في omittedComponents ولا تضفه إلى items؛ لا تستبدله بطعام مشابه.
 الوحدات: g وزن مأكول بالغرام، portion حصة افتراضية من المرجع، spoon ملعقة، cup كوب، plate صحن. لا تستخدم وحدة ليست لها قيمة في المرجع.
 عند وجود صورة طعام، قدّر عدد القطع أو وزن كل مكون ظاهر. استخدم portion وعدد القطع للبيض والفاكهة؛ g للأرز والدجاج بكميات بصرية تقريبية. لا تدعِ أن الوزن مقاس من الصورة.
 وزن المستخدم المكتوب مقدم على الصورة. لا تطبق أول وزن في الوصف على الوجبة كلها إن كان لمكون واحد. افصل كل مكون وكميته.
@@ -37,9 +46,18 @@ export async function estimateMeal(
     omittedComponents?: unknown;
     identifiedFoods?: unknown;
   };
-  const items = parseMealRecipe(parsed);
-  const identifiedFoods = sanitizeMealFoodNames(parsed.identifiedFoods);
-  const omittedComponents = sanitizeMealFoodNames(parsed.omittedComponents).slice(0, 4);
+  const parsedItems = parseMealRecipe(parsed);
+  const rejectedIds = incompatibleMealReferenceIds(details, parsedItems);
+  const items = parsedItems.filter(item => !rejectedIds.has(item.id));
+  const rejectedNames = rejectedIds.size
+    ? [unsupportedRequestedFoodName(details) ?? (language === 'en' ? 'Requested meat with an unmatched fat percentage' : 'اللحم المطلوب بنسبة دهن غير مطابقة')]
+    : [];
+  const identifiedFoods = sanitizeMealFoodNames(parsed.identifiedFoods).filter(name => {
+    if (!rejectedIds.size) return true;
+    const key = name.toLowerCase().replace(/[٪%]/g, '').replace(/\s+/g, ' ').trim();
+    return !/لحم بقري مفروم|ground beef/.test(key);
+  });
+  const omittedComponents = sanitizeMealFoodNames([...sanitizeMealFoodNames(parsed.omittedComponents), ...rejectedNames]).slice(0, 4);
   const allIdentifiedFoods = sanitizeMealFoodNames([...identifiedFoods, ...omittedComponents]);
   if (!items.length) {
     if (!allIdentifiedFoods.length) return null;
