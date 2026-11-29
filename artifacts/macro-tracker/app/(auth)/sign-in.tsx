@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
+import { googleAuthDiagnosticCode } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -123,8 +124,10 @@ export default function SignInScreen() {
         });
         setMessage(googleAuthFeedback(result));
       }
-    } catch {
-      setMessage(tx('تعذر تسجيل الدخول عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.'));
+    } catch (error) {
+      const diagnosticCode = googleAuthDiagnosticCode(error);
+      console.info('[Google auth] sign-in flow failed', { diagnosticCode });
+      setMessage(tx('تعذر بدء تسجيل الدخول عبر Google. رمز التشخيص: {0}. أرسل الرمز لنا.', diagnosticCode));
     } finally {
       setGoogleBusy(false);
     }
