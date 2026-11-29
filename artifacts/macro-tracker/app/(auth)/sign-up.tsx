@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
+import { googleAuthDiagnosticCode } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 import { useMacro } from '@/context/MacroContext';
 import { ONBOARDING_PROFILE_DRAFT_KEY, type OnboardingProfileDraft } from '@/lib/onboarding-profile-transfer';
@@ -142,8 +143,10 @@ export default function SignUpScreen() {
         });
         setMessage(googleAuthFeedback(result));
       }
-    } catch {
-      setMessage(tx('تعذر إنشاء حساب عبر Google. تحقق من الاتصال وحاول مجددًا، أو استخدم البريد الإلكتروني.'));
+    } catch (error) {
+      const diagnosticCode = googleAuthDiagnosticCode(error);
+      console.info('[Google auth] sign-up flow failed', { diagnosticCode });
+      setMessage(tx('تعذر إنشاء الحساب عبر Google. رمز التشخيص: {0}. أرسل الرمز لنا.', diagnosticCode));
     } finally {
       setGoogleBusy(false);
     }

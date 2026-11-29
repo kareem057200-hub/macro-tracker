@@ -9,6 +9,8 @@ type ErrorLike = {
   longMessage?: string;
   errors?: { code?: string }[];
   status?: number;
+  statusCode?: number;
+  response?: { status?: number };
   name?: string;
 };
 
@@ -16,6 +18,22 @@ export function authErrorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return '';
   const e = error as ErrorLike;
   return e.errors?.[0]?.code || e.code || '';
+}
+
+/** Returns only a stable, non-sensitive Clerk code or HTTP status for support diagnostics. */
+export function googleAuthDiagnosticCode(error: unknown): string {
+  if (!error || typeof error !== 'object') return 'unknown';
+  const e = error as ErrorLike;
+  const rawCode = e.errors?.[0]?.code || e.code;
+  if (typeof rawCode === 'string') {
+    const normalized = rawCode.trim().toLowerCase();
+    if (/^[a-z0-9][a-z0-9_-]{0,63}$/.test(normalized)) return normalized;
+  }
+  const status = [e.status, e.statusCode, e.response?.status]
+    .find((value) => typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 599);
+  if (typeof status === 'number') return `http_${status}`;
+  if (e.name === 'TypeError') return 'network_error';
+  return 'unknown';
 }
 
 /** Arabic messages for the password recovery flow. Never surfaces raw English errors. */

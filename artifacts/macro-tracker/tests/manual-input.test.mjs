@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDecimalInput, parseDecimalInRange } from '../lib/number-input.ts';
 import { fieldsFromAnalysis, nutritionMetaForSave, createRequestGate } from '../lib/manual-food-analysis.ts';
-import { passwordResetErrorMessage } from '../lib/auth-errors.ts';
+import { googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
 
 test('parses western, Arabic-Indic and Persian digits', () => {
   assert.equal(parseDecimalInput('150'), 150);
@@ -78,4 +78,15 @@ test('password reset errors are Arabic and specific', () => {
   assert.match(passwordResetErrorMessage(new TypeError('Failed to fetch')), /الاتصال/);
   assert.match(passwordResetErrorMessage({ code: 'form_identifier_not_found' }), /لا يوجد حساب/);
   assert.doesNotMatch(passwordResetErrorMessage({ message: 'Something odd' }), /odd/);
+});
+
+test('Google auth diagnostics expose only an error code or HTTP status', () => {
+  assert.equal(
+    googleAuthDiagnosticCode({ errors: [{ code: 'oauth_provider_not_enabled' }], message: 'private detail' }),
+    'oauth_provider_not_enabled',
+  );
+  assert.equal(googleAuthDiagnosticCode({ status: 422 }), 'http_422');
+  assert.equal(googleAuthDiagnosticCode({ response: { status: 400 } }), 'http_400');
+  assert.equal(googleAuthDiagnosticCode(new TypeError('private URL')), 'network_error');
+  assert.equal(googleAuthDiagnosticCode({ code: 'private detail with spaces', message: 'secret' }), 'unknown');
 });
