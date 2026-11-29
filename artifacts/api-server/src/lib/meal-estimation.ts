@@ -289,6 +289,22 @@ export function calculateMeal(
   };
 }
 
+export function isCacheableCalculatedMeal(value: unknown): value is ReturnType<typeof calculateMeal> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const result = value as Record<string, unknown>;
+  return result.status === 'ready'
+    && result.sourceType === 'estimate'
+    && typeof result.sourceId === 'string'
+    && typeof result.sourceUrl === 'string'
+    && typeof result.portionGrams === 'number'
+    && typeof result.calories === 'number'
+    && typeof result.protein === 'number'
+    && typeof result.carbs === 'number'
+    && typeof result.fat === 'number'
+    && Array.isArray(result.identifiedFoods)
+    && Array.isArray(result.missingDetails);
+}
+
 // Only normalized text results, no photos/audio or identities; bounded and volatile.
 const textCache = new Map<string, ReturnType<typeof calculateMeal>>();
 const cacheKey = (description: string, language: AppLanguage) => createHash('sha256').update(`${language}\0${normal(description)}`).digest('hex');

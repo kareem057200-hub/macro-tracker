@@ -229,15 +229,16 @@ test('adds an unsupported food only when two independent estimates agree', async
       ],
       identifiedFoods: ['كوسة نيئة بالقشر', 'لحم بقري مفروم نيء 90% قليل الدهن'],
     },
-    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 180, calories: 137, protein: 21, carbs: 0, fat: 5 }] },
-    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 225, calories: 136, protein: 20.5, carbs: 0, fat: 5.2 }] },
+    { estimates: [{ name: 'لحم عجل قليل الدهن 5%', grams: 180, calories: 137, protein: 21, carbs: 0, fat: 5 }] },
+    { estimates: [{ name: 'لحم عجل قليل الدهن 5%', grams: 225, calories: 136, protein: 20.5, carbs: 0, fat: 5.2 }] },
   ]);
   const before = callCount;
   const body = await (await meal('400 جرام كوسة نية بالقشر، 200 جرام لحم عجل قليل الدهن 5%')).json();
+  assert.equal(callCount - before, 3, JSON.stringify(body));
   assert.equal(body.status, 'ready');
   assert.equal(body.sourceType, 'estimate');
   assert.equal(body.confidence, 'low');
-  assert.equal(body.portionGrams, 600);
+  assert.equal(body.portionGrams, 600, JSON.stringify(body));
   assert.equal(body.calories, 56.8333);
   assert.match(body.notes, /تقديرين مستقلين متقاربين/);
   assert.match(body.notes, /ليس مرجعًا غذائيًا رسميًا/);
@@ -250,15 +251,31 @@ test('keeps unmatched nutrition uncounted when independent AI estimates disagree
       items: [{ id: '174030', quantity: 200, unit: 'g' }],
       identifiedFoods: ['لحم بقري مفروم نيء 90% قليل الدهن'],
     },
-    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 200, calories: 220, protein: 22, carbs: 0, fat: 12 }] },
-    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 200, calories: 110, protein: 20, carbs: 0, fat: 4 }] },
+    { estimates: [{ name: 'لحم عجل قليل الدهن 5%', grams: 200, calories: 220, protein: 22, carbs: 0, fat: 12 }] },
+    { estimates: [{ name: 'لحم عجل قليل الدهن 5%', grams: 200, calories: 110, protein: 20, carbs: 0, fat: 4 }] },
   ]);
   const body = await (await meal('200 جرام لحم عجل قليل الدهن 5%')).json();
   assert.equal(body.status, 'needs_details');
   assert.equal(body.calories, null);
   assert.equal(body.protein, null);
   assert.match(body.notes, /لم يتقارب التقديران المستقلان/);
-  assert.deepEqual(body.identifiedFoods, ['عجل قليل الدهن 5%']);
+  assert.deepEqual(body.identifiedFoods, ['لحم عجل قليل الدهن 5%']);
+});
+
+test('falls back to two estimates for an identified food when no reference ID matched', async () => {
+  setResponses([
+    { items: [], identifiedFoods: ['شاورما دجاج'] },
+    { estimates: [{ name: 'شاورما دجاج', grams: 200, calories: 200, protein: 20, carbs: 10, fat: 8 }] },
+    { estimates: [{ name: 'شاورما دجاج', grams: 240, calories: 195, protein: 19.5, carbs: 10, fat: 8 }] },
+  ]);
+  const body = await (await meal('200 جرام شاورما دجاج')).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'estimate');
+  assert.equal(body.confidence, 'low');
+  assert.equal(body.portionGrams, 200);
+  assert.equal(body.calories, 197.5);
+  assert.equal(body.sourceId, undefined);
+  assert.match(body.notes, /تقديرين مستقلين متقاربين/);
 });
 
 test('photo lists identified foods even when some do not have a nutrition reference', async () => {
@@ -288,7 +305,7 @@ test('unmatched foods are still listed without making up nutrition values', asyn
   assert.equal(body.protein, null);
   assert.deepEqual(body.identifiedFoods, ['ساندويتش شاورما دجاج', 'خبز عربي', 'صوص ثوم']);
   assert.match(body.productName, /شاورما/);
-  assert.match(body.notes, /لم نخمن القيم/);
+  assert.match(body.notes, /لم نضف قيمًا غذائية/);
 });
 
 test('unrecognized dishes ask for identity, not invented calories; unsafe IDs fail', async () => {

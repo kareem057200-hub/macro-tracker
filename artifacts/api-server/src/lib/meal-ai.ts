@@ -221,7 +221,7 @@ function combineMealWithFallback(
     sourceUrl: referenceMeal?.sourceUrl,
     portionGrams: Math.round(grams * 10) / 10,
     portionDescription: [referenceMeal?.portionDescription, estimateLabel].filter(Boolean).join(' + ').slice(0, 300),
-    notes: [referenceMeal?.notes, verificationNote].filter(Boolean).join(' ').slice(0, 500),
+    notes: [referenceMeal?.notes.slice(0, 300), verificationNote].filter(Boolean).join(' ').slice(0, 500),
     missingDetails: [],
   };
 }
@@ -274,6 +274,7 @@ export async function estimateMeal(
     return !/لحم بقري مفروم|ground beef/.test(key);
   });
   const omittedComponents = sanitizeMealFoodNames([...sanitizeMealFoodNames(parsed.omittedComponents), ...rejectedNames]).slice(0, 4);
+  if (!omittedComponents.length && !items.length) omittedComponents.push(...identifiedFoods.slice(0, 4));
   let verifiedFallback: UnverifiedFoodEstimate[] = [];
   let fallbackVerificationFailed = false;
   if (omittedComponents.length) {
@@ -286,8 +287,8 @@ export async function estimateMeal(
     }
   }
   const confirmedNames = new Set(verifiedFallback.map(item => normalizeMealFoodName(item.name)));
-  const unresolvedComponents = omittedComponents.filter(name => !confirmedNames.has(normalizeMealFoodName(name)));
-  const allIdentifiedFoods = sanitizeMealFoodNames([
+  let unresolvedComponents = omittedComponents.filter(name => !confirmedNames.has(normalizeMealFoodName(name)));
+  let allIdentifiedFoods = sanitizeMealFoodNames([
     ...identifiedFoods,
     ...verifiedFallback.map(item => item.name),
     ...unresolvedComponents,
@@ -297,9 +298,20 @@ export async function estimateMeal(
   if (items.length === 1 && omittedComponents.length === 0 && mass !== null) {
     items[0] = { ...items[0], quantity: mass, unit: 'g' };
   }
-  const referenceMeal = items.length
+  let referenceMeal = items.length
     ? calculateMeal(items, Boolean(imageBase64), language, unresolvedComponents, allIdentifiedFoods)
     : null;
+  let fallbackRejectedForWeight = false;
+  if (verifiedFallback.length
+    && (referenceMeal?.portionGrams ?? 0) + verifiedFallback.reduce((sum, item) => sum + item.grams, 0) > 10000) {
+    verifiedFallback = [];
+    fallbackRejectedForWeight = true;
+    unresolvedComponents = omittedComponents;
+    allIdentifiedFoods = sanitizeMealFoodNames([...identifiedFoods, ...unresolvedComponents]);
+    referenceMeal = items.length
+      ? calculateMeal(items, Boolean(imageBase64), language, unresolvedComponents, allIdentifiedFoods)
+      : null;
+  }
   if (verifiedFallback.length) {
     return combineMealWithFallback(referenceMeal, verifiedFallback, allIdentifiedFoods, language);
   }
@@ -323,7 +335,11 @@ export async function estimateMeal(
       potassium: null,
       confidence: 'low' as const,
       sourceType: 'unknown' as const,
-      notes: fallbackVerificationFailed
+      notes: fallbackRejectedForWeight
+        ? (english
+          ? 'The total portion exceeds the supported estimate limit. No nutrition values were added; reduce the amount or split the foods.'
+          : 'تجاوز الوزن الإجمالي الحد المسموح للتقدير. لم نضف قيمًا غذائية؛ قلل الكمية أو قسّم الأطعمة.')
+        : fallbackVerificationFailed
         ? (english
           ? 'Two independent AI estimates could not be completed. No nutrition values were added; clarify the food or try again.'
           : 'تعذر إكمال التقدير والتحقق المستقل مرتين. لم نضف قيمًا غذائية؛ وضّح الطعام أو أعد المحاولة.')
@@ -335,10 +351,14 @@ export async function estimateMeal(
   }
   if (unresolvedComponents.length) {
     const note = language === 'en'
-      ? (fallbackVerificationFailed
+      ? (fallbackRejectedForWeight
+        ? ' The estimated total portion was too large; unmatched foods were not counted.'
+        : fallbackVerificationFailed
         ? ' Two independent AI estimates could not be completed for the remaining foods; they were not counted.'
         : ' Two independent AI estimates did not agree closely enough for the remaining foods; they were not counted.')
-      : (fallbackVerificationFailed
+      : (fallbackRejectedForWeight
+        ? ' تجاوز الوزن الإجمالي الحد؛ لم تُحسب الأطعمة غير المطابقة.'
+        : fallbackVerificationFailed
         ? ' تعذر إكمال تقديرين مستقلين لبقية المكونات؛ لذلك لم تُحسب.'
         : ' لم يتقارب التقديران المستقلان لبقية المكونات بما يكفي؛ لذلك لم تُحسب.');
     return { ...referenceMeal, notes: `${referenceMeal.notes}${note}`.slice(0, 500) };

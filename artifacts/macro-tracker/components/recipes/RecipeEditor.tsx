@@ -71,9 +71,17 @@ export function RecipeEditor({
   const save = () => {
     onSubmitAttempt();
     setDomainError('');
-    if (errors.name || errors.servings || errors.yield || errors.ingredients || !ingredientsValid || servingsInt === null || yieldGrams === null) return;
+    const fieldError = errors.name || errors.servings || errors.yield || errors.ingredients;
+    if (fieldError) {
+      setDomainError(fieldError);
+      return;
+    }
+    if (!ingredientsValid || servingsInt === null || yieldGrams === null) {
+      setDomainError(tx('تعذر حفظ الوصفة. راجع القيم وحاول مرة أخرى.'));
+      return;
+    }
     if (!preview) {
-      setDomainError(previewResult.error || tx('راجع كميات المكونات والوزن النهائي قبل حفظ الوصفة.'));
+      setDomainError(previewResult.error || tx('تعذر حفظ الوصفة. راجع القيم وحاول مرة أخرى.'));
       return;
     }
     try {

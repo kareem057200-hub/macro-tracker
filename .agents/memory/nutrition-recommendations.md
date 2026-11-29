@@ -5,6 +5,12 @@ description: Product confidence and data-source rules for meal suggestions.
 
 Build meal comparisons and recommendations only from recorded meals or sourced product nutrition; do not invent nutritional values. Keep data confidence visible and do not use low-confidence entries as automated recommendations.
 
+For the user's food logging flow, when no exact reference matches a food, the user allows an AI-only estimate only after two independent ChatGPT estimates agree within defined tolerances. Keep it labeled low-confidence and approximate, never call it a sourced or official value, and leave it uncounted when the estimates disagree or cannot be produced.
+
+**Why:** The owner requested broader food recognition but required ChatGPT or Gemini to be asked twice before using unreferenced nutrition.
+
+**How to apply:** Only run the fallback after confirming that an exact reference is unavailable; compare both outputs server-side, preserve explicit user weights, disclose the extra AI usage, and keep review-before-save.
+
 **Why:** The user prioritized distinguishing confirmed product nutrition from uncertain values, and recommendations need to follow the same trust standard.
 
 **How to apply:** For food search or recommendation features, use the existing catalog and logged data, label source confidence, and explain when reliable recommendations are unavailable.

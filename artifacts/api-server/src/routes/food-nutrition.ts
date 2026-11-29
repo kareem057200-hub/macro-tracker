@@ -6,7 +6,7 @@ import {
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { referenceNutrition } from '../lib/reference-nutrition';
 import { requirePaidAi } from '../lib/subscriptions';
-import { cachedMeal, calculateMeal, explicitMealMass, isUnresolvedJuice, parseMealText, proteinPowderLabelEstimate, rememberMeal } from '../lib/meal-estimation';
+import { cachedMeal, calculateMeal, explicitMealMass, isCacheableCalculatedMeal, isUnresolvedJuice, parseMealText, proteinPowderLabelEstimate, rememberMeal } from '../lib/meal-estimation';
 import { estimateMeal } from '../lib/meal-ai';
 import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
 import { recordAiUsage } from '../lib/ai-usage';
@@ -100,7 +100,10 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           requestLanguage(req),
         );
         if (abort.signal.aborted) return;
-        if (result?.status === 'ready' && !imageBase64) rememberMeal(details, result, language);
+        const usedIndependentAiEstimate = /تقديرين مستقلين|التقديران المستقلان|two independent (?:chatgpt )?estimates/i.test(result?.notes ?? '');
+        if (
+          isCacheableCalculatedMeal(result) && !imageBase64 && !usedIndependentAiEstimate
+        ) rememberMeal(details, result, language);
         const juiceNeedsDetails = isUnresolvedJuice(details);
         const english = requestLanguage(req) === 'en';
         res.json(AnalyzeFoodNutritionResponse.parse(result ?? {
