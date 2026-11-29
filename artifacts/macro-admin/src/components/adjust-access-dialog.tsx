@@ -16,6 +16,7 @@ export function AdjustAccessDialog({ user, onClose, onSaved }: {
   const [conflict, setConflict] = useState(false);
   const mutation = useAdjustAdminUserAccess();
   const dialog = useRef<HTMLElement>(null);
+  const reasonField = useRef<HTMLTextAreaElement>(null);
   const count = Number(days);
   const valid = Number.isInteger(count) && count >= 1 && count <= 365;
   const now = Date.now();
@@ -34,6 +35,7 @@ export function AdjustAccessDialog({ user, onClose, onSaved }: {
     if (mutation.isPending || conflict) return;
     if (reason.trim().length < 3 || (action !== 'reset' && !valid)) {
       setError('اكتب سببًا من ٣ أحرف على الأقل وعددًا صحيحًا من ١ إلى ٣٦٥ يومًا.');
+      if (reason.trim().length < 3) reasonField.current?.focus();
       return;
     }
     if (action === 'remove' && !confirmed) { setError('أكد موافقتك على تقليل وصول العضو.'); return; }
@@ -96,12 +98,13 @@ export function AdjustAccessDialog({ user, onClose, onSaved }: {
           <div className="coupon-note"><CircleAlert size={15} /><p>يغيّر هذا وصول برو والذكاء الاصطناعي داخل التطبيق فقط. لا يغيّر المدفوعات أو التجديد التلقائي أو الاسترداد في Google Play. يبقى تاريخ التعديل معتمدًا حتى تلغيه، حتى لو تجدد اشتراك المتجر أو استُردت قسيمة.</p></div>
           {action === 'remove' && <label className="content-toggle"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} required /> أؤكد تقليل وصول هذا العضو مع بقاء فوترة المتجر كما هي</label>}
           <label htmlFor="adjust-reason">سبب التعديل</label>
-          <textarea id="adjust-reason" rows={2} minLength={3} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} required />
+          <textarea id="adjust-reason" ref={reasonField} rows={2} maxLength={200} value={reason} onChange={(event) => { setReason(event.target.value); setError(''); }} aria-describedby="adjust-reason-hint" aria-invalid={!!error && reason.trim().length < 3} aria-required="true" />
+          <small id="adjust-reason-hint" className="field-hint">سبب من ٣ أحرف على الأقل مطلوب لحفظ التعديل.</small>
         </fieldset>
         {error && <div className="inline-error" role="alert"><CircleAlert size={16} />{error}</div>}
         <div className="grant-actions">
           <button className="button coupon-secondary" type="button" onClick={onClose} disabled={mutation.isPending}>إغلاق</button>
-          <button className="button button-primary" type="submit" disabled={mutation.isPending || conflict || reason.trim().length < 3 || (action !== 'reset' && !valid) || (action === 'remove' && !confirmed)}>
+          <button className="button button-primary" type="submit" disabled={mutation.isPending || conflict || (action !== 'reset' && !valid) || (action === 'remove' && !confirmed)}>
             {mutation.isPending ? 'جارٍ الحفظ...' : action === 'reset' ? 'إلغاء التعديل الإداري' : 'حفظ التعديل'}
           </button>
         </div>
