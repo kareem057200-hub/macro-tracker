@@ -12,6 +12,7 @@ import { accessGrantsTable, aiUsageEventsTable, db } from "@workspace/db";
 import { adminSubscriptionSummary } from "../lib/subscriptions";
 import { grantPromotionalEntitlement, RevenueCatHttpError } from "../lib/revenuecat-access";
 import { getAdminUserEmail, toIsoTimestamp } from "../lib/admin-user-data";
+import { getAdminAccessPolicy } from "../lib/admin-access-policy";
 import { requireAdmin } from "./admin";
 import { ADMIN_ADJUST_SOURCE } from "../lib/admin-access-policy";
 
@@ -117,14 +118,20 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
               active,
               adjusted: subscription.adjusted,
               adjustmentRevision: subscription.adjustmentRevision,
-              status: active ? "active" : "inactive",
+              status: subscription.providerUnavailable ? "unavailable" : active ? "active" : "inactive",
               expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
               accessType,
               periodDays: subscription.adjusted ? null : activePromotionalGrant?.durationDays ?? subscription.periodDays,
               daysRemaining: subscription.daysRemaining,
             },
           };
-        } catch {
+        } catch (error) {
+          req.log.warn({
+            errorType: error instanceof Error ? error.name : "unknown",
+            providerStatus: error instanceof RevenueCatHttpError ? error.status : undefined,
+            operation: error instanceof RevenueCatHttpError ? error.operation : undefined,
+          }, "Unable to verify one admin user's subscription");
+          const policy = await getAdminAccessPolicy(user.id).catch(() => null);
           const email = getAdminUserEmail(user);
           summaries[index] = {
             userId: user.id,
@@ -145,7 +152,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
             subscription: {
               active: false,
               adjusted: false,
-              adjustmentRevision: 0,
+              adjustmentRevision: policy?.id ?? 0,
               status: "unavailable",
               expiresAt: null,
               accessType: "unknown",
@@ -156,7 +163,7 @@ router.get("/admin/users", requireAdmin, async (req, res): Promise<void> => {
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(5, page.data.length) }, () => worker()));
+    await Promise.all(Array.from({ length: Math.min(2, page.data.length) }, () => worker()));
     failureStage = "response_validation";
     res.json(GetAdminUsersResponse.parse({
       total: page.totalCount,

@@ -1,7 +1,7 @@
 import { getAuth } from '@clerk/express';
 import type { Request, Response, NextFunction } from 'express';
 import { activeEntitlementExpiry, getRevenueCatAccessSnapshot } from './revenuecat-access';
-import { effectiveAdminAccess, getAdminAccessPolicy } from './admin-access-policy';
+import { effectiveAdminAccess, getAdminAccessPolicy, manualAccessFallback } from './admin-access-policy';
 
 export function validSubscriptions(items: any[], entitlement: string, environment: string, now = Date.now()) {
   return items.filter(s => s.environment === environment && s.gives_access === true &&
@@ -29,7 +29,20 @@ export async function subscriptionStatus(userId: string) {
   };
   if (!project || !entitlement) return empty;
   const environment = mode === 'test' ? 'sandbox' : 'production';
-  const snapshot = await getRevenueCatAccessSnapshot(userId, mode === 'live' ? 'production' : undefined);
+  const policy = await getAdminAccessPolicy(userId);
+  let snapshot;
+  try {
+    snapshot = await getRevenueCatAccessSnapshot(userId, mode === 'live' ? 'production' : undefined);
+  } catch (error) {
+    const fallback = manualAccessFallback(policy);
+    if (!fallback) throw error;
+    return {
+      ...empty,
+      active: fallback.active,
+      expiresAt: fallback.expiresAt,
+      verificationIssue: fallback.active ? 'none' : 'admin_adjustment',
+    };
+  }
   // Read provider truth each time: expiry, refunds, cancellation and renewals do
   // not rely on order-sensitive webhook updates or locally trusted purchases.
   // Promotional grants are production entitlements even during Google Play
@@ -42,7 +55,6 @@ export async function subscriptionStatus(userId: string) {
     ...(grantExpiry ? [grantExpiry] : []),
   ];
   const providerExpiry = expiries.length ? new Date(Math.max(...expiries)).toISOString() : null;
-  const policy = await getAdminAccessPolicy(userId);
   const access = effectiveAdminAccess(providerExpiry, policy);
   const sandboxPurchase = validSubscriptions(snapshot.subscriptions, entitlement, 'sandbox').length > 0;
   const pendingPayment = snapshot.subscriptions.some(s =>
@@ -57,8 +69,20 @@ export async function subscriptionStatus(userId: string) {
 export async function adminSubscriptionSummary(userId: string, ignorePolicy = false) {
   const project = process.env.REVENUECAT_PROJECT_ID;
   const entitlement = process.env.REVENUECAT_ENTITLEMENT_ID;
-  if (!project || !entitlement) throw new Error('RevenueCat is not configured');
-  const snapshot = await getRevenueCatAccessSnapshot(userId);
+  const policy = ignorePolicy ? null : await getAdminAccessPolicy(userId);
+  if (!project || !entitlement) {
+    const fallback = manualAccessFallback(policy);
+    if (fallback) return fallback;
+    throw new Error('RevenueCat is not configured');
+  }
+  let snapshot;
+  try {
+    snapshot = await getRevenueCatAccessSnapshot(userId);
+  } catch (error) {
+    const fallback = manualAccessFallback(policy);
+    if (!fallback) throw error;
+    return fallback;
+  }
   const now = Date.now();
   const storeSubscriptions = [
     ...(process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? [] : validSubscriptions(snapshot.subscriptions, entitlement, 'sandbox', now)),
@@ -75,7 +99,6 @@ export async function adminSubscriptionSummary(userId: string, ignorePolicy = fa
   const periodDays = period
     ? Math.max(1, Math.ceil(((period.current_period_ends_at as number) - (period.current_period_starts_at as number)) / 86_400_000))
     : null;
-  const policy = ignorePolicy ? null : await getAdminAccessPolicy(userId);
   const access = effectiveAdminAccess(expiry > now ? new Date(expiry).toISOString() : null, policy, now);
   return {
     active: access.active,
@@ -85,6 +108,7 @@ export async function adminSubscriptionSummary(userId: string, ignorePolicy = fa
     storeActive: storeExpiry !== null && storeExpiry > now,
     periodDays,
     daysRemaining: access.expiresAt ? Math.max(0, Math.ceil((Date.parse(access.expiresAt) - now) / 86_400_000)) : null,
+    providerUnavailable: false,
   };
 }
 

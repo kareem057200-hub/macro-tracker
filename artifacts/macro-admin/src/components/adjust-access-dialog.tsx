@@ -17,6 +17,7 @@ export function AdjustAccessDialog({ user, onClose, onSaved }: {
   const mutation = useAdjustAdminUserAccess();
   const dialog = useRef<HTMLElement>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
+  const providerUnavailable = user.subscription.status === 'unavailable';
   const count = Number(days);
   const valid = Number.isInteger(count) && count >= 1 && count <= 365;
   const now = Date.now();
@@ -86,8 +87,8 @@ export function AdjustAccessDialog({ user, onClose, onSaved }: {
           <label htmlFor="adjust-action">نوع التعديل</label>
           <select id="adjust-action" value={action} onChange={(event) => { setAction(event.target.value as typeof action); setConfirmed(false); setError(''); }}>
             <option value="add">زيادة الأيام</option>
-            <option value="remove" disabled={!user.subscription.active}>تقليل الأيام</option>
-            {user.subscription.adjusted && <option value="reset">إلغاء التعديل والرجوع لحالة المتجر</option>}
+            {!providerUnavailable && <option value="remove" disabled={!user.subscription.active}>تقليل الأيام</option>}
+            {user.subscription.adjusted && !providerUnavailable && <option value="reset">إلغاء التعديل والرجوع لحالة المتجر</option>}
           </select>
           {action !== 'reset' && <>
             <label htmlFor="adjust-days">عدد الأيام</label>
@@ -95,7 +96,9 @@ export function AdjustAccessDialog({ user, onClose, onSaved }: {
             {!valid && <p className="inline-error" role="alert">أدخل عددًا صحيحًا من ١ إلى ٣٦٥ يومًا.</p>}
             {valid && <p role="status">الانتهاء بعد التعديل: <strong>{format(preview)}</strong>{action === 'remove' && preview.getTime() <= now && ' — سيتوقف الوصول فورًا'}</p>}
           </>}
-          <div className="coupon-note"><CircleAlert size={15} /><p>يغيّر هذا وصول برو والذكاء الاصطناعي داخل التطبيق فقط. لا يغيّر المدفوعات أو التجديد التلقائي أو الاسترداد في Google Play. يبقى تاريخ التعديل معتمدًا حتى تلغيه، حتى لو تجدد اشتراك المتجر أو استُردت قسيمة.</p></div>
+          <div className="coupon-note"><CircleAlert size={15} /><p>{providerUnavailable
+            ? 'تعذر التحقق من اشتراك Google Play لهذا العضو. يمكنك إضافة أيام داخل التطبيق؛ لن يؤدي ذلك إلى تقليل مدة متجر Play إذا كان لديه اشتراك قائم. لا يمكن تقليل الأيام أو إعادة الضبط قبل عودة التحقق.'
+            : 'يغيّر هذا وصول برو والذكاء الاصطناعي داخل التطبيق فقط. لا يغيّر المدفوعات أو التجديد التلقائي أو الاسترداد في Google Play. يبقى تاريخ التعديل معتمدًا حتى تلغيه، حتى لو تجدد اشتراك المتجر أو استُردت قسيمة.'}</p></div>
           {action === 'remove' && <label className="content-toggle"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} required /> أؤكد تقليل وصول هذا العضو مع بقاء فوترة المتجر كما هي</label>}
           <label htmlFor="adjust-reason">سبب التعديل</label>
           <textarea id="adjust-reason" ref={reasonField} rows={2} maxLength={200} value={reason} onChange={(event) => { setReason(event.target.value); setError(''); }} aria-describedby="adjust-reason-hint" aria-invalid={!!error && reason.trim().length < 3} aria-required="true" />

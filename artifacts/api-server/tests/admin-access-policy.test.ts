@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accessSnapshotMatches, adjustedAccessExpiry, effectiveAdminAccess } from "../src/lib/admin-access-policy";
+import { accessSnapshotMatches, adjustedAccessExpiry, effectiveAdminAccess, manualAccessFallback } from "../src/lib/admin-access-policy";
 import { AdjustAdminUserAccessBody } from "@workspace/api-zod";
 
 const now = Date.UTC(2026, 9, 30);
@@ -66,6 +66,18 @@ test("extension unlocks access without a purchase and reset returns provider tru
     { adjusted: false, active: true, expiresAt: iso(30) });
   assert.equal(effectiveAdminAccess(null, { ...policy, status: "reset" }, now).active, false);
   assert.equal(effectiveAdminAccess(iso(0), policy, now + 7 * day).active, false);
+});
+
+test("an additive admin grant never shortens store access and remains usable during provider outages", () => {
+  const policy = { id: 9, status: "additive", expiresAt: new Date(iso(7)) };
+  assert.deepEqual(effectiveAdminAccess(iso(30), policy, now), {
+    adjusted: true, active: true, expiresAt: iso(30),
+  });
+  assert.deepEqual(manualAccessFallback(policy, now), {
+    active: true, expiresAt: iso(7), adjusted: true, adjustmentRevision: 9,
+    storeActive: false, periodDays: null, daysRemaining: 7, providerUnavailable: true,
+  });
+  assert.equal(manualAccessFallback({ ...policy, status: "reset" }, now), null);
 });
 
 test("generated request contract validates signed integer duration, reason and revision", () => {

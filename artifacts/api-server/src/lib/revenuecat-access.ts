@@ -34,7 +34,7 @@ function revenueCatConfig() {
   return { projectId, entitlementId };
 }
 
-async function listItems<T>(
+export async function listItems<T>(
   connector: ReplitConnectors,
   root: string,
   resource: string,
@@ -47,9 +47,24 @@ async function listItems<T>(
   const items: T[] = [];
   while (path) {
     if (!path.startsWith(prefix)) throw new Error("Invalid RevenueCat pagination");
-    const response = await connector.proxy("revenuecat", path, { method: "GET" });
-    if (response.status === 404) return [];
-    if (!response.ok) throw new RevenueCatHttpError(response.status, resource);
+    let response: Response | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        response = await connector.proxy("revenuecat", path, { method: "GET" });
+      } catch (error) {
+        if (attempt === 2) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+        continue;
+      }
+      if (response.status === 404) return [];
+      if (response.ok) break;
+      if (response.status !== 429 && response.status < 500) {
+        throw new RevenueCatHttpError(response.status, resource);
+      }
+      if (attempt === 2) throw new RevenueCatHttpError(response.status, resource);
+      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+    if (!response?.ok) throw new RevenueCatHttpError(response?.status ?? 503, resource);
     const body = (await response.json()) as RevenueCatList<T>;
     if (!Array.isArray(body.items)) throw new Error("Invalid RevenueCat list response");
     items.push(...body.items);

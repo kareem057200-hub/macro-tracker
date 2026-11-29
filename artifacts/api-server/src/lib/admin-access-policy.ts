@@ -33,8 +33,33 @@ export function effectiveAdminAccess(
   now = Date.now(),
 ) {
   const adjusted = policy?.status === "adjusted";
-  const expiresAt = adjusted ? policy.expiresAt.toISOString() : providerExpiry;
-  return { adjusted, expiresAt, active: expiresAt !== null && Date.parse(expiresAt) > now };
+  const additive = policy?.status === "additive";
+  const policyExpiry = adjusted || additive ? policy.expiresAt.toISOString() : null;
+  const expiresAt = adjusted
+    ? policyExpiry
+    : additive
+      ? [providerExpiry, policyExpiry].filter((value): value is string => value !== null)
+        .sort((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null
+      : providerExpiry;
+  return { adjusted: adjusted || additive, expiresAt, active: expiresAt !== null && Date.parse(expiresAt) > now };
+}
+
+export function manualAccessFallback(
+  policy: { status: string; expiresAt: Date; id?: number } | null,
+  now = Date.now(),
+) {
+  if (!policy || (policy.status !== "adjusted" && policy.status !== "additive")) return null;
+  const access = effectiveAdminAccess(null, policy, now);
+  return {
+    active: access.active,
+    expiresAt: access.expiresAt,
+    adjusted: access.adjusted,
+    adjustmentRevision: policy.id ?? 0,
+    storeActive: false,
+    periodDays: null,
+    daysRemaining: access.expiresAt ? Math.max(0, Math.ceil((Date.parse(access.expiresAt) - now) / 86_400_000)) : null,
+    providerUnavailable: true,
+  };
 }
 
 export function adjustedAccessExpiry(currentExpiry: string | null, deltaDays: number, now = Date.now()) {

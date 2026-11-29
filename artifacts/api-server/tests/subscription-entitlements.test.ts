@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeEntitlementExpiry, promotionalGrantPeriod, RevenueCatHttpError } from "../src/lib/revenuecat-access";
+import { activeEntitlementExpiry, listItems, promotionalGrantPeriod, RevenueCatHttpError } from "../src/lib/revenuecat-access";
 import { validSubscriptions, subscriptionVerificationIssue } from "../src/lib/subscriptions";
 
 const now = Date.UTC(2026, 9, 30);
@@ -19,6 +19,41 @@ test("provider failures expose status and operation without response or customer
   assert.equal(error.status, 403);
   assert.equal(error.operation, 'grant_entitlement');
   assert.equal(error.message, 'RevenueCat request failed (403)');
+});
+
+test("RevenueCat subscription reads retry a transient rate limit before marking a member unavailable", async () => {
+  const statuses = [429, 200];
+  let attempts = 0;
+  const connector = {
+    proxy: async () => {
+      attempts++;
+      const status = statuses.shift() ?? 500;
+      return new Response(JSON.stringify({ items: [{ id: "sub-1" }] }), {
+        status, headers: { "Content-Type": "application/json" },
+      });
+    },
+  };
+
+  const result = await listItems<{ id: string }>(
+    connector as never, "/v2/projects/project/customers/user", "subscriptions",
+  );
+  assert.deepEqual(result, [{ id: "sub-1" }]);
+  assert.equal(attempts, 2);
+});
+
+test("RevenueCat subscription reads keep permanent client failures explicit", async () => {
+  let attempts = 0;
+  const connector = {
+    proxy: async () => {
+      attempts++;
+      return new Response("{}", { status: 403 });
+    },
+  };
+  await assert.rejects(
+    listItems(connector as never, "/v2/projects/project/customers/user", "subscriptions"),
+    (error: unknown) => error instanceof RevenueCatHttpError && error.status === 403,
+  );
+  assert.equal(attempts, 1);
 });
 
 test("active entitlement expiry ignores other entitlements and expired access", () => {

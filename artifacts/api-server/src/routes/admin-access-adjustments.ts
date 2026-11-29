@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import { AdjustAdminUserAccessBody, AdjustAdminUserAccessParams, AdjustAdminUserAccessResponse } from "@workspace/api-zod";
 import { accessGrantsTable, db } from "@workspace/db";
-import { ADMIN_ADJUST_SOURCE, accessSnapshotMatches, adjustedAccessExpiry } from "../lib/admin-access-policy";
+import { ADMIN_ADJUST_SOURCE, accessSnapshotMatches, adjustedAccessExpiry, manualAccessFallback } from "../lib/admin-access-policy";
 import { adminSubscriptionSummary } from "../lib/subscriptions";
 import { requireAdmin } from "./admin";
 
@@ -28,7 +28,30 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
     const result = await db.transaction(async (tx) => {
       // Serialize administrative changes per account, including concurrent tabs.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admin-access:${userId}`}))`);
-      const current = await adminSubscriptionSummary(userId);
+      const [policy] = await tx.select().from(accessGrantsTable).where(and(
+        eq(accessGrantsTable.userId, userId),
+        eq(accessGrantsTable.source, ADMIN_ADJUST_SOURCE),
+      )).orderBy(desc(accessGrantsTable.id)).limit(1);
+      let current: Awaited<ReturnType<typeof adminSubscriptionSummary>>;
+      let additiveFallback = false;
+      try {
+        current = await adminSubscriptionSummary(userId);
+      } catch (error) {
+        if (input.action !== "adjust" || input.deltaDays <= 0) throw error;
+        const fallback = manualAccessFallback(policy ?? null);
+        current = fallback ? { ...fallback, providerUnavailable: true } : {
+          active: false, expiresAt: null, adjusted: false,
+          adjustmentRevision: policy?.id ?? 0, storeActive: false,
+          periodDays: null, daysRemaining: null, providerUnavailable: true,
+        };
+      }
+      if (current.providerUnavailable) {
+        if (input.action !== "adjust" || input.deltaDays <= 0) {
+          res.status(503).json({ error: "تعذر التحقق من اشتراك المتجر. يمكن إضافة أيام داخل التطبيق فقط حتى يعود التحقق؛ لم يُحفظ أي تقليل." });
+          return null;
+        }
+        additiveFallback = policy?.status !== "adjusted";
+      }
       if (!accessSnapshotMatches(current, input)) throw new AdjustmentConflict();
       if (input.action === "reset" && !current.adjusted) throw new AdjustmentConflict();
       let expiresAt: Date;
@@ -45,7 +68,8 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
       const [event] = await tx.insert(accessGrantsTable).values({
         userId, source: ADMIN_ADJUST_SOURCE, sourceRef: randomUUID(),
         durationDays: input.deltaDays, startsAt: new Date(), expiresAt,
-        status: input.action === "reset" ? "reset" : "adjusted",
+        status: input.action === "reset" ? "reset"
+          : additiveFallback || (policy?.status === "additive" && input.deltaDays > 0) ? "additive" : "adjusted",
         reason: input.reason.trim(),
       }).returning();
       return {

@@ -186,7 +186,7 @@ export function UsersAccessPage() {
                 <td><span className={`access-type type-${user.subscription.accessType}`}>{accessTypeLabel(user.subscription.accessType)}</span></td>
                  <td><div className="expiry-cell">{user.subscription.status === 'unavailable' ? 'غير متاح' : user.subscription.expiresAt ? <><span>{formatDate(user.subscription.expiresAt, false)}</span>{user.subscription.periodDays !== null && <small>المدة: {user.subscription.periodDays.toLocaleString('ar-SA')} يوم</small>}{user.subscription.daysRemaining !== null && <small>المتبقي: {user.subscription.daysRemaining.toLocaleString('ar-SA')} يوم</small>}</> : <span className="muted-dash">—</span>}</div></td>
                   <td><AiSpendCell spend={user.aiSpend} /></td>
-                <td><button className="grant-button" type="button" disabled={user.subscription.status === 'unavailable'} onClick={() => { setGrantSuccess(''); setAdjustUser(user); }}><CalendarDays size={14} /> تعديل الأيام</button>
+                <td><button className="grant-button" type="button" onClick={() => { setGrantSuccess(''); setAdjustUser(user); }}><CalendarDays size={14} /> تعديل الأيام</button>
                   {!user.subscription.adjusted && <button className="grant-button" type="button" disabled={user.subscription.status === 'unavailable'} onClick={() => openGrant(user)}><KeyRound size={14} /> منح ترويجي</button>}</td>
               </tr>)}</tbody>
             </table></div>}
@@ -262,7 +262,7 @@ export function UsersAccessPage() {
 
 function AccessStatus({ user }: { user: AdminUser }) {
   const { status, active, daysRemaining } = user.subscription;
-  if (status === 'unavailable') return <span className="status-pill status-unavailable"><i /> غير متاح</span>;
+  if (status === 'unavailable') return <span className="status-pill status-unavailable" title="تعذر التحقق من متجر Play لهذا العضو. يمكنك إضافة أيام من تعديل الأيام؛ يلزم التحقق للتقليل أو المنح الترويجي."><i /> غير متاح</span>;
   if (active) return <span className="status-pill status-active"><i /> نشط{daysRemaining !== null ? ` · ${daysRemaining.toLocaleString('ar-SA')} يوم` : ''}</span>;
   return <span className="status-pill status-inactive"><i /> غير نشط</span>;
 }
