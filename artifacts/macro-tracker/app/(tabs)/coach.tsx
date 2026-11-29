@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
+import { tx, useUiLanguage, uiLocale, logicalStyle } from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetch as expoFetch } from 'expo/fetch';
@@ -21,6 +21,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { useAuth } from '@clerk/expo';
+import { useMacro, todayKey } from '@/context/MacroContext';
+import { getLibraryExercise } from '@/lib/exercise-library';
+import {
+  buildWeeklyReviewData,
+  hasWeeklyReviewBehaviorData,
+  makeWeeklyReviewPrompt,
+  parseCardioMinutesInput,
+  withSelfReportedCardioMinutes,
+  type WeeklyReviewData,
+} from '@/lib/weekly-review';
 
 type CoachMessage = {
   id: string;
@@ -28,6 +38,7 @@ type CoachMessage = {
   content: string;
 };
 type ApiMessage = Pick<CoachMessage, 'role' | 'content'>;
+type WeeklyReviewDraft = { review: WeeklyReviewData; preview: string; ownerKey: string };
 
 const CONSENT_KEY = 'macro-coach-consent-v1';
 const HISTORY_KEY = 'macro-coach-history-v1';
@@ -117,6 +128,8 @@ export default function CoachScreen() {
   const owner = usePrivateOwner();
   const CONSENT_KEY = owner.key('macro-coach-consent-v1');
   const HISTORY_KEY = owner.key('macro-coach-history-v1');
+  const reviewOwnerKey = owner.key('macro-weekly-review');
+  const macro = useMacro();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const inputRef = useRef<TextInput>(null);
@@ -127,6 +140,17 @@ export default function CoachScreen() {
   const [streaming, setStreaming] = useState(false);
   const [showTyping, setShowTyping] = useState(false);
   const [error, setError] = useState('');
+  const [weeklyReviewDraft, setWeeklyReviewDraft] = useState<WeeklyReviewDraft | null>(null);
+  const [weeklyReviewInfo, setWeeklyReviewInfo] = useState('');
+  const [moderateMinutesInput, setModerateMinutesInput] = useState('');
+  const [vigorousMinutesInput, setVigorousMinutesInput] = useState('');
+
+  useEffect(() => {
+    setWeeklyReviewDraft(null);
+    setWeeklyReviewInfo('');
+    setModerateMinutesInput('');
+    setVigorousMinutesInput('');
+  }, [reviewOwnerKey]);
 
   useEffect(() => {
     let active = true;
@@ -170,8 +194,8 @@ export default function CoachScreen() {
     }
   };
 
-  const send = async () => {
-    const text = input.trim();
+  const send = async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim();
     if (!text || streaming || !consent) return;
 
     const currentMessages = [...messages];
@@ -179,14 +203,16 @@ export default function CoachScreen() {
     const assistantId = makeId();
     const nextMessages = [...currentMessages, userMessage];
     setMessages(nextMessages);
-    setInput('');
+    if (overrideText === undefined) setInput('');
     setError('');
     Keyboard.dismiss();
     setStreaming(true);
     setShowTyping(true);
 
     const history: ApiMessage[] = [
-      ...currentMessages.slice(-14).map(({ role, content }) => ({ role, content })),
+      ...(overrideText === undefined
+        ? currentMessages.slice(-14).map(({ role, content }) => ({ role, content }))
+        : []),
       { role: 'user', content: text },
     ];
     while (
@@ -226,6 +252,92 @@ export default function CoachScreen() {
       setMessages(finalMessages);
       await saveHistory(finalMessages);
     }
+  };
+
+  const prepareWeeklyReview = () => {
+    if (!macro.ready) return;
+    const review = buildWeeklyReviewData({
+      today: todayKey(),
+      entries: macro.entries,
+      goals: macro.goals,
+      weightLogs: macro.weightLogs,
+      workoutSessions: macro.workoutSessions,
+      profile: macro.personalProfile
+        ? { age: macro.personalProfile.age, goal: macro.personalProfile.goal }
+        : null,
+      isCardioExercise: (libraryId) => getLibraryExercise(libraryId)?.muscle === 'cardio',
+    });
+    if (!hasWeeklyReviewBehaviorData(review)) {
+      setWeeklyReviewDraft(null);
+      setModerateMinutesInput('');
+      setVigorousMinutesInput('');
+      setWeeklyReviewInfo(tx('لا توجد سجلات كافية للأيام السبعة المكتملة. سجّل بعض الوجبات أو الوزن أو جلسات التمرين أولًا.'));
+      return;
+    }
+    setModerateMinutesInput('');
+    setVigorousMinutesInput('');
+    const formatNumber = (value: number) => value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
+    const foodPreview = review.logging.foodAveragesOnLoggedDays
+      ? tx(
+          'الطعام: متوسط {0} سعرة على {1} أيام مسجلة؛ استُبعدت {2} قيمة منخفضة الثقة.',
+          formatNumber(review.logging.foodAveragesOnLoggedDays.calories),
+          review.logging.foodDaysWithUsableNutrition,
+          review.logging.foodConfidenceCounts.low,
+        )
+      : tx('الطعام: لا توجد قيم تغذية موثوقة كافية للمقارنة.');
+    const weightPreview = review.weight.readings >= 2
+      ? tx(
+          'الوزن: {0} قراءات، والتغير المسجل {1}{2} كغ.',
+          review.weight.readings,
+          review.weight.recordedChangeKg !== null && review.weight.recordedChangeKg > 0 ? '+' : '',
+          formatNumber(review.weight.recordedChangeKg ?? 0),
+        )
+      : tx('الوزن: {0} قراءة؛ لا تكفي لمقارنة الاتجاه.', review.weight.readings);
+    const trainingPreview = tx(
+      'التمرين: {0} جلسات مكتملة في {1} أيام؛ تمارين الكارديو الموسومة في {2} جلسات دون مدة مسجلة.',
+      review.training.completedSessions,
+      review.training.trainingDays,
+      review.training.sessionsWithCatalogCardio,
+    );
+    setWeeklyReviewInfo('');
+    setWeeklyReviewDraft({
+      review,
+      preview: [foodPreview, weightPreview, trainingPreview].join('\n'),
+      ownerKey: reviewOwnerKey,
+    });
+  };
+
+  const sendWeeklyReview = () => {
+    if (!weeklyReviewDraft || streaming) return;
+    if (weeklyReviewDraft.ownerKey !== reviewOwnerKey || !owner.active()) {
+      setWeeklyReviewDraft(null);
+      setWeeklyReviewInfo(tx('تغيّر الحساب؛ أنشئ مراجعة جديدة للحساب الحالي.'));
+      return;
+    }
+    const moderateMinutes = parseCardioMinutesInput(moderateMinutesInput);
+    const vigorousMinutes = parseCardioMinutesInput(vigorousMinutesInput);
+    if (moderateMinutes === 'invalid' || vigorousMinutes === 'invalid') {
+      setWeeklyReviewInfo(tx('أدخل دقائق صحيحة من 0 إلى 1000، أو اترك الحقلين فارغين إذا لم تكن متأكدًا.'));
+      return;
+    }
+    if ((moderateMinutes === null) !== (vigorousMinutes === null)) {
+      setWeeklyReviewInfo(tx('أدخل الدقائق للنوعين، واكتب 0 إذا لم تمارس أحدهما، أو اتركهما فارغين إذا لم تكن متأكدًا.'));
+      return;
+    }
+    const review = withSelfReportedCardioMinutes(weeklyReviewDraft.review, moderateMinutes, vigorousMinutes);
+    const prompt = makeWeeklyReviewPrompt(review, uiLocale() === 'ar-SA' ? 'ar' : 'en');
+    setWeeklyReviewDraft(null);
+    setWeeklyReviewInfo('');
+    setModerateMinutesInput('');
+    setVigorousMinutesInput('');
+    void send(prompt);
+  };
+
+  const cancelWeeklyReview = () => {
+    setWeeklyReviewDraft(null);
+    setWeeklyReviewInfo('');
+    setModerateMinutesInput('');
+    setVigorousMinutesInput('');
   };
 
   const clearConversation = () => {
@@ -313,7 +425,7 @@ export default function CoachScreen() {
             <Text style={logicalStyle([styles.consentTitle, { color: colors.foreground }])}>{tx('قبل أن تبدأ')}</Text>
           </View>
           <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-            {tx('عند موافقتك، يُرسل نص سؤالك وسياق المحادثة إلى OpenAI عبر Replit للحصول على الرد. لا تُرسل بيانات الوزن أو الوجبات أو المقاسات تلقائيًا. استخدام المستشار يستهلك رصيد Replit.')}</Text>
+            {tx('عند موافقتك، يُرسل نص سؤالك وسياق المحادثة إلى OpenAI عبر Replit للحصول على الرد. لا تُرسل بيانات الوزن أو الوجبات أو المقاسات تلقائيًا. ملخص الأسبوع لا يُرسل إلا بعد تأكيد منفصل، دون أسماء أطعمة أو صور. استخدام المستشار يستهلك رصيد Replit.')}</Text>
           <View style={logicalStyle([styles.consentDivider, { backgroundColor: colors.border }])} />
           <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
             {tx('هذا المستشار للمعلومات العامة وليس للتشخيص أو الطوارئ. استشر مختصًا صحيًا بشأن حالتك الشخصية، ولا تشارك معلومات لا ترغب بإرسالها.')}</Text>
@@ -359,6 +471,99 @@ export default function CoachScreen() {
         </View>
       </View>
 
+      {weeklyReviewDraft ? (
+        <View style={logicalStyle([styles.weeklyReviewConfirm, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+          <Text style={logicalStyle([styles.weeklyReviewConfirmTitle, { color: colors.foreground }])}>
+            {tx('إرسال ملخص الأسبوع؟')}</Text>
+          <Text style={logicalStyle([styles.weeklyReviewConfirmText, { color: colors.mutedForeground }])}>
+            {tx('سيُرسل الملخص الرقمي والأهداف اليومية وفئة العمر العامة والهدف المسجل عند توفرها. وقد تُرسل دقائق الكارديو التي تدخلها. لن تُرسل أسماء الأطعمة أو الصور. لا تُضاف الدقائق إلى سجل التمرين، وقد تظهر في سجل المحادثة على جهازك.')}</Text>
+          <Text style={logicalStyle([styles.weeklyReviewPreview, { color: colors.foreground }])}>
+            {weeklyReviewDraft.preview}</Text>
+          <View style={logicalStyle(styles.cardioMinuteInputs)}>
+            <View style={logicalStyle(styles.cardioMinuteField)}>
+              <Text style={logicalStyle([styles.cardioMinuteLabel, { color: colors.foreground }])}>
+                {tx('كارديو متوسط · دقائق')}</Text>
+              <TextInput
+                value={moderateMinutesInput}
+                onChangeText={setModerateMinutesInput}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder="0"
+                placeholderTextColor={colors.mutedForeground}
+                accessibilityLabel={tx('دقائق الكارديو المتوسط')}
+                testID="weekly-moderate-cardio-minutes"
+                style={logicalStyle([styles.cardioMinuteInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }])}
+              />
+            </View>
+            <View style={logicalStyle(styles.cardioMinuteField)}>
+              <Text style={logicalStyle([styles.cardioMinuteLabel, { color: colors.foreground }])}>
+                {tx('كارديو قوي · دقائق')}</Text>
+              <TextInput
+                value={vigorousMinutesInput}
+                onChangeText={setVigorousMinutesInput}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder="0"
+                placeholderTextColor={colors.mutedForeground}
+                accessibilityLabel={tx('دقائق الكارديو القوي')}
+                testID="weekly-vigorous-cardio-minutes"
+                style={logicalStyle([styles.cardioMinuteInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }])}
+              />
+            </View>
+          </View>
+          <Text style={logicalStyle([styles.cardioMinuteHint, { color: colors.mutedForeground }])}>
+            {tx('أدخل مجموع الدقائق للأسبوع كاملًا، واكتب 0 إذا لم تمارس أحد النوعين. اترك الحقلين فارغين إذا لم تكن متأكدًا؛ ستظهر في المحادثة المحفوظة على جهازك فقط.')}</Text>
+          {weeklyReviewInfo ? (
+            <Text style={logicalStyle([styles.cardioMinuteHint, { color: colors.destructive }])}>
+              {weeklyReviewInfo}</Text>
+          ) : null}
+          <View style={logicalStyle(styles.weeklyReviewActions)}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void sendWeeklyReview()}
+              disabled={streaming}
+              style={logicalStyle([styles.weeklyReviewSend, { backgroundColor: colors.primary, opacity: streaming ? 0.5 : 1 }])}
+              testID="confirm-weekly-review"
+            >
+              <Feather name="send" size={15} color={colors.primaryForeground} />
+              <Text style={logicalStyle([styles.weeklyReviewSendText, { color: colors.primaryForeground }])}>
+                {tx('أرسل الملخص وحلّله')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={cancelWeeklyReview}
+              disabled={streaming}
+              style={logicalStyle([styles.weeklyReviewCancel, { borderColor: colors.border }])}
+              testID="cancel-weekly-review"
+            >
+              <Text style={logicalStyle([styles.weeklyReviewCancelText, { color: colors.foreground }])}>
+                {tx('إلغاء')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <View style={logicalStyle(styles.weeklyReviewWrap)}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tx('حلّل سجلات الأسبوع')}
+            onPress={prepareWeeklyReview}
+            disabled={streaming || !macro.ready}
+            style={logicalStyle(({ pressed }) => [
+              styles.weeklyReviewButton,
+              { backgroundColor: colors.secondary, borderColor: colors.border, opacity: streaming || !macro.ready ? 0.5 : pressed ? 0.75 : 1 },
+            ])}
+            testID="prepare-weekly-review"
+          >
+            <Feather name="activity" size={16} color={colors.primary} />
+            <Text style={logicalStyle([styles.weeklyReviewButtonText, { color: colors.foreground }])}>
+              {tx('راجع أسبوعي بالذكاء الاصطناعي')}</Text>
+            <Feather name="chevron-down" size={15} color={colors.mutedForeground} />
+          </Pressable>
+          <Text style={logicalStyle([styles.weeklyReviewHint, { color: colors.mutedForeground }])}>
+            {weeklyReviewInfo || tx('ملخص رقمي بعد تأكيدك؛ لا أسماء أطعمة أو صور. مدة الكارديو غير مسجلة في التطبيق.')}</Text>
+        </View>
+      )}
+
       {error ? (
         <View style={logicalStyle([styles.errorBanner, { backgroundColor: colors.secondary }])}>
           <Text style={logicalStyle([styles.errorText, { color: colors.secondaryForeground }])}>{error}</Text>
@@ -397,7 +602,7 @@ export default function CoachScreen() {
       <View style={logicalStyle([styles.composerArea, { borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 12) + 78 }])}>
         <View style={logicalStyle([styles.composer, { backgroundColor: colors.card, borderColor: colors.border }])}>
           <Pressable
-            onPress={send}
+            onPress={() => void send()}
             disabled={!input.trim() || streaming}
             accessibilityLabel={tx('إرسال السؤال')}
             testID="send-coach-message"
@@ -423,7 +628,7 @@ export default function CoachScreen() {
             blurOnSubmit={false}
             editable={!streaming}
             returnKeyType="send"
-            onSubmitEditing={send}
+            onSubmitEditing={() => void send()}
             testID="coach-input"
             style={logicalStyle([styles.composerInput, { color: colors.foreground }])}
           />
@@ -453,6 +658,24 @@ const styles = StyleSheet.create({
   localPrivacyText: { fontSize: 10, textAlign: 'center', writingDirection: 'rtl', flexShrink: 1 },
   chatScreen: { flex: 1 },
   chatHeader: { minHeight: 62, paddingHorizontal: 18, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  weeklyReviewWrap: { paddingHorizontal: 16, paddingBottom: 8, gap: 5 },
+  weeklyReviewButton: { minHeight: 42, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  weeklyReviewButtonText: { fontSize: 12, fontWeight: '800' },
+  weeklyReviewHint: { fontSize: 10, lineHeight: 16, textAlign: 'right', paddingHorizontal: 4 },
+  weeklyReviewConfirm: { marginHorizontal: 14, marginBottom: 8, padding: 12, borderRadius: 16, borderWidth: 1, gap: 8 },
+  weeklyReviewConfirmTitle: { fontSize: 13, textAlign: 'right', fontWeight: '800' },
+  weeklyReviewConfirmText: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  weeklyReviewPreview: { fontSize: 10, lineHeight: 17, textAlign: 'right' },
+  cardioMinuteInputs: { flexDirection: 'row-reverse', gap: 8 },
+  cardioMinuteField: { flex: 1, gap: 5 },
+  cardioMinuteLabel: { fontSize: 10, fontWeight: '700', textAlign: 'right' },
+  cardioMinuteInput: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, textAlign: 'right', fontSize: 14 },
+  cardioMinuteHint: { fontSize: 10, lineHeight: 16, textAlign: 'right' },
+  weeklyReviewActions: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  weeklyReviewSend: { minHeight: 40, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, flex: 1 },
+  weeklyReviewSendText: { fontSize: 11, fontWeight: '800' },
+  weeklyReviewCancel: { minHeight: 40, minWidth: 70, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  weeklyReviewCancelText: { fontSize: 11, fontWeight: '700' },
   headerActions: { flexDirection: 'row-reverse', gap: 8 },
   headerButton: { width: 36, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   disabledButton: { opacity: 0.4 },
