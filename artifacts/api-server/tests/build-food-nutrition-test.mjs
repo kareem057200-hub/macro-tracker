@@ -9,6 +9,7 @@ await build({
   outfile: '/tmp/macro-food-nutrition-test.cjs',
   alias: {
     '@workspace/integrations-openai-ai-server': './tests/fixtures/food-nutrition-ai.ts',
+    '@workspace/integrations-openai-ai-server/batch': './tests/fixtures/food-nutrition-batch.ts',
     'react-native': './tests/fixtures/react-native-noop.ts',
   },
   plugins: [{

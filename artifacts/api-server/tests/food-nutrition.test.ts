@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import express from "express";
 import { AnalyzeFoodNutritionResponse } from "@workspace/api-zod";
 import router from "../src/routes/food-nutrition";
-import { setResponse, callCount } from "./fixtures/food-nutrition-ai";
+import { setResponse, setResponses, callCount } from "./fixtures/food-nutrition-ai";
 
 const valid = {
   status: "ready",
@@ -218,6 +218,47 @@ test('unsupported specific meat estimate asks for details instead of returning s
   assert.equal(body.protein, null);
   assert.deepEqual(body.identifiedFoods, ['لحم عجل قليل الدهن 5%']);
   assert.doesNotMatch(body.productName, /بقري مفروم/);
+});
+
+test('adds an unsupported food only when two independent estimates agree', async () => {
+  setResponses([
+    {
+      items: [
+        { id: '169291', quantity: 400, unit: 'g' },
+        { id: '174030', quantity: 200, unit: 'g' },
+      ],
+      identifiedFoods: ['كوسة نيئة بالقشر', 'لحم بقري مفروم نيء 90% قليل الدهن'],
+    },
+    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 180, calories: 137, protein: 21, carbs: 0, fat: 5 }] },
+    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 225, calories: 136, protein: 20.5, carbs: 0, fat: 5.2 }] },
+  ]);
+  const before = callCount;
+  const body = await (await meal('400 جرام كوسة نية بالقشر، 200 جرام لحم عجل قليل الدهن 5%')).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'estimate');
+  assert.equal(body.confidence, 'low');
+  assert.equal(body.portionGrams, 600);
+  assert.equal(body.calories, 56.8333);
+  assert.match(body.notes, /تقديرين مستقلين متقاربين/);
+  assert.match(body.notes, /ليس مرجعًا غذائيًا رسميًا/);
+  assert.equal(callCount - before, 3);
+});
+
+test('keeps unmatched nutrition uncounted when independent AI estimates disagree', async () => {
+  setResponses([
+    {
+      items: [{ id: '174030', quantity: 200, unit: 'g' }],
+      identifiedFoods: ['لحم بقري مفروم نيء 90% قليل الدهن'],
+    },
+    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 200, calories: 220, protein: 22, carbs: 0, fat: 12 }] },
+    { estimates: [{ name: 'عجل قليل الدهن 5%', grams: 200, calories: 110, protein: 20, carbs: 0, fat: 4 }] },
+  ]);
+  const body = await (await meal('200 جرام لحم عجل قليل الدهن 5%')).json();
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.calories, null);
+  assert.equal(body.protein, null);
+  assert.match(body.notes, /لم يتقارب التقديران المستقلان/);
+  assert.deepEqual(body.identifiedFoods, ['عجل قليل الدهن 5%']);
 });
 
 test('photo lists identified foods even when some do not have a nutrition reference', async () => {

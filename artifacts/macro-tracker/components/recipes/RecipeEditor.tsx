@@ -37,15 +37,19 @@ export function RecipeEditor({
   const parsedIngredients = form.ingredients.map((i) => ({ ...i, amount: parseDecimalInRange(i.amountText, 0.1, MAX_AMOUNT) }));
   const ingredientsValid = parsedIngredients.length > 0 && parsedIngredients.every((i) => i.amount !== null);
 
-  const preview = useMemo(() => {
-    if (!ingredientsValid || servingsInt === null || yieldGrams === null) return null;
+  const previewResult = useMemo(() => {
+    if (!ingredientsValid || servingsInt === null || yieldGrams === null) return { preview: null, error: '' };
     try {
       const list: RecipeIngredient[] = parsedIngredients.map((i) => ({ id: i.id, food: i.food, amount: i.amount as number }));
-      return calculateRecipe(list, servingsInt, yieldGrams);
-    } catch {
-      return null;
+      return { preview: calculateRecipe(list, servingsInt, yieldGrams), error: '' };
+    } catch (error) {
+      return {
+        preview: null,
+        error: error instanceof Error ? error.message : tx('تعذر حساب الوصفة. راجع المكونات والوزن النهائي.'),
+      };
     }
   }, [ingredientsValid, servingsInt, yieldGrams, parsedIngredients]);
+  const preview = previewResult.preview;
 
   const errors = {
     name: !form.name.trim() ? tx('اكتب اسم الوصفة.') : '',
@@ -67,7 +71,11 @@ export function RecipeEditor({
   const save = () => {
     onSubmitAttempt();
     setDomainError('');
-    if (errors.name || errors.servings || errors.yield || errors.ingredients || !ingredientsValid || !preview || servingsInt === null || yieldGrams === null) return;
+    if (errors.name || errors.servings || errors.yield || errors.ingredients || !ingredientsValid || servingsInt === null || yieldGrams === null) return;
+    if (!preview) {
+      setDomainError(previewResult.error || tx('راجع كميات المكونات والوزن النهائي قبل حفظ الوصفة.'));
+      return;
+    }
     try {
       const recipe = makeRecipeFood(form.editingId ?? newId('recipe'), form.name.trim(), {
         ingredients: parsedIngredients.map((i) => ({ id: i.id, food: i.food, amount: i.amount as number })),
@@ -158,7 +166,12 @@ export function RecipeEditor({
             <NutritionRow title={tx('لكل 100 غ')} n={preview.per100} />
           </>
         ) : (
-          <Text style={logicalStyle([styles.body, { color: colors.mutedForeground }])}>{tx('أكمل المكونات وكمياتها وعدد الحصص والوزن النهائي لتظهر الحسبة.')}</Text>
+          <Text
+            testID="recipe-preview-error"
+            style={logicalStyle([styles.body, { color: previewResult.error ? colors.destructive : colors.mutedForeground }])}
+          >
+            {previewResult.error || tx('أكمل المكونات وكمياتها وعدد الحصص والوزن النهائي لتظهر الحسبة.')}
+          </Text>
         )}
       </Card>
 

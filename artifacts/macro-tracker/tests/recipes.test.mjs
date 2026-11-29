@@ -51,7 +51,7 @@ test('invalid recipes never become empty or fabricated nutrition', () => {
   assert.throws(() => calculateRecipe([...ingredients(), ingredients()[0]], 4, 250));
   assert.throws(() => calculateRecipe([{ id: 'bad', amount: 100, food: { ...milk, calories: NaN } }], 4, 250));
   assert.throws(() => makeRecipeFood('id', ' ', definition()));
-  assert.throws(() => calculateRecipe(ingredients(), 4, 1));
+  assert.throws(() => calculateRecipe(ingredients(), 4, 1), /وزن الوصفة النهائي صغير جدًا/);
   assert.equal(isRecipeFood({ ...milk, recipe: {} }), false);
 });
 test('ingredient snapshots, approximation, and historical recipe values survive edits', () => {
