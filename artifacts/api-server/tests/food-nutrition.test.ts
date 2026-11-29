@@ -220,6 +220,24 @@ test('unsupported specific meat estimate asks for details instead of returning s
   assert.doesNotMatch(body.productName, /بقري مفروم/);
 });
 
+test('does not use 90/10 beef for the reported 500g raw 5% veal description', async () => {
+  const requestedFood = 'لحم عجل 500 جرام قبل الطبخ 5 بالمية دهون';
+  setResponses([
+    {
+      items: [{ id: '174030', quantity: 500, unit: 'g' }],
+      identifiedFoods: ['لحم بقري مفروم نيء 90% قليل الدهن'],
+    },
+    { estimates: [{ name: requestedFood, grams: 500, calories: 137, protein: 21, carbs: 0, fat: 5 }] },
+    { estimates: [{ name: requestedFood, grams: 500, calories: 250, protein: 20, carbs: 0, fat: 15 }] },
+  ]);
+  const body = await (await meal(requestedFood)).json();
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.calories, null);
+  assert.deepEqual(body.identifiedFoods, [requestedFood]);
+  assert.match(body.notes, /لم يتقارب التقديران المستقلان/);
+  assert.doesNotMatch(body.productName, /بقري مفروم/);
+});
+
 test('adds an unsupported food only when two independent estimates agree', async () => {
   setResponses([
     {
