@@ -16,6 +16,7 @@
 - [Play purchase credential access](google-play-credential-access.md) — Play Console app permissions and GCP Pub/Sub roles are separate; a connected topic does not prove purchase validation access.
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
 - [Native Clerk proxy](native-clerk-proxy.md) — EAS native release builds need the Replit production Clerk proxy set in Expo config; web bundler forwarding does not reach them.
+- [Production OAuth providers](clerk-production-oauth.md) — Replit-managed Clerk SSO provider toggles are per environment; check Production before rebuilding Android.
 - [Android release version codes](android-release-version-codes.md) — Use remote EAS auto-increment and queue Android store builds sequentially to avoid duplicate Google Play version codes.
 - [Form feedback and confirmations](form-validation-feedback.md) — Numeric errors and critical confirmations must work in Expo web; native alerts alone are insufficient.
 - [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.

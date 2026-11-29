@@ -25,3 +25,9 @@ For an explicitly requested Expo test build, an isolated remote candidate branch
 **Why:** EAS resolves refs in its connected GitHub repository, not the task's local Git history. Rebuilding an older reachable commit does not include local fixes.
 
 **How to apply:** Push only a separate candidate branch when a test build is authorized, pin the build to its exact commit, and disable automatic store submission. Verify the returned source commit. This is not production release approval or proof that account synchronization works.
+
+Replit's Git safety guard can block local worktree or branch-ref creation until `DANGEROUSLY_ALLOW_GIT=1` is set.
+
+**Why:** Local Git metadata changes are guarded because they can interfere with Replit's source-control state.
+
+**How to apply:** Use the flag only on the exact branch operation needed for an explicitly approved test build; never use it to force-update `main` or skip remote verification.
