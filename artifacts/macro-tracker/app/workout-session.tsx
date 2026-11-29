@@ -3,7 +3,8 @@ import { tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import { router, useNavigation } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { Alert, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SmallTag, VirtualizedPage } from '@/components/MacroUI';
@@ -16,7 +17,8 @@ import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
 import { validateSessionField } from '@/lib/workout-set-targets';
 import { findRecentExercisePerformances } from '@/lib/workout-comparison';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { cancelWorkoutRestAlert, scheduleWorkoutRestAlert } from '@/lib/workout-rest-alerts';
+import { cancelWorkoutRestAlert, findScheduledWorkoutRestAlert, scheduleWorkoutRestAlert } from '@/lib/workout-rest-alerts';
+import { clearRestClock, loadRestClock, saveRestClock } from '@/lib/workout-rest-clock';
 import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
@@ -119,6 +121,11 @@ function WorkoutSessionContent() {
   } = useMacro();
   const { confirm, dialog: confirmationDialog } = useWorkoutConfirmation(activeWorkout?.id ?? 'none');
   const confirmRef = useRef(confirm);
+  const activeWorkoutIdRef = useRef<string | null>(activeWorkout?.id ?? null);
+  const restClockWorkoutIdRef = useRef<string | null>(null);
+  const restClockWriteQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const restClockRestoreGenerationRef = useRef(0);
+  activeWorkoutIdRef.current = activeWorkout?.id ?? null;
   const allowRouteRemovalRef = useRef(false);
   confirmRef.current = confirm;
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
@@ -133,6 +140,18 @@ function WorkoutSessionContent() {
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
   const [completionSummary, setCompletionSummary] = useState<CompletedWorkoutSummary | null>(null);
   useUnsavedWork('workout-session', !!activeWorkout);
+
+  const enqueueRestClockWrite = useCallback((operation: () => Promise<void>) => {
+    restClockWriteQueueRef.current = restClockWriteQueueRef.current
+      .catch(() => {})
+      .then(operation);
+  }, []);
+
+  const clearStoredRestClock = useCallback(() => {
+    const workoutId = restClockWorkoutIdRef.current ?? activeWorkoutIdRef.current;
+    restClockWorkoutIdRef.current = null;
+    if (workoutId) enqueueRestClockWrite(() => clearRestClock(AsyncStorage, workoutId));
+  }, [enqueueRestClockWrite]);
 
   useEffect(() => {
     if (!activeWorkout) return undefined;
@@ -168,6 +187,7 @@ function WorkoutSessionContent() {
           }
         }
         restEndRef.current = null;
+        clearStoredRestClock();
         const notificationId = restNotificationIdRef.current;
         restNotificationIdRef.current = null;
         restNotificationGenerationRef.current += 1;
@@ -176,21 +196,21 @@ function WorkoutSessionContent() {
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [restEndsAt]);
+  }, [restEndsAt, clearStoredRestClock]);
 
-  const cancelRestNotification = () => {
+  const cancelRestNotification = useCallback(() => {
     restNotificationGenerationRef.current += 1;
     const notificationId = restNotificationIdRef.current;
     restNotificationIdRef.current = null;
     return notificationId ? cancelWorkoutRestAlert(notificationId).catch(() => {}) : Promise.resolve();
-  };
+  }, []);
 
-  const scheduleRestNotification = (endsAt: number) => {
+  const scheduleRestNotification = useCallback((endsAt: number) => {
     const cancellation = cancelRestNotification();
     const generation = restNotificationGenerationRef.current;
     void cancellation.then(() => {
       if (generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) return null;
-      return scheduleWorkoutRestAlert(endsAt);
+      return scheduleWorkoutRestAlert(endsAt, activeWorkoutIdRef.current ?? undefined);
     }).then((result) => {
       if (!result || generation !== restNotificationGenerationRef.current || restEndRef.current !== endsAt) {
         if (result?.kind === 'scheduled') void cancelWorkoutRestAlert(result.notificationId).catch(() => {});
@@ -227,7 +247,40 @@ function WorkoutSessionContent() {
         );
       }
     });
-  };
+  }, [cancelRestNotification]);
+
+  useEffect(() => {
+    if (!ready || !activeWorkout) return undefined;
+    const workoutId = activeWorkout.id;
+    const generation = ++restClockRestoreGenerationRef.current;
+    let cancelled = false;
+    void (async () => {
+      const endsAt = await loadRestClock(AsyncStorage, workoutId);
+      if (cancelled || generation !== restClockRestoreGenerationRef.current) return;
+      if (endsAt === null) {
+        const staleNotificationId = await findScheduledWorkoutRestAlert(workoutId).catch(() => null);
+        if (!cancelled && staleNotificationId) {
+          await cancelWorkoutRestAlert(staleNotificationId).catch(() => {});
+        }
+        return;
+      }
+      restClockWorkoutIdRef.current = workoutId;
+      restEndRef.current = endsAt;
+      setNow(Date.now());
+      setRestEndsAt(endsAt);
+      const notificationId = await findScheduledWorkoutRestAlert(workoutId).catch(() => null);
+      if (cancelled || generation !== restClockRestoreGenerationRef.current) return;
+      if (notificationId) {
+        restNotificationIdRef.current = notificationId;
+      } else {
+        scheduleRestNotification(endsAt);
+      }
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+      if (restClockRestoreGenerationRef.current === generation) restClockRestoreGenerationRef.current += 1;
+    };
+  }, [ready, activeWorkout?.id, scheduleRestNotification]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -238,10 +291,12 @@ function WorkoutSessionContent() {
       }
     });
     return () => subscription.remove();
-  }, []);
+  }, [scheduleRestNotification]);
 
   const stopRestTimer = () => {
+    restClockRestoreGenerationRef.current += 1;
     restEndRef.current = null;
+    clearStoredRestClock();
     cancelRestNotification();
     setRestEndsAt(null);
     setNow(Date.now());
@@ -249,6 +304,12 @@ function WorkoutSessionContent() {
 
   const startRestTimer = (seconds: number) => {
     const endsAt = Date.now() + seconds * 1000;
+    restClockRestoreGenerationRef.current += 1;
+    if (activeWorkoutIdRef.current) {
+      restClockWorkoutIdRef.current = activeWorkoutIdRef.current;
+      const workoutId = activeWorkoutIdRef.current;
+      enqueueRestClockWrite(() => saveRestClock(AsyncStorage, workoutId, endsAt));
+    }
     restEndRef.current = endsAt;
     setNow(Date.now());
     restHapticEndRef.current = null;
@@ -693,7 +754,14 @@ function WorkoutSessionContent() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={tx('حذف المجموعة {0}', setIndex + 1)}
-                  onPress={() => removeWorkoutSet(exercise.id, set.id)}
+                  onPress={() => confirm({
+                    title: tx('حذف المجموعة؟'),
+                    message: tx('ستُحذف أرقام الوزن والتكرار المسجلة لهذه المجموعة.'),
+                    label: tx('حذف المجموعة'),
+                    destructive: true,
+                    onConfirm: () => removeWorkoutSet(exercise.id, set.id),
+                  })}
+                  testID={`remove-set-${set.id}`}
                   style={logicalStyle(styles.removeSet)}
                 >
                   <Feather name="trash-2" size={14} color={colors.mutedForeground} />

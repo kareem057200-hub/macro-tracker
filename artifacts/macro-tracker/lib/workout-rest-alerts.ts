@@ -9,7 +9,7 @@ export type WorkoutRestAlertResult =
   | { kind: 'permission-denied'; canAskAgain: boolean }
   | { kind: 'unsupported' };
 
-export async function scheduleWorkoutRestAlert(endsAt: number): Promise<WorkoutRestAlertResult> {
+export async function scheduleWorkoutRestAlert(endsAt: number, workoutId?: string): Promise<WorkoutRestAlertResult> {
   if (Platform.OS === 'web' || !Number.isFinite(endsAt)) return { kind: 'unsupported' };
 
   if (Platform.OS === 'android') {
@@ -32,7 +32,7 @@ export async function scheduleWorkoutRestAlert(endsAt: number): Promise<WorkoutR
       title: tx('انتهى وقت الراحة'),
       body: tx('ابدأ المجموعة التالية.'),
       sound: 'default',
-      data: { kind: 'workout_rest' },
+      data: { kind: 'workout_rest', ...(workoutId ? { workoutId } : {}) },
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
@@ -43,6 +43,16 @@ export async function scheduleWorkoutRestAlert(endsAt: number): Promise<WorkoutR
     },
   });
   return { kind: 'scheduled', notificationId };
+}
+
+export async function findScheduledWorkoutRestAlert(workoutId: string): Promise<string | null> {
+  if (Platform.OS === 'web' || !workoutId) return null;
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const match = scheduled.find((request) =>
+    request.content.data?.kind === 'workout_rest' &&
+    request.content.data?.workoutId === workoutId,
+  );
+  return match?.identifier ?? null;
 }
 
 export async function cancelWorkoutRestAlert(notificationId: string): Promise<void> {
