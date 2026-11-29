@@ -7,9 +7,12 @@ const SCENE_DETAILS: Record<string, { title: string; filePath: string }> = {
   Scene1: { title:'الافتتاح', filePath:'src/components/video/video_scenes/Scene1.tsx' },
   Scene2: { title:'سجل الوجبات', filePath:'src/components/video/video_scenes/Scene2.tsx' },
   Scene3: { title:'تقدير الطعام', filePath:'src/components/video/video_scenes/Scene3.tsx' },
-  Scene4: { title:'المفضّلة والوصفات', filePath:'src/components/video/video_scenes/Scene4.tsx' },
-  Scene5: { title:'تتبّع التمرين', filePath:'src/components/video/video_scenes/Scene5.tsx' },
-  Scene6: { title:'الهوية والخاتمة', filePath:'src/components/video/video_scenes/Scene6.tsx' },
+  Scene4: { title:'المكتبة والمقارنة ومساعدة التمرين', filePath:'src/components/video/video_scenes/Scene4.tsx' },
+  Scene5: { title:'تفاصيل جلسة التمرين', filePath:'src/components/video/video_scenes/Scene5.tsx' },
+  Scene6: { title:'الوصفات والمشاركة', filePath:'src/components/video/video_scenes/Scene6.tsx' },
+  Scene7: { title:'المستشار الذكي', filePath:'src/components/video/video_scenes/Scene7.tsx' },
+  Scene8: { title:'سجل الماء وملخص اليوم', filePath:'src/components/video/video_scenes/Scene8.tsx' },
+  Scene9: { title:'الهوية والخاتمة', filePath:'src/components/video/video_scenes/Scene9.tsx' },
 };
 
 function announceSceneSelection(index: number, sceneKeys: string[]) {

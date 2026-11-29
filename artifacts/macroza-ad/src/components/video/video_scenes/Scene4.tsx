@@ -3,49 +3,48 @@ import { useSceneTimer } from '@/lib/video';
 import { useState } from 'react';
 import { AppShot } from '../AppShot';
 
-const CARDS = [
-  { title:'كوسة نيئة بالقشر', type:'وجبة محفوظة', color:'#58d1dd' },
-  { title:'بيض كامل مسلوق', type:'مفضّلتك', color:'#f25343' },
-  { title:'رقائق الشوفان', type:'وصفة سريعة', color:'#95c93d' },
-];
+const EASE = [.22, 1, .36, 1] as const;
 
 export function Scene4() {
-  const [heart, setHeart] = useState(false);
-  const [fold, setFold] = useState(false);
+  const [phase, setPhase] = useState(0);
   useSceneTimer([
-    { time: 350, callback: () => setHeart(true) },
-    { time: 3250, callback: () => setFold(true) },
+    { time: 2050, callback: () => setPhase(1) },
+    { time: 4200, callback: () => setPhase(2) },
   ]);
+
   return (
     <motion.section
-      className="film-stage absolute inset-0 overflow-hidden"
-      style={{ background:'#1d2931', color:'#f3ead9' }}
-      initial={{ opacity:0, rotateY:-8, scale:.96 }}
-      animate={{ opacity:1, rotateY:0, scale:1 }}
-      exit={{ opacity:0, rotateY:9, scale:.92 }}
-      transition={{ duration:.5, ease:[.22,1,.36,1] }}
+      className="film-stage film-grain absolute inset-0 overflow-hidden"
+      style={{ background: '#183242', color: '#f3ead9' }}
+      initial={{ opacity: 0, rotateY: -8, scale: .96 }}
+      animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+      exit={{ opacity: 0, rotateY: 9, scale: .92, clipPath: 'inset(0 0 0 100%)' }}
+      transition={{ duration: .5, ease: EASE }}
     >
-      <div className="absolute" style={{ left:'5%', top:'18%', width:'30%', height:'69%', opacity:.78 }}>
-        <AppShot src="favorites-screen.jpg" alt="سجل الوجبات مع زر حفظ المفضّلة في ماكروز" className="favorites" />
+      <motion.div className="absolute" style={{ left: '5%', top: '15%', width: '30%', height: '72%', transform: 'rotate(-3deg)' }} animate={{ opacity: phase === 2 ? .22 : 1, scale: phase === 2 ? .9 : 1, x: phase === 2 ? -20 : 0 }} transition={{ duration: .5 }}>
+        <AppShot src="exercise-library.png" alt="عرض توضيحي لمكتبة التمارين والبحث والتصفية" className="workout" />
+      </motion.div>
+      <motion.div className="absolute" style={{ left: '24%', top: '18%', width: '30%', height: '69%', zIndex: 2, transform: 'rotate(3deg)' }} animate={{ opacity: phase === 2 ? .18 : 1, scale: phase === 2 ? .88 : 1, y: phase === 1 ? -10 : 0 }} transition={{ duration: .5 }}>
+        <AppShot src="workout-planner-top.png" alt="عرض توضيحي للتخطيط وخيار سؤال المساعد عن جهاز التمرين" className="workout" />
+      </motion.div>
+      <motion.div className="absolute" style={{ left: '8%', top: '12%', width: '39%', height: '78%', zIndex: 3 }} initial={{ opacity: 0, scale: .9, rotate: -3 }} animate={phase === 2 ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: .9, rotate: -3 }} transition={{ duration: .55, ease: EASE }}>
+        <AppShot src="workout-weekly-comparison.png" alt="مقارنة أسبوعية توضيحية بأوزان تجريبية 30 و25 كيلوغرامًا" className="comparison" />
+      </motion.div>
+      <div className="absolute" style={{ right: '7%', top: '16%', width: '43%' }}>
+        <motion.div className="micro-label" style={{ color: 'var(--macroza-cyan)', fontSize: '1.95vmin', marginBottom: '2vmin' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>مكتبة التمارين · تخطيط الأسبوع</motion.div>
+        <motion.h2 className="arabic-display m-0" style={{ fontSize: '7.2vmin', lineHeight: 1.35 }} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .15, duration: .5 }}>اختَر تمرينك.<br />وابنِ جدولك.</motion.h2>
+        <motion.div className="flex items-center gap-3" style={{ marginTop: '2.7vmin' }} animate={phase >= 1 ? { opacity: 1, x: 0 } : { opacity: 0, x: 16 }} transition={{ duration: .4 }}>
+          <span style={{ width: '7vmin', height: '7vmin', borderRadius: '1.8vmin', display: 'grid', placeItems: 'center', background: 'var(--macroza-cyan)', color: '#142b38', fontSize: '3vmin' }}>⌕</span>
+          <span className="arabic-display" style={{ fontSize: '2.9vmin' }}>ما عرفت الجهاز؟ اسأل المساعد</span>
+        </motion.div>
+        <motion.p className="m-0" style={{ fontSize: '2.2vmin', marginTop: '1.5vmin', color: 'rgba(243,234,217,.72)' }} animate={phase >= 1 ? { opacity: 1 } : { opacity: 0 }} transition={{ delay: .15 }}>صوّر الجهاز أو اكتب اسم التمرين</motion.p>
+        <motion.div className="flex items-center gap-3" style={{ marginTop: '2.5vmin' }} animate={phase === 2 ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }} transition={{ duration: .4 }}>
+          <span style={{ width: '6vmin', height: '6vmin', borderRadius: '50%', border: '1px solid var(--macroza-cyan)', display: 'grid', placeItems: 'center', color: 'var(--macroza-cyan)', fontSize: '2.2vmin' }}>7</span>
+          <span className="arabic-display" style={{ fontSize: '3vmin' }}>قارن أداءك كل 7 أيام</span>
+        </motion.div>
+        <motion.p className="m-0" style={{ fontSize: '1.8vmin', marginTop: '1.1vmin', color: 'var(--macroza-cyan)' }} animate={phase === 2 ? { opacity: 1 } : { opacity: 0 }}>مقارنة تجريبية · 30 و25 كغ</motion.p>
       </div>
-      <div className="absolute" style={{ left:'39%', top:'30%', fontSize:'9vmin', color:'var(--macroza-coral)' }}>
-        <motion.span animate={heart?{ scale:[.7,1.25,1], rotate:[-12,8,0] }: {}} transition={{ duration:.65, ease:'backOut' }}>♥</motion.span>
-      </div>
-      <div className="absolute" style={{ right:'8%', top:'17%', width:'49%' }}>
-        <motion.div className="micro-label" style={{ color:'var(--macroza-cyan)', fontSize:'1.7vmin', marginBottom:'2vmin' }} initial={{ opacity:0 }} animate={{ opacity:1 }}>03 / المفضّلة والوصفات</motion.div>
-        <motion.h2 className="arabic-display m-0" style={{ fontSize:'7.2vmin', lineHeight:1.35 }} initial={{ opacity:0, y:18 }} animate={{ opacity:1, y:0 }} transition={{ delay:.15, duration:.5 }}>اللي تحبه…<br />يرجع أسرع</motion.h2>
-        <div style={{ marginTop:'2.2vmin', display:'flex', gap:'1.3vmin', alignItems:'stretch' }}>
-          {CARDS.map((card,index) => (
-            <motion.div key={card.title} className="flex flex-col justify-between" style={{ flex:1, minHeight:'18vmin', padding:'1.4vmin', borderTop:`.55vmin solid ${card.color}`, background:'rgba(255,255,255,.07)', borderRadius:'0 0 1.5vmin 1.5vmin' }} initial={{ opacity:0, y:22, rotate:index===1?0:3 }} animate={fold?{ opacity:0, y:18, scaleX:.6 }:{ opacity:1, y:0, rotate:0 }} transition={{ delay:.3+index*.16, duration:.45 }}>
-              <span className="micro-label" style={{ fontSize:'1.15vmin', color:card.color }}>{card.type}</span>
-              <span className="arabic-display" style={{ fontSize:'2.2vmin', lineHeight:1.4 }}>{card.title}</span>
-              <span style={{ alignSelf:'flex-end', fontFamily:'var(--font-mono)', color:card.color, fontSize:'1.5vmin' }}>♡  محفوظ</span>
-            </motion.div>
-          ))}
-        </div>
-        <motion.p className="m-0" style={{ fontSize:'2.2vmin', marginTop:'2.6vmin', color:'rgba(243,234,217,.75)' }} initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ delay:.85 }}>وجبات ووصفات ترجع لها وقت ما تحتاج</motion.p>
-      </div>
-      <motion.div className="absolute" style={{ left:'41%', top:'36%', width:'14vmin', height:'14vmin', borderRadius:'2vmin', border:'1px solid var(--macroza-cyan)', transform:'rotate(45deg)' }} animate={fold?{ rotate:[45,0], scale:[1,.15] }: { rotate:[45,48,45] }} transition={{ duration:.7 }} />
+      <motion.div className="absolute" style={{ left: '46%', bottom: '10%', width: '10vmin', height: '10vmin', borderRadius: '2vmin', border: '1px solid var(--macroza-cyan)', transform: 'rotate(45deg)' }} animate={{ rotate: [45, 50, 45], scale: phase === 2 ? .72 : 1 }} transition={{ duration: 2.8, repeat: Infinity }} />
     </motion.section>
   );
 }

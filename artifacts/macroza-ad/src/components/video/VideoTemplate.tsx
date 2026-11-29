@@ -12,14 +12,20 @@ import { Scene3 } from './video_scenes/Scene3';
 import { Scene4 } from './video_scenes/Scene4';
 import { Scene5 } from './video_scenes/Scene5';
 import { Scene6 } from './video_scenes/Scene6';
+import { Scene7 } from './video_scenes/Scene7';
+import { Scene8 } from './video_scenes/Scene8';
+import { Scene9 } from './video_scenes/Scene9';
 
 export const SCENE_DURATIONS = {
   Scene1: 4000,
   Scene2: 5000,
   Scene3: 5000,
-  Scene4: 4000,
+  Scene4: 8000,
   Scene5: 6000,
-  Scene6: 6000,
+  Scene6: 7000,
+  Scene7: 7000,
+  Scene8: 8000,
+  Scene9: 10000,
 };
 
 const VIDEO_ASPECT_RATIO: VideoAspectRatio = '16:9';
@@ -34,6 +40,7 @@ const SCENE_START_SEC: Record<string, number> = (() => {
 })();
 const SCENES: Record<string, ComponentType> = {
   Scene1, Scene2, Scene3, Scene4, Scene5, Scene6,
+  Scene7, Scene8, Scene9,
 };
 
 interface VideoTemplateProps {
