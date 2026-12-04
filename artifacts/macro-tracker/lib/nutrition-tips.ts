@@ -140,6 +140,134 @@ export const NUTRITION_TIPS: NutritionTip[] = [
     source: 'USDA FoodData Central',
     sourceUrl: 'https://fdc.nal.usda.gov/',
   },
+  {
+    id: 'protein-sources',
+    category: 'practice',
+    title: { ar: 'البروتين له مصادر كثيرة', en: 'Protein comes from many foods' },
+    question: { ar: 'هل أحتاج اللحم أو مسحوق البروتين دائمًا؟', en: 'Do I always need meat or protein powder?' },
+    truth: {
+      ar: 'البروتين موجود في أطعمة نباتية وحيوانية مثل البقول والبيض والسمك والدواجن واللبن والمكسرات. لا يوجد مصدر واحد يناسب الجميع، وقد تختلف الاحتياجات حسب الشخص.',
+      en: 'Protein comes from both plant and animal foods, including beans, eggs, fish, poultry, yogurt, and nuts. No single source suits everyone, and individual needs can differ.',
+    },
+    action: {
+      ar: 'نوّع المصادر بما يناسب ذوقك وميزانيتك وحالتك الصحية. الطعام العادي يكفي كثيرًا من الناس، والمكمل ليس شرطًا تلقائيًا.',
+      en: 'Choose a variety that fits your preferences, budget, and health. Ordinary foods are enough for many people; a supplement is not automatically necessary.',
+    },
+    source: 'Harvard T.H. Chan School of Public Health',
+    sourceUrl: 'https://nutritionsource.hsph.harvard.edu/what-should-you-eat/protein/',
+  },
+  {
+    id: 'fiber-gradually',
+    category: 'practice',
+    title: { ar: 'زِد الألياف بالتدريج', en: 'Increase fiber gradually' },
+    question: { ar: 'كيف أضيف أليافًا أكثر بدون إزعاج مفاجئ؟', en: 'How can I add more fiber without a sudden change?' },
+    truth: {
+      ar: 'الألياف موجودة في الخضار والفواكه والبقول والحبوب الكاملة، وتدعم حركة الهضم. الزيادة السريعة قد تسبب غازات أو انتفاخًا لبعض الناس.',
+      en: 'Fiber is found in vegetables, fruit, beans, and whole grains, and supports digestion. A sudden increase can cause gas or bloating for some people.',
+    },
+    action: {
+      ar: 'أضف مصدرًا واحدًا غنيًا بالألياف كل مرة، وزِد الكمية تدريجيًا مع شرب سوائل مناسبة لك. إذا لديك حالة هضمية، اتبع إرشاد مختصك.',
+      en: 'Add one fiber-rich food at a time and increase gradually, with fluids appropriate for you. If you have a digestive condition, follow your clinician’s advice.',
+    },
+    source: 'Mayo Clinic',
+    sourceUrl: 'https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/fiber/art-20043983',
+  },
+  {
+    id: 'food-label-serving',
+    category: 'practice',
+    title: { ar: 'انتبه لحجم الحصة على الملصق', en: 'Check the serving size on labels' },
+    question: { ar: 'هل القيم المكتوبة تخص العبوة كاملة؟', en: 'Do the listed nutrition values cover the whole package?' },
+    truth: {
+      ar: 'القيم في بطاقة المنتج تكون عادةً للحصة المكتوبة، وقد تحتوي العبوة على أكثر من حصة. وحجم الحصة على الملصق ليس توصية بكمية يجب أن تأكلها.',
+      en: 'Nutrition values are usually shown per listed serving, and a package may contain more than one serving. The label serving size is not a recommendation for how much to eat.',
+    },
+    action: {
+      ar: 'راجع عدد الحصص في العبوة وقارن ما أكلته بحجم الحصة؛ إذا أكلت حصتين فالقيم تكون تقريبًا ضعف قيم حصة واحدة.',
+      en: 'Check servings per package and compare what you ate with the listed serving. Two servings provide about twice the values shown for one.',
+    },
+    source: 'U.S. Food and Drug Administration',
+    sourceUrl: 'https://www.fda.gov/food/nutrition-facts-label/serving-size-nutrition-facts-label',
+  },
+  {
+    id: 'hydration-needs',
+    category: 'myth',
+    title: { ar: 'ما فيه رقم ماء يناسب الجميع', en: 'There is no single water target for everyone' },
+    question: { ar: 'هل يجب على كل شخص شرب الكمية نفسها يوميًا؟', en: 'Does everyone need to drink the same amount each day?' },
+    truth: {
+      ar: 'احتياج السوائل يختلف بحسب العمر والصحة والنشاط والمناخ. والطعام والمشروبات المختلفة تساهم أيضًا في السوائل التي يحصل عليها الجسم.',
+      en: 'Fluid needs vary with age, health, activity, and climate. Food and different drinks also contribute to the fluid your body gets.',
+    },
+    action: {
+      ar: 'انتبه للعطش والحرارة والنشاط بدل إجبار نفسك على رقم ثابت. إذا طلب منك الطبيب تقييد السوائل، اتبع توجيهه.',
+      en: 'Pay attention to thirst, heat, and activity instead of forcing a fixed number. If a clinician has asked you to limit fluids, follow that advice.',
+    },
+    source: 'Mayo Clinic',
+    sourceUrl: 'https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/water/art-20044256',
+  },
+  {
+    id: 'sleep-and-eating',
+    category: 'practice',
+    title: { ar: 'النوم جزء من العناية بصحتك', en: 'Sleep is part of looking after your health' },
+    question: { ar: 'هل النوم وحده ينقص الوزن؟', en: 'Does sleep alone cause weight loss?' },
+    truth: {
+      ar: 'النوم ليس وسيلة سحرية لحرق الدهون. لكن تجربة على بالغين لديهم زيادة في الوزن وجدت أن تحسين مدة النوم ساعدهم على تقليل ما تناولوه من سعرات؛ والنتيجة لا تعني أن النوم وحده علاج للوزن.',
+      en: 'Sleep is not a magic way to burn fat. In one trial, adults with overweight who improved sleep duration reduced their calorie intake; this does not mean sleep alone treats weight.',
+    },
+    action: {
+      ar: 'اهتم بروتين نوم مريح ومنتظم قدر المستطاع، واعتبره عادة داعمة للصحة إلى جانب الطعام والحركة.',
+      en: 'Build a comfortable, regular sleep routine where possible and treat it as one supportive health habit alongside food and movement.',
+    },
+    source: 'National Institutes of Health',
+    sourceUrl: 'https://www.nih.gov/news-events/nih-research-matters/getting-sufficient-sleep-reduces-calorie-intake',
+  },
+  {
+    id: 'dietary-fats',
+    category: 'myth',
+    title: { ar: 'الدهون ليست نوعًا واحدًا', en: 'Dietary fats are not all the same' },
+    question: { ar: 'هل الأفضل حذف كل الدهون من الوجبات؟', en: 'Is it better to remove all fat from meals?' },
+    truth: {
+      ar: 'الدهون جزء من الغذاء وتساعد الجسم على امتصاص بعض الفيتامينات. تختلف أنواعها؛ وغالبًا ما يكون اختيار الدهون غير المشبعة بدل الإكثار من المشبعة خيارًا أفضل للصحة.',
+      en: 'Fat is part of the diet and helps the body absorb some vitamins. Types differ, and choosing unsaturated fats more often instead of relying heavily on saturated fats is generally the healthier direction.',
+    },
+    action: {
+      ar: 'اختر مصادر مثل زيت الزيتون والمكسرات والبذور والأسماك، وقِس الكمية عند التسجيل بدل حذف الدهون تمامًا.',
+      en: 'Choose sources such as olive oil, nuts, seeds, and fish, and measure the amount when logging instead of cutting out all fat.',
+    },
+    source: 'American Heart Association',
+    sourceUrl: 'https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/dietary-fats',
+  },
+  {
+    id: 'short-activity',
+    category: 'practice',
+    title: { ar: 'الحركة القصيرة تُحسب', en: 'Short bouts of movement count' },
+    question: { ar: 'هل لازم أتمرن فترة طويلة حتى تكون الحركة مفيدة؟', en: 'Do I need a long workout for movement to be useful?' },
+    truth: {
+      ar: 'النشاط الهوائي يمكن جمعه على فترات، وأي مقدار من الحركة أفضل من انعدامها. البداية المناسبة تختلف حسب قدرتك وحالتك الصحية.',
+      en: 'Aerobic activity can be accumulated in shorter periods, and some movement is better than none. A suitable starting point depends on your ability and health.',
+    },
+    action: {
+      ar: 'جرّب مشيًا قصيرًا أو فواصل حركة خلال يومك، ثم زدها تدريجيًا إذا كان ذلك مريحًا وآمنًا لك.',
+      en: 'Try a short walk or movement breaks during your day, then build up gradually if that feels comfortable and safe for you.',
+    },
+    source: 'Centers for Disease Control and Prevention',
+    sourceUrl: 'https://www.cdc.gov/physical-activity-basics/adding-adults/',
+  },
+  {
+    id: 'small-habits',
+    category: 'practice',
+    title: { ar: 'ابدأ بعادة واحدة قابلة للاستمرار', en: 'Start with one habit you can sustain' },
+    question: { ar: 'هل يجب أن أغيّر أكلي كله من أول يوم؟', en: 'Do I need to change everything I eat on day one?' },
+    truth: {
+      ar: 'التغييرات الدائمة تحتاج وقتًا، والخطة التي تناسب جدولك وتفضيلاتك أسهل في الاستمرار من تغييرات كثيرة يصعب الحفاظ عليها.',
+      en: 'Lasting changes take time. A plan that fits your schedule and preferences is easier to maintain than many changes that are hard to keep up.',
+    },
+    action: {
+      ar: 'اختر خطوة محددة وصغيرة هذا الأسبوع، مثل إضافة خضار لوجبة أو تسجيل وجبة واحدة يوميًا، ثم قيّم ما يناسبك.',
+      en: 'Choose one specific, small step this week, such as adding vegetables to one meal or logging one meal a day, then see what works for you.',
+    },
+    source: 'National Institute of Diabetes and Digestive and Kidney Diseases',
+    sourceUrl: 'https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health',
+  },
 ];
 
 export function getDailyNutritionTip(date = new Date()): NutritionTip {

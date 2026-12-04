@@ -3,7 +3,7 @@ import test from 'node:test';
 import { getDailyNutritionTip, NUTRITION_TIPS } from '../lib/nutrition-tips.ts';
 
 test('nutrition tips are bilingual, sourced, unique, and rotate by calendar day', () => {
-  assert.equal(NUTRITION_TIPS.length, 8);
+  assert.equal(NUTRITION_TIPS.length, 16);
   assert.equal(new Set(NUTRITION_TIPS.map((tip) => tip.id)).size, NUTRITION_TIPS.length);
 
   for (const tip of NUTRITION_TIPS) {
