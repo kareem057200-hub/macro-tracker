@@ -21,6 +21,7 @@ import { Card, Field, Page, SectionTitle } from '@/components/MacroUI';
 import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
+import { NutritionTipPreview } from '@/components/NutritionTipPreview';
 import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { useThemePreference } from '@/context/ThemeContext';
@@ -790,6 +791,8 @@ export default function TodayScreen() {
         <QuickTile icon="camera" label={tx('امسح باركود')} sub={tx('منتج معبأ')} onPress={() => router.push('/scan')} testID="scan-barcode" />
         <QuickTile icon="image" label={tx('صوّر الملصق')} sub={tx('استخراج الماكروز')} onPress={() => router.push('/manual-food')} testID="analyze-product-photo" />
       </View>
+
+      <NutritionTipPreview />
 
       <Pressable
         accessibilityRole="button"

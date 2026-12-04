@@ -105,6 +105,7 @@ function RootLayoutNav() {
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
         <Stack.Screen name="reminders" options={{ headerShown: false }} />
+        <Stack.Screen name="nutrition-tips" options={{ headerShown: false }} />
       </Stack>
     </>
   );
