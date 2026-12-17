@@ -187,6 +187,24 @@ const colors = {
         protein: '#7cc3b7', carbs: '#e0bc7d', fat: '#ed999e',
       },
     },
+    charcoalGold: {
+      light: {
+        text: '#342d21', tint: '#a77b2e', background: '#f5f1e8', foreground: '#342d21',
+        card: '#fffdf8', cardForeground: '#342d21', primary: '#9a7028', primaryForeground: '#fffaf0',
+        secondary: '#ece4d3', secondaryForeground: '#5c4725', muted: '#eee9df', mutedForeground: '#817762',
+        accent: '#f1e2bd', accentForeground: '#684b18', destructive: '#b44f4b',
+        destructiveForeground: '#ffffff', border: '#ded5c2', input: '#d3c7ae',
+        protein: '#66816b', carbs: '#b08337', fat: '#b96f61',
+      },
+      dark: {
+        text: '#f4eddf', tint: '#dfb75c', background: '#171614', foreground: '#f4eddf',
+        card: '#211f1b', cardForeground: '#f4eddf', primary: '#dfb75c', primaryForeground: '#2c2311',
+        secondary: '#302b21', secondaryForeground: '#f0dfb5', muted: '#292722', mutedForeground: '#b2a68e',
+        accent: '#45391f', accentForeground: '#f3d99b', destructive: '#e47b71',
+        destructiveForeground: '#321513', border: '#494132', input: '#5b503b',
+        protein: '#92b58d', carbs: '#e1b75b', fat: '#e18b7d',
+      },
+    },
   },
 
   // Border radius (in px). Sync from the sibling web artifact's --radius

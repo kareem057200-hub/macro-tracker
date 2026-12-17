@@ -117,10 +117,12 @@ function MacroNumbers({
   totals,
   target,
   compact = false,
+  hideCalories = false,
 }: {
   totals: Totals;
   target?: Totals;
   compact?: boolean;
+  hideCalories?: boolean;
 }) {
   useUiLanguage();
   const colors = useColors();
@@ -132,7 +134,7 @@ function MacroNumbers({
   ];
   return (
     <View style={logicalStyle(styles.macroNumbers)}>
-      {metrics.map(({ label, key, tint }) => (
+      {metrics.filter(({ key }) => !hideCalories || key !== 'calories').map(({ label, key, tint }) => (
         <View key={key} style={logicalStyle([styles.metricCell, compact && styles.metricCellCompact])}>
           <View style={logicalStyle([styles.metricDot, { backgroundColor: tint }])} />
           <Text style={logicalStyle([styles.metricValue, compact && styles.metricValueCompact, { color: colors.foreground }])}>
@@ -475,7 +477,7 @@ export default function MealSuggestionsScreen() {
               {currentRecipeProblem}</Text>
           ) : null}
           {suggestedRecipe ? (
-            <View style={logicalStyle([styles.aiSuggestion, { backgroundColor: colors.secondary }])}>
+            <View style={logicalStyle([styles.aiSuggestion, { backgroundColor: colors.card, borderColor: colors.primary }])}>
               <View style={logicalStyle(styles.aiSuggestionHeader)}>
                 <SmallTag label={tx('وصفة مولّدة بالذكاء الاصطناعي')} active />
                 <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground, flex: 1 }])}>
@@ -483,12 +485,25 @@ export default function MealSuggestionsScreen() {
               </View>
               <Text style={logicalStyle([styles.aiReason, { color: colors.mutedForeground }])}>
                 {suggestedRecipe.summary}</Text>
+              <View style={logicalStyle([styles.recipeCalories, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+                <View style={logicalStyle(styles.recipeCaloriesCopy)}>
+                  <Text style={logicalStyle([styles.recipeCaloriesLabel, { color: colors.secondaryForeground }])}>
+                    {tx('السعرات في الوصفة')}</Text>
+                  <Text style={logicalStyle([styles.recipeCaloriesNote, { color: colors.mutedForeground }])}>
+                    {tx('حصة واحدة')}</Text>
+                </View>
+                <Text style={logicalStyle([styles.recipeCaloriesValue, { color: colors.primary }])}>
+                  {Math.round(suggestedRecipe.totals.calories)} <Text style={logicalStyle([styles.recipeCaloriesUnit, { color: colors.secondaryForeground }])}>{tx('سعرة')}</Text>
+                </Text>
+              </View>
               <Text style={logicalStyle([styles.recipeSubheading, { color: colors.foreground }])}>
                 {tx('المكونات · حصة واحدة')}</Text>
               {suggestedRecipe.ingredients.map((ingredient) => (
-                <View key={ingredient.foodId} style={logicalStyle(styles.recipeIngredient)}>
-                  <Text style={logicalStyle([styles.recipeIngredientAmount, { color: colors.foreground }])}>
-                    {amount(ingredient.grams)} {tx('غ')}</Text>
+                <View key={ingredient.foodId} style={logicalStyle([styles.recipeIngredient, { borderBottomColor: colors.border }])}>
+                  <View style={logicalStyle([styles.recipeAmountBadge, { backgroundColor: colors.secondary }])}>
+                    <Text style={logicalStyle([styles.recipeIngredientAmount, { color: colors.secondaryForeground }])}>
+                      {amount(ingredient.grams)} {tx('غ')}</Text>
+                  </View>
                   <View style={logicalStyle(styles.recipeIngredientCopy)}>
                     <Text style={logicalStyle([styles.recipeIngredientName, { color: colors.foreground }])}>
                       {ingredient.name}</Text>
@@ -503,13 +518,18 @@ export default function MealSuggestionsScreen() {
                 {tx('طريقة التحضير')}</Text>
               {suggestedRecipe.steps.map((step, index) => (
                 <View key={`${index}-${step}`} style={logicalStyle(styles.recipeStep)}>
-                  <Text style={logicalStyle([styles.recipeStepNumber, { color: colors.primary }])}>{index + 1}</Text>
+                  <View style={logicalStyle([styles.recipeStepMarker, { backgroundColor: colors.accent }])}>
+                    <Text style={logicalStyle([styles.recipeStepNumber, { color: colors.accentForeground }])}>{index + 1}</Text>
+                  </View>
                   <Text style={logicalStyle([styles.recipeStepText, { color: colors.foreground }])}>{step}</Text>
                 </View>
               ))}
-              <MacroNumbers totals={suggestedRecipe.totals} target={remaining} compact />
-              <Text style={logicalStyle([styles.aiNotice, { color: colors.mutedForeground }])}>
-                {suggestedRecipe.safetyNote}</Text>
+              <MacroNumbers totals={suggestedRecipe.totals} target={remaining} compact hideCalories />
+              <View style={logicalStyle([styles.recipeSourceNote, { backgroundColor: colors.background, borderColor: colors.border }])}>
+                <Feather name="database" size={14} color={colors.primary} />
+                <Text style={logicalStyle([styles.aiNotice, { color: colors.mutedForeground }])}>
+                  {tx('القيم الغذائية للمكونات من USDA FoodData Central.')} {suggestedRecipe.safetyNote}</Text>
+              </View>
               <ActionButton
                 title={tx('أضف مكونات الوصفة إلى {0}', nextMealName)}
                 onPress={() => addAiRecipe(suggestedRecipe)}
@@ -718,17 +738,26 @@ const styles = StyleSheet.create({
   aiConsentText: { flex: 1, fontSize: 11, lineHeight: 18, textAlign: 'right' },
   aiNotice: { fontSize: 10, lineHeight: 16, textAlign: 'right' },
   aiError: { fontSize: 11, lineHeight: 18, fontWeight: '700', textAlign: 'right' },
-  aiSuggestion: { gap: 10, padding: 12, borderRadius: 16 },
+  aiSuggestion: { gap: 12, padding: 14, borderRadius: 20, borderWidth: 1 },
   aiSuggestionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  aiReason: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
-  recipeSubheading: { fontSize: 12, fontWeight: '800', textAlign: 'right', marginTop: 4 },
-  recipeIngredient: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(130,150,170,0.25)' },
+  aiReason: { fontSize: 12, lineHeight: 20, textAlign: 'right' },
+  recipeCalories: { minHeight: 74, borderRadius: 17, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  recipeCaloriesCopy: { alignItems: 'flex-end', gap: 4 },
+  recipeCaloriesLabel: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  recipeCaloriesNote: { fontSize: 10, textAlign: 'right' },
+  recipeCaloriesValue: { fontSize: 28, lineHeight: 34, fontWeight: '900', fontVariant: ['tabular-nums'], writingDirection: 'ltr' },
+  recipeCaloriesUnit: { fontSize: 11, fontWeight: '700' },
+  recipeSubheading: { fontSize: 13, fontWeight: '800', textAlign: 'right', marginTop: 3 },
+  recipeIngredient: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  recipeAmountBadge: { minWidth: 62, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, alignItems: 'center' },
   recipeIngredientCopy: { flex: 1, alignItems: 'flex-end', gap: 2 },
-  recipeIngredientName: { fontSize: 12, fontWeight: '700', textAlign: 'right' },
+  recipeIngredientName: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
   recipeIngredientAmount: { fontSize: 12, fontWeight: '800', minWidth: 56, textAlign: 'left', writingDirection: 'ltr' },
-  recipeStep: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8 },
-  recipeStepNumber: { width: 22, fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  recipeStepText: { flex: 1, fontSize: 12, lineHeight: 19, textAlign: 'right' },
+  recipeStep: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9, paddingVertical: 3 },
+  recipeStepMarker: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  recipeStepNumber: { fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  recipeStepText: { flex: 1, fontSize: 12, lineHeight: 20, textAlign: 'right', paddingTop: 2 },
+  recipeSourceNote: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1 },
   mealOptionCard: { gap: 12 },
   mealOptionHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   mealOptionName: { flex: 1, alignItems: 'flex-end', gap: 3 },

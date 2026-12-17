@@ -55,6 +55,7 @@ const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'sunset', title: 'غروب دافئ' },
   { id: 'forest', title: 'غابة هادئة' },
   { id: 'graphite', title: 'الرمادي الأنيق' },
+  { id: 'charcoalGold', title: 'فحمي وذهبي', note: 'فحمي عميق ولمسات ذهبية' },
 ];
 
 const THEME_MODE_OPTIONS: { id: ThemeMode; title: string; icon: 'smartphone' | 'sun' | 'moon' }[] = [
