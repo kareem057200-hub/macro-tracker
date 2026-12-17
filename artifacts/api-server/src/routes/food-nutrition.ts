@@ -82,7 +82,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
         return;
       }
       let authorized = false;
-      await requirePaidAi(req, res, () => { authorized = true; });
+      await requirePaidAi(req, res, () => { authorized = true; }, { allowDevelopmentPreview: Boolean(imageBase64) });
       if (!authorized) return;
       const language = requestLanguage(req);
       const cached = !imageBase64 ? cachedMeal(details, language) : undefined;

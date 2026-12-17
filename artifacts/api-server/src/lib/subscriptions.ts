@@ -20,6 +20,10 @@ export function subscriptionVerificationIssue(input: {
   return 'none' as const;
 }
 
+export function isDevelopmentAiPreviewAllowed(allowPreview: boolean, nodeEnv = process.env.NODE_ENV) {
+  return allowPreview && nodeEnv === 'development';
+}
+
 export async function subscriptionStatus(userId: string) {
   const mode = process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? 'live' : 'test';
   const project = process.env.REVENUECAT_PROJECT_ID;
@@ -113,7 +117,12 @@ export async function adminSubscriptionSummary(userId: string, ignorePolicy = fa
 }
 
 const inFlight = new Set<string>();
-export async function requirePaidAi(req: Request, res: Response, next: NextFunction) {
+export async function requirePaidAi(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  options: { allowDevelopmentPreview?: boolean } = {},
+) {
   const userId = getAuth(req).userId;
   if (!userId) { res.status(401).json({ error: 'سجّل الدخول لاستخدام الذكاء الاصطناعي المدفوع.' }); return; }
   if (inFlight.has(userId)) {
@@ -124,6 +133,11 @@ export async function requirePaidAi(req: Request, res: Response, next: NextFunct
   res.once('close', release);
   res.once('finish', release);
   try {
+    if (isDevelopmentAiPreviewAllowed(options.allowDevelopmentPreview === true)) {
+      req.log.warn({ feature: 'photo_meal_estimate' }, 'Using development-only AI preview access');
+      next();
+      return;
+    }
     const status = await subscriptionStatus(userId);
     if (!status.configured) { res.status(503).json({ error: 'الاشتراكات قيد الإعداد.' }); return; }
     // Sandbox can exercise real AI in development (owner-funded Replit credits),

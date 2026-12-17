@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { activeEntitlementExpiry, listItems, promotionalGrantPeriod, RevenueCatHttpError } from "../src/lib/revenuecat-access";
-import { validSubscriptions, subscriptionVerificationIssue } from "../src/lib/subscriptions";
+import { validSubscriptions, subscriptionVerificationIssue, isDevelopmentAiPreviewAllowed } from "../src/lib/subscriptions";
 
 const now = Date.UTC(2026, 9, 30);
 test('inactive payment reasons distinguish sandbox, admin expiry and store pending', () => {
@@ -12,6 +12,12 @@ test('inactive payment reasons distinguish sandbox, admin expiry and store pendi
   assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true, adjusted: true }), 'admin_adjustment');
   assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true, mode: 'test' }), 'none');
   assert.equal(subscriptionVerificationIssue({ ...input, sandboxPurchase: true, adjusted: true, active: true }), 'none');
+});
+
+test('AI preview access is opt-in and development-only', () => {
+  assert.equal(isDevelopmentAiPreviewAllowed(true, 'development'), true);
+  assert.equal(isDevelopmentAiPreviewAllowed(false, 'development'), false);
+  assert.equal(isDevelopmentAiPreviewAllowed(true, 'production'), false);
 });
 
 test("provider failures expose status and operation without response or customer data", () => {
