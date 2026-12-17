@@ -456,7 +456,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                     <Pressable
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: consent }}
-                      accessibilityLabel={tx('أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI')}
+                      accessibilityLabel={tx('أسمح بتحليل الصورة بعد التأكد من خصوصيتها')}
                       onPress={() => setConsent((c) => !c)}
                       disabled={pending}
                       testID="assistant-photo-consent"
@@ -466,7 +466,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                         {consent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
                       </View>
                       <Text style={logicalStyle([styles.consentText, { color: colors.foreground }])}>
-                        {tx('أوافق على إرسال هذه الصورة لمعالجتها عبر Replit AI / OpenAI عند الضغط على إرسال فقط. تأكدت أنها لا تُظهر أشخاصًا آخرين أو بيانات تعرّف بي. لا يحتفظ التطبيق بالصورة ولا المحادثة على جهازك أو في حسابك أو مزامنته.')}</Text>
+                        {tx('عند الإرسال، تُحلل الصورة عبر Replit AI. تأكد أنها لا تعرض أشخاصًا آخرين أو معلومات خاصة. لا تُحفظ الصورة أو المحادثة في حسابك.')}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={tx('إزالة الصورة')} onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={logicalStyle(styles.removeRow)}>
                       <Feather name="trash-2" size={13} color={colors.destructive} />
@@ -531,7 +531,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                 </View>
               </View>
               <Text style={logicalStyle([styles.hintLine, { color: colors.mutedForeground }])}>
-                {needsConsent ? tx('وافق على إرسال الصورة أولًا، أو أزلها وأرسل نصًا.') : !hasInput ? tx('اكتب سؤالًا أو أضف صورة.') : `${question.length}/${QUESTION_MAX}`}
+                {needsConsent ? tx('فعّل تحليل الصورة أولًا أو أزلها للمتابعة.') : !hasInput ? tx('اكتب سؤالًا أو أضف صورة.') : `${question.length}/${QUESTION_MAX}`}
               </Text>
             </View>
           ) : null}

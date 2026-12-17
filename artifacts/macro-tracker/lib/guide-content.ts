@@ -103,7 +103,7 @@ export const GUIDE: GuideGroup[] = [
         summary: { ar: 'اقتراحات حسابية وذكاء اصطناعي تراعي أهدافك المتبقية والأطعمة المحفوظة.', en: 'Calculated and AI suggestions use your remaining targets and saved foods.' },
         steps: [
           { ar: 'افتح الاقتراحات لمراجعة أفكار مناسبة لما تبقى من السعرات والماكروز.', en: 'Open suggestions to see ideas that fit your remaining calories and macros.' },
-          { ar: 'لاقتراح الذكاء الاصطناعي، يلزم تسجيل الدخول واشتراك فعّال وموافقتك على إرسال البيانات المطلوبة لهذه الجلسة.', en: 'AI suggestions require sign-in, an active subscription and your consent to send the requested data for that session.' },
+          { ar: 'تبدأ الاقتراحات الذكية بعد تفعيلك لها، وتستخدم المعلومات اللازمة لهذه الجلسة فقط.', en: 'Smart suggestions start after you enable them and use only the information needed for that session.' },
           { ar: 'راجع الأصناف والقيم قبل الإضافة؛ القيم مبنية على بيانات الأطعمة المحفوظة وقد تكون تقديرية.', en: 'Review foods and values before adding; they use your saved food data and may be estimates.' },
         ],
       },

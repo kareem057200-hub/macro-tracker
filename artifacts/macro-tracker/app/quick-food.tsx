@@ -671,8 +671,8 @@ export default function QuickFoodScreen() {
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-              {mode === 'photo' ? tx('أوافق على إرسال الصورة والملاحظة') : mode === 'voice' ? tx('أوافق على إرسال التسجيل ثم النص') : tx('أوافق على إرسال الوصف')} {tx(' إلى OpenAI عبر Replit لهذه الجلسة فقط. لا يحفظ التطبيق الصور أو التسجيلات، وتلغى الموافقة عند الخروج من التطبيق.')}
-              {mode === 'photo' ? ` ${tx('قد تستهلك صورة الوجبات المتعددة رصيد AI أكثر من صورة وجبة واحدة.')}` : ''}
+              {tx('أسمح بالتحليل الذكي لهذه الجلسة.')} {tx('يُستخدم الوصف أو الصورة أو التسجيل الذي تختاره عبر OpenAI من خلال Replit لإعداد النتيجة. لا تُحفظ الصور أو التسجيلات في حسابك.')}
+              {mode === 'photo' ? ` ${tx('قد تستخدم صورة متعددة الوجبات رصيد AI أكثر.')}` : ''}
             </Text>
           </Pressable>
 

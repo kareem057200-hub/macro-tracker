@@ -449,7 +449,7 @@ export default function MealSuggestionsScreen() {
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: recipeConsent }}
-            accessibilityLabel={tx('أوافق على إرسال المتبقي من أهدافي ومكوّني المفضل إلى الذكاء الاصطناعي')}
+            accessibilityLabel={tx('أسمح بإعداد الاقتراح من هدفي اليومي ومكوّني المفضل')}
             onPress={() => setRecipeConsent((current) => !current)}
             style={logicalStyle(styles.aiConsentRow)}
             testID="ai-recipe-consent"
@@ -461,7 +461,7 @@ export default function MealSuggestionsScreen() {
               {recipeConsent ? <Feather name="check" size={14} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={logicalStyle([styles.aiConsentText, { color: colors.foreground }])}>
-              {tx('أوافق على إرسال المتبقي من أهدافي ومكوّني المفضل إلى الذكاء الاصطناعي لهذه الجلسة. لا يُرسل سجل وجباتي، ويستخدم ذلك رصيد الذكاء الاصطناعي.')}</Text>
+              {tx('يستخدم هذا الاقتراح هدفك اليومي والمكوّن المفضل عبر OpenAI من خلال Replit. لا يُرسل سجل وجباتك، وقد يستخدم ذلك رصيد AI.')}</Text>
           </Pressable>
           <ActionButton
             title={recipeRequestPending ? tx('جارٍ إعداد الوصفة') : tx('اقترح وصفة بالذكاء الاصطناعي')}

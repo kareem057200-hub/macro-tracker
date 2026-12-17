@@ -194,7 +194,7 @@ export default function ManualFoodScreen() {
 
   const analyzeNutrition = async () => {
     if (!aiConsent) {
-      Alert.alert(tx('الموافقة مطلوبة'), tx('وافق على إرسال الصورة والوصف إلى OpenAI عبر Replit قبل التحليل.'));
+      Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
       return;
     }
     if (!photoBase64 && !details.trim()) {
@@ -427,7 +427,7 @@ export default function ManualFoodScreen() {
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-              {tx('أوافق على إرسال الصورة والوصف إلى OpenAI عبر Replit للتحليل. يستهلك ذلك رصيد Replit، ولا يحفظ التطبيق الصورة.')}</Text>
+              {tx('أسمح بتحليل الصورة أو التفاصيل لهذه الجلسة عبر OpenAI من خلال Replit. لا تُحفظ الصورة في حسابك، وقد يستخدم التحليل رصيد AI.')}</Text>
           </Pressable>
           <ActionButton
             title={tx('حلّل الصورة واستخرج الماكروز')}

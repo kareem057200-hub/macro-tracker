@@ -425,7 +425,7 @@ export default function CoachScreen() {
             <Text style={logicalStyle([styles.consentTitle, { color: colors.foreground }])}>{tx('قبل أن تبدأ')}</Text>
           </View>
           <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-            {tx('عند موافقتك، يُرسل نص سؤالك وسياق المحادثة إلى OpenAI عبر Replit للحصول على الرد. لا تُرسل بيانات الوزن أو الوجبات أو المقاسات تلقائيًا. ملخص الأسبوع لا يُرسل إلا بعد تأكيد منفصل، دون أسماء أطعمة أو صور. استخدام المستشار يستهلك رصيد Replit.')}</Text>
+            {tx('يستخدم المستشار نص سؤالك وسياق المحادثة عبر OpenAI من خلال Replit لإعداد الرد. لا تُرسل بيانات الوزن أو الوجبات أو المقاسات تلقائيًا. ملخص الأسبوع يحتاج تأكيدًا منفصلًا ولا يتضمن أسماء أطعمة أو صورًا. قد يستخدم المستشار رصيد AI.')}</Text>
           <View style={logicalStyle([styles.consentDivider, { backgroundColor: colors.border }])} />
           <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
             {tx('هذا المستشار للمعلومات العامة وليس للتشخيص أو الطوارئ. استشر مختصًا صحيًا بشأن حالتك الشخصية، ولا تشارك معلومات لا ترغب بإرسالها.')}</Text>
@@ -435,7 +435,7 @@ export default function CoachScreen() {
             style={logicalStyle(({ pressed }) => [styles.consentButton, { backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 }])}
           >
             <Feather name="arrow-left" size={17} color={colors.primaryForeground} />
-            <Text style={logicalStyle([styles.consentButtonText, { color: colors.primaryForeground }])}>{tx('أوافق وأبدأ')}</Text>
+            <Text style={logicalStyle([styles.consentButtonText, { color: colors.primaryForeground }])}>{tx('أفهم وأبدأ')}</Text>
           </Pressable>
         </View>
         <View style={logicalStyle(styles.localPrivacy)}>
@@ -476,7 +476,7 @@ export default function CoachScreen() {
           <Text style={logicalStyle([styles.weeklyReviewConfirmTitle, { color: colors.foreground }])}>
             {tx('إرسال ملخص الأسبوع؟')}</Text>
           <Text style={logicalStyle([styles.weeklyReviewConfirmText, { color: colors.mutedForeground }])}>
-            {tx('سيُرسل الملخص الرقمي والأهداف اليومية وفئة العمر العامة والهدف المسجل عند توفرها. وقد تُرسل دقائق الكارديو التي تدخلها. لن تُرسل أسماء الأطعمة أو الصور. لا تُضاف الدقائق إلى سجل التمرين، وقد تظهر في سجل المحادثة على جهازك.')}</Text>
+            {tx('يتضمن الملخص أرقام الأسبوع وأهدافك المسجلة والفئة العمرية العامة عند توفرها. لا يتضمن أسماء أطعمة أو صورًا. دقائق الكارديو التي تدخلها قد تُرسل؛ لا تُضاف لسجل التمرين وقد تظهر في سجل المحادثة على جهازك.')}</Text>
           <Text style={logicalStyle([styles.weeklyReviewPreview, { color: colors.foreground }])}>
             {weeklyReviewDraft.preview}</Text>
           <View style={logicalStyle(styles.cardioMinuteInputs)}>
