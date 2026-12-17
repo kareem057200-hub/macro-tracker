@@ -127,6 +127,75 @@ test('photo alone counts five eggs but never accepts AI-generated nutrients', as
   assert.equal(body.sourceType, 'estimate');
 });
 
+test('photo with separate meals returns each one and sums their complete nutrition once', async () => {
+  setResponse({
+    meals: [
+      {
+        name: 'وجبة البيض',
+        position: 'اليسار',
+        items: [{ id: '173424', quantity: 2, unit: 'portion' }],
+        identifiedFoods: ['بيض مسلوق'],
+        omittedComponents: [],
+      },
+      {
+        name: 'وجبة الأرز والدجاج',
+        position: 'اليمين',
+        items: [
+          { id: '168878', quantity: 100, unit: 'g' },
+          { id: '171477', quantity: 150, unit: 'g' },
+        ],
+        identifiedFoods: ['أرز أبيض مطبوخ', 'صدر دجاج مشوي'],
+        omittedComponents: [],
+      },
+    ],
+  });
+  const body = await (await meal('', true)).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.meals.length, 2);
+  assert.deepEqual(body.meals.map((item: { productName: string }) => item.productName), ['وجبة البيض', 'وجبة الأرز والدجاج']);
+  assert(body.meals.every((item: { status: string }) => item.status === 'ready'));
+  assert.match(body.meals[0].sourceId, /USDA-FDC-173424/);
+  assert.match(body.meals[0].sourceUrl, /^https:\/\/fdc\.nal\.usda\.gov\//);
+  const mealCalories = body.meals.reduce(
+    (sum: number, item: { calories: number; portionGrams: number }) => sum + item.calories * item.portionGrams / 100,
+    0,
+  );
+  assert.equal(body.portionGrams, 350);
+  assert(Math.abs(body.calories * body.portionGrams / 100 - mealCalories) < 0.1);
+  assert.match(body.notes, /بشكل منفصل/);
+});
+
+test('unknown meal stays separate and is excluded from the combined total', async () => {
+  setResponses([
+    {
+      meals: [
+        {
+          name: 'بيض مسلوق',
+          items: [{ id: '173424', quantity: 1, unit: 'portion' }],
+          identifiedFoods: ['بيض مسلوق'],
+          omittedComponents: [],
+        },
+        {
+          name: 'وجبة غير واضحة',
+          items: [],
+          identifiedFoods: ['طبق غير معروف'],
+          omittedComponents: ['طبق غير معروف'],
+        },
+      ],
+    },
+    { estimates: [] },
+    { estimates: [] },
+  ]);
+  const body = await (await meal('', true)).json();
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.meals.length, 2);
+  assert.equal(body.meals[0].status, 'ready');
+  assert.equal(body.meals[1].status, 'needs_details');
+  assert.equal(body.meals[1].calories, null);
+  assert.equal(body.portionGrams, 50);
+  assert.match(body.notes, /لم تُحسب وجبة واحدة/);
+});
+
 test('mixed photo estimates preserve matched foods and disclose excluded ingredients', async () => {
   setResponse({
     items: [

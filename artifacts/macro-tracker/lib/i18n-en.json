@@ -1830,5 +1830,16 @@
   "دقائق الكارديو القوي": "Vigorous cardio minutes",
   "أدخل مجموع الدقائق للأسبوع كاملًا، واكتب 0 إذا لم تمارس أحد النوعين. اترك الحقلين فارغين إذا لم تكن متأكدًا؛ ستظهر في المحادثة المحفوظة على جهازك فقط.": "Enter total minutes for the full week; enter 0 if you did none of a type. Leave both blank if unsure. They will appear only in the conversation saved on your device.",
   "أدخل دقائق صحيحة من 0 إلى 1000، أو اترك الحقلين فارغين إذا لم تكن متأكدًا.": "Enter whole minutes from 0 to 1,000, or leave both fields blank if unsure.",
-  "أدخل الدقائق للنوعين، واكتب 0 إذا لم تمارس أحدهما، أو اتركهما فارغين إذا لم تكن متأكدًا.": "Enter minutes for both types, enter 0 if you did none of one type, or leave both blank if unsure."
+   "أدخل الدقائق للنوعين، واكتب 0 إذا لم تمارس أحدهما، أو اتركهما فارغين إذا لم تكن متأكدًا.": "Enter minutes for both types, enter 0 if you did none of one type, or leave both blank if unsure.",
+   "وجبات منفصلة في الصورة": "Separate meals in photo",
+   "إجمالي كل الوجبات": "Total for all meals",
+   "إجمالي الوجبات المحسوبة فقط": "Total for calculated meals only",
+   "لا توجد وجبة مكتملة لعرض الإجمالي بعد.": "No complete meals to total yet.",
+   "أدخل كمية صالحة لكل وجبة مكتملة لاحتساب الإجمالي.": "Enter a valid amount for every complete meal to update the total.",
+   "كمية هذه الوجبة ({0})": "Amount for this meal ({0})",
+   "إلى أي وجبة أضيف الوجبات المحسوبة؟": "Which diary meal should these meals go into?",
+   "أضف {0} وجبات محسوبة إلى يومي": "Add {0} calculated meals to my diary",
+   "أكمل أوزان الوجبات المحسوبة": "Complete the amounts for calculated meals",
+   "لا توجد وجبات مكتملة للحفظ": "No complete meals to save",
+   "قد تستهلك صورة الوجبات المتعددة رصيد AI أكثر من صورة وجبة واحدة.": "A photo with multiple meals may use more AI credits than a photo of one meal."
 }

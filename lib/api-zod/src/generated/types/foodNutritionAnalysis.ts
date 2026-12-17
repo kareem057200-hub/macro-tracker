@@ -9,6 +9,7 @@ import type { FoodNutritionAnalysisBasis } from './foodNutritionAnalysisBasis';
 import type { FoodNutritionAnalysisConfidence } from './foodNutritionAnalysisConfidence';
 import type { FoodNutritionAnalysisSourceType } from './foodNutritionAnalysisSourceType';
 import type { FoodNutritionAnalysisStatus } from './foodNutritionAnalysisStatus';
+import type { FoodNutritionMealAnalysis } from './foodNutritionMealAnalysis';
 
 export interface FoodNutritionAnalysis {
   status: FoodNutritionAnalysisStatus;
@@ -98,4 +99,9 @@ export interface FoodNutritionAnalysis {
      * @items.maxLength 120
      */
   missingDetails: string[];
+  /**
+     * Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.
+     * @maxItems 6
+     */
+  meals?: FoodNutritionMealAnalysis[];
 }

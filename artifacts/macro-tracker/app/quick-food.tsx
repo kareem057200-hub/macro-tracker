@@ -53,7 +53,7 @@ export default function QuickFoodScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ meal?: string }>();
-  const { addFood, selectedDiaryDate } = useMacro();
+  const { addFood, addFoods, selectedDiaryDate } = useMacro();
   const { userId } = useAuth();
   const analyzeMutation = useAnalyzeFoodNutrition();
   const transcribeMutation = useTranscribeFood();
@@ -74,6 +74,7 @@ export default function QuickFoodScreen() {
   const [transcript, setTranscript] = useState('');
   const [aiConsent, setAiConsent] = useState(false);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [multiMealAmounts, setMultiMealAmounts] = useState<Record<string, string>>({});
   const [editMode, setEditMode] = useState(false);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
@@ -124,6 +125,7 @@ export default function QuickFoodScreen() {
     setEdited(false);
     setAmountEdited(false);
     setAnalysis(null);
+    setMultiMealAmounts({});
     setEditMode(false);
     setName('');
     setAmount('');
@@ -223,6 +225,9 @@ export default function QuickFoodScreen() {
       const usable = result.status !== 'unreadable';
       const num = (v: number | null) => (usable && v !== null && Number.isFinite(v) && v >= 0 ? String(v) : '');
       setAnalysis(result);
+      setMultiMealAmounts(Object.fromEntries(
+        (result.meals ?? []).map((detectedMeal) => [detectedMeal.id, portionAmountFrom(detectedMeal)]),
+      ));
       setBasis(result.basis);
       setName(result.productName?.trim() || input.details.slice(0, 120) || tx('وجبة من صورة'));
       setCalories(num(result.calories));
@@ -231,7 +236,7 @@ export default function QuickFoodScreen() {
       setFat(num(result.fat));
       setLabelAmount('100');
       setAmount(portionAmountFrom(result));
-      setEditMode(result.status !== 'ready');
+      setEditMode(result.status !== 'ready' && !result.meals?.length);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     } catch (error) {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
@@ -383,6 +388,37 @@ export default function QuickFoodScreen() {
     { calories: nutrientValues[0], protein: nutrientValues[1], carbs: nutrientValues[2], fat: nutrientValues[3] },
     validAmount ? amountValue : 0,
   );
+  const isMultiMealAnalysis = (analysis?.meals?.length ?? 0) > 1;
+  const multiMealRows = (analysis?.meals ?? []).map((detectedMeal) => {
+    const grams = parseDecimalInput(multiMealAmounts[detectedMeal.id] ?? '') ?? Number.NaN;
+    const hasNutrition = [detectedMeal.calories, detectedMeal.protein, detectedMeal.carbs, detectedMeal.fat]
+      .every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
+    const valid = detectedMeal.status === 'ready' && hasNutrition && Number.isFinite(grams) && grams > 0 && grams <= 10000;
+    return {
+      analysis: detectedMeal,
+      grams,
+      valid,
+      totals: valid ? scalePer100({
+        calories: detectedMeal.calories!,
+        protein: detectedMeal.protein!,
+        carbs: detectedMeal.carbs!,
+        fat: detectedMeal.fat!,
+      }, grams) : null,
+    };
+  });
+  const countedMultiMeals = multiMealRows.filter((row) => row.valid && row.totals);
+  const multiTotals = countedMultiMeals.reduce(
+    (sum, row) => ({
+      calories: sum.calories + row.totals!.calories,
+      protein: sum.protein + row.totals!.protein,
+      carbs: sum.carbs + row.totals!.carbs,
+      fat: sum.fat + row.totals!.fat,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+  const readyMultiMeals = multiMealRows.filter((row) => row.analysis.status === 'ready');
+  const hasInvalidMultiAmount = readyMultiMeals.some((row) => !row.valid);
+  const canAddMultiMeals = !busy && readyMultiMeals.length > 0 && !hasInvalidMultiAmount;
   const unit = foodAmountUnit({ nutritionBasis: basis });
   const portionFromServer = analysis ? portionAmountFrom(analysis) : '';
 
@@ -416,6 +452,41 @@ export default function QuickFoodScreen() {
     };
     addFood(food, meal, amountValue, diaryDateRef.current);
     // Drop media before leaving; nothing about the photo or audio is stored.
+    setOwnPhoto('', '');
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)');
+  };
+
+  const addMultiMealsToDiary = () => {
+    if (!canAddMultiMeals || savingRef.current) return;
+    const items = countedMultiMeals.map(({ analysis: detectedMeal, grams }) => ({
+      grams,
+      food: {
+        id: `quick-ai-meal-${Date.now()}-${detectedMeal.id}`,
+        name: detectedMeal.productName,
+        brand: '',
+        calories: detectedMeal.calories!,
+        protein: detectedMeal.protein!,
+        carbs: detectedMeal.carbs!,
+        fat: detectedMeal.fat!,
+        fiber: typeof detectedMeal.fiber === 'number' ? detectedMeal.fiber : undefined,
+        sugar: typeof detectedMeal.sugar === 'number' ? detectedMeal.sugar : undefined,
+        sodium: typeof detectedMeal.sodium === 'number' ? detectedMeal.sodium : undefined,
+        potassium: typeof detectedMeal.potassium === 'number' ? detectedMeal.potassium : undefined,
+        nutritionBasis: '100g' as const,
+        nutritionConfidence: detectedMeal.confidence,
+        nutritionIsApproximate: detectedMeal.sourceType === 'estimate',
+        nutritionConfidenceReason: `${detectedMeal.notes}${detectedMeal.portionDescription ? tx(' الحصة: {0}.', detectedMeal.portionDescription) : ''}`,
+        nutritionComplete: true as const,
+        source: 'manual' as const,
+        sourceId: detectedMeal.sourceId,
+        sourceUrl: detectedMeal.sourceUrl,
+      },
+    }));
+    if (!items.length) return;
+    savingRef.current = true;
+    addFoods(items, meal, diaryDateRef.current);
     setOwnPhoto('', '');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     if (router.canGoBack()) router.back();
@@ -600,7 +671,9 @@ export default function QuickFoodScreen() {
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-              {mode === 'photo' ? tx('أوافق على إرسال الصورة والملاحظة') : mode === 'voice' ? tx('أوافق على إرسال التسجيل ثم النص') : tx('أوافق على إرسال الوصف')} {tx(' إلى OpenAI عبر Replit لهذه الجلسة فقط. لا يحفظ التطبيق الصور أو التسجيلات، وتلغى الموافقة عند الخروج من التطبيق.')}</Text>
+              {mode === 'photo' ? tx('أوافق على إرسال الصورة والملاحظة') : mode === 'voice' ? tx('أوافق على إرسال التسجيل ثم النص') : tx('أوافق على إرسال الوصف')} {tx(' إلى OpenAI عبر Replit لهذه الجلسة فقط. لا يحفظ التطبيق الصور أو التسجيلات، وتلغى الموافقة عند الخروج من التطبيق.')}
+              {mode === 'photo' ? ` ${tx('قد تستهلك صورة الوجبات المتعددة رصيد AI أكثر من صورة وجبة واحدة.')}` : ''}
+            </Text>
           </Pressable>
 
           <ActionButton
@@ -643,7 +716,152 @@ export default function QuickFoodScreen() {
           </Card>
         ) : null}
 
-        {analysis ? (
+        {analysis && isMultiMealAnalysis ? (
+          <>
+            <Card style={logicalStyle(styles.resultCard)}>
+              <View style={logicalStyle(styles.resultHeading)}>
+                <View style={logicalStyle([styles.resultIcon, { backgroundColor: colors.accent }])}>
+                  <Feather name="layers" size={18} color={colors.accentForeground} />
+                </View>
+                <View style={logicalStyle(styles.resultHeadingText)}>
+                  <Text style={logicalStyle([styles.foodName, { color: colors.foreground }])}>
+                    {tx('وجبات منفصلة في الصورة')}
+                  </Text>
+                  <Text style={logicalStyle([styles.basisText, { color: colors.mutedForeground }])}>
+                    {analysis.notes}
+                  </Text>
+                </View>
+              </View>
+              <Text style={logicalStyle([styles.identifiedFoodsTitle, { color: colors.mutedForeground }])}>
+                {analysis.status === 'ready' && !hasInvalidMultiAmount
+                  ? tx('إجمالي كل الوجبات')
+                  : tx('إجمالي الوجبات المحسوبة فقط')}
+              </Text>
+              {countedMultiMeals.length ? (
+                <View style={logicalStyle(styles.portionGrid)}>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.secondary }])}>
+                    <Text style={logicalStyle([styles.multiTotalCalories, { color: colors.primary }])}>
+                      {Math.round(multiTotals.calories)}
+                    </Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.secondaryForeground }])}>{tx('سعرة')}</Text>
+                  </View>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.protein }])}>{displayMacro(multiTotals.protein)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('بروتين غ')}</Text>
+                  </View>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.carbs }])}>{displayMacro(multiTotals.carbs)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('كارب غ')}</Text>
+                  </View>
+                  <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                    <Text style={logicalStyle([styles.portionValue, { color: colors.fat }])}>{displayMacro(multiTotals.fat)}</Text>
+                    <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('دهون غ')}</Text>
+                  </View>
+                </View>
+              ) : (
+                <Text style={logicalStyle([styles.warning, { color: colors.mutedForeground }])}>
+                  {tx('لا توجد وجبة مكتملة لعرض الإجمالي بعد.')}
+                </Text>
+              )}
+              {hasInvalidMultiAmount ? (
+                <Text style={logicalStyle([styles.warning, { color: colors.destructive }])}>
+                  {tx('أدخل كمية صالحة لكل وجبة مكتملة لاحتساب الإجمالي.')}
+                </Text>
+              ) : null}
+            </Card>
+
+            {multiMealRows.map(({ analysis: detectedMeal, grams, valid, totals: mealTotals }, index) => (
+              <Card key={detectedMeal.id} style={logicalStyle(styles.resultCard)}>
+                <View style={logicalStyle(styles.resultHeading)}>
+                  <View style={logicalStyle([styles.resultIcon, { backgroundColor: detectedMeal.status === 'ready' ? colors.accent : colors.muted }])}>
+                    <Feather name={detectedMeal.status === 'ready' ? 'check' : 'help-circle'} size={17} color={detectedMeal.status === 'ready' ? colors.accentForeground : colors.mutedForeground} />
+                  </View>
+                  <View style={logicalStyle(styles.resultHeadingText)}>
+                    <Text style={logicalStyle([styles.foodName, { color: colors.foreground }])}>{detectedMeal.productName}</Text>
+                    {detectedMeal.portionDescription ? (
+                      <Text style={logicalStyle([styles.basisText, { color: colors.mutedForeground }])}>
+                        {tx('الحصة المقدّرة: {0}', detectedMeal.portionDescription)}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+                {detectedMeal.identifiedFoods.length ? (
+                  <View style={logicalStyle(styles.identifiedFoodsList)}>
+                    {detectedMeal.identifiedFoods.slice(0, 8).map((food, foodIndex) => (
+                      <SmallTag key={`${detectedMeal.id}-${food}-${foodIndex}`} label={food} />
+                    ))}
+                  </View>
+                ) : null}
+                <SmallTag
+                  label={detectedMeal.status === 'ready' ? tx('تقدير تقريبي · ثقة منخفضة') : tx('يحتاج تفاصيل إضافية')}
+                  active={detectedMeal.status === 'ready'}
+                />
+                {detectedMeal.status === 'ready' && typeof detectedMeal.portionGrams === 'number' ? (
+                  <>
+                    <Field
+                      label={tx('كمية هذه الوجبة ({0})', tx('غ'))}
+                      value={multiMealAmounts[detectedMeal.id] ?? ''}
+                      onChangeText={(value) => setMultiMealAmounts((current) => ({ ...current, [detectedMeal.id]: value }))}
+                      keyboardType="decimal-pad"
+                      testID={`quick-food-meal-amount-${index + 1}`}
+                    />
+                    {valid && mealTotals ? (
+                      <View style={logicalStyle(styles.portionGrid)}>
+                        <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                          <Text style={logicalStyle([styles.portionValue, { color: colors.foreground }])}>{Math.round(mealTotals.calories)}</Text>
+                          <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('سعرة')}</Text>
+                        </View>
+                        <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                          <Text style={logicalStyle([styles.portionValue, { color: colors.protein }])}>{displayMacro(mealTotals.protein)}</Text>
+                          <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('بروتين غ')}</Text>
+                        </View>
+                        <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                          <Text style={logicalStyle([styles.portionValue, { color: colors.carbs }])}>{displayMacro(mealTotals.carbs)}</Text>
+                          <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('كارب غ')}</Text>
+                        </View>
+                        <View style={logicalStyle([styles.portionTile, { backgroundColor: colors.muted }])}>
+                          <Text style={logicalStyle([styles.portionValue, { color: colors.fat }])}>{displayMacro(mealTotals.fat)}</Text>
+                          <Text style={logicalStyle([styles.portionLabel, { color: colors.mutedForeground }])}>{tx('دهون غ')}</Text>
+                        </View>
+                      </View>
+                    ) : (
+                      <Text style={logicalStyle([styles.warning, { color: colors.destructive }])}>
+                        {tx('أدخل كمية أكبر من صفر.')}
+                      </Text>
+                    )}
+                  </>
+                ) : (
+                  <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
+                    {detectedMeal.notes}
+                  </Text>
+                )}
+                {detectedMeal.status === 'ready' && detectedMeal.notes ? (
+                  <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{detectedMeal.notes}</Text>
+                ) : null}
+              </Card>
+            ))}
+
+            <Card style={logicalStyle(styles.mealCard)}>
+              <Text style={logicalStyle([styles.mealLabel, { color: colors.foreground }])}>
+                {tx('إلى أي وجبة أضيف الوجبات المحسوبة؟')}
+              </Text>
+              {mealPicker}
+              <ActionButton
+                title={canAddMultiMeals
+                  ? tx('أضف {0} وجبات محسوبة إلى يومي', countedMultiMeals.length)
+                  : readyMultiMeals.length
+                    ? tx('أكمل أوزان الوجبات المحسوبة')
+                    : tx('لا توجد وجبات مكتملة للحفظ')}
+                onPress={addMultiMealsToDiary}
+                disabled={!canAddMultiMeals}
+                icon={<Feather name="plus" size={17} color={colors.primaryForeground} />}
+                testID="quick-food-add-meals"
+              />
+            </Card>
+          </>
+        ) : null}
+
+        {analysis && !isMultiMealAnalysis ? (
           <>
             <Card style={logicalStyle(styles.resultCard)}>
               <View style={logicalStyle(styles.resultHeading)}>
@@ -816,6 +1034,7 @@ const styles = StyleSheet.create({
   portionGrid: { flexDirection: 'row-reverse', gap: 7 },
   portionTile: { flex: 1, minHeight: 68, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 3 },
   portionValue: { fontSize: 16, fontWeight: '800' },
+  multiTotalCalories: { fontSize: 24, fontWeight: '900', fontVariant: ['tabular-nums'] },
   portionLabel: { fontSize: 10, textAlign: 'center' },
   resultActions: { gap: 9 },
   editCard: { gap: 14 },
