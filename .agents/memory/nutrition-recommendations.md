@@ -25,4 +25,10 @@ For typed foods and meal estimates, resolve ingredients against checked referenc
 
 **Why:** The user demonstrated different macros for the identical peach description and requested stable sources. They subsequently explicitly requested text, photo with optional caption, and voice estimates without requiring grams or manually entered macros.
 
-**How to apply:** Expand reference coverage only with checked source data; keep USDA CC0 reference records separate from the Open Food Facts product catalog, preserve raw/cooked/peeled distinctions, and snapshot accepted nutrition into the diary. Explicit user weights override visual estimates. Show assumed portions, sources and uncertainty before saving; unknown food identity may need clarification, not invented calories. A weighed portion improves calculation but is not a guarantee of 100% nutritional accuracy.
+**How to apply:** Expand reference coverage only with checked source data; keep USDA CC0 reference records separate from the Open Food Facts product catalog, preserve raw/cooked/peeled distinctions, and snapshot accepted nutrition into the diary. Explicit user weights override visual estimates. For a clearly identified unweighted food, an agreed typical single serving may be estimated without asking for grams; disclose the assumed portion, source and uncertainty before saving. Unknown identity or preparation may need clarification, not invented calories. A weighed portion improves calculation but is not a guarantee of 100% nutritional accuracy.
+
+When a meal photo clearly shows a nutrition label, copy its readable core values and basis amount, normalize to the displayed 100 g/100 ml reference, and prefill the serving amount when readable. Keep the result reviewable and do not infer missing label values.
+
+**Why:** The user expects to log food without supplying grams and showed package-label values that should take precedence over a generic visual estimate.
+
+**How to apply:** Treat visible label values as sourced from the user's image, not as generated nutrition; mark visually estimated serving amounts as low confidence and keep review-before-save.

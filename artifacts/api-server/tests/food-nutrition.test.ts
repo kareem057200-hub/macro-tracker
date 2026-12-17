@@ -243,13 +243,14 @@ test('mixed photo estimates preserve matched foods and disclose excluded ingredi
   const response = await meal('سلطة مشكلة', true);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.status, 'ready');
+  assert.equal(body.status, 'needs_details');
   assert.equal(body.sourceType, 'estimate');
   assert.equal(body.confidence, 'low');
   assert.match(body.notes, /تقدير بصري/);
   assert.match(body.notes, /صوص غير معروف/);
   assert.match(body.notes, /مكسرات غير محددة/);
   assert.equal(body.calories, 39.4595);
+  assert.deepEqual(body.missingDetails, ['صوص غير معروف', 'مكسرات غير محددة']);
 });
 
 test('written weight overrides the photo and mixed meals are aggregated once', async () => {
@@ -301,7 +302,7 @@ test('does not substitute 90/10 ground beef for explicitly requested 5% veal', a
     identifiedFoods: ['كوسة نيئة بالقشر', 'لحم بقري مفروم نيء 90% قليل الدهن'],
   });
   const body = await (await meal('400 جرام كوسة نية بالقشر، 200 جرام لحم عجل قليل الدهن 5%')).json();
-  assert.equal(body.status, 'ready');
+  assert.equal(body.status, 'needs_details');
   assert.equal(body.portionGrams, 400);
   assert.equal(body.calories, 17);
   assert.deepEqual(body.identifiedFoods, ['كوسة نيئة بالقشر', 'لحم عجل قليل الدهن 5%']);
@@ -414,6 +415,19 @@ test('falls back to two estimates for an identified food when no reference ID ma
   assert.equal(body.calories, 197.5);
   assert.equal(body.sourceId, undefined);
   assert.match(body.notes, /تقديرين مستقلين متقاربين/);
+});
+
+test('text without a weight uses one typical serving after independent estimates agree', async () => {
+  setResponses([
+    { items: [], identifiedFoods: ['شاورما دجاج'] },
+    { estimates: [{ name: 'شاورما دجاج', grams: 150, calories: 190, protein: 20, carbs: 5, fat: 10 }] },
+    { estimates: [{ name: 'شاورما دجاج', grams: 160, calories: 190, protein: 20, carbs: 5, fat: 10 }] },
+  ]);
+  const body = await (await meal('شاورما دجاج')).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.portionGrams, 155);
+  assert.match(body.portionDescription, /حصة معتادة/);
+  assert.match(body.notes, /حصة معتادة واحدة/);
 });
 
 test('photo lists identified foods even when some do not have a nutrition reference', async () => {
