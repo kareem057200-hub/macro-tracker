@@ -100,7 +100,7 @@ export default function QuickFoodScreen() {
   const savingRef = useRef(false);
   const pickingRef = useRef(false);
   const mountedRef = useRef(true);
-  // Session token: bumped on owner change, background, mode switch, consent withdrawal, unmount.
+  // Session token: bumped on owner change, mode switch, consent withdrawal, unmount, or discarded voice capture.
   const sessionRef = useRef(0);
   const recordSessionRef = useRef(-1);
   const consentRef = useRef(aiConsent);
@@ -179,10 +179,23 @@ export default function QuickFoodScreen() {
     const sub = AppState.addEventListener('change', (state) => {
       // The camera/gallery sheet itself backgrounds the app on Android; do not cancel that intentional operation.
       if (pickingRef.current || voice.isRequestingPermission()) return;
-      if (state === 'background' || (Platform.OS !== 'web' && state === 'inactive' && voice.isRecording())) resetSensitive();
+      const backgrounded = state === 'background' || (Platform.OS !== 'web' && state === 'inactive');
+      if (!backgrounded || (!voice.isRecording() && !pendingAudio.current)) return;
+
+      // Preserve the reviewable meal/photo draft when the user switches apps.
+      // Discard only an in-flight local voice capture, which must not resume/upload silently.
+      sessionRef.current += 1;
+      recordSessionRef.current = -1;
+      gate.current.invalidate();
+      busyRef.current = false;
+      setBusy(false);
+      setTranscribing(false);
+      void stopVoiceRef.current(false);
+      pendingAudio.current = null;
+      setHasLocalAudio(false);
     });
     return () => sub.remove();
-  }, [resetSensitive, voice]);
+  }, [voice]);
 
   useEffect(() => {
     if (!voice.recording) { setElapsed(0); return undefined; }
@@ -443,7 +456,7 @@ export default function QuickFoodScreen() {
       potassium: edited ? undefined : analysis.potassium ?? undefined,
       nutritionBasis: basis,
       nutritionConfidence: confidence,
-      nutritionIsApproximate: analysis.sourceType === 'estimate' || Boolean(analysis.portionGrams) ? true : undefined,
+      nutritionIsApproximate: analysis.sourceType === 'estimate' || analysis.confidence === 'low' ? true : undefined,
       nutritionConfidenceReason: !edited && analysis.sourceType !== 'unknown' && analysis.status !== 'unreadable'
         ? `${analysis.notes}${portionNote}${analysis.sourceUrl ? ` ${analysis.sourceUrl}` : ''}`
         : undefined,
@@ -500,7 +513,8 @@ export default function QuickFoodScreen() {
   const sourceLabel = edited ? tx('قيم معدلة يدويًا')
     : analysis?.sourceType === 'catalog' ? tx('مرجع غذائي ثابت · USDA')
       : analysis?.sourceType === 'estimate' ? tx('تقدير تقريبي · ثقة منخفضة')
-        : analysis?.status === 'ready' ? tx('قراءة بمساعدة AI · راجع القيم') : tx('يحتاج تفاصيل إضافية');
+        : analysis?.sourceType === 'label' ? tx('قراءة بمساعدة AI · راجع الملصق')
+          : analysis?.status === 'ready' ? tx('قراءة بمساعدة AI · راجع القيم') : tx('يحتاج تفاصيل إضافية');
 
   const mealPicker = (
     <View style={logicalStyle(styles.mealPicker)}>

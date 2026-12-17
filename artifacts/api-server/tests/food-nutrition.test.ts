@@ -127,6 +127,40 @@ test('photo alone counts five eggs but never accepts AI-generated nutrients', as
   assert.equal(body.sourceType, 'estimate');
 });
 
+test('photo nutrition labels preserve printed macros and serving weight', async () => {
+  setResponse({
+    nutritionLabel: {
+      productName: 'وجبة دجاج',
+      basisAmount: 220,
+      basisUnit: 'g',
+      portionAmount: 220,
+      portionSource: 'label',
+      portionDescription: 'حصة 220 غ',
+      calories: 214,
+      protein: 34.5,
+      carbs: 9.4,
+      fat: 3.2,
+      fiber: null,
+      sugar: null,
+      sodium: null,
+      potassium: null,
+    },
+    items: [{ id: '171477', quantity: 150, unit: 'g' }],
+  });
+  const body = await (await meal('', true)).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'label');
+  assert.equal(body.confidence, 'medium');
+  assert.equal(body.portionGrams, 220);
+  assert.equal(body.portionDescription, 'حصة 220 غ');
+  assert(Math.abs(body.calories * 2.2 - 214) < 0.01);
+  assert(Math.abs(body.protein * 2.2 - 34.5) < 0.01);
+  assert(Math.abs(body.carbs * 2.2 - 9.4) < 0.01);
+  assert(Math.abs(body.fat * 2.2 - 3.2) < 0.01);
+  assert.match(body.notes, /ملصق التغذية/);
+  assert.equal(AnalyzeFoodNutritionResponse.safeParse(body).success, true);
+});
+
 test('photo with separate meals returns each one and sums their complete nutrition once', async () => {
   setResponse({
     meals: [
@@ -332,6 +366,23 @@ test('adds an unsupported food only when two independent estimates agree', async
   assert.equal(callCount - before, 3);
 });
 
+test('an identified unmatched component gets a verified estimate even when omittedComponents is missing', async () => {
+  setResponses([
+    {
+      items: [{ id: '171477', quantity: 100, unit: 'g' }],
+      identifiedFoods: ['صدر دجاج مشوي', 'شاورما دجاج'],
+    },
+    { estimates: [{ name: 'شاورما دجاج', grams: 100, calories: 190, protein: 20, carbs: 5, fat: 10 }] },
+    { estimates: [{ name: 'شاورما دجاج', grams: 110, calories: 195, protein: 19, carbs: 4, fat: 10 }] },
+  ]);
+  const body = await (await meal('طبق دجاج مع شاورما')).json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'estimate');
+  assert.equal(body.portionGrams, 205);
+  assert(body.identifiedFoods.includes('شاورما دجاج'));
+  assert.match(body.notes, /تقديرين مستقلين متقاربين/);
+});
+
 test('keeps unmatched nutrition uncounted when independent AI estimates disagree', async () => {
   setResponses([
     {
@@ -375,10 +426,12 @@ test('photo lists identified foods even when some do not have a nutrition refere
     omittedComponents: ['صلصة ثوم'],
   });
   const body = await (await meal('', true)).json();
-  assert.equal(body.status, 'ready');
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.calories, 145);
   assert.deepEqual(body.identifiedFoods, ['صدر دجاج محمص بالفرن دون جلد أو عظم', 'أرز أبيض طويل الحبة مطبوخ مدعم', 'صلصة ثوم']);
   assert.match(body.productName, /صلصة ثوم/);
   assert.match(body.notes, /صلصة ثوم/);
+  assert.deepEqual(body.missingDetails, ['صلصة ثوم']);
 });
 
 test('unmatched foods are still listed without making up nutrition values', async () => {
