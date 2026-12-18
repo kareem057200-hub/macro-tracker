@@ -9984,3 +9984,17 @@ mtime_ms = 1797590218165
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:db0e236d-d710-42ad-a769-07b72f9d25ee/b27f7938-827f-4a74-a365-eaa622a3ecd3/2fdf3377-43a6-410d-82b7-f33ce64d9cbb"
 storage_version_token = "1797590247737632"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ZrHuRkuLhBBCRbhz7MboA"
+uri = "file://generated-artifacts/macro-tracker-1.0.8-35.aab"
+type = "unspecified"
+title = "تطبيق ماكروز — AAB 1.0.8 (35)"
+description = "حزمة Android مكتملة للرفع اليدوي إلى Google Play. لم تُرسل إلى المتجر."
+logical_id = "92294d2b-368c-43fa-bf81-1edb97a2cf06"
+content_hash = "sha256:cd223cc2af3477fb4aa1f77b947eff8d66fbe4ab5aeb5527d2eabf98ace099a9"
+size = 100589378
+mtime_ms = 1797633487979
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:db0e236d-d710-42ad-a769-07b72f9d25ee/92294d2b-368c-43fa-bf81-1edb97a2cf06/2558c2b0-5d7b-46be-ba5e-952c645e0419"
+storage_version_token = "1797633491289126"
+content_type = "application/octet-stream"
