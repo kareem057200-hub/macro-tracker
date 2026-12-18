@@ -66,7 +66,7 @@ export function MotivationBanner() {
         <Feather name="sun" size={17} color={colors.accentForeground} />
       </View>
       <View style={logicalStyle(styles.copy)}>
-        <Text style={logicalStyle([styles.eyebrow, { color: colors.accentForeground }])}>{tx('رسالة اليوم')}</Text>
+        <Text style={logicalStyle([styles.eyebrow, { color: colors.accentForeground }])}>{tx('رسالة اليوم ✨')}</Text>
         <Text style={logicalStyle([styles.message, { color: colors.foreground }])}>{message}</Text>
       </View>
     </Card>

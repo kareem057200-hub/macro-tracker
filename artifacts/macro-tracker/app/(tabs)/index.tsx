@@ -734,10 +734,10 @@ export default function TodayScreen() {
           <Text style={logicalStyle([styles.streakTitle, { color: colors.foreground }])}>{tx('سلسلة تسجيل أكلك')}</Text>
           <Text style={logicalStyle([styles.streakHint, { color: colors.mutedForeground }])}>
             {loggingStreak.days === 0
-              ? tx('سجّل وجبة اليوم لبدء سلسلتك.')
+              ? tx('بداية بسيطة؟ سجّل أول وجبة وقت ما يناسبك 🍽️')
               : loggingStreak.loggedToday
-                ? tx('رائع! سجّل غدًا لتحافظ على سلسلتك.')
-                : tx('سجّل وجبة اليوم لتحافظ على سلسلتك.')}</Text>
+                ? tx('يا سلام، سجّلت اليوم! خلك على راحتك 🌟')
+                : tx('رجعتك اليوم تكمل السلسلة إذا يناسبك ✨')}</Text>
         </View>
         <View style={logicalStyle(styles.streakCountWrap)}>
           <Text style={logicalStyle([styles.streakCount, { color: colors.primary }])}>{loggingStreak.days}</Text>
@@ -845,6 +845,15 @@ export default function TodayScreen() {
         <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted, height: 8 }])}>
           <View style={logicalStyle([styles.calorieProgress, { height: 8, width: `${Math.min(water / Math.max(waterGoal, 1), 1) * 100}%`, backgroundColor: colors.protein }])} />
         </View>
+        {isToday && waterGoal > 0 ? (
+          <Text style={logicalStyle([styles.waterEncouragement, { color: colors.mutedForeground }])}>
+            {water >= waterGoal
+              ? tx('وصلت لهدفك المسجّل اليوم 💧')
+              : water === 0
+                ? tx('كوب واحد كبداية لطيفة 💧')
+                : tx('خطوة صغيرة، وكمل على راحتك 💧')}
+          </Text>
+        ) : null}
       </Card>
 
       <StepActivityCard />
@@ -1114,6 +1123,7 @@ const styles = StyleSheet.create({
   waterIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   waterTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   waterSub: { fontSize: 12 },
+  waterEncouragement: { fontSize: 11, lineHeight: 16, textAlign: 'right', marginTop: 5 },
   waterBtn: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   waterAdd: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 12, borderRadius: 13 },
   waterAddText: { fontSize: 13, fontWeight: '800' },
