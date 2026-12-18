@@ -26,7 +26,13 @@ import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 import { normalizeNutritionLabel } from '@/lib/nutrition-label';
 import { defaultConsumedAmount } from '@/lib/package-quantity';
-import { createRequestGate, fieldsFromAnalysis, nutritionMetaForSave } from '@/lib/manual-food-analysis';
+import {
+  buildProductSearchQueries,
+  createRequestGate,
+  fieldsFromAnalysis,
+  nutritionMetaForSave,
+  rankProductMatches,
+} from '@/lib/manual-food-analysis';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const RAW_MAX = { calories: 1_200_000, macro: 100_000 };
@@ -205,6 +211,53 @@ export default function ManualFoodScreen() {
     }
   };
 
+  const searchCatalogByName = async (searchName: string, searchBrand: string, token: number) => {
+    const queries = buildProductSearchQueries(searchName, searchBrand);
+    if (queries.length === 0) {
+      setCatalogMessage(tx('اكتب اسم المنتج أو العلامة للبحث في المكتبة.'));
+      return;
+    }
+
+    setCatalogSearching(true);
+    setCatalogMessage('');
+    setCatalogMatches([]);
+    try {
+      const searches = await Promise.allSettled(
+        queries.flatMap((query) => [
+          searchFoods(query, 1, 'saudi'),
+          searchFoods(query, 1, 'global'),
+        ]),
+      );
+      if (!gateRef.current.isCurrent(token)) return;
+      const successfulSearches = searches.filter((result) => result.status === 'fulfilled');
+      const foundProducts = searches.flatMap((result) =>
+        result.status === 'fulfilled' ? result.value.foods : [],
+      );
+      const completeProducts = rankProductMatches(
+        foundProducts.filter(isCompleteFood),
+        searchName,
+        searchBrand,
+      ).slice(0, 6);
+      setCatalogMatches(completeProducts);
+      cacheProductResults(completeProducts);
+      setCatalogMessage(successfulSearches.length === 0
+        ? tx('تعذر الاتصال بمكتبة المنتجات. تحقق من الإنترنت وحاول البحث مرة أخرى.')
+        : completeProducts.length > 0
+          ? tx('هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة والحجم قبل اختيارها.')
+          : tx('لم نجد منتجًا ببيانات غذائية مكتملة. جرّب الاسم المختصر أو امسح الباركود.'));
+    } catch {
+      if (!gateRef.current.isCurrent(token)) return;
+      setCatalogMessage(tx('تعذر الاتصال بمكتبة المنتجات. تحقق من الإنترنت وحاول البحث مرة أخرى.'));
+    } finally {
+      if (gateRef.current.isCurrent(token)) setCatalogSearching(false);
+    }
+  };
+
+  const retryCatalogSearch = () => {
+    const token = gateRef.current.next();
+    void searchCatalogByName(name, brand, token);
+  };
+
   const analyzeNutrition = async () => {
     if (!aiConsent) {
       Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
@@ -247,36 +300,8 @@ export default function ManualFoodScreen() {
       setAnalyzing(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      const searchTerm = [next.brand, next.name]
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .join(' ')
-        .slice(0, 160);
-      if (searchTerm) {
-        setCatalogSearching(true);
-        const catalogSearches = await Promise.allSettled([
-          searchFoods(searchTerm, 1, 'saudi'),
-          searchFoods(searchTerm, 1, 'global'),
-        ]);
-        if (!gateRef.current.isCurrent(token)) return;
-        const foundProducts = catalogSearches.flatMap((searchResult) =>
-          searchResult.status === 'fulfilled' ? searchResult.value.foods : [],
-        );
-        const seenProducts = new Set<string>();
-        const completeProducts = foundProducts.filter(isCompleteFood).filter((food) => {
-          const key = food.barcode || food.id;
-          if (seenProducts.has(key)) return false;
-          seenProducts.add(key);
-          return true;
-        }).slice(0, 6);
-        setCatalogMatches(completeProducts);
-        cacheProductResults(completeProducts);
-        setCatalogMessage(completeProducts.length > 0
-          ? tx('هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة والحجم قبل اختيارها.')
-          : photoPurpose === 'front' && photoBase64
-            ? tx('لم نجد تطابقًا في المكتبة. جرّب صورة أوضح أو امسح الباركود أو صوّر ملصق التغذية.')
-            : tx('لم نجد تطابقًا مكتمل الماكروز. راجع القيم التي قرأناها من الملصق أو أضف التفاصيل يدويًا.'));
-        setCatalogSearching(false);
+      if (photoPurpose === 'front' && photoBase64) {
+        await searchCatalogByName(next.name, next.brand, token);
       }
     } catch (error) {
       if (!gateRef.current.isCurrent(token)) return;
@@ -530,6 +555,24 @@ export default function ManualFoodScreen() {
           {catalogMessage ? (
             <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{catalogMessage}</Text>
           ) : null}
+          {photoPurpose === 'front' && name.trim() ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={catalogSearching || isAnalyzing}
+              onPress={retryCatalogSearch}
+              style={logicalStyle([
+                styles.photoButton,
+                styles.catalogRetry,
+                { backgroundColor: colors.muted, opacity: catalogSearching || isAnalyzing ? 0.6 : 1 },
+              ])}
+              testID="retry-product-catalog-search"
+            >
+              <Feather name="search" size={16} color={colors.primary} />
+              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
+                {tx('أعد البحث باسم المنتج')}
+              </Text>
+            </Pressable>
+          ) : null}
           {catalogMatches.length > 0 ? (
             <View style={logicalStyle(styles.catalogMatches)}>
               <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>{tx('مطابقات محتملة من Open Food Facts')}</Text>
@@ -709,6 +752,7 @@ const styles = StyleSheet.create({
   photoModeButton: { flex: 1, minHeight: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   photoModeText: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   photoButton: { flex: 1, minHeight: 42, borderRadius: 13, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
+  catalogRetry: { alignSelf: 'stretch', flex: 0 },
   photoButtonText: { fontSize: 11, fontWeight: '700' },
   photoPreviewWrap: { alignSelf: 'flex-end', position: 'relative' },
   photoPreview: { width: 132, height: 132, borderRadius: 16 },

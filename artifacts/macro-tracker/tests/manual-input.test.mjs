@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDecimalInput, parseDecimalInRange } from '../lib/number-input.ts';
-import { fieldsFromAnalysis, nutritionMetaForSave, createRequestGate } from '../lib/manual-food-analysis.ts';
+import {
+  buildProductSearchQueries,
+  fieldsFromAnalysis,
+  nutritionMetaForSave,
+  createRequestGate,
+  rankProductMatches,
+} from '../lib/manual-food-analysis.ts';
 import { googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
 
 test('parses western, Arabic-Indic and Persian digits', () => {
@@ -70,6 +76,36 @@ test('request gate drops superseded results', () => {
   assert.equal(gate.isCurrent(b), true);
   gate.invalidate();
   assert.equal(gate.isCurrent(b), false);
+});
+
+test('product photo lookup searches shorter brand and product phrases too', () => {
+  const queries = buildProductSearchQueries(
+    'Protein Flatbreads Plain Multiseed',
+    'beFIT',
+  );
+  assert.deepEqual(queries, [
+    'beFIT Protein Flatbreads Plain Multiseed',
+    'Protein Flatbreads Plain Multiseed',
+    'beFIT Protein Flatbreads',
+    'Protein Flatbreads',
+    'Flatbreads Multiseed',
+  ]);
+  assert.deepEqual(buildProductSearchQueries('BEEF-XP Protein', 'Applied Nutrition').slice(0, 3), [
+    'Applied Nutrition BEEF-XP Protein',
+    'BEEF-XP Protein',
+    'BEEF-XP',
+  ]);
+});
+
+test('product catalog matches are deduplicated and ranked by name and brand', () => {
+  const products = [
+    { id: 'unrelated', name: 'Applied Nutrition Sweet Chili', brand: 'Applied Nutrition' },
+    { id: 'flatbread', name: 'Protein Flatbread', brand: 'Deli Kitchen' },
+    { id: 'beef-xp', name: 'Beef Xp', brand: 'Applied Nutrition' },
+    { id: 'beef-xp-copy', barcode: 'beef-xp', name: 'Beef XP', brand: 'Applied nutrition' },
+  ];
+  const ranked = rankProductMatches(products, 'BEEF-XP Protein Flatbreads', 'Applied Nutrition');
+  assert.deepEqual(ranked.map((product) => product.id), ['beef-xp', 'flatbread', 'unrelated']);
 });
 
 test('password reset errors are Arabic and specific', () => {

@@ -24,6 +24,55 @@ export interface ManualFields {
   basis: NutritionBasis;
 }
 
+export function buildProductSearchQueries(productName: string, brand: string): string[] {
+  const name = productName.trim().replace(/\s+/g, ' ');
+  const maker = brand.trim().replace(/\s+/g, ' ');
+  const nameTokens = name.match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu) ?? [];
+  const productCore = nameTokens
+    .filter((token) => !/^(?:product|food|plain|original|classic|new|nutrition|protein)$/i.test(token))
+    .slice(0, 2)
+    .join(' ');
+  const firstPair = nameTokens.slice(0, 2).join(' ');
+  return [...new Set([
+    maker && name ? `${maker} ${name}` : '',
+    name,
+    maker && firstPair ? `${maker} ${firstPair}` : '',
+    firstPair,
+    productCore,
+    maker,
+  ].map((query) => query.trim().replace(/\s+/g, ' ').slice(0, 160)).filter(Boolean))].slice(0, 5);
+}
+
+function searchTokens(value: string): Set<string> {
+  return new Set((value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map((token) => token.length > 4 && token.endsWith('s') ? token.slice(0, -1) : token));
+}
+
+export function rankProductMatches<T extends { id: string; barcode?: string; name: string; brand: string }>(
+  products: T[],
+  productName: string,
+  brand: string,
+): T[] {
+  const expectedName = searchTokens(productName);
+  const expectedBrand = searchTokens(brand);
+  const score = (product: T) => {
+    const nameTokens = searchTokens(product.name);
+    const brandTokens = searchTokens(product.brand);
+    const nameOverlap = [...expectedName].filter((token) => nameTokens.has(token)).length;
+    const brandOverlap = [...expectedBrand].filter((token) => brandTokens.has(token)).length;
+    return nameOverlap * 3 + brandOverlap * 2;
+  };
+  const seen = new Set<string>();
+  return products
+    .filter((product) => {
+      const key = product.barcode || product.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => score(b) - score(a));
+}
+
 const numberField = (value: number | null | undefined, usable: boolean) =>
   usable && typeof value === 'number' && Number.isFinite(value) && value >= 0 ? String(value) : '';
 
