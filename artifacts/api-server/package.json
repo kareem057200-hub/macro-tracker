@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:reference-nutrition": "esbuild tests/reference-nutrition.test.ts tests/reference-nutrition-route.test.ts --bundle --platform=node --format=cjs --alias:@workspace/integrations-openai-ai-server=./tests/fixtures/food-nutrition-ai.ts --alias:react-native=./tests/fixtures/react-native-noop.ts --out-extension:.js=.cjs --outdir=/tmp/macro-reference-tests && node --test /tmp/macro-reference-tests/*.test.cjs",
+    "test:reference-nutrition": "esbuild tests/reference-nutrition.test.ts tests/reference-nutrition-route.test.ts --bundle --platform=node --format=cjs --alias:@workspace/integrations-openai-ai-server/batch=./tests/fixtures/food-nutrition-batch.ts --alias:@workspace/integrations-openai-ai-server=./tests/fixtures/food-nutrition-ai.ts --alias:react-native=./tests/fixtures/react-native-noop.ts --out-extension:.js=.cjs --outdir=/tmp/macro-reference-tests && node --test /tmp/macro-reference-tests/*.test.cjs",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",

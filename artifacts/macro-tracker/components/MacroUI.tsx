@@ -26,7 +26,7 @@ export function Page({
   keyboardAware = false,
   scrollRef,
 }: {
-  scrollRef?: React.Ref<any>;
+  scrollRef?: React.RefObject<any>;
   children: ReactNode;
   scroll?: boolean;
   keyboardAware?: boolean;
