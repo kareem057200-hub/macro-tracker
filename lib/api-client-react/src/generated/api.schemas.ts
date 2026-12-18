@@ -717,6 +717,24 @@ export const FoodNutritionAnalysisInputImageMimeType = {
   'image/webp': 'image/webp',
 } as const;
 
+export type FoodNutritionAnalysisInputFrontImageMimeType = typeof FoodNutritionAnalysisInputFrontImageMimeType[keyof typeof FoodNutritionAnalysisInputFrontImageMimeType];
+
+
+export const FoodNutritionAnalysisInputFrontImageMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type FoodNutritionAnalysisInputNutritionLabelImageMimeType = typeof FoodNutritionAnalysisInputNutritionLabelImageMimeType[keyof typeof FoodNutritionAnalysisInputNutritionLabelImageMimeType];
+
+
+export const FoodNutritionAnalysisInputNutritionLabelImageMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
 export interface FoodNutritionAnalysisInput {
   sessionConsent: boolean;
   /**
@@ -725,7 +743,21 @@ export interface FoodNutritionAnalysisInput {
      */
   imageBase64?: string;
   imageMimeType?: FoodNutritionAnalysisInputImageMimeType;
-  /** Identify a packaged product from its front only; nutrition must come from the product catalog. */
+  /**
+     * Optional front-of-package photo for product identification.
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  frontImageBase64?: string;
+  frontImageMimeType?: FoodNutritionAnalysisInputFrontImageMimeType;
+  /**
+     * Optional nutrition-label photo; may be sent together with the front photo.
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  nutritionLabelImageBase64?: string;
+  nutritionLabelImageMimeType?: FoodNutritionAnalysisInputNutritionLabelImageMimeType;
+  /** Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source. */
   identificationOnly?: boolean;
   /** @maxLength 120 */
   productName?: string;
@@ -770,7 +802,17 @@ export const FoodNutritionAnalysisSourceType = {
   estimate: 'estimate',
   unknown: 'unknown',
   catalog: 'catalog',
+  web: 'web',
 } as const;
+
+export type FoodNutritionAnalysisWebSourcesItem = {
+  /** @maxLength 240 */
+  title: string;
+  /** @maxLength 2000 */
+  url: string;
+  /** @maxLength 1000 */
+  snippet: string;
+};
 
 export type FoodNutritionComponentAnalysisStatus = typeof FoodNutritionComponentAnalysisStatus[keyof typeof FoodNutritionComponentAnalysisStatus];
 
@@ -1096,7 +1138,13 @@ export interface FoodNutritionAnalysis {
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
   sourceId?: string;
+  /** @maxLength 2000 */
   sourceUrl?: string;
+  /**
+     * Web pages used to find candidate product information. The user must review product and package matches.
+     * @maxItems 6
+     */
+  webSources?: FoodNutritionAnalysisWebSourcesItem[];
   /**
      * @maximum 10000
      * @exclusiveMinimum 0

@@ -6,6 +6,7 @@ import {
   fieldsFromAnalysis,
   nutritionMetaForSave,
   createRequestGate,
+  productPhotoAnalysisPayload,
   rankProductMatches,
 } from '../lib/manual-food-analysis.ts';
 import { googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
@@ -39,6 +40,25 @@ test('range check', () => {
   assert.equal(parseDecimalInRange('', 20, 500), null);
 });
 
+test('product photo payload keeps front and label photos separate', () => {
+  const frontOnly = productPhotoAnalysisPayload('front-photo', '');
+  assert.equal(frontOnly.identificationOnly, true);
+  assert.equal(frontOnly.frontImageBase64, 'front-photo');
+  assert.equal(frontOnly.nutritionLabelImageBase64, undefined);
+
+  const labelOnly = productPhotoAnalysisPayload('', 'label-photo');
+  assert.equal(labelOnly.identificationOnly, false);
+  assert.equal(labelOnly.frontImageBase64, undefined);
+  assert.equal(labelOnly.nutritionLabelImageBase64, 'label-photo');
+
+  const both = productPhotoAnalysisPayload('front-photo', 'label-photo');
+  assert.equal(both.identificationOnly, false);
+  assert.equal(both.frontImageBase64, 'front-photo');
+  assert.equal(both.nutritionLabelImageBase64, 'label-photo');
+  assert.equal(both.frontImageMimeType, 'image/jpeg');
+  assert.equal(both.nutritionLabelImageMimeType, 'image/jpeg');
+});
+
 const productA = { name: 'A', brand: 'BrandA', calories: '120', protein: '9', carbs: '14', fat: '3', basis: '100g' };
 const base = { status: 'ready', basis: '100ml', confidence: 'high', sourceType: 'label', notes: 'n' };
 
@@ -66,6 +86,23 @@ test('confidence dropped after manual edit or unreadable', () => {
   assert.equal(nutritionMetaForSave({ ...ready, status: 'needs_details' }, false).nutritionConfidence, 'low');
   assert.equal(nutritionMetaForSave({ ...ready, sourceType: 'estimate' }, false).nutritionIsApproximate, true);
   assert.deepEqual(nutritionMetaForSave(null, false), {});
+});
+
+test('web nutrition saves keep low confidence and source transparency', () => {
+  const meta = nutritionMetaForSave({
+    status: 'ready',
+    basis: '100g',
+    calories: 80,
+    protein: 10,
+    carbs: 5.33,
+    fat: 1.33,
+    confidence: 'low',
+    sourceType: 'web',
+    notes: 'راجع الرابط',
+  }, false);
+  assert.equal(meta.nutritionConfidence, 'low');
+  assert.equal(meta.nutritionIsApproximate, undefined);
+  assert.match(meta.nutritionConfidenceReason, /بحث ويب موثق/);
 });
 
 test('request gate drops superseded results', () => {

@@ -24,6 +24,16 @@ export interface ManualFields {
   basis: NutritionBasis;
 }
 
+export function productPhotoAnalysisPayload(frontPhotoBase64: string, labelPhotoBase64: string) {
+  return {
+    identificationOnly: Boolean(frontPhotoBase64 && !labelPhotoBase64),
+    frontImageBase64: frontPhotoBase64 || undefined,
+    frontImageMimeType: frontPhotoBase64 ? 'image/jpeg' as const : undefined,
+    nutritionLabelImageBase64: labelPhotoBase64 || undefined,
+    nutritionLabelImageMimeType: labelPhotoBase64 ? 'image/jpeg' as const : undefined,
+  };
+}
+
 export function buildProductSearchQueries(productName: string, brand: string): string[] {
   const name = productName.trim().replace(/\s+/g, ' ');
   const maker = brand.trim().replace(/\s+/g, ' ');
@@ -111,7 +121,11 @@ export function nutritionMetaForSave(analysis: AnalysisLike | null, editedAfterA
   return {
     nutritionConfidence: analysis.status === 'ready' ? analysis.confidence : 'low',
     nutritionIsApproximate: analysis.sourceType === 'estimate' ? true : undefined,
-    nutritionConfidenceReason: `${analysis.sourceType === 'catalog' ? 'مرجع غذائي' : 'مساعدة الذكاء الاصطناعي'}: ${analysis.notes}`,
+    nutritionConfidenceReason: `${analysis.sourceType === 'catalog'
+      ? 'مرجع غذائي'
+      : analysis.sourceType === 'web'
+        ? 'بحث ويب موثق'
+        : 'مساعدة الذكاء الاصطناعي'}: ${analysis.notes}`,
   };
 }
 

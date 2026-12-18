@@ -636,6 +636,12 @@ export const TranscribeFoodResponse = zod.object({
 export const analyzeFoodNutritionBodyImageBase64Min = 32;
 export const analyzeFoodNutritionBodyImageBase64Max = 4000000;
 
+export const analyzeFoodNutritionBodyFrontImageBase64Min = 32;
+export const analyzeFoodNutritionBodyFrontImageBase64Max = 4000000;
+
+export const analyzeFoodNutritionBodyNutritionLabelImageBase64Min = 32;
+export const analyzeFoodNutritionBodyNutritionLabelImageBase64Max = 4000000;
+
 export const analyzeFoodNutritionBodyProductNameMax = 120;
 
 export const analyzeFoodNutritionBodyBrandMax = 120;
@@ -648,7 +654,11 @@ export const AnalyzeFoodNutritionBody = zod.object({
   "sessionConsent": zod.boolean(),
   "imageBase64": zod.string().min(analyzeFoodNutritionBodyImageBase64Min).max(analyzeFoodNutritionBodyImageBase64Max).optional(),
   "imageMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
-  "identificationOnly": zod.boolean().optional().describe('Identify a packaged product from its front only; nutrition must come from the product catalog.'),
+  "frontImageBase64": zod.string().min(analyzeFoodNutritionBodyFrontImageBase64Min).max(analyzeFoodNutritionBodyFrontImageBase64Max).optional().describe('Optional front-of-package photo for product identification.'),
+  "frontImageMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+  "nutritionLabelImageBase64": zod.string().min(analyzeFoodNutritionBodyNutritionLabelImageBase64Min).max(analyzeFoodNutritionBodyNutritionLabelImageBase64Max).optional().describe('Optional nutrition-label photo; may be sent together with the front photo.'),
+  "nutritionLabelImageMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+  "identificationOnly": zod.boolean().optional().describe('Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source.'),
   "productName": zod.string().max(analyzeFoodNutritionBodyProductNameMax).optional(),
   "brand": zod.string().max(analyzeFoodNutritionBodyBrandMax).optional(),
   "details": zod.string().max(analyzeFoodNutritionBodyDetailsMax),
@@ -686,6 +696,16 @@ export const analyzeFoodNutritionResponseSodiumMax = 100000;
 
 export const analyzeFoodNutritionResponsePotassiumMin = 0;
 export const analyzeFoodNutritionResponsePotassiumMax = 100000;
+
+export const analyzeFoodNutritionResponseSourceUrlMax = 2000;
+
+export const analyzeFoodNutritionResponseWebSourcesItemTitleMax = 240;
+
+export const analyzeFoodNutritionResponseWebSourcesItemUrlMax = 2000;
+
+export const analyzeFoodNutritionResponseWebSourcesItemSnippetMax = 1000;
+
+export const analyzeFoodNutritionResponseWebSourcesMax = 6;
 
 export const analyzeFoodNutritionResponsePortionGramsExclusiveMin = 0;
 export const analyzeFoodNutritionResponsePortionGramsMax = 10000;
@@ -862,9 +882,14 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "potassium": zod.number().min(analyzeFoodNutritionResponsePotassiumMin).max(analyzeFoodNutritionResponsePotassiumMax).nullish().describe('Potassium per 100 g or 100 ml, in milligrams; null when unavailable.'),
   "basis": zod.enum(['100g', '100ml']),
   "confidence": zod.enum(['medium', 'low']),
-  "sourceType": zod.enum(['label', 'estimate', 'unknown', 'catalog']),
+  "sourceType": zod.enum(['label', 'estimate', 'unknown', 'catalog', 'web']),
   "sourceId": zod.string().optional(),
-  "sourceUrl": zod.string().optional(),
+  "sourceUrl": zod.string().url().max(analyzeFoodNutritionResponseSourceUrlMax).optional(),
+  "webSources": zod.array(zod.object({
+  "title": zod.string().max(analyzeFoodNutritionResponseWebSourcesItemTitleMax),
+  "url": zod.string().url().max(analyzeFoodNutritionResponseWebSourcesItemUrlMax),
+  "snippet": zod.string().max(analyzeFoodNutritionResponseWebSourcesItemSnippetMax)
+})).max(analyzeFoodNutritionResponseWebSourcesMax).optional().describe('Web pages used to find candidate product information. The user must review product and package matches.'),
   "portionGrams": zod.number().gt(analyzeFoodNutritionResponsePortionGramsExclusiveMin).max(analyzeFoodNutritionResponsePortionGramsMax).optional(),
   "portionDescription": zod.string().max(analyzeFoodNutritionResponsePortionDescriptionMax).optional(),
   "notes": zod.string().min(1).max(analyzeFoodNutritionResponseNotesMax),

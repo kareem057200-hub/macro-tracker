@@ -1447,9 +1447,25 @@ components:
         imageMimeType:
           type: string
           enum: [image/jpeg, image/png, image/webp]
+        frontImageBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+          description: Optional front-of-package photo for product identification.
+        frontImageMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        nutritionLabelImageBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+          description: Optional nutrition-label photo; may be sent together with the front photo.
+        nutritionLabelImageMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
         identificationOnly:
           type: boolean
-          description: Identify a packaged product from its front only; nutrition must come from the product catalog.
+          description: Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source.
         productName:
           type: string
           maxLength: 120
@@ -1529,11 +1545,31 @@ components:
           enum: [medium, low]
         sourceType:
           type: string
-          enum: [label, estimate, unknown, catalog]
+          enum: [label, estimate, unknown, catalog, web]
         sourceId:
           type: string
         sourceUrl:
           type: string
+          format: uri
+          maxLength: 2000
+        webSources:
+          type: array
+          maxItems: 6
+          description: Web pages used to find candidate product information. The user must review product and package matches.
+          items:
+            type: object
+            required: [title, url, snippet]
+            properties:
+              title:
+                type: string
+                maxLength: 240
+              url:
+                type: string
+                format: uri
+                maxLength: 2000
+              snippet:
+                type: string
+                maxLength: 1000
         portionGrams:
           type: number
           exclusiveMinimum: 0

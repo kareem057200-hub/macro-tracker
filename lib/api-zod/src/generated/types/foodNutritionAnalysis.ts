@@ -9,6 +9,7 @@ import type { FoodNutritionAnalysisBasis } from './foodNutritionAnalysisBasis';
 import type { FoodNutritionAnalysisConfidence } from './foodNutritionAnalysisConfidence';
 import type { FoodNutritionAnalysisSourceType } from './foodNutritionAnalysisSourceType';
 import type { FoodNutritionAnalysisStatus } from './foodNutritionAnalysisStatus';
+import type { FoodNutritionAnalysisWebSourcesItem } from './foodNutritionAnalysisWebSourcesItem';
 import type { FoodNutritionComponentAnalysis } from './foodNutritionComponentAnalysis';
 import type { FoodNutritionMealAnalysis } from './foodNutritionMealAnalysis';
 
@@ -81,7 +82,13 @@ export interface FoodNutritionAnalysis {
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
   sourceId?: string;
+  /** @maxLength 2000 */
   sourceUrl?: string;
+  /**
+     * Web pages used to find candidate product information. The user must review product and package matches.
+     * @maxItems 6
+     */
+  webSources?: FoodNutritionAnalysisWebSourcesItem[];
   /**
      * @maximum 10000
      * @exclusiveMinimum 0

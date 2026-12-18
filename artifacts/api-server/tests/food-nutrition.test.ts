@@ -4,7 +4,9 @@ import type { Server } from "node:http";
 import express from "express";
 import { AnalyzeFoodNutritionResponse } from "@workspace/api-zod";
 import router from "../src/routes/food-nutrition";
-import { setResponse, setResponses, callCount } from "./fixtures/food-nutrition-ai";
+import { setResponse, setResponses, callCount, lastRequest } from "./fixtures/food-nutrition-ai";
+import { setProductWebSources } from "./fixtures/product-web-connectors";
+import { normalizeProductWebSources, nutritionFromWebEvidence } from "../src/lib/product-web-search";
 
 const valid = {
   status: "ready",
@@ -112,6 +114,157 @@ test("front-only product photos return identity but never AI-generated nutrition
   for (const key of ["calories", "protein", "carbs", "fat", "fiber", "sugar", "sodium", "potassium"]) {
     assert.equal(body[key], null, key);
   }
+});
+
+test('front and nutrition-label photos pass through together and label values take priority', async () => {
+  const before = callCount;
+  setResponse({
+    ...valid,
+    productName: 'زبادي يوناني',
+    brand: 'المراعي',
+    sourceType: 'label',
+    confidence: 'medium',
+    calories: 80,
+    protein: 8,
+    carbs: 5,
+    fat: 3,
+  });
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=';
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `192.0.2.${++requestId}` },
+    body: JSON.stringify({
+      sessionConsent: true,
+      details: '',
+      frontImageBase64: png,
+      frontImageMimeType: 'image/png',
+      nutritionLabelImageBase64: png,
+      nutritionLabelImageMimeType: 'image/png',
+    }),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'label');
+  assert.equal(body.calories, 80);
+  assert.equal(callCount, before + 1);
+  const content = (lastRequest as { messages: Array<{ content: Array<{ type: string; text?: string }> }> }).messages[1].content;
+  assert.equal(content.filter((part) => part.type === 'image_url').length, 2);
+  assert.match(content.map((part) => part.text).join(' '), /واجهة العبوة/);
+  assert.match(content.map((part) => part.text).join(' '), /ملصق التغذية/);
+});
+
+test('product web facts require exact matching source and verbatim evidence', () => {
+  const snippet = 'Serving size: 1 tub (150 g). Calories 120 kcal. Protein 15 g. Total Carbohydrate 8 g. Total Fat 2 g.';
+  const sources = [{
+    title: 'Frost Vanilla Yogurt Nutrition',
+    url: 'https://foods.example.test/frost-vanilla-yogurt',
+    snippet,
+  }];
+  const result = nutritionFromWebEvidence({
+    productMatch: 'exact',
+    sourceUrl: sources[0].url,
+    basisAmount: 150,
+    basisUnit: 'g',
+    calories: 120,
+    protein: 15,
+    carbs: 8,
+    fat: 2,
+    fiber: null,
+    sugar: null,
+    sodium: null,
+    potassium: null,
+    evidence: {
+      basis: 'Serving size: 1 tub (150 g)',
+      calories: 'Calories 120 kcal',
+      protein: 'Protein 15 g',
+      carbs: 'Total Carbohydrate 8 g',
+      fat: 'Total Fat 2 g',
+    },
+  }, sources, 'Frost Vanilla Yogurt', 'Frost');
+  assert.deepEqual(
+    { calories: result?.calories, protein: result?.protein, carbs: result?.carbs, fat: result?.fat, basis: result?.basis },
+    { calories: 80, protein: 10, carbs: 5.33, fat: 1.33, basis: '100g' },
+  );
+  assert.equal(
+    nutritionFromWebEvidence({
+      productMatch: 'exact',
+      sourceUrl: sources[0].url,
+      basisAmount: 150,
+      basisUnit: 'g',
+      calories: 999,
+      evidence: { basis: 'Serving size: 1 tub (150 g)', calories: 'Calories 120 kcal' },
+    }, sources, 'Frost Vanilla Yogurt', 'Frost'),
+    null,
+  );
+  assert.equal(
+    nutritionFromWebEvidence({
+      productMatch: 'exact',
+      sourceUrl: sources[0].url,
+      basisAmount: 150,
+      basisUnit: 'g',
+      calories: 120,
+      evidence: { basis: 'Serving size: 1 tub (150 g)', calories: 'Calories 120 kcal' },
+    }, sources, 'Frost Chocolate Yogurt', 'Frost'),
+    null,
+  );
+  assert.deepEqual(normalizeProductWebSources({
+    grounding: { generic: [
+      { title: 'Valid page', url: 'https://example.test/item', snippets: ['Calories: 10 kcal'] },
+      { title: 'Unsafe URL', url: 'http://example.test/item', snippets: ['Calories: 10 kcal'] },
+      { title: 'Duplicate', url: 'https://example.test/item', snippets: ['Calories: 20 kcal'] },
+    ] },
+  }), [{ title: 'Valid page', url: 'https://example.test/item', snippet: 'Calories: 10 kcal' }]);
+});
+
+test('matched web source can supply complete values with the cited link', async () => {
+  const name = 'Arctic Plain Greek Yogurt';
+  const brand = 'Arctic';
+  const sourceUrl = 'https://foods.example.test/arctic-plain-greek-yogurt';
+  const snippet = 'Serving size 150 g. Calories 120 kcal. Protein 15 g. Carbohydrates 8 g. Fat 2 g.';
+  setProductWebSources([{ title: 'Arctic Plain Greek Yogurt', url: sourceUrl, snippets: [snippet] }]);
+  setResponses([
+    { ...valid, status: 'needs_details', productName: name, brand, sourceType: 'unknown', calories: null, protein: null, carbs: null, fat: null },
+    {
+      productMatch: 'exact',
+      sourceUrl,
+      basisAmount: 150,
+      basisUnit: 'g',
+      calories: 120,
+      protein: 15,
+      carbs: 8,
+      fat: 2,
+      evidence: {
+        basis: 'Serving size 150 g',
+        calories: 'Calories 120 kcal',
+        protein: 'Protein 15 g',
+        carbs: 'Carbohydrates 8 g',
+        fat: 'Fat 2 g',
+      },
+    },
+  ]);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `192.0.2.${++requestId}` },
+    body: JSON.stringify({
+      sessionConsent: true,
+      details: '',
+      identificationOnly: true,
+      frontImageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
+      frontImageMimeType: 'image/png',
+    }),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.sourceType, 'web');
+  assert.equal(body.sourceUrl, sourceUrl);
+  assert.equal(body.calories, 80);
+  assert.equal(body.protein, 10);
+  assert.equal(body.carbs, 5.33);
+  assert.equal(body.fat, 1.33);
+  assert.equal(body.webSources[0].url, sourceUrl);
+  setProductWebSources([]);
 });
 
 test('quick meal supplies a reference portion without AI or manual calories', async () => {
