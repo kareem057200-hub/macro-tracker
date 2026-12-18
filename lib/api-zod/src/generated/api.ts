@@ -698,6 +698,55 @@ export const analyzeFoodNutritionResponseMissingDetailsItemMax = 120;
 
 export const analyzeFoodNutritionResponseMissingDetailsMax = 6;
 
+export const analyzeFoodNutritionResponseComponentsItemIdMax = 60;
+
+export const analyzeFoodNutritionResponseComponentsItemProductNameMax = 120;
+
+export const analyzeFoodNutritionResponseComponentsItemIdentifiedFoodsItemMax = 60;
+
+export const analyzeFoodNutritionResponseComponentsItemIdentifiedFoodsMax = 12;
+
+export const analyzeFoodNutritionResponseComponentsItemCaloriesMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemCaloriesMax = 1200;
+
+export const analyzeFoodNutritionResponseComponentsItemProteinMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemProteinMax = 100;
+
+export const analyzeFoodNutritionResponseComponentsItemCarbsMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemCarbsMax = 100;
+
+export const analyzeFoodNutritionResponseComponentsItemFatMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemFatMax = 100;
+
+export const analyzeFoodNutritionResponseComponentsItemFiberMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemFiberMax = 100;
+
+export const analyzeFoodNutritionResponseComponentsItemSugarMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemSugarMax = 100;
+
+export const analyzeFoodNutritionResponseComponentsItemSodiumMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemSodiumMax = 100000;
+
+export const analyzeFoodNutritionResponseComponentsItemPotassiumMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemPotassiumMax = 100000;
+
+export const analyzeFoodNutritionResponseComponentsItemSourceIdMax = 300;
+
+export const analyzeFoodNutritionResponseComponentsItemSourceUrlMax = 500;
+
+export const analyzeFoodNutritionResponseComponentsItemPortionGramsExclusiveMin = 0;
+export const analyzeFoodNutritionResponseComponentsItemPortionGramsMax = 10000;
+
+export const analyzeFoodNutritionResponseComponentsItemPortionDescriptionMax = 300;
+
+export const analyzeFoodNutritionResponseComponentsItemNotesMax = 500;
+
+export const analyzeFoodNutritionResponseComponentsItemMissingDetailsItemMax = 120;
+
+export const analyzeFoodNutritionResponseComponentsItemMissingDetailsMax = 6;
+
+export const analyzeFoodNutritionResponseComponentsMax = 12;
+
 export const analyzeFoodNutritionResponseMealsItemIdMax = 40;
 
 export const analyzeFoodNutritionResponseMealsItemProductNameMax = 120;
@@ -705,6 +754,55 @@ export const analyzeFoodNutritionResponseMealsItemProductNameMax = 120;
 export const analyzeFoodNutritionResponseMealsItemIdentifiedFoodsItemMax = 60;
 
 export const analyzeFoodNutritionResponseMealsItemIdentifiedFoodsMax = 12;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemIdMax = 60;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemProductNameMax = 120;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemIdentifiedFoodsItemMax = 60;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemIdentifiedFoodsMax = 12;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemCaloriesMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemCaloriesMax = 1200;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemProteinMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemProteinMax = 100;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemCarbsMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemCarbsMax = 100;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemFatMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemFatMax = 100;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemFiberMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemFiberMax = 100;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemSugarMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemSugarMax = 100;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemSodiumMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemSodiumMax = 100000;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemPotassiumMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemPotassiumMax = 100000;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemSourceIdMax = 300;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemSourceUrlMax = 500;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemPortionGramsExclusiveMin = 0;
+export const analyzeFoodNutritionResponseMealsItemComponentsItemPortionGramsMax = 10000;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemPortionDescriptionMax = 300;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemNotesMax = 500;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemMissingDetailsItemMax = 120;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsItemMissingDetailsMax = 6;
+
+export const analyzeFoodNutritionResponseMealsItemComponentsMax = 12;
 
 export const analyzeFoodNutritionResponseMealsItemCaloriesMin = 0;
 export const analyzeFoodNutritionResponseMealsItemCaloriesMax = 1200;
@@ -771,11 +869,57 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "portionDescription": zod.string().max(analyzeFoodNutritionResponsePortionDescriptionMax).optional(),
   "notes": zod.string().min(1).max(analyzeFoodNutritionResponseNotesMax),
   "missingDetails": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMissingDetailsItemMax)).max(analyzeFoodNutritionResponseMissingDetailsMax),
+  "components": zod.array(zod.object({
+  "id": zod.string().min(1).max(analyzeFoodNutritionResponseComponentsItemIdMax),
+  "status": zod.enum(['ready', 'needs_details']),
+  "productName": zod.string().min(1).max(analyzeFoodNutritionResponseComponentsItemProductNameMax),
+  "identifiedFoods": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseComponentsItemIdentifiedFoodsItemMax)).max(analyzeFoodNutritionResponseComponentsItemIdentifiedFoodsMax),
+  "calories": zod.number().min(analyzeFoodNutritionResponseComponentsItemCaloriesMin).max(analyzeFoodNutritionResponseComponentsItemCaloriesMax).nullable(),
+  "protein": zod.number().min(analyzeFoodNutritionResponseComponentsItemProteinMin).max(analyzeFoodNutritionResponseComponentsItemProteinMax).nullable(),
+  "carbs": zod.number().min(analyzeFoodNutritionResponseComponentsItemCarbsMin).max(analyzeFoodNutritionResponseComponentsItemCarbsMax).nullable(),
+  "fat": zod.number().min(analyzeFoodNutritionResponseComponentsItemFatMin).max(analyzeFoodNutritionResponseComponentsItemFatMax).nullable(),
+  "fiber": zod.number().min(analyzeFoodNutritionResponseComponentsItemFiberMin).max(analyzeFoodNutritionResponseComponentsItemFiberMax).nullish(),
+  "sugar": zod.number().min(analyzeFoodNutritionResponseComponentsItemSugarMin).max(analyzeFoodNutritionResponseComponentsItemSugarMax).nullish(),
+  "sodium": zod.number().min(analyzeFoodNutritionResponseComponentsItemSodiumMin).max(analyzeFoodNutritionResponseComponentsItemSodiumMax).nullish(),
+  "potassium": zod.number().min(analyzeFoodNutritionResponseComponentsItemPotassiumMin).max(analyzeFoodNutritionResponseComponentsItemPotassiumMax).nullish(),
+  "basis": zod.enum(['100g', '100ml']),
+  "confidence": zod.enum(['medium', 'low']),
+  "sourceType": zod.enum(['estimate', 'unknown']),
+  "sourceId": zod.string().max(analyzeFoodNutritionResponseComponentsItemSourceIdMax).optional(),
+  "sourceUrl": zod.string().url().max(analyzeFoodNutritionResponseComponentsItemSourceUrlMax).optional(),
+  "portionGrams": zod.number().gt(analyzeFoodNutritionResponseComponentsItemPortionGramsExclusiveMin).max(analyzeFoodNutritionResponseComponentsItemPortionGramsMax).optional(),
+  "portionDescription": zod.string().max(analyzeFoodNutritionResponseComponentsItemPortionDescriptionMax).optional(),
+  "notes": zod.string().min(1).max(analyzeFoodNutritionResponseComponentsItemNotesMax),
+  "missingDetails": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseComponentsItemMissingDetailsItemMax)).max(analyzeFoodNutritionResponseComponentsItemMissingDetailsMax)
+})).max(analyzeFoodNutritionResponseComponentsMax).optional().describe('Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.'),
   "meals": zod.array(zod.object({
   "id": zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemIdMax),
   "status": zod.enum(['ready', 'needs_details']),
   "productName": zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemProductNameMax),
   "identifiedFoods": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemIdentifiedFoodsItemMax)).max(analyzeFoodNutritionResponseMealsItemIdentifiedFoodsMax),
+  "components": zod.array(zod.object({
+  "id": zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemComponentsItemIdMax),
+  "status": zod.enum(['ready', 'needs_details']),
+  "productName": zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemComponentsItemProductNameMax),
+  "identifiedFoods": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemComponentsItemIdentifiedFoodsItemMax)).max(analyzeFoodNutritionResponseMealsItemComponentsItemIdentifiedFoodsMax),
+  "calories": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemCaloriesMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemCaloriesMax).nullable(),
+  "protein": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemProteinMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemProteinMax).nullable(),
+  "carbs": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemCarbsMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemCarbsMax).nullable(),
+  "fat": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemFatMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemFatMax).nullable(),
+  "fiber": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemFiberMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemFiberMax).nullish(),
+  "sugar": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemSugarMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemSugarMax).nullish(),
+  "sodium": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemSodiumMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemSodiumMax).nullish(),
+  "potassium": zod.number().min(analyzeFoodNutritionResponseMealsItemComponentsItemPotassiumMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemPotassiumMax).nullish(),
+  "basis": zod.enum(['100g', '100ml']),
+  "confidence": zod.enum(['medium', 'low']),
+  "sourceType": zod.enum(['estimate', 'unknown']),
+  "sourceId": zod.string().max(analyzeFoodNutritionResponseMealsItemComponentsItemSourceIdMax).optional(),
+  "sourceUrl": zod.string().url().max(analyzeFoodNutritionResponseMealsItemComponentsItemSourceUrlMax).optional(),
+  "portionGrams": zod.number().gt(analyzeFoodNutritionResponseMealsItemComponentsItemPortionGramsExclusiveMin).max(analyzeFoodNutritionResponseMealsItemComponentsItemPortionGramsMax).optional(),
+  "portionDescription": zod.string().max(analyzeFoodNutritionResponseMealsItemComponentsItemPortionDescriptionMax).optional(),
+  "notes": zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemComponentsItemNotesMax),
+  "missingDetails": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemComponentsItemMissingDetailsItemMax)).max(analyzeFoodNutritionResponseMealsItemComponentsItemMissingDetailsMax)
+})).max(analyzeFoodNutritionResponseMealsItemComponentsMax).optional().describe('Individually recognized foods within this plate, with separate approximate portions.'),
   "calories": zod.number().min(analyzeFoodNutritionResponseMealsItemCaloriesMin).max(analyzeFoodNutritionResponseMealsItemCaloriesMax).nullable(),
   "protein": zod.number().min(analyzeFoodNutritionResponseMealsItemProteinMin).max(analyzeFoodNutritionResponseMealsItemProteinMax).nullable(),
   "carbs": zod.number().min(analyzeFoodNutritionResponseMealsItemCarbsMin).max(analyzeFoodNutritionResponseMealsItemCarbsMax).nullable(),

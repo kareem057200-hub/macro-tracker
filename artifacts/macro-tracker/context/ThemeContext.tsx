@@ -24,9 +24,9 @@ type ThemeContextValue = {
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'navy',
+  theme: 'charcoalGold',
   setTheme: () => {},
-  colorMode: 'system',
+  colorMode: 'dark',
   setColorMode: () => {},
   accent: 'theme',
   setAccent: () => {},
@@ -35,8 +35,8 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeChoice>('navy');
-  const [colorMode, setColorModeState] = useState<ThemeMode>('system');
+  const [theme, setThemeState] = useState<ThemeChoice>('charcoalGold');
+  const [colorMode, setColorModeState] = useState<ThemeMode>('dark');
   const [accent, setAccentState] = useState<AccentChoice>('theme');
   const [dashboardLayout, setDashboardLayoutState] = useState<DashboardLayout>('compact');
 

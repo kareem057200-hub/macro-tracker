@@ -27,6 +27,9 @@ type UnverifiedFoodEstimate = {
   potassium: number | null;
 };
 
+type ParsedMealPart = ReturnType<typeof parseMealRecipe>[number];
+type FoodNutritionComponent = NonNullable<FoodNutritionAnalysis['components']>[number];
+
 const normalizeMealFoodName = (value: string) =>
   normalizeFoodText(value).replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 
@@ -246,6 +249,108 @@ function combineMealWithFallback(
   };
 }
 
+function buildPhotoComponents(
+  items: ParsedMealPart[],
+  estimates: UnverifiedFoodEstimate[],
+  unresolved: string[],
+  idPrefix: string,
+  language: AppLanguage,
+): FoodNutritionComponent[] {
+  const groupedItems = new Map<string, ParsedMealPart[]>();
+  for (const item of items) {
+    const group = groupedItems.get(item.id) ?? [];
+    group.push(item);
+    groupedItems.set(item.id, group);
+  }
+
+  const components: FoodNutritionComponent[] = [];
+  for (const [referenceId, parts] of groupedItems) {
+    try {
+      const result = calculateMeal(parts, true, language);
+      components.push({
+        id: `${idPrefix}-reference-${referenceId}`,
+        status: 'ready',
+        productName: result.productName,
+        identifiedFoods: result.identifiedFoods.slice(0, 12),
+        calories: result.calories,
+        protein: result.protein,
+        carbs: result.carbs,
+        fat: result.fat,
+        fiber: result.fiber,
+        sugar: result.sugar,
+        sodium: result.sodium,
+        potassium: result.potassium,
+        basis: '100g',
+        confidence: 'low',
+        sourceType: 'estimate',
+        sourceId: result.sourceId,
+        sourceUrl: result.sourceUrl,
+        portionGrams: result.portionGrams,
+        portionDescription: result.portionDescription,
+        notes: result.notes,
+        missingDetails: [],
+      });
+    } catch {
+      // Never return nutrition for an item that the reference calculator rejected.
+    }
+  }
+
+  estimates.forEach((estimate, index) => {
+    const portionNote = estimate.portionType === 'visual'
+      ? (language === 'en' ? 'Visual portion estimate.' : 'الكمية تقدير بصري من الصورة.')
+      : estimate.portionType === 'explicit'
+        ? (language === 'en' ? 'Portion based on the stated amount.' : 'الكمية مبنية على الوزن المذكور.')
+        : (language === 'en' ? 'Typical portion estimate.' : 'الكمية تقدير لحصة معتادة.');
+    components.push({
+      id: `${idPrefix}-estimate-${index + 1}`,
+      status: 'ready',
+      productName: estimate.name,
+      identifiedFoods: [estimate.name],
+      calories: estimate.calories,
+      protein: estimate.protein,
+      carbs: estimate.carbs,
+      fat: estimate.fat,
+      fiber: estimate.fiber,
+      sugar: estimate.sugar,
+      sodium: estimate.sodium,
+      potassium: estimate.potassium,
+      basis: '100g',
+      confidence: 'low',
+      sourceType: 'estimate',
+      portionGrams: estimate.grams,
+      portionDescription: `${Math.round(estimate.grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`,
+      notes: `${portionNote} ${language === 'en' ? 'Two independent estimates agreed within validation limits; this is not an official nutrition reference.' : 'اتفق تقديران مستقلان ضمن حدود التحقق؛ هذا ليس مرجعًا غذائيًا رسميًا.'}`,
+      missingDetails: [],
+    });
+  });
+
+  unresolved.forEach((name, index) => {
+    components.push({
+      id: `${idPrefix}-unknown-${index + 1}`,
+      status: 'needs_details',
+      productName: name,
+      identifiedFoods: [name],
+      calories: null,
+      protein: null,
+      carbs: null,
+      fat: null,
+      fiber: null,
+      sugar: null,
+      sodium: null,
+      potassium: null,
+      basis: '100g',
+      confidence: 'low',
+      sourceType: 'unknown',
+      notes: language === 'en'
+        ? 'This food could not be matched confidently, so it is not included in the total.'
+        : 'لم يتضح هذا المكوّن بما يكفي؛ لذلك لم يدخل في الإجمالي.',
+      missingDetails: [name],
+    });
+  });
+
+  return components.slice(0, 12);
+}
+
 type ParsedMealOutput = {
   items?: unknown;
   omittedComponents?: unknown;
@@ -333,6 +438,7 @@ async function evaluateParsedMeal(
   onUsage: ((model: string, usage: unknown) => Promise<void>) | undefined,
   language: AppLanguage,
   applySingleExplicitMass = true,
+  componentIdPrefix = 'photo',
 ) {
   const parsedItems = parseMealRecipe(parsed);
   const rejectedIds = incompatibleMealReferenceIds(details, parsedItems);
@@ -394,6 +500,11 @@ async function evaluateParsedMeal(
       ? calculateMeal(items, Boolean(imageBase64), language, unresolvedComponents, allIdentifiedFoods)
       : null;
   }
+  const components = imageBase64
+    ? buildPhotoComponents(items, verifiedFallback, unresolvedComponents, componentIdPrefix, language)
+    : undefined;
+  const attachComponents = <T extends FoodNutritionAnalysis>(analysis: T): T =>
+    components ? { ...analysis, components } : analysis;
   if (verifiedFallback.length) {
     const analysis = combineMealWithFallback(referenceMeal, verifiedFallback, allIdentifiedFoods, language, Boolean(imageBase64));
     if (unresolvedComponents.length) {
@@ -402,7 +513,7 @@ async function evaluateParsedMeal(
         : `لم تُحسب هذه المكونات لأنها لم تجتز التحقق المستقل: ${unresolvedComponents.join('، ')}.`;
       return {
         analysis: {
-          ...analysis,
+          ...attachComponents(analysis),
           status: 'needs_details',
           missingDetails: unresolvedComponents.slice(0, 6),
           notes: `${analysis.notes} ${omittedNote}`.slice(0, 500),
@@ -410,7 +521,7 @@ async function evaluateParsedMeal(
         unresolvedComponents,
       };
     }
-    return { analysis, unresolvedComponents: [] };
+    return { analysis: attachComponents(analysis), unresolvedComponents: [] };
   }
   if (!referenceMeal) {
     if (!allIdentifiedFoods.length) return { analysis: null, unresolvedComponents };
@@ -418,7 +529,7 @@ async function evaluateParsedMeal(
     const productName = allIdentifiedFoods.join(english ? ', ' : '، ').slice(0, 120);
     return {
       unresolvedComponents,
-      analysis: {
+      analysis: attachComponents({
         status: 'needs_details' as const,
         productName,
         identifiedFoods: allIdentifiedFoods,
@@ -446,7 +557,7 @@ async function evaluateParsedMeal(
             ? 'Two independent AI estimates did not agree closely enough, so no nutrition values were added. Clarify the food or use a nutrition label.'
             : 'لم يتقارب التقديران المستقلان بما يكفي، لذلك لم نضف قيمًا غذائية. وضّح الطعام أو استخدم ملصق القيم الغذائية.'),
         missingDetails: [english ? 'Add preparation details, portion weight, or a nutrition label' : 'أضف طريقة التحضير أو وزن الحصة أو ملصق القيم الغذائية'],
-      },
+      }),
     };
   }
   if (unresolvedComponents.length) {
@@ -463,7 +574,7 @@ async function evaluateParsedMeal(
         : ' لم يتقارب التقديران المستقلان لبقية المكونات بما يكفي؛ لذلك لم تُحسب.');
     return {
       analysis: {
-        ...referenceMeal,
+        ...attachComponents(referenceMeal),
         status: 'needs_details',
         missingDetails: unresolvedComponents.slice(0, 6),
         notes: `${referenceMeal.notes}${note}`.slice(0, 500),
@@ -471,7 +582,7 @@ async function evaluateParsedMeal(
       unresolvedComponents,
     };
   }
-  return { analysis: referenceMeal, unresolvedComponents };
+  return { analysis: attachComponents(referenceMeal), unresolvedComponents };
 }
 
 function parseDetectedMeals(value: unknown, language: AppLanguage) {
@@ -528,6 +639,7 @@ async function estimateDetectedMeals(
         onUsage,
         language,
         false,
+        group.id,
       );
     } catch {
       return {
@@ -535,6 +647,7 @@ async function estimateDetectedMeals(
         status: 'needs_details',
         productName: group.name,
         identifiedFoods: group.identifiedFoods,
+        components: buildPhotoComponents([], [], group.identifiedFoods, group.id, language),
         calories: null,
         protein: null,
         carbs: null,
@@ -564,6 +677,9 @@ async function estimateDetectedMeals(
       status: complete ? 'ready' : 'needs_details',
       productName: group.name || result?.productName || (language === 'en' ? 'Meal' : 'وجبة'),
       identifiedFoods,
+      components: result && 'components' in result && Array.isArray(result.components)
+        ? result.components as FoodNutritionComponent[]
+        : [],
       calories: complete ? result.calories : null,
       protein: complete ? result.protein : null,
       carbs: complete ? result.carbs : null,
@@ -638,6 +754,7 @@ async function estimateDetectedMeals(
     notes: notes.slice(0, 500),
     missingDetails,
     meals,
+    components: meals.flatMap(meal => meal.components ?? []).slice(0, 12),
   };
 }
 

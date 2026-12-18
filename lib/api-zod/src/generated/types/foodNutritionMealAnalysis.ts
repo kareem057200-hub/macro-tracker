@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FoodNutritionComponentAnalysis } from './foodNutritionComponentAnalysis';
 import type { FoodNutritionMealAnalysisBasis } from './foodNutritionMealAnalysisBasis';
 import type { FoodNutritionMealAnalysisConfidence } from './foodNutritionMealAnalysisConfidence';
 import type { FoodNutritionMealAnalysisSourceType } from './foodNutritionMealAnalysisSourceType';
@@ -28,6 +29,11 @@ export interface FoodNutritionMealAnalysis {
      * @items.maxLength 60
      */
   identifiedFoods: string[];
+  /**
+     * Individually recognized foods within this plate, with separate approximate portions.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
   /**
      * @minimum 0
      * @maximum 1200

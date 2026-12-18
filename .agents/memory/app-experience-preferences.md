@@ -21,11 +21,11 @@ The owner wants compatible cloud updates offered when opening the app, applied o
 
 **How to apply:** Explain native-build limitations honestly; never promise every possible native change can be delivered over the air or restart the app without approval.
 
-The owner wants multiple polished color palettes, a system/light/dark screen mode, and a customizable accent color. Navy-and-cyan remains the default; botanical-and-coral is the previous appearance users can choose.
+The owner wants multiple polished color palettes, a system/light/dark screen mode, and a customizable accent color. Dark charcoal-and-gold is the default for devices without saved appearance choices; preserve existing saved palettes and modes, including navy-and-cyan and botanical-and-coral.
 
-**Why:** The owner corrected the theme labels, explicitly requested blue as the default appearance, and asked for more theme choices and mode customization.
+**Why:** The owner previously requested blue as the default, then explicitly changed the app-wide default to charcoal-and-gold.
 
-**How to apply:** Default only users without a saved preference to navy. Keep palette, mode and accent choices per-device, and apply them across the app and native status bar.
+**How to apply:** Default only devices without saved appearance choices to charcoal-and-gold in dark mode. Keep palette, mode and accent choices per-device, and apply them across the app and native status bar.
 
 The home nutrition summary should let users swipe between macro totals and additional nutrients to reduce vertical space.
 

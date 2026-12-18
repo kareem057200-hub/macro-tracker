@@ -57,10 +57,10 @@ function WorkoutSessionFallback() {
 
 function completionEncouragement(completedSets: number) {
   switch (completedSets % 5) {
-    case 0: return tx('أحسنت! التزامك اليوم يصنع فرقًا أكبر من أي يوم مثالي.');
+    case 0: return tx('أحسنت! التزامك اليوم يصنع فرقًا أكبر من أي يوم مثالي ✨');
     case 1: return tx('أنجزت ما وعدت به نفسك. خذ وقتك للتعافي وارجع أقوى.');
-    case 2: return tx('كل جلسة مكتملة خطوة واضحة نحو هدفك. عمل رائع.');
-    case 3: return tx('قوتك تظهر في الاستمرار، وليس في يوم واحد فقط.');
+    case 2: return tx('كل جلسة مكتملة خطوة واضحة نحو هدفك. عمل رائع 🌟');
+    case 3: return tx('قوتك تظهر في الاستمرار، وليس في يوم واحد فقط 💪');
     default: return tx('تمرينك اكتمل. احتفل بتقدمك واستعد للجلسة القادمة.');
   }
 }
@@ -450,7 +450,7 @@ function WorkoutSessionContent() {
               <View style={logicalStyle([styles.completionIcon, { backgroundColor: colors.primary }])}>
                 <Feather name="check" size={28} color={colors.primaryForeground} />
               </View>
-              <Heading title={tx('أنهيت تمرينك!')} subtitle={completionSummary.planName} />
+              <Heading title={tx('أنهيت تمرينك! 🎉')} subtitle={completionSummary.planName} />
             </View>
             <Card style={logicalStyle([styles.completionCard, { borderColor: colors.primary }])}>
               <Text style={logicalStyle([styles.completionMessage, { color: colors.foreground }])}>
@@ -459,7 +459,7 @@ function WorkoutSessionContent() {
                 {tx('{0} مجموعة مكتملة', completionSummary.completedSets)} · {completionSummary.exerciseCount} {tx('تمارين')}
               </Text>
               <Text style={logicalStyle([styles.completionCaption, { color: colors.mutedForeground }])}>
-                {tx('تم حفظ أوزانك وعداتك للمقارنة في جلساتك القادمة.')}</Text>
+                {tx('تم حفظ أوزانك وعداتك للمقارنة في جلساتك القادمة. ✨')}</Text>
             </Card>
             <ActionButton
               title={tx('العودة إلى تماريني')}

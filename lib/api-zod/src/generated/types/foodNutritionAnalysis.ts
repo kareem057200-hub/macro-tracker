@@ -9,6 +9,7 @@ import type { FoodNutritionAnalysisBasis } from './foodNutritionAnalysisBasis';
 import type { FoodNutritionAnalysisConfidence } from './foodNutritionAnalysisConfidence';
 import type { FoodNutritionAnalysisSourceType } from './foodNutritionAnalysisSourceType';
 import type { FoodNutritionAnalysisStatus } from './foodNutritionAnalysisStatus';
+import type { FoodNutritionComponentAnalysis } from './foodNutritionComponentAnalysis';
 import type { FoodNutritionMealAnalysis } from './foodNutritionMealAnalysis';
 
 export interface FoodNutritionAnalysis {
@@ -99,6 +100,11 @@ export interface FoodNutritionAnalysis {
      * @items.maxLength 120
      */
   missingDetails: string[];
+  /**
+     * Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
   /**
      * Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.
      * @maxItems 6

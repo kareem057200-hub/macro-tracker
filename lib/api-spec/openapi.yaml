@@ -1552,6 +1552,12 @@ components:
             type: string
             minLength: 1
             maxLength: 120
+        components:
+          type: array
+          maxItems: 12
+          description: Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.
+          items:
+            $ref: "#/components/schemas/FoodNutritionComponentAnalysis"
         meals:
           type: array
           maxItems: 6
@@ -1578,6 +1584,113 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+        status:
+          type: string
+          enum: [ready, needs_details]
+        productName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        identifiedFoods:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        components:
+          type: array
+          maxItems: 12
+          description: Individually recognized foods within this plate, with separate approximate portions.
+          items:
+            $ref: "#/components/schemas/FoodNutritionComponentAnalysis"
+        calories:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 1200
+        protein:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        carbs:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fat:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fiber:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        sugar:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        sodium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+        potassium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+        basis:
+          type: string
+          enum: ["100g", "100ml"]
+        confidence:
+          type: string
+          enum: [medium, low]
+        sourceType:
+          type: string
+          enum: [estimate, unknown]
+        sourceId:
+          type: string
+          maxLength: 300
+        sourceUrl:
+          type: string
+          format: uri
+          maxLength: 500
+        portionGrams:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 10000
+        portionDescription:
+          type: string
+          maxLength: 300
+        notes:
+          type: string
+          minLength: 1
+          maxLength: 500
+        missingDetails:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+      required:
+        - id
+        - status
+        - productName
+        - identifiedFoods
+        - calories
+        - protein
+        - carbs
+        - fat
+        - basis
+        - confidence
+        - sourceType
+        - notes
+        - missingDetails
+    FoodNutritionComponentAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 60
         status:
           type: string
           enum: [ready, needs_details]

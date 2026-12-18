@@ -772,6 +772,131 @@ export const FoodNutritionAnalysisSourceType = {
   catalog: 'catalog',
 } as const;
 
+export type FoodNutritionComponentAnalysisStatus = typeof FoodNutritionComponentAnalysisStatus[keyof typeof FoodNutritionComponentAnalysisStatus];
+
+
+export const FoodNutritionComponentAnalysisStatus = {
+  ready: 'ready',
+  needs_details: 'needs_details',
+} as const;
+
+export type FoodNutritionComponentAnalysisBasis = typeof FoodNutritionComponentAnalysisBasis[keyof typeof FoodNutritionComponentAnalysisBasis];
+
+
+export const FoodNutritionComponentAnalysisBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export type FoodNutritionComponentAnalysisConfidence = typeof FoodNutritionComponentAnalysisConfidence[keyof typeof FoodNutritionComponentAnalysisConfidence];
+
+
+export const FoodNutritionComponentAnalysisConfidence = {
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export type FoodNutritionComponentAnalysisSourceType = typeof FoodNutritionComponentAnalysisSourceType[keyof typeof FoodNutritionComponentAnalysisSourceType];
+
+
+export const FoodNutritionComponentAnalysisSourceType = {
+  estimate: 'estimate',
+  unknown: 'unknown',
+} as const;
+
+export interface FoodNutritionComponentAnalysis {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  id: string;
+  status: FoodNutritionComponentAnalysisStatus;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  productName: string;
+  /**
+     * @maxItems 12
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
+  identifiedFoods: string[];
+  /**
+     * @minimum 0
+     * @maximum 1200
+     * @nullable
+     */
+  calories: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  protein: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  carbs: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fat: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fiber?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  sugar?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  sodium?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  potassium?: number | null;
+  basis: FoodNutritionComponentAnalysisBasis;
+  confidence: FoodNutritionComponentAnalysisConfidence;
+  sourceType: FoodNutritionComponentAnalysisSourceType;
+  /** @maxLength 300 */
+  sourceId?: string;
+  /** @maxLength 500 */
+  sourceUrl?: string;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  notes: string;
+  /**
+     * @maxItems 6
+     * @items.minLength 1
+     * @items.maxLength 120
+     */
+  missingDetails: string[];
+}
+
 export type FoodNutritionMealAnalysisStatus = typeof FoodNutritionMealAnalysisStatus[keyof typeof FoodNutritionMealAnalysisStatus];
 
 
@@ -822,6 +947,11 @@ export interface FoodNutritionMealAnalysis {
      * @items.maxLength 60
      */
   identifiedFoods: string[];
+  /**
+     * Individually recognized foods within this plate, with separate approximate portions.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
   /**
      * @minimum 0
      * @maximum 1200
@@ -985,6 +1115,11 @@ export interface FoodNutritionAnalysis {
      * @items.maxLength 120
      */
   missingDetails: string[];
+  /**
+     * Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
   /**
      * Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.
      * @maxItems 6

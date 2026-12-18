@@ -226,7 +226,11 @@ test('photo with separate meals returns each one and sums their complete nutriti
   });
   const body = await (await meal('', true)).json();
   assert.equal(body.status, 'ready');
+  assert.equal(AnalyzeFoodNutritionResponse.safeParse(body).success, true);
   assert.equal(body.meals.length, 2);
+  assert.equal(body.components.length, 3);
+  assert(body.components.some((component: { productName: string }) => /أرز/.test(component.productName)));
+  assert(body.components.some((component: { productName: string }) => /دجاج/.test(component.productName)));
   assert.deepEqual(body.meals.map((item: { productName: string }) => item.productName), ['وجبة البيض', 'وجبة الأرز والدجاج']);
   assert(body.meals.every((item: { status: string }) => item.status === 'ready'));
   assert.match(body.meals[0].sourceId, /USDA-FDC-173424/);
@@ -267,6 +271,9 @@ test('unknown meal stays separate and is excluded from the combined total', asyn
   assert.equal(body.meals[0].status, 'ready');
   assert.equal(body.meals[1].status, 'needs_details');
   assert.equal(body.meals[1].calories, null);
+  assert.equal(body.components.length, 2);
+  assert(body.components.some((component: { status: string; calories: number | null }) =>
+    component.status === 'needs_details' && component.calories === null));
   assert.equal(body.portionGrams, 50);
   assert.match(body.notes, /لم تُحسب وجبة واحدة/);
 });
@@ -328,10 +335,17 @@ test('mixed photo names the recognized ingredients in the diary entry', async ()
   });
   const body = await (await meal('بيض مع توست وتونة', true)).json();
   assert.equal(body.status, 'ready');
+  assert.equal(AnalyzeFoodNutritionResponse.safeParse(body).success, true);
   assert.match(body.productName, /بيض/);
   assert.match(body.productName, /خبز/);
   assert.match(body.productName, /تونة/);
   assert.doesNotMatch(body.productName, /وجبة متعددة المكونات/);
+  assert.equal(body.components.length, 3);
+  assert(body.components.every((component: { status: string; sourceType: string; portionGrams: number }) =>
+    component.status === 'ready' && component.sourceType === 'estimate' && component.portionGrams > 0));
+  assert(body.components.some((component: { productName: string }) => /بيض/.test(component.productName)));
+  assert(body.components.some((component: { productName: string }) => /خبز/.test(component.productName)));
+  assert(body.components.some((component: { productName: string }) => /تونة/.test(component.productName)));
 });
 
 test('does not substitute 90/10 ground beef for explicitly requested 5% veal', async () => {
