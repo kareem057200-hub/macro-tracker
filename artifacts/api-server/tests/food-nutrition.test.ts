@@ -5,8 +5,13 @@ import express from "express";
 import { AnalyzeFoodNutritionResponse } from "@workspace/api-zod";
 import router from "../src/routes/food-nutrition";
 import { setResponse, setResponses, callCount, lastRequest } from "./fixtures/food-nutrition-ai";
-import { setProductWebSources } from "./fixtures/product-web-connectors";
-import { normalizeProductWebSources, nutritionFromWebEvidence } from "../src/lib/product-web-search";
+import { productWebSearchCalls, setProductWebSources } from "./fixtures/product-web-connectors";
+import {
+  buildProductWebQueries,
+  normalizeProductWebSources,
+  nutritionFromWebEvidence,
+  searchProductWeb,
+} from "../src/lib/product-web-search";
 
 const valid = {
   status: "ready",
@@ -215,6 +220,62 @@ test('product web facts require exact matching source and verbatim evidence', ()
       { title: 'Duplicate', url: 'https://example.test/item', snippets: ['Calories: 20 kcal'] },
     ] },
   }), [{ title: 'Valid page', url: 'https://example.test/item', snippet: 'Calories: 10 kcal' }]);
+});
+
+test('product web search uses independent queries and the package language', async () => {
+  setProductWebSources([{
+    title: 'Unrelated Flatbread',
+    url: 'https://foods.example.test/unrelated-flatbread',
+    snippets: ['Calories 210 kcal. Protein 7 g. Carbohydrates 41 g. Fat 2 g. Serving size 100 g.'],
+  }]);
+  const queries = buildProductWebQueries('Protein Flatbreads Plain Multiseed', 'beFIT', 'ar');
+  assert.equal(queries.length, 3);
+  assert.equal(queries[0].searchLanguage, 'en');
+  assert.match(queries[0].query, /beFIT.*Protein Flatbreads Plain Multiseed/);
+  assert.doesNotMatch(queries[1].query, /beFIT/i);
+  assert.equal(queries[2].searchLanguage, 'ar');
+  assert.match(queries[2].query, /القيم الغذائية/);
+
+  await searchProductWeb('Protein Flatbreads Plain Multiseed', 'beFIT', 'ar');
+  assert.equal(productWebSearchCalls.length, 3);
+  assert.deepEqual(productWebSearchCalls.map((call) => call.searchLanguage), ['en', 'en', 'ar']);
+  assert.match(productWebSearchCalls[0].query, /nutrition facts/i);
+  assert.match(productWebSearchCalls[2].query, /القيم الغذائية/);
+  setProductWebSources([]);
+});
+
+test('web evidence matches singular product terms but rejects a different flavor', () => {
+  const url = 'https://foods.example.test/befit/plain-multiseed';
+  const source = {
+    title: 'beFIT Protein Flatbread Plain Multiseed',
+    url,
+    snippet: 'Serving size 1 flatbread (60 g). Calories 120 kcal. Protein 17 g. Total Carbohydrate 18 g. Total Fat 3 g.',
+  };
+  const evidence = {
+    productMatch: 'exact',
+    sourceUrl: url,
+    basisAmount: 60,
+    basisUnit: 'g',
+    calories: 120,
+    protein: 17,
+    carbs: 18,
+    fat: 3,
+    evidence: {
+      basis: 'Serving size 1 flatbread (60 g)',
+      calories: 'Calories 120 kcal',
+      protein: 'Protein 17 g',
+      carbs: 'Total Carbohydrate 18 g',
+      fat: 'Total Fat 3 g',
+    },
+  };
+  assert.equal(
+    nutritionFromWebEvidence(evidence, [source], 'Protein Flatbreads Plain Multiseed', 'beFIT')?.protein,
+    28.33,
+  );
+  assert.equal(
+    nutritionFromWebEvidence(evidence, [source], 'Protein Flatbreads Chocolate Multiseed', 'beFIT'),
+    null,
+  );
 });
 
 test('matched web source can supply complete values with the cited link', async () => {

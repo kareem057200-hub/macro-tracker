@@ -21,16 +21,113 @@ export type ProductWebNutrition = {
 };
 
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000;
+const EMPTY_OR_UNVERIFIED_CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 100;
 const sourceCache = new Map<string, { expiresAt: number; sources: ProductWebSource[] }>();
 const GENERIC_PRODUCT_WORDS = new Set([
-  'food', 'product', 'nutrition', 'facts', 'protein', 'brand', 'pack', 'serving', 'size',
-  'غذاء', 'منتج', 'بروتين',
+  'food', 'product', 'nutrition', 'facts', 'label', 'brand', 'pack', 'serving', 'size',
+  'calories', 'kcal', '100g', '100ml', 'غذاء', 'منتج', 'تغذية', 'تغذيه', 'حقائق',
+  'ملصق', 'حصة', 'حصه', 'حجم', 'سعرات', 'السعرات', 'القيم', 'الغذائية', 'الغذائيه',
 ]);
+const ARABIC_NUTRITION_QUERY = 'القيم الغذائية السعرات البروتين الكربوهيدرات الدهون';
+const ENGLISH_NUTRITION_QUERY = 'nutrition facts calories protein carbs fat';
+const MAX_PRODUCT_SEARCH_QUERIES = 3;
+const MAX_PRODUCT_SEARCH_SOURCES = 12;
 
 function cleanText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
   return value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength);
+}
+
+function normalizeToken(value: string): string {
+  let token = value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[أإآٱ]/gu, 'ا')
+    .replace(/ى/gu, 'ي')
+    .replace(/ة/gu, 'ه')
+    .replace(/\u0640/gu, '')
+    .toLocaleLowerCase();
+
+  if (token === 'loaves') return 'loaf';
+  if (token === 'berries') return 'berry';
+  if (token.length > 5 && token.endsWith('ies')) return `${token.slice(0, -3)}y`;
+  if (token.length > 4 && token.endsWith('s') && !/(?:ss|us|is)$/.test(token)) {
+    token = token.slice(0, -1);
+  }
+  return token;
+}
+
+function tokens(value: string): string[] {
+  const matches = value.match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu) ?? [];
+  const result: string[] = [];
+  for (const match of matches) {
+    const normalized = normalizeToken(match);
+    if (normalized) result.push(normalized);
+    if (/[-']/u.test(match)) {
+      for (const part of match.split(/[-']/u)) {
+        const normalizedPart = normalizeToken(part);
+        if (normalizedPart) result.push(normalizedPart);
+      }
+    }
+  }
+  return result;
+}
+
+function informativeTokens(value: string): string[] {
+  return [...new Set(tokens(value).filter((token) => token.length > 2 && !GENERIC_PRODUCT_WORDS.has(token)))];
+}
+
+export type ProductWebQuery = {
+  query: string;
+  searchLanguage: 'ar' | 'en';
+};
+
+export function buildProductWebQueries(
+  productName: string,
+  brand: string,
+  language: 'ar' | 'en',
+): ProductWebQuery[] {
+  const name = cleanText(productName, 160);
+  const maker = cleanText(brand, 100);
+  if (!name) return [];
+
+  const identity = `${maker} ${name}`;
+  const arabicLetters = (identity.match(/\p{Script=Arabic}/gu) ?? []).length;
+  const latinLetters = (identity.match(/[A-Za-z]/gu) ?? []).length;
+  const identityLanguage = arabicLetters > latinLetters ? 'ar' : 'en';
+  const nameTokens = informativeTokens(name);
+  const shortName = nameTokens.slice(0, 3).join(' ');
+  const candidates: ProductWebQuery[] = [
+    {
+      query: [maker, name, identityLanguage === 'ar' ? ARABIC_NUTRITION_QUERY : ENGLISH_NUTRITION_QUERY]
+        .filter(Boolean).join(' ').slice(0, 600),
+      searchLanguage: identityLanguage,
+    },
+    {
+      query: [name, 'nutrition facts 100g'].filter(Boolean).join(' ').slice(0, 600),
+      searchLanguage: 'en',
+    },
+    {
+      query: [
+        maker,
+        shortName,
+        language === 'ar' ? 'القيم الغذائية 100 غ' : 'nutrition label 100g',
+      ].filter(Boolean).join(' ').slice(0, 600),
+      searchLanguage: language,
+    },
+  ];
+
+  const seen = new Set<string>();
+  return candidates
+    .filter((item) => item.query.trim().length > 0)
+    .filter((item) => {
+      const key = `${item.searchLanguage}:${tokens(item.query).join(' ')}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_PRODUCT_SEARCH_QUERIES);
 }
 
 function httpsUrl(value: unknown): string | null {
@@ -67,23 +164,38 @@ export function normalizeProductWebSources(payload: unknown): ProductWebSource[]
     if (!url || !title || !key || seen.has(key) || snippets.length === 0) continue;
     seen.add(key);
     sources.push({ title, url, snippet: snippets.join('\n').slice(0, 1000) });
-    if (sources.length >= 6) break;
+    if (sources.length >= 10) break;
   }
   return sources;
 }
 
-export function buildProductWebQuery(productName: string, brand: string): string {
-  return [...new Set([brand, productName]
-    .map((value) => cleanText(value, 120))
-    .filter(Boolean))]
-    .join(' ')
-    .concat(' nutrition facts product label')
-    .slice(0, 600);
+function canonicalSourceKey(value: string): string {
+  try {
+    const url = new URL(value);
+    url.hash = '';
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(?:utm_.+|fbclid|gclid|ref|source)$/i.test(key)) url.searchParams.delete(key);
+    }
+    return url.toString().toLocaleLowerCase();
+  } catch {
+    return value.toLocaleLowerCase();
+  }
 }
 
-function tokens(value: string): string[] {
-  return (value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
-    .map((token) => token.normalize('NFD').replace(/\p{Diacritic}/gu, ''));
+function productSourceScore(
+  source: ProductWebSource,
+  productName: string,
+  brand: string,
+): number {
+  const sourceTokens = new Set(tokens(`${source.title} ${source.snippet}`));
+  const productTokens = informativeTokens(productName);
+  const brandTokens = informativeTokens(brand);
+  const nameMatches = productTokens.filter((token) => sourceTokens.has(token)).length;
+  const brandMatches = brandTokens.filter((token) => sourceTokens.has(token)).length;
+  const titleTokens = new Set(tokens(source.title));
+  const titleMatches = productTokens.filter((token) => titleTokens.has(token)).length;
+  const hasBrand = brandTokens.length === 0 || brandMatches === brandTokens.length;
+  return nameMatches * 3 + titleMatches * 2 + brandMatches * 5 - (hasBrand ? 0 : 12);
 }
 
 function exactProductMatch(
@@ -92,15 +204,50 @@ function exactProductMatch(
   brand: string,
 ): boolean {
   const sourceTokens = new Set(tokens(`${source.title} ${source.snippet}`));
-  const productTokens = [...new Set(tokens(productName))]
-    .filter((token) => token.length > 2 && !GENERIC_PRODUCT_WORDS.has(token));
-  const brandTokens = [...new Set(tokens(brand))]
-    .filter((token) => token.length > 2 && !GENERIC_PRODUCT_WORDS.has(token));
-  const productMatch = (productTokens.length >= 2 || brandTokens.length > 0)
-    && productTokens.every((token) => sourceTokens.has(token));
-  const brandMatch = brandTokens.length === 0
-    || brandTokens.some((token) => sourceTokens.has(token));
+  const productTokens = informativeTokens(productName);
+  const brandTokens = informativeTokens(brand);
+  const productMatch = productTokens.length > 0 && productTokens.every((token) => sourceTokens.has(token));
+  const brandMatch = brandTokens.length === 0 || brandTokens.every((token) => sourceTokens.has(token));
   return productMatch && brandMatch;
+}
+
+function hasCompleteNutritionEvidence(source: ProductWebSource): boolean {
+  const text = source.snippet.toLocaleLowerCase();
+  const hasCalories = /calor|kcal|energy|السعرات|طاقة/u.test(text);
+  const hasProtein = /protein|بروتين/u.test(text);
+  const hasCarbs = /carbohydrat|carbs|كربوهيدرات/u.test(text);
+  const hasFat = /(?:total\s+)?fat|دهون/u.test(text);
+  const hasBasis = /100\s*(?:g|gr|gram|ml|milliliter|مل|غ)|serving\s*size|حجم\s*الحصة|حصة/u.test(text);
+  return hasCalories && hasProtein && hasCarbs && hasFat && hasBasis && evidenceNumbers(text).length >= 5;
+}
+
+function mergeProductWebSources(
+  existing: ProductWebSource[],
+  incoming: ProductWebSource[],
+  productName: string,
+  brand: string,
+): ProductWebSource[] {
+  const byUrl = new Map<string, ProductWebSource>();
+  for (const source of [...existing, ...incoming]) {
+    const key = canonicalSourceKey(source.url);
+    const current = byUrl.get(key);
+    if (!current) {
+      byUrl.set(key, source);
+      continue;
+    }
+    const snippets = [...new Set([
+      ...current.snippet.split('\n'),
+      ...source.snippet.split('\n'),
+    ].map((snippet) => cleanText(snippet, 700)).filter(Boolean))];
+    byUrl.set(key, {
+      ...current,
+      title: current.title.length >= source.title.length ? current.title : source.title,
+      snippet: snippets.join('\n').slice(0, 1400),
+    });
+  }
+  return [...byUrl.values()]
+    .sort((a, b) => productSourceScore(b, productName, brand) - productSourceScore(a, productName, brand))
+    .slice(0, MAX_PRODUCT_SEARCH_SOURCES);
 }
 
 function evidenceNumbers(evidence: string): number[] {
@@ -181,34 +328,61 @@ export async function searchProductWeb(
   brand: string,
   language: 'ar' | 'en',
 ): Promise<ProductWebSource[]> {
-  const query = buildProductWebQuery(productName, brand);
-  if (!productName.trim() || query === ' nutrition facts product label') return [];
+  const queries = buildProductWebQueries(productName, brand, language);
+  if (queries.length === 0) return [];
 
-  const cacheKey = `${language}:${query.toLocaleLowerCase()}`;
+  const cacheKey = `${language}:${informativeTokens(productName).join(' ')}:${informativeTokens(brand).join(' ')}`;
   const now = Date.now();
   const cached = sourceCache.get(cacheKey);
   if (cached && cached.expiresAt > now) return cached.sources;
 
-  const params = new URLSearchParams({
-    q: query,
-    country: 'SA',
-    search_lang: language,
-    count: '6',
-    maximum_number_of_urls: '6',
-    maximum_number_of_snippets_per_url: '3',
-    maximum_number_of_tokens: '3000',
-    context_threshold_mode: 'lenient',
-  });
   const connectors = new ReplitConnectors();
-  const response = await connectors.proxy(
-    'brave',
-    `/res/v1/llm/context?${params.toString()}`,
-    { method: 'GET', headers: { Accept: 'application/json' } },
-  );
-  if (!response.ok) throw new Error(`Brave product search failed with HTTP ${response.status}`);
+  let sources: ProductWebSource[] = [];
+  let lastError: unknown;
+  for (const item of queries) {
+    const params = new URLSearchParams({
+      q: item.query,
+      country: 'SA',
+      search_lang: item.searchLanguage,
+      count: '8',
+      maximum_number_of_urls: '8',
+      maximum_number_of_snippets_per_url: '4',
+      maximum_number_of_snippets: '24',
+      maximum_number_of_tokens: '4500',
+      maximum_number_of_tokens_per_url: '1200',
+      context_threshold_mode: 'lenient',
+      enable_source_metadata: 'true',
+    });
+    try {
+      const response = await connectors.proxy(
+        'brave',
+        `/res/v1/llm/context?${params.toString()}`,
+        { method: 'GET', headers: { Accept: 'application/json' } },
+      );
+      if (!response.ok) {
+        lastError = new Error(`Brave product search failed with HTTP ${response.status}`);
+        break;
+      }
 
-  const sources = normalizeProductWebSources(await response.json());
-  sourceCache.set(cacheKey, { expiresAt: now + CACHE_TTL_MS, sources });
+      const nextSources = normalizeProductWebSources(await response.json());
+      sources = mergeProductWebSources(sources, nextSources, productName, brand);
+      if (sources.some((source) =>
+        exactProductMatch(source, productName, brand) && hasCompleteNutritionEvidence(source)
+      )) break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  if (sources.length === 0 && lastError) throw lastError;
+
+  const hasVerifiedCandidate = sources.some((source) =>
+    exactProductMatch(source, productName, brand) && hasCompleteNutritionEvidence(source)
+  );
+  sourceCache.set(cacheKey, {
+    expiresAt: now + (hasVerifiedCandidate ? CACHE_TTL_MS : EMPTY_OR_UNVERIFIED_CACHE_TTL_MS),
+    sources,
+  });
   for (const [key, item] of sourceCache) {
     if (item.expiresAt <= now) sourceCache.delete(key);
   }
