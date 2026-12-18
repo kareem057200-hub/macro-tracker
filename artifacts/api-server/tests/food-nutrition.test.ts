@@ -82,6 +82,20 @@ async function identifyProduct(output: unknown) {
   });
 }
 
+async function searchProductByName(productName: string, brand: string) {
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Forwarded-For": `192.0.2.${++requestId}` },
+    body: JSON.stringify({
+      sessionConsent: true,
+      identificationOnly: true,
+      productName,
+      brand,
+      details: "",
+    }),
+  });
+}
+
 async function meal(details: string, image = false) {
   return fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -276,6 +290,45 @@ test('web evidence matches singular product terms but rejects a different flavor
     nutritionFromWebEvidence(evidence, [source], 'Protein Flatbreads Chocolate Multiseed', 'beFIT'),
     null,
   );
+});
+
+test('corrected product names can run a web search without sending the photos again', async () => {
+  const productName = 'NorthStar Clear Protein Cocoa Drink';
+  const brand = 'NorthStar';
+  const sourceUrl = 'https://foods.example.test/northstar-clear-cocoa';
+  const snippet = 'Serving size 250 ml. Calories 120 kcal. Protein 20 g. Carbohydrates 5 g. Total Fat 2 g.';
+  setProductWebSources([{ title: productName, url: sourceUrl, snippets: [snippet] }]);
+  setResponse({
+    productMatch: 'exact',
+    sourceUrl,
+    basisAmount: 250,
+    basisUnit: 'ml',
+    calories: 120,
+    protein: 20,
+    carbs: 5,
+    fat: 2,
+    evidence: {
+      basis: 'Serving size 250 ml',
+      calories: 'Calories 120 kcal',
+      protein: 'Protein 20 g',
+      carbs: 'Carbohydrates 5 g',
+      fat: 'Total Fat 2 g',
+    },
+  });
+  const before = callCount;
+  const response = await searchProductByName(productName, brand);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, 'ready');
+  assert.equal(body.productName, productName);
+  assert.equal(body.brand, brand);
+  assert.equal(body.sourceType, 'web');
+  assert.equal(body.basis, '100ml');
+  assert.equal(body.calories, 48);
+  assert.equal(body.protein, 8);
+  assert.equal(callCount, before + 1);
+  assert.equal(productWebSearchCalls.length, 1);
+  setProductWebSources([]);
 });
 
 test('matched web source can supply complete values with the cited link', async () => {

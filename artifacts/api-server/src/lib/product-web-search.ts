@@ -28,6 +28,8 @@ const GENERIC_PRODUCT_WORDS = new Set([
   'food', 'product', 'nutrition', 'facts', 'label', 'brand', 'pack', 'serving', 'size',
   'calories', 'kcal', '100g', '100ml', 'غذاء', 'منتج', 'تغذية', 'تغذيه', 'حقائق',
   'ملصق', 'حصة', 'حصه', 'حجم', 'سعرات', 'السعرات', 'القيم', 'الغذائية', 'الغذائيه',
+  'and', 'the', 'with', 'from', 'for', 'this', 'that', 'per', 'of', 'to', 'in', 'on',
+  'at', 'by', 'or', 'as', 'في', 'من', 'او', 'على',
 ]);
 const ARABIC_NUTRITION_QUERY = 'القيم الغذائية السعرات البروتين الكربوهيدرات الدهون';
 const ENGLISH_NUTRITION_QUERY = 'nutrition facts calories protein carbs fat';
@@ -75,7 +77,11 @@ function tokens(value: string): string[] {
 }
 
 function informativeTokens(value: string): string[] {
-  return [...new Set(tokens(value).filter((token) => token.length > 2 && !GENERIC_PRODUCT_WORDS.has(token)))];
+  return [...new Set(tokens(value).filter((token) =>
+    token.length >= 2
+    && !/^\d+(?:g|gr|kg|ml|l|oz|lb)$/i.test(token)
+    && !GENERIC_PRODUCT_WORDS.has(token)
+  ))];
 }
 
 export type ProductWebQuery = {
@@ -160,7 +166,7 @@ export function normalizeProductWebSources(payload: unknown): ProductWebSource[]
     const snippets = Array.isArray(source.snippets)
       ? source.snippets.map((snippet) => cleanText(snippet, 700)).filter(Boolean).slice(0, 3)
       : [];
-    const key = url?.toLowerCase();
+    const key = url ? canonicalSourceKey(url) : null;
     if (!url || !title || !key || seen.has(key) || snippets.length === 0) continue;
     seen.add(key);
     sources.push({ title, url, snippet: snippets.join('\n').slice(0, 1000) });
@@ -176,7 +182,7 @@ function canonicalSourceKey(value: string): string {
     for (const key of [...url.searchParams.keys()]) {
       if (/^(?:utm_.+|fbclid|gclid|ref|source)$/i.test(key)) url.searchParams.delete(key);
     }
-    return url.toString().toLocaleLowerCase();
+    return url.toString();
   } catch {
     return value.toLocaleLowerCase();
   }

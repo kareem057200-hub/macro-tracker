@@ -1942,7 +1942,9 @@
   "اختر الوجبات التي أكلتها": "Choose the meals you ate",
   "انضافت {0} وجبات إلى يومك ✨": "{0} meals were added to today ✨",
   "أدخل كمية صالحة لكل مكوّن محدد لاحتساب الإجمالي.": "Enter a valid amount for each selected component to calculate the total.",
-  "أعد البحث باسم المنتج": "Search again by product name",
+  "أعد البحث في الويب والمكتبة": "Search the web and catalog again",
+  "اكتب اسم المنتج لإعادة البحث في الويب والمكتبة.": "Enter the product name to search the web and catalog again.",
+  "تعذر البحث": "Search failed",
   "اكتب اسم المنتج أو العلامة للبحث في المكتبة.": "Enter a product name or brand to search the catalog.",
   "تعذر الاتصال بمكتبة المنتجات. تحقق من الإنترنت وحاول البحث مرة أخرى.": "Could not reach the product catalog. Check your connection and try again.",
   "لم نجد منتجًا ببيانات غذائية مكتملة. جرّب الاسم المختصر أو امسح الباركود.": "No product with complete nutrition data was found. Try a shorter name or scan the barcode."

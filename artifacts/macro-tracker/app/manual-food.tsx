@@ -301,9 +301,59 @@ export default function ManualFoodScreen() {
     }
   };
 
-  const retryCatalogSearch = () => {
+  const retryProductSearch = async () => {
+    const searchName = name.trim();
+    if (!searchName) {
+      setCatalogMessage(tx('اكتب اسم المنتج لإعادة البحث في الويب والمكتبة.'));
+      return;
+    }
+    if (!aiConsent) {
+      Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
+      return;
+    }
+
     const token = gateRef.current.next();
-    void searchCatalogByName(name, brand, token);
+    setAnalyzing(true);
+    setCatalogSearching(false);
+    setCatalogMatches([]);
+    setCatalogMessage('');
+    setSelectedCatalogFood(null);
+    setAnalysis(null);
+    setEditedAfterAnalysis(false);
+    setCalories('');
+    setProtein('');
+    setCarbs('');
+    setFat('');
+    try {
+      const result = await analyzeMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          identificationOnly: true,
+          productName: searchName,
+          brand: brand.trim(),
+          details: '',
+        },
+      });
+      if (!gateRef.current.isCurrent(token)) return;
+      const next = fieldsFromAnalysis(result, { name: searchName, brand, calories: '', protein: '', carbs: '', fat: '', basis });
+      setAnalysis(result);
+      setName(next.name);
+      setBrand(next.brand);
+      setBasis(next.basis);
+      setReferenceAmount('100');
+      setCalories(next.calories);
+      setProtein(next.protein);
+      setCarbs(next.carbs);
+      setFat(next.fat);
+      setAnalyzing(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await searchCatalogByName(next.name, next.brand, token);
+    } catch (error) {
+      if (!gateRef.current.isCurrent(token)) return;
+      setAnalyzing(false);
+      setCatalogSearching(false);
+      Alert.alert(tx('تعذر البحث'), readAiError(error));
+    }
   };
 
   const analyzeNutrition = async () => {
@@ -657,21 +707,21 @@ export default function ManualFoodScreen() {
           {catalogMessage ? (
             <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{catalogMessage}</Text>
           ) : null}
-          {photoPurpose === 'front' && name.trim() ? (
+          {frontPhotoBase64 && name.trim() ? (
             <Pressable
               accessibilityRole="button"
               disabled={catalogSearching || isAnalyzing}
-              onPress={retryCatalogSearch}
+              onPress={() => void retryProductSearch()}
               style={logicalStyle([
                 styles.photoButton,
                 styles.catalogRetry,
                 { backgroundColor: colors.muted, opacity: catalogSearching || isAnalyzing ? 0.6 : 1 },
               ])}
-              testID="retry-product-catalog-search"
+              testID="retry-product-search"
             >
               <Feather name="search" size={16} color={colors.primary} />
               <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
-                {tx('أعد البحث باسم المنتج')}
+                {tx('أعد البحث في الويب والمكتبة')}
               </Text>
             </Pressable>
           ) : null}
