@@ -536,7 +536,7 @@ export default function WorkoutsScreen() {
         </Pressable>
         <View style={logicalStyle(styles.topBarTitle)}>
           <Text style={logicalStyle([styles.kicker, { color: colors.mutedForeground }])}>{tx('تدريبك بطريقتك')}</Text>
-          <Heading title={tx('تماريني')} subtitle={tx('أنشئ جداولك وسجّل كل مجموعة.')} />
+          <Heading title={tx('تماريني')} subtitle={tx('وش تمرينك اليوم؟ 💪 أنشئ جدولك أو سجّل كل مجموعة.')} />
         </View>
       </View>
 

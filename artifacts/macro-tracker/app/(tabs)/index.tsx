@@ -860,7 +860,7 @@ export default function TodayScreen() {
             <Feather name="coffee" size={18} color={colors.accentForeground} />
           </View>
           <View style={logicalStyle(styles.suggestionContent)}>
-            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('وش تأكل بعد؟')}</Text>
+            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('وجبتك الجاية؟ ✨')}</Text>
             <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>
               {remainingMeals > 0
                 ? tx('{0} وجبات متبقية · {1} سعرة', remainingMeals, remaining)

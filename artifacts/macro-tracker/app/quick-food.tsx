@@ -540,7 +540,7 @@ export default function QuickFoodScreen() {
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
       >
-        <Heading title={tx('وش أكلت؟')} subtitle={tx('اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة.')} />
+        <Heading title={tx('وش أكلت اليوم؟ 🍽️')} subtitle={tx('اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة.')} />
 
         <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])} accessibilityRole="tablist">
           {MODES.map((m) => {

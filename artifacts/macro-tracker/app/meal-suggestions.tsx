@@ -357,7 +357,7 @@ export default function MealSuggestionsScreen() {
           <Feather name="arrow-right" size={20} color={colors.foreground} />
         </Pressable>
         <View style={logicalStyle(styles.headingWrap)}>
-          <Heading title={tx('اقتراحات وجباتك')} subtitle={tx('قارن وجباتك وخطط لما تبقّى من اليوم')} />
+          <Heading title={tx('نختار وجبتك الجاية ✨')} subtitle={tx('قارن وجباتك وخطط لما تبقّى من اليوم')} />
         </View>
       </View>
 
@@ -429,7 +429,7 @@ export default function MealSuggestionsScreen() {
             </View>
             <View style={logicalStyle(styles.aiHeaderCopy)}>
               <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>
-                {tx('ابتكر وجبة تناسب يومك')}</Text>
+                {tx('ابتكر وجبة تناسب يومك ✨')}</Text>
               <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
                 {tx('وصفة جديدة من الذكاء الاصطناعي ضمن السعرات والماكروز المتبقية.')}</Text>
             </View>
