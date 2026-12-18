@@ -60,6 +60,21 @@ async function analyze(output: unknown) {
   });
 }
 
+async function identifyProduct(output: unknown) {
+  setResponse(output);
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Forwarded-For": `192.0.2.${++requestId}` },
+    body: JSON.stringify({
+      sessionConsent: true,
+      identificationOnly: true,
+      details: "",
+      imageBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=",
+      imageMimeType: "image/png",
+    }),
+  });
+}
+
 async function meal(details: string, image = false) {
   return fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -72,6 +87,32 @@ async function meal(details: string, image = false) {
     }),
   });
 }
+
+test("front-only product photos return identity but never AI-generated nutrition", async () => {
+  const response = await identifyProduct({
+    ...valid,
+    productName: "زبادي يوناني",
+    brand: "المراعي",
+    calories: 260,
+    protein: 20,
+    carbs: 18,
+    fat: 12,
+    fiber: 3,
+    sugar: 8,
+    sodium: 100,
+    potassium: 200,
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, "needs_details");
+  assert.equal(body.productName, "زبادي يوناني");
+  assert.equal(body.brand, "المراعي");
+  assert.equal(body.sourceType, "unknown");
+  assert.equal(body.confidence, "low");
+  for (const key of ["calories", "protein", "carbs", "fat", "fiber", "sugar", "sodium", "potassium"]) {
+    assert.equal(body[key], null, key);
+  }
+});
 
 test('quick meal supplies a reference portion without AI or manual calories', async () => {
   const before = callCount;

@@ -1447,6 +1447,9 @@ components:
         imageMimeType:
           type: string
           enum: [image/jpeg, image/png, image/webp]
+        identificationOnly:
+          type: boolean
+          description: Identify a packaged product from its front only; nutrition must come from the product catalog.
         productName:
           type: string
           maxLength: 120

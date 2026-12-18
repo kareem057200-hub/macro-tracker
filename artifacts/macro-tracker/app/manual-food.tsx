@@ -25,6 +25,7 @@ import {
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 import { normalizeNutritionLabel } from '@/lib/nutrition-label';
+import { defaultConsumedAmount } from '@/lib/package-quantity';
 import { createRequestGate, fieldsFromAnalysis, nutritionMetaForSave } from '@/lib/manual-food-analysis';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -87,6 +88,7 @@ export default function ManualFoodScreen() {
   const [details, setDetails] = useState('');
   const [photoUri, setPhotoUri] = useState('');
   const [photoBase64, setPhotoBase64] = useState('');
+  const [photoPurpose, setPhotoPurpose] = useState<'front' | 'label'>('front');
   const [aiConsent, setAiConsent] = useState(false);
   const [analysis, setAnalysis] = useState<FoodNutritionAnalysis | null>(null);
   const [catalogMatches, setCatalogMatches] = useState<FoodProduct[]>([]);
@@ -119,6 +121,16 @@ export default function ManualFoodScreen() {
     setCatalogSearching(false);
   };
 
+  const selectPhotoPurpose = (next: 'front' | 'label') => {
+    if (next === photoPurpose) return;
+    cancelPendingAnalysis();
+    setPhotoPurpose(next);
+    setAnalysis(null);
+    setCatalogMatches([]);
+    setCatalogMessage('');
+    setSelectedCatalogFood(null);
+  };
+
   const chooseBasis = (next: '100g' | '100ml') => {
     if (next === basis) return;
     markNumbersEdited();
@@ -137,6 +149,7 @@ export default function ManualFoodScreen() {
     setFat(String(food.fat));
     setBasis(food.nutritionBasis ?? '100g');
     setReferenceAmount('100');
+    setAmount(defaultConsumedAmount(food.packageQuantity, food.nutritionBasis ?? '100g'));
   };
 
   const choosePhoto = async (source: 'camera' | 'library') => {
@@ -211,6 +224,7 @@ export default function ManualFoodScreen() {
       const result = await analyzeMutation.mutateAsync({
         data: {
           sessionConsent: true,
+          identificationOnly: photoPurpose === 'front' && !!photoBase64,
           productName: name.trim(),
           brand: brand.trim(),
           details: details.trim(),
@@ -254,12 +268,14 @@ export default function ManualFoodScreen() {
           if (seenProducts.has(key)) return false;
           seenProducts.add(key);
           return true;
-        }).slice(0, 4);
+        }).slice(0, 6);
         setCatalogMatches(completeProducts);
         cacheProductResults(completeProducts);
         setCatalogMessage(completeProducts.length > 0
-          ? tx('هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة قبل اختيارها.')
-          : tx('لم نجد تطابقًا مكتمل الماكروز. راجع القيم التي قرأناها من الملصق أو أضف التفاصيل يدويًا.'));
+          ? tx('هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة والحجم قبل اختيارها.')
+          : photoPurpose === 'front' && photoBase64
+            ? tx('لم نجد تطابقًا في المكتبة. جرّب صورة أوضح أو امسح الباركود أو صوّر ملصق التغذية.')
+            : tx('لم نجد تطابقًا مكتمل الماكروز. راجع القيم التي قرأناها من الملصق أو أضف التفاصيل يدويًا.'));
         setCatalogSearching(false);
       }
     } catch (error) {
@@ -325,6 +341,8 @@ export default function ManualFoodScreen() {
   })();
   const hasAiValues = analysis?.status === 'ready' && !selectedCatalogFood && !editedAfterAnalysis;
   const isAnalyzing = analyzing || analyzeMutation.isPending;
+  const packageSizes = [...new Set(catalogMatches.map((food) => food.packageQuantity?.trim()).filter(Boolean))];
+  const hasDifferentPackageSizes = packageSizes.length > 1;
 
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -361,9 +379,9 @@ export default function ManualFoodScreen() {
               <Feather name="zap" size={17} color={colors.primary} />
             </View>
             <View style={logicalStyle(styles.aiHeadingText)}>
-              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{tx('استخراج الماكروز بالذكاء الاصطناعي')}</Text>
+              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{tx('تعرّف على المنتج أو اقرأ الملصق')}</Text>
               <Text style={logicalStyle([styles.aiHint, { color: colors.mutedForeground }])}>
-                {tx('صوّر المنتج من جهة جدول التغذية؛ نقرأ الملصق ونبحث عن مطابقات في المكتبة. راجع الاسم والقيم قبل الإضافة.')}</Text>
+                {tx('صوّر واجهة العبوة أو ملصق التغذية. عند تصوير الواجهة فقط نبحث عن اسم المنتج في مكتبة Open Food Facts، ولا نخمن الماكروز من الاسم. راجع الحجم والقيم قبل الإضافة.')}</Text>
             </View>
           </View>
           {photoUri ? (
@@ -384,6 +402,32 @@ export default function ManualFoodScreen() {
               </Pressable>
             </View>
           ) : null}
+          <View style={logicalStyle(styles.photoModes)} accessibilityRole="radiogroup">
+            {([
+              { value: 'front', label: tx('واجهة المنتج') },
+              { value: 'label', label: tx('ملصق التغذية') },
+            ] as const).map((option) => {
+              const active = photoPurpose === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  onPress={() => selectPhotoPurpose(option.value)}
+                  style={logicalStyle([
+                    styles.photoModeButton,
+                    { backgroundColor: active ? colors.primary : colors.muted },
+                  ])}
+                  testID={`food-photo-purpose-${option.value}`}
+                >
+                  <Text style={logicalStyle([
+                    styles.photoModeText,
+                    { color: active ? colors.primaryForeground : colors.foreground },
+                  ])}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <View style={logicalStyle(styles.photoActions)}>
             <Pressable
               accessibilityRole="button"
@@ -392,7 +436,9 @@ export default function ManualFoodScreen() {
               testID="food-photo-camera"
             >
               <Feather name="camera" size={16} color={colors.primary} />
-              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>{tx('صوّر ملصق المنتج')}</Text>
+              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
+                {photoPurpose === 'front' ? tx('صوّر واجهة المنتج') : tx('صوّر جدول التغذية')}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -401,7 +447,9 @@ export default function ManualFoodScreen() {
               testID="food-photo-library"
             >
               <Feather name="image" size={16} color={colors.primary} />
-              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>{tx('أرفق صورة المنتج')}</Text>
+              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
+                {photoPurpose === 'front' ? tx('اختر صورة الواجهة') : tx('أرفق صورة الملصق')}
+              </Text>
             </Pressable>
           </View>
           <Field
@@ -430,7 +478,7 @@ export default function ManualFoodScreen() {
               {tx('أسمح بتحليل الصورة أو التفاصيل لهذه الجلسة عبر OpenAI من خلال Replit. لا تُحفظ الصورة في حسابك، وقد يستخدم التحليل رصيد AI.')}</Text>
           </Pressable>
           <ActionButton
-            title={tx('حلّل الصورة واستخرج الماكروز')}
+            title={photoPurpose === 'front' ? tx('ابحث عن المنتج') : tx('حلّل الصورة واستخرج الماكروز')}
             onPress={() => void analyzeNutrition()}
             loading={isAnalyzing}
             disabled={isAnalyzing || !aiConsent || (!photoBase64 && !details.trim())}
@@ -485,6 +533,10 @@ export default function ManualFoodScreen() {
           {catalogMatches.length > 0 ? (
             <View style={logicalStyle(styles.catalogMatches)}>
               <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>{tx('مطابقات محتملة من Open Food Facts')}</Text>
+              {hasDifferentPackageSizes ? (
+                <Text style={logicalStyle([styles.analysisNote, { color: colors.primary }])}>
+                  {tx('وجدنا أحجام عبوات مختلفة. اختر الحجم المطابق لمنتجك؛ ستُجهّز كمية العبوة تلقائيًا إذا كان وزنها واضحًا.')}</Text>
+              ) : null}
               {catalogMatches.map((food, index) => {
                 const isSelected = selectedCatalogFood?.id === food.id;
                 const confidenceLabel = food.nutritionConfidence === 'high'
@@ -522,7 +574,9 @@ export default function ManualFoodScreen() {
                       <View style={logicalStyle(styles.catalogMatchName)}>
                         <Text style={logicalStyle([styles.catalogProductName, { color: colors.foreground }])}>{food.name}</Text>
                         <Text style={logicalStyle([styles.analysisBasis, { color: colors.mutedForeground }])}>
-                          {food.brand || tx('علامة غير محددة')} {tx(' · لكل 100 ')}{foodAmountUnit(food)}
+                          {food.brand || tx('علامة غير محددة')} {food.packageQuantity
+                            ? tx(' · حجم العبوة: {0}', food.packageQuantity)
+                            : tx(' · حجم العبوة غير مسجل')} {tx(' · لكل 100 ')}{foodAmountUnit(food)}
                         </Text>
                       </View>
                     </View>
@@ -543,7 +597,9 @@ export default function ManualFoodScreen() {
           ) : null}
           {selectedCatalogFood ? (
             <Text style={logicalStyle([styles.analysisNote, { color: colors.primary }])}>
-              {tx('تم اختيار بيانات المكتبة. أكمل الكمية والوجبة ثم احفظ لإضافتها.')}</Text>
+              {selectedCatalogFood.packageQuantity
+                ? tx('تم اختيار بيانات المكتبة. عُبئت كمية العبوة إن أمكن؛ عدّلها إذا أكلت جزءًا منها.')
+                : tx('تم اختيار بيانات المكتبة. لم يتضح وزن العبوة؛ أدخل الكمية التي أكلتها قبل الحفظ.')}</Text>
           ) : null}
         </Card>
         <Card style={logicalStyle(styles.form)}>
@@ -600,7 +656,17 @@ export default function ManualFoodScreen() {
               </Text>
             )}
           </View>
-          <Field label={tx('الكمية التي أكلتها ({0})', unit)} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" testID="manual-grams" />
+          <Field
+            label={tx('الكمية التي أكلتها ({0})', unit)}
+            value={amount}
+            onChangeText={setAmount}
+            keyboardType="decimal-pad"
+            placeholder={selectedCatalogFood ? tx('أدخل الوزن') : '100'}
+            hint={selectedCatalogFood && !amount
+              ? tx('لم يتضح وزن العبوة؛ اكتب عدد الغرامات أو الملليلترات التي أكلتها.')
+              : undefined}
+            testID="manual-grams"
+          />
           <Field
             label={tx('اسم الوجبة')}
             value={meal}
@@ -639,6 +705,9 @@ const styles = StyleSheet.create({
   aiTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   aiHint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
   photoActions: { flexDirection: 'row-reverse', gap: 9 },
+  photoModes: { flexDirection: 'row-reverse', gap: 8 },
+  photoModeButton: { flex: 1, minHeight: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  photoModeText: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   photoButton: { flex: 1, minHeight: 42, borderRadius: 13, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
   photoButtonText: { fontSize: 11, fontWeight: '700' },
   photoPreviewWrap: { alignSelf: 'flex-end', position: 'relative' },

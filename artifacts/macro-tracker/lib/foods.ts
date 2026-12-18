@@ -21,6 +21,7 @@ export type FoodProduct = {
   barcode?: string;
   image?: string;
   serving?: string;
+  packageQuantity?: string;
   catalog?: FoodCatalog;
   marketCountry?: 'Saudi Arabia';
   marketCountries?: string[];
@@ -42,6 +43,7 @@ export type IncompleteFoodProduct = {
   brand: string;
   barcode?: string;
   image?: string;
+  packageQuantity?: string;
   source: 'Open Food Facts';
   catalog?: FoodCatalog;
   marketCountry?: 'Saudi Arabia';
@@ -216,7 +218,8 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
     ...(potassium === null ? {} : { potassium }),
     barcode: product.code,
     image: product.image_front_url,
-    serving: product.serving_size || product.quantity,
+    serving: product.serving_size?.trim() || product.quantity?.trim() || undefined,
+    packageQuantity: product.quantity?.trim() || undefined,
     catalog,
     ...productLocations(product),
     nutritionIsApproximate: isApproximate,
@@ -251,6 +254,7 @@ function toSearchProduct(product: ApiProduct, catalog: FoodCatalog): FoodSearchP
     brand: firstBrand(product.brands),
     barcode: product.code,
     image: product.image_front_url,
+    packageQuantity: product.quantity?.trim() || undefined,
     source: 'Open Food Facts',
     catalog,
     ...productLocations(product),

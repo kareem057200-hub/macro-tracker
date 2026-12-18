@@ -648,6 +648,7 @@ export const AnalyzeFoodNutritionBody = zod.object({
   "sessionConsent": zod.boolean(),
   "imageBase64": zod.string().min(analyzeFoodNutritionBodyImageBase64Min).max(analyzeFoodNutritionBodyImageBase64Max).optional(),
   "imageMimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+  "identificationOnly": zod.boolean().optional().describe('Identify a packaged product from its front only; nutrition must come from the product catalog.'),
   "productName": zod.string().max(analyzeFoodNutritionBodyProductNameMax).optional(),
   "brand": zod.string().max(analyzeFoodNutritionBodyBrandMax).optional(),
   "details": zod.string().max(analyzeFoodNutritionBodyDetailsMax),

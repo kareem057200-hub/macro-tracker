@@ -725,6 +725,8 @@ export interface FoodNutritionAnalysisInput {
      */
   imageBase64?: string;
   imageMimeType?: FoodNutritionAnalysisInputImageMimeType;
+  /** Identify a packaged product from its front only; nutrition must come from the product catalog. */
+  identificationOnly?: boolean;
   /** @maxLength 120 */
   productName?: string;
   /** @maxLength 120 */
