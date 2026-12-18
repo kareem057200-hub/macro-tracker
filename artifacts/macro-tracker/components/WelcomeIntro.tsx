@@ -11,6 +11,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  StatusBar,
   Text,
   useWindowDimensions,
   View,
@@ -19,7 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@/components/SafeFeather';
-import { useColors } from '@/hooks/useColors';
+import palette from '@/constants/colors';
 
 export const WELCOME_INTRO_KEY = 'makroz.welcomeIntro.v1';
 
@@ -75,7 +76,6 @@ export function WelcomeIntro() {
 
 function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () => void }) {
   useUiLanguage();
-  const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [index, setIndex] = useState(0);
@@ -85,6 +85,18 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
   const dir = useRef(1);
 
   const compact = height < 700;
+  const lightPalette = palette.themes.forest.light;
+  const colors = {
+    background: lightPalette.background,
+    card: lightPalette.card,
+    foreground: lightPalette.foreground,
+    mutedForeground: lightPalette.mutedForeground,
+    primary: lightPalette.primary,
+    primaryForeground: lightPalette.primaryForeground,
+    protein: lightPalette.protein,
+    border: lightPalette.border,
+    muted: lightPalette.muted,
+  };
   const webTop = Platform.OS === 'web' ? 67 : 0;
   const webBottom = Platform.OS === 'web' ? 34 : 0;
   const imageH = Math.min(height * (compact ? 0.36 : 0.44), width * 1.1);
@@ -128,6 +140,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => (index > 0 ? go(index - 1) : undefined)}>
       <View style={logicalStyle([styles.root, { backgroundColor: colors.background }])}>
+        <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
         <View style={logicalStyle([styles.hero, { height: imageH + insets.top + webTop }])}>
           <Animated.View style={logicalStyle([StyleSheet.absoluteFill, { opacity: anim, transform: [{ scale: imgScale }] }])}>
             <Image source={slide.image} style={logicalStyle(styles.heroImg)} resizeMode="cover" accessibilityIgnoresInvertColors accessible accessibilityLabel={slide.kicker} />
@@ -241,7 +254,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   hero: { width: '100%', overflow: 'hidden' },
   heroImg: { width: '100%', height: '100%' },
-  heroFade: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 28, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  heroFade: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 32, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skip: { minHeight: 44, minWidth: 64, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: 'Inter_600SemiBold', fontSize: 15 },

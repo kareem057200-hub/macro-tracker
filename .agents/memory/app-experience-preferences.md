@@ -45,11 +45,11 @@ The owner also wants a last-seven-days macro-distribution donut with grams, ener
 
 **How to apply:** Calculate shares from estimated macro energy (4 kcal/g for protein and carbs, 9 kcal/g for fat); calculate averages across logged days and state both assumptions clearly.
 
-The owner wants the whole app to feel coherent, calm, and easy for people to use. BMI needs an explanation in plain language, including what a value such as 24.5 means for an adult.
+The owner wants the whole app to feel coherent, calm, and easy for people to use. First-use onboarding should feel bright, elegant, and welcoming rather than gloomy. BMI needs an explanation in plain language, including what a value such as 24.5 means for an adult.
 
-**Why:** The owner requested an app-wide usability and consistency improvement and asked whether 24.5 is normal or overweight.
+**Why:** The owner requested an app-wide usability and consistency improvement, shared a bright onboarding reference, and asked whether 24.5 is normal or overweight.
 
-**How to apply:** Keep explanations nonjudgmental, show adult BMI ranges with the screening-not-diagnosis caveat, and do not apply adult cutoffs to anyone under 18; their interpretation requires age- and growth-based assessment.
+**How to apply:** Use a warm, light onboarding treatment without changing the app-wide charcoal-and-gold default. Keep explanations nonjudgmental, show adult BMI ranges with the screening-not-diagnosis caveat, and do not apply adult cutoffs to anyone under 18; their interpretation requires age- and growth-based assessment.
 
 Macro cards should use lightweight food-themed drawings: chicken for protein, grains for carbohydrates, and an oil drop for fat.
 
