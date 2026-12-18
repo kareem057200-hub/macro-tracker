@@ -210,7 +210,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
     const searchName = productName?.trim() || details.trim();
     const searchBrand = brand?.trim() || '';
     let authorized = false;
-    await requirePaidAi(req, res, () => { authorized = true; });
+    await requirePaidAi(req, res, () => { authorized = true; }, { allowDevelopmentPreview: true });
     if (!authorized) return;
 
     const language = requestLanguage(req);
