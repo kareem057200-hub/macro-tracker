@@ -106,7 +106,7 @@ export function calculateNutritionEstimate(profile: PersonalProfile): NutritionE
     sexAdjustment;
   const maintenanceCalories = bmr * ACTIVITY_MULTIPLIERS[profile.activityLevel];
   const goalFactor = profile.goal === 'lose' ? 0.85 : profile.goal === 'gain' ? 1.08 : 1;
-  const calorieTarget = Math.max(1200, Math.round((maintenanceCalories * goalFactor) / 50) * 50);
+  const calorieTarget = Math.round((maintenanceCalories * goalFactor) / 50) * 50;
   const protein = Math.min(
     Math.round(profile.currentWeightKg * 1.6),
     Math.floor((calorieTarget * 0.35) / 4),

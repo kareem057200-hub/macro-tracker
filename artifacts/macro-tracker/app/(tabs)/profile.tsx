@@ -33,7 +33,9 @@ import {
   bmiCategory,
   calculateBmi,
   calculateMacroCalories,
+  calculateNutritionEstimate,
   isPersonalProfile,
+  type NutritionEstimate,
 } from '@/lib/nutrition-calculations';
 import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { MeasurementGuide } from '@/components/MeasurementGuide';
@@ -189,6 +191,10 @@ export default function ProgressScreen() {
   const [carbsGoal, setCarbsGoal] = useState(`${goals.carbs}`);
   const [fatGoal, setFatGoal] = useState(`${goals.fat}`);
   const [weightInput, setWeightInput] = useState('');
+  const [pendingWeightGoalUpdate, setPendingWeightGoalUpdate] = useState<{
+    kilograms: number;
+    estimate: NutritionEstimate | null;
+  } | null>(null);
   const [waterGoalInput, setWaterGoalInput] = useState(`${waterGoal}`);
   const [waist, setWaist] = useState('');
   const [hips, setHips] = useState('');
@@ -296,10 +302,38 @@ export default function ProgressScreen() {
       return;
     }
     setInputError(null);
-    addWeight(Math.round(value * 10) / 10);
-    setSavedNotice(tx('تم تسجيل الوزن؛ جارٍ حفظه. تابع حالة المزامنة أعلى الشاشة.'));
+    const kilograms = Math.round(value * 10) / 10;
+    addWeight(kilograms);
     setWeightInput('');
+    if (personalProfile) {
+      setPendingWeightGoalUpdate({
+        kilograms,
+        estimate: calculateNutritionEstimate({ ...personalProfile, currentWeightKg: kilograms }),
+      });
+      setSavedNotice('');
+    } else {
+      setPendingWeightGoalUpdate(null);
+      setSavedNotice(tx('تم تسجيل الوزن؛ جارٍ حفظه. تابع حالة المزامنة أعلى الشاشة.'));
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const keepCurrentGoals = () => {
+    setPendingWeightGoalUpdate(null);
+    setSavedNotice(tx('تم تسجيل الوزن؛ بقيت أهدافك كما هي.'));
+  };
+
+  const applyWeightBasedGoals = () => {
+    if (!pendingWeightGoalUpdate) return;
+    if (!pendingWeightGoalUpdate.estimate) {
+      setPendingWeightGoalUpdate(null);
+      jumpTo('goals');
+      setSavedNotice(tx('هذا الملف لا يتيح تقديرًا تلقائيًا؛ يمكنك تعديل الأهداف يدويًا.'));
+      return;
+    }
+    updateGoals(pendingWeightGoalUpdate.estimate.goals);
+    setPendingWeightGoalUpdate(null);
+    setSavedNotice(tx('تم تحديث الأهداف بناءً على وزنك الجديد.'));
   };
 
   const saveMeasurements = () => {
@@ -851,6 +885,19 @@ export default function ProgressScreen() {
           </Pressable>
         </View>
         {inputError?.section === 'weight' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="weight-input-error">{inputError.message}</Text> : null}
+        {pendingWeightGoalUpdate ? (
+          <View style={logicalStyle([styles.weightGoalPrompt, { backgroundColor: colors.secondary, borderColor: colors.border }])} testID="weight-goal-confirmation">
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.foreground }])}>
+              {tx('سجّلنا وزنك {0} كغ. هل تريد تحديث أهداف السعرات والماكروز؟', pendingWeightGoalUpdate.kilograms.toFixed(1))}
+            </Text>
+            {pendingWeightGoalUpdate.estimate ? (
+              <ActionButton title={tx('إعادة حساب الأهداف')} onPress={applyWeightBasedGoals} icon={<Feather name="refresh-cw" size={16} color={colors.primaryForeground} />} testID="recalculate-weight-goals" />
+            ) : (
+              <ActionButton title={tx('تعديل الأهداف يدويًا')} onPress={applyWeightBasedGoals} secondary testID="edit-weight-goals" />
+            )}
+            <ActionButton title={tx('الإبقاء على الأهداف')} onPress={keepCurrentGoals} secondary testID="keep-current-goals" />
+          </View>
+        ) : null}
         {sortedWeights.length > 0 ? (
           <View style={logicalStyle(styles.recentDates)}>
             {sortedWeights.slice(-4).reverse().map((entry) => (
@@ -1094,6 +1141,7 @@ const styles = StyleSheet.create({
   profileStatValue: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
   profileStatLabel: { fontSize: 9, textAlign: 'right' },
   weightCard: { gap: 14 },
+  weightGoalPrompt: { gap: 10, padding: 12, borderWidth: 1, borderRadius: 14 },
   waterCard: { gap: 14 },
   notificationsCard: { gap: 13 },
   bodyCard: { gap: 14 },

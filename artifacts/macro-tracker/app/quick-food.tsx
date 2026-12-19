@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseDecimalInput } from '@/lib/number-input';
 import { createRequestGate } from '@/lib/manual-food-analysis';
 import { describeQuickError, portionAmountFrom, scalePer100, type QuickProblem } from '@/lib/quick-meal-estimate';
-import { normalizeNutritionLabel } from '@/lib/nutrition-label';
+import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 type Mode = 'text' | 'photo' | 'voice';
@@ -411,7 +411,7 @@ export default function QuickFoodScreen() {
     nutrientValues = [normalized.calories, normalized.protein, normalized.carbs, normalized.fat];
   } catch (error) { labelError = error instanceof Error ? error.message : tx('راجع القيم والكمية المرجعية.'); }
   const hasNutrition = !labelError;
-  const validAmount = Number.isFinite(amountValue) && amountValue > 0 && amountValue <= 10000;
+  const validAmount = Number.isFinite(amountValue) && amountValue > 0 && amountValue <= MAX_DIARY_AMOUNT;
   const canAdd = Boolean(!busy && analysis && name.trim() && hasNutrition && validAmount);
   const totals = scalePer100(
     { calories: nutrientValues[0], protein: nutrientValues[1], carbs: nutrientValues[2], fat: nutrientValues[3] },
@@ -426,7 +426,7 @@ export default function QuickFoodScreen() {
     const grams = parseDecimalInput(multiMealAmounts[detectedMeal.id] ?? '') ?? Number.NaN;
     const hasNutrition = [detectedMeal.calories, detectedMeal.protein, detectedMeal.carbs, detectedMeal.fat]
       .every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
-    const valid = detectedMeal.status === 'ready' && hasNutrition && Number.isFinite(grams) && grams > 0 && grams <= 10000;
+    const valid = detectedMeal.status === 'ready' && hasNutrition && Number.isFinite(grams) && grams > 0 && grams <= MAX_DIARY_AMOUNT;
     return {
       analysis: detectedMeal,
       grams,
@@ -491,7 +491,7 @@ export default function QuickFoodScreen() {
       nutritionComplete: true,
       source: 'manual',
     };
-    addFood(food, meal, amountValue, diaryDateRef.current);
+    addFood(food, meal, amountValue, diaryDateRef.current, { saveAsCustom: false });
     // Drop media before leaving; nothing about the photo or audio is stored.
     setOwnPhoto('', '');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -526,7 +526,7 @@ export default function QuickFoodScreen() {
     }));
     if (!items.length) return;
     savingRef.current = true;
-    addFoods(items, meal, diaryDateRef.current);
+    addFoods(items, meal, diaryDateRef.current, { saveAsCustom: false });
     setOwnPhoto('', '');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     setSavedMessage(reviewingSeparateMeals

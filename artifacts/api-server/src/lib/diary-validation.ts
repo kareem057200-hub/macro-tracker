@@ -7,7 +7,7 @@ const date = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test
   new Date(`${x}T12:00:00Z`).toISOString().slice(0, 10) === x;
 const nutrients = (x: RecordValue) => ['calories', 'protein', 'carbs', 'fat'].every(k => number(x[k]));
 const food = (x: unknown): boolean => object(x) && id(x.id) && text(x.name) && text(x.brand) &&
-  nutrients(x) && ['manual', 'Open Food Facts'].includes(x.source) &&
+  nutrients(x) && ['manual', 'Open Food Facts', 'USDA FoodData Central'].includes(x.source) &&
   (x.nutritionBasis === undefined || ['100g', '100ml'].includes(x.nutritionBasis));
 const array = (x: unknown, predicate: (value: any) => boolean): boolean =>
   Array.isArray(x) && x.length <= 50000 && x.every(predicate);

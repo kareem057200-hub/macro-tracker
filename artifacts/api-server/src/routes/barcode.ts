@@ -1,29 +1,13 @@
 import { DecodeBarcodeImageBody } from "@workspace/api-zod";
+import { lt, sql } from "drizzle-orm";
 import { readBarcodes } from "zxing-wasm/reader";
 import { Router, type IRouter } from "express";
+import { barcodeRateLimitsTable, db } from "@workspace/db";
+import { BARCODE_RATE_LIMIT, isBarcodeRateLimited } from "../lib/barcode-rate-limit";
 
 const router: IRouter = Router();
 const maxImageBytes = 5 * 1024 * 1024;
 const maxBase64Characters = 7_000_000;
-const rateWindowMs = 5 * 60 * 1000;
-const rateLimit = 12;
-const requestsByAddress = new Map<string, { startedAt: number; count: number }>();
-
-function isRateLimited(address: string) {
-  const now = Date.now();
-  if (requestsByAddress.size > 1000) {
-    for (const [key, bucket] of requestsByAddress) {
-      if (now - bucket.startedAt >= rateWindowMs) requestsByAddress.delete(key);
-    }
-  }
-  const bucket = requestsByAddress.get(address);
-  if (!bucket || now - bucket.startedAt >= rateWindowMs) {
-    requestsByAddress.set(address, { startedAt: now, count: 1 });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > rateLimit;
-}
 
 router.post("/barcode/decode", async (req, res) => {
   const rawImage = req.body?.imageBase64;
@@ -51,7 +35,31 @@ router.post("/barcode/decode", async (req, res) => {
   }
 
   const clientAddress = req.ip ?? req.socket.remoteAddress ?? "unknown";
-  if (isRateLimited(clientAddress)) {
+  let rateLimited: boolean;
+  try {
+    rateLimited = await isBarcodeRateLimited({
+      increment: async (clientKey, windowStart) => {
+        const [record] = await db.insert(barcodeRateLimitsTable)
+          .values({ clientKey, windowStart, hits: 1 })
+          .onConflictDoUpdate({
+            target: [barcodeRateLimitsTable.clientKey, barcodeRateLimitsTable.windowStart],
+            set: { hits: sql`LEAST(${barcodeRateLimitsTable.hits} + 1, ${BARCODE_RATE_LIMIT + 1})` },
+          })
+          .returning({ hits: barcodeRateLimitsTable.hits });
+        if (!record) throw new Error("Barcode rate-limit counter was not returned");
+        return record.hits;
+      },
+      prune: async (olderThan) => {
+        await db.delete(barcodeRateLimitsTable)
+          .where(lt(barcodeRateLimitsTable.windowStart, olderThan));
+      },
+    }, clientAddress);
+  } catch (error) {
+    req.log.error({ err: error }, "Barcode rate-limit storage failed");
+    res.status(503).json({ error: "تعذر التحقق من حد المحاولات. حاول مرة أخرى بعد قليل." });
+    return;
+  }
+  if (rateLimited) {
     res.status(429).json({ error: "حاولت قراءة صور كثيرة. انتظر قليلًا ثم حاول مرة أخرى." });
     return;
   }

@@ -422,6 +422,11 @@ export default function ProfileSetupScreen() {
               ) : (
                 <Text style={logicalStyle(styles.noteText)}>{tx('تقدير السعرات يتغير حسب نشاطك وهدفك؛ يمكنك تعديل كل رقم قبل الحفظ.')}</Text>
               )}
+              {estimate && estimate.goals.calories < 1200 ? (
+                <Text style={logicalStyle(styles.noteText)} testID="low-calorie-estimate-note">
+                  {tx('التقدير أقل من 1200 سعرة؛ راجعه مع مختص قبل اعتماده.')}
+                </Text>
+              ) : null}
             </View>
             <View style={logicalStyle(styles.card)}>
               <View style={logicalStyle(styles.targetsHeader)}>

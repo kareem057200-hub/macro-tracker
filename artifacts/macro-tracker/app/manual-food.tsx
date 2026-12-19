@@ -24,7 +24,7 @@ import {
 } from '@/lib/foods';
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
-import { normalizeNutritionLabel } from '@/lib/nutrition-label';
+import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
 import { defaultConsumedAmount } from '@/lib/package-quantity';
 import {
   buildProductSearchQueries,
@@ -419,8 +419,8 @@ export default function ManualFoodScreen() {
     let per100 = { calories: values[0], protein: values[1], carbs: values[2], fat: values[3] };
     if (!name.trim()) return Alert.alert(tx('اسم المنتج مطلوب'), tx('اكتب اسم المنتج أولًا.'));
     if (!meal.trim()) return Alert.alert(tx('اسم الوجبة مطلوب'), tx('اكتب اسمًا للوجبة أو اختر أحد الخيارات.'));
-    if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0) {
-      return Alert.alert(tx('تحقق من القيم'), tx('أدخل أرقامًا صحيحة، والكمية يجب أن تكون أكبر من صفر.'));
+    if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0 || values[4] > MAX_DIARY_AMOUNT) {
+      return Alert.alert(tx('تحقق من القيم'), tx('أدخل أرقامًا صحيحة، والكمية يجب أن تكون من 1 إلى 10000 غ أو مل.'));
     }
     if (!selectedCatalogFood) {
       if (!labelPreview.ok) return Alert.alert(tx('تحقق من قيم الملصق'), labelPreview.error || tx('راجع القيم والكمية المحددة.'));

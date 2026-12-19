@@ -255,6 +255,7 @@ paths:
       operationId: decodeBarcodeImage
       tags: [barcode]
       summary: Find a retail barcode in an uploaded image
+      description: Remains available to guest users and uses a persistent, address-hashed rate limit.
       requestBody:
         required: true
         content:
@@ -288,6 +289,12 @@ paths:
                 $ref: "#/components/schemas/OpenaiError"
         "429":
           description: Too many image decoding requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: Rate-limit storage is unavailable
           content:
             application/json:
               schema:
@@ -494,6 +501,8 @@ paths:
       operationId: registerPushDevice
       tags: [push]
       summary: Register this device for opted-in broadcast notifications
+      security:
+        - ClerkBearerAuth: []
       requestBody:
         required: true
         content:
@@ -513,10 +522,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
     delete:
       operationId: unregisterPushDevice
       tags: [push]
       summary: Remove this device from broadcast notifications
+      security:
+        - ClerkBearerAuth: []
       requestBody:
         required: true
         content:
@@ -530,6 +547,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PushDeviceStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
   /account/favorites:
     post:
       operationId: syncAccountFavorites

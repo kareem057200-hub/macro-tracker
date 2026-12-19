@@ -4,9 +4,12 @@ const tx = (source: string, ...values: unknown[]): string => {
   return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
 };
 export type NutritionValues = { calories: number; protein: number; carbs: number; fat: number };
+export const MAX_DIARY_AMOUNT = 10_000;
+export const MAX_LABEL_REFERENCE_AMOUNT = 10_000;
+
 export function normalizeNutritionLabel(values: NutritionValues, labelAmount: number): NutritionValues {
-  if (!Number.isFinite(labelAmount) || labelAmount <= 0 || labelAmount > 100000)
-    throw new Error(tx('أدخل الكمية التي تخصها القيم، أكبر من صفر وحتى 100000 غ أو مل.'));
+  if (!Number.isFinite(labelAmount) || labelAmount <= 0 || labelAmount > MAX_LABEL_REFERENCE_AMOUNT)
+    throw new Error(tx('أدخل الكمية التي تخصها القيم، أكبر من صفر وحتى 10000 غ أو مل.'));
   const result = {} as NutritionValues;
   for (const key of ['calories', 'protein', 'carbs', 'fat'] as const) {
     const value = values[key] * 100 / labelAmount;
@@ -17,7 +20,7 @@ export function normalizeNutritionLabel(values: NutritionValues, labelAmount: nu
   return result;
 }
 export function nutritionForLabel(values: NutritionValues, specifiedAmount: number): NutritionValues {
-  if (!Number.isFinite(specifiedAmount) || specifiedAmount <= 0 || specifiedAmount > 100000)
+  if (!Number.isFinite(specifiedAmount) || specifiedAmount <= 0 || specifiedAmount > MAX_DIARY_AMOUNT)
     throw new Error(tx('أدخل كمية صحيحة أكبر من صفر.'));
   return {
     calories: values.calories * specifiedAmount / 100,

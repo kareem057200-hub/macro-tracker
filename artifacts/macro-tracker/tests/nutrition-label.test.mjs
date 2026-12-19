@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeNutritionLabel, nutritionForLabel } from '../lib/nutrition-label.ts';
+import { MAX_DIARY_AMOUNT, normalizeNutritionLabel, nutritionForLabel } from '../lib/nutrition-label.ts';
 
 test('30 g containing 100 kcal records 100 kcal for 30 g and 200 for 60 g', () => {
   const per100 = normalizeNutritionLabel({ calories: 100, protein: 3, carbs: 15, fat: 2 }, 30);
@@ -20,4 +20,10 @@ test('zero, missing, nonfinite or impossible label data cannot become accepted n
   assert.throws(() => normalizeNutritionLabel({ ...data, protein: -1 }, 30));
   assert.throws(() => normalizeNutritionLabel({ ...data, calories: NaN }, 30));
   assert.throws(() => normalizeNutritionLabel({ ...data, fat: 31 }, 30));
+});
+test('diary portions and nutrition label basis have a 10 kg upper bound', () => {
+  assert.equal(MAX_DIARY_AMOUNT, 10000);
+  assert.doesNotThrow(() => normalizeNutritionLabel({ calories: 100, protein: 3, carbs: 15, fat: 2 }, 10000));
+  assert.throws(() => normalizeNutritionLabel({ calories: 100, protein: 3, carbs: 15, fat: 2 }, 10001));
+  assert.throws(() => nutritionForLabel({ calories: 100, protein: 3, carbs: 15, fat: 2 }, 10001));
 });

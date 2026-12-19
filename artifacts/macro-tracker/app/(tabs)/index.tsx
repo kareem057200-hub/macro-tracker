@@ -33,6 +33,7 @@ import { StepActivityCard } from '@/components/StepActivity';
 import { calculateFoodLoggingStreak } from '@/lib/logging-streak';
 import { useFavorites } from '@/context/FavoritesContext';
 import { normalizeFoodDisplayName } from '@/lib/food-name-alias';
+import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
@@ -661,8 +662,8 @@ export default function TodayScreen() {
       setEntryAmountError(tx('أدخل كمية أكبر من صفر.'));
       return;
     }
-    if (amount > 100000) {
-      setEntryAmountError(tx('الحد الأقصى 100000.'));
+    if (amount > MAX_DIARY_AMOUNT) {
+      setEntryAmountError(tx('الحد الأقصى 10000 غ أو مل.'));
       return;
     }
 

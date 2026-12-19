@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDecimalInput, parseDecimalInRange } from '../lib/number-input.ts';
+import { compactDiaryEntries, compactDiaryFood, shouldSaveAsCustomFood } from '../lib/diary-food.ts';
 import {
   buildProductSearchQueries,
   fieldsFromAnalysis,
@@ -38,6 +39,47 @@ test('range check', () => {
   assert.equal(parseDecimalInRange('٧٥', 20, 500), 75);
   assert.equal(parseDecimalInRange('١٠', 20, 500), null);
   assert.equal(parseDecimalInRange('', 20, 500), null);
+});
+
+test('diary food snapshots retain nutrition provenance but omit product-only details', () => {
+  const compact = compactDiaryFood({
+    id: 'off-123', name: 'Food', brand: 'Brand', calories: 200, protein: 10, carbs: 20, fat: 5,
+    image: 'https://example.test/image.jpg', serving: '1 pack', packageQuantity: '250 g',
+    catalog: 'global', marketCountries: ['Saudi Arabia'], nutritionBasis: '100g',
+    nutritionConfidence: 'low', nutritionConfidenceReason: 'راجع الملصق',
+    nutritionComplete: true, source: 'Open Food Facts', sourceUrl: 'https://example.test/product',
+    recipe: { ingredients: [], servings: 1, yieldGrams: 100, notes: '' },
+  });
+  assert.equal(compact.calories, 200);
+  assert.equal(compact.nutritionConfidence, 'low');
+  assert.equal(compact.sourceUrl, 'https://example.test/product');
+  assert.equal('image' in compact, false);
+  assert.equal('serving' in compact, false);
+  assert.equal('packageQuantity' in compact, false);
+  assert.equal('catalog' in compact, false);
+  assert.equal('recipe' in compact, false);
+});
+
+test('legacy diary entries compact their product payload without changing logged totals', () => {
+  const [entry] = compactDiaryEntries([{
+    id: 'entry-1', date: '2026-12-19', meal: 'الغداء', grams: 220, calories: 440,
+    protein: 24, carbs: 40, fat: 10,
+    food: {
+      id: 'off-123', name: 'Food', brand: 'Brand', calories: 200, protein: 10, carbs: 20, fat: 5,
+      image: 'https://example.test/image.jpg', serving: '1 pack', source: 'Open Food Facts',
+    },
+  }]);
+  assert.equal(entry.calories, 440);
+  assert.equal(entry.grams, 220);
+  assert.equal(entry.food.calories, 200);
+  assert.equal('image' in entry.food, false);
+});
+
+test('quick AI meals are not persisted as reusable custom foods', () => {
+  const quickFood = { id: 'quick-ai-1', name: 'Meal', brand: '', calories: 200, protein: 10, carbs: 20, fat: 5, source: 'manual' };
+  assert.equal(shouldSaveAsCustomFood(quickFood, false), false);
+  assert.equal(shouldSaveAsCustomFood(quickFood), true);
+  assert.equal(shouldSaveAsCustomFood({ ...quickFood, source: 'Open Food Facts' }), false);
 });
 
 test('product photo payload keeps front and label photos separate', () => {

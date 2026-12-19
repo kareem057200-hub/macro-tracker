@@ -13,13 +13,15 @@ import React, {
 } from 'react';
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
 import { useSession, useUser } from '@clerk/expo';
-import { AppState, Platform, View, Text, Pressable } from 'react-native';
+import { ActivityIndicator, AppState, Platform, View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import { buildWorkoutSets } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
+import { compactDiaryEntries, compactDiaryFood, shouldSaveAsCustomFood } from '@/lib/diary-food';
+import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
 import { macrosFor } from '@/lib/meal-draft';
 import { isRecipeFood, makeRecipeFood, type RecipeFood } from '@/lib/recipes';
 import { calculateMacroCalories, isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
@@ -33,6 +35,7 @@ import {
 
 export type MealName = string;
 export type MealFoodInput = { food: FoodProduct; grams: number };
+export type AddFoodOptions = { saveAsCustom?: boolean };
 export type Goals = {
   calories: number;
   protein: number;
@@ -177,8 +180,8 @@ type MacroContextValue = {
   syncStatus: AccountSyncStatus;
   syncFailureStage: SyncFailureStage | null;
   retrySync: () => void;
-  addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string) => void;
-  addFoods: (items: MealFoodInput[], meal: MealName, date?: string) => void;
+  addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string, options?: AddFoodOptions) => void;
+  addFoods: (items: MealFoodInput[], meal: MealName, date?: string, options?: AddFoodOptions) => void;
   saveRecipe: (food: RecipeFood) => void;
   deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
@@ -244,7 +247,12 @@ function normalizeSnapshot(input: unknown): MacroSnapshot {
   const data = input && typeof input === 'object' ? input as Partial<MacroSnapshot> : {};
   return {
     _deleted: data._deleted,
-    entries: Array.isArray(data.entries) ? data.entries : [],
+    entries: Array.isArray(data.entries) ? compactDiaryEntries(data.entries.map((entry) => {
+      if (!entry || typeof entry !== 'object' || !entry.food || typeof entry.food !== 'object') return entry;
+      const source = entry.food.source;
+      if (!['manual', 'Open Food Facts', 'USDA FoodData Central'].includes(source)) return entry;
+      return { ...entry, food: compactDiaryFood(entry.food as FoodProduct) };
+    })) : [],
     customFoods: Array.isArray(data.customFoods) ? data.customFoods : [],
     weightLogs: Array.isArray(data.weightLogs) ? data.weightLogs : [],
     bodyLogs: Array.isArray(data.bodyLogs) ? data.bodyLogs : [],
@@ -673,7 +681,12 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     ].slice(0, PRODUCT_LIBRARY_LIMIT));
   }, []);
 
-  const addFoods = useCallback((items: MealFoodInput[], meal: MealName, date = selectedDiaryDate) => {
+  const addFoods = useCallback((
+    items: MealFoodInput[],
+    meal: MealName,
+    date = selectedDiaryDate,
+    options: AddFoodOptions = {},
+  ) => {
     const namedItems = items.map(({ food, grams }) => ({
       food: withSavedFoodName(food, customFoods),
       grams,
@@ -684,7 +697,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         date,
         meal,
-        food,
+        food: compactDiaryFood(food),
         grams,
         calories: Math.round(food.calories * scale),
         protein: Math.round(food.protein * scale * 10) / 10,
@@ -699,7 +712,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     setEntries((current) => [...newEntries, ...current]);
     const manualFoods = namedItems
       .map(({ food }) => food)
-      .filter((food) => food.source === 'manual');
+      .filter((food) => shouldSaveAsCustomFood(food, options.saveAsCustom !== false));
     if (manualFoods.length > 0) {
       setCustomFoods((current) => {
         let next = current;
@@ -714,7 +727,8 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     }
   }, [selectedDiaryDate, customFoods]);
   const addFood = useCallback(
-    (food: FoodProduct, meal: MealName, grams: number, date?: string) => addFoods([{ food, grams }], meal, date),
+    (food: FoodProduct, meal: MealName, grams: number, date?: string, options?: AddFoodOptions) =>
+      addFoods([{ food, grams }], meal, date, options),
     [addFoods],
   );
 
@@ -722,7 +736,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }, []);
   const updateEntryAmount = useCallback((id: string, amount: number, nutrition?: DiaryNutritionValues, foodName?: string) => {
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return;
+    if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_DIARY_AMOUNT) return;
     if (
       nutrition &&
       Object.values(nutrition).some((value) => !Number.isFinite(value) || value < 0 || value > 100000)
@@ -1034,7 +1048,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   };
   return <MacroContext.Provider value={value}>
     <View style={logicalStyle({ flex: 1 })}>
-      {Boolean(!ready || store.status === 'error' || slowSave || store.notice) && <View
+      {Boolean(ready && (store.status === 'error' || slowSave || store.notice)) && <View
         testID="diary-save-status"
         style={logicalStyle({ position: 'absolute', top: (Platform.OS === 'web' ? 67 : insets.top) + 8,
           left: 16, right: 16, zIndex: 100, elevation: 8, padding: 12,
@@ -1070,7 +1084,32 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
             <Text style={logicalStyle({ color: colors.primary, fontWeight: '800' })}>{tx('إعادة المحاولة')}</Text>
           </Pressable>
         </View>
-      ) : ready ? children : null}
+      ) : ready ? children : (
+        <View
+          testID="diary-load-recovery"
+          style={logicalStyle({ flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: colors.background })}
+        >
+          {store.status !== 'error' && <ActivityIndicator color={colors.primary} />}
+          <Text style={logicalStyle({ color: colors.foreground, textAlign: 'center', fontWeight: '800', fontSize: 20 })}>
+            {store.status === 'error' ? tx('تعذر فتح بيانات يومياتك') : tx('جارٍ فتح سجلك…')}
+          </Text>
+          <Text style={logicalStyle({ color: colors.mutedForeground, textAlign: 'center', lineHeight: 22 })}>
+            {store.status === 'error'
+              ? tx('لم نحذف بياناتك أو نستبدلها بسجل فارغ. أعد المحاولة؛ لا تتابع من جهاز آخر حتى يظهر سجلّك.')
+              : tx('ننتظر قراءة نسخة الجهاز قبل عرض اليوميات أو مزامنتها.')}
+          </Text>
+          {(store.status === 'error' || loadSlow) && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={retrySync}
+              style={logicalStyle({ paddingVertical: 12, paddingHorizontal: 20, borderRadius: 14, backgroundColor: colors.primary })}
+              testID="diary-load-retry"
+            >
+              <Text style={logicalStyle({ color: colors.primaryForeground, fontWeight: '800' })}>{tx('إعادة المحاولة')}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
     </View>
   </MacroContext.Provider>;
 }

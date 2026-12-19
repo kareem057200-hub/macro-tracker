@@ -37,6 +37,21 @@ test('server deletion is durable and ignores client tombstone tampering', () => 
   assert.deepEqual(stale.entries,[]);
 });
 
+test('USDA sourced foods remain valid in synced diary snapshots', () => {
+  const food = {
+    id: 'usda-123', name: 'Oats', brand: '', calories: 389, protein: 16.9, carbs: 66.3, fat: 6.9,
+    source: 'USDA FoodData Central',
+  };
+  const snapshot = {
+    ...empty(),
+    entries: [{
+      id: 'entry-1', date: '2026-12-19', meal: 'الفطور', food, grams: 40,
+      calories: 156, protein: 6.8, carbs: 26.5, fat: 2.8,
+    }],
+  };
+  assert.equal(validDiary(snapshot), true);
+});
+
 test('library links and personal seat settings survive sync without breaking older workouts', () => {
   const e={id:'exercise',name:'ضغط صدر بالجهاز',sets:3,reps:10,weightKg:0,restSeconds:90};
   const plan={id:'plan',name:'جدولي',createdAt:'2026-10-31T00:00:00Z',exercises:[e]};
