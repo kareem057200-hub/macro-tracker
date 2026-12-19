@@ -19,6 +19,8 @@ jobs:
         uses: eas/use_npm_token
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
+      - name: Build shared TypeScript declarations
+        run: cd ../.. && pnpm run typecheck:libs
       - name: Typecheck mobile app
         run: pnpm exec tsc -p tsconfig.json --noEmit
       - name: Test OTA and Clerk proxy safeguards
