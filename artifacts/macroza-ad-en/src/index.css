@@ -1,0 +1,175 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* REPLACE THESE -- define your own palette and fonts for each video */
+:root {
+  --color-primary: #163b4c;
+  --color-secondary: #7b999b;
+  --color-accent: #49c4d8;
+  --color-bg-light: #f7ecd2;
+  --color-bg-dark: #102d3f;
+  --color-bg-muted: #e8ddc5;
+  --color-text-primary: #15384a;
+  --color-text-secondary: #617b7e;
+  --color-text-muted: #99ada8;
+  --color-text-inverse: #f7ecd2;
+  --color-success: #73c5ae;
+  --color-warning: #e2b65d;
+  --color-error: #ed6855;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'Space Grotesk', monospace;
+  --ink: #102d3f;
+  --deep: #0a2232;
+  --paper: #f7ecd2;
+  --cyan: #49c4d8;
+  --coral: #ef6651;
+  --sage: #73c5ae;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-accent: var(--color-accent);
+  --color-bg-light: var(--color-bg-light);
+  --color-bg-dark: var(--color-bg-dark);
+  --color-bg-muted: var(--color-bg-muted);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-inverse: var(--color-text-inverse);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-error: var(--color-error);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--deep);
+  color: var(--paper);
+  overflow: hidden;
+}
+
+.video-media-frame {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.video-media-frame > :is(img, video) {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  width: 100%;
+}
+
+.video-media-frame[data-media-fit='contain'] > :is(img, video) {
+  object-fit: contain;
+}
+
+.video-media-frame[data-media-position='top'] > :is(img, video) {
+  object-position: top;
+}
+
+.video-media-frame[data-media-position='right'] > :is(img, video) {
+  object-position: right;
+}
+
+.video-media-frame[data-media-position='bottom'] > :is(img, video) {
+  object-position: bottom;
+}
+
+.video-media-frame[data-media-position='left'] > :is(img, video) {
+  object-position: left;
+}
+
+.film-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.film-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.12;
+  background-image: radial-gradient(rgba(15, 42, 56, 0.24) 0.55px, transparent 0.65px);
+  background-size: 5px 5px;
+  mix-blend-mode: multiply;
+}
+
+.screen-shell {
+  box-sizing: border-box;
+  border: 1px solid rgba(235, 244, 226, 0.24);
+  background: #0f2a3b;
+  border-radius: 2.8vmin;
+  padding: 0.72vmin;
+  box-shadow: 0 2.7vmin 7vmin rgba(7, 28, 40, 0.28), 0 0 0 0.24vmin rgba(73, 196, 216, 0.12);
+  overflow: hidden;
+}
+
+.screen-shell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 2.15vmin;
+}
+
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8vmin;
+  padding: 0.85vmin 1.4vmin;
+  border: 1px solid rgba(73, 196, 216, 0.45);
+  border-radius: 99px;
+  color: var(--paper);
+  background: rgba(16, 45, 63, 0.82);
+  font: 600 1.4vmin/1.1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.demo-chip::before {
+  content: '';
+  width: 0.65vmin;
+  height: 0.65vmin;
+  background: var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.42vmin rgba(73, 196, 216, 0.15);
+}
+
+.film-headline {
+  margin: 0;
+  font: 700 8.4vmin/0.98 var(--font-display);
+  letter-spacing: -0.065em;
+}
+
+.film-subline {
+  margin: 0;
+  max-width: 42vmin;
+  font: 500 3.15vmin/1.18 var(--font-body);
+  letter-spacing: -0.025em;
+}
+
+.eyebrow {
+  color: var(--cyan);
+  font: 700 1.85vmin/1.1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}

@@ -1,6 +1,8 @@
+'use no memo';
+import { tx, useUiLanguage } from '@/lib/i18n';
 import { useAuth } from '@clerk/expo';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { getSubscriptionStatus } from '@workspace/api-client-react';
 import Purchases, {
   LOG_LEVEL,
@@ -9,17 +11,32 @@ import Purchases, {
   type PurchasesPackage,
 } from 'react-native-purchases';
 
+import { billingConfig, purchaseReadinessError } from './billing-config';
+import { SubscriptionCheckTimeout, withSubscriptionDeadline } from './subscription-deadline';
+import { verificationMessage, type VerificationIssue } from './subscription-verification';
+
 export const ENTITLEMENT_ID = 'macro_pro';
 export const OFFERING_ID = 'macro_pro';
 
-const API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY ?? '';
 export const REVENUECAT_MODE: 'test' | 'live' = process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? 'live' : 'test';
+export const PLAY_SANDBOX_TESTING =
+  Platform.OS === 'android' && process.env.EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING === 'true';
+const billing = billingConfig({
+  mode: REVENUECAT_MODE,
+  platform: Platform.OS,
+  development: __DEV__,
+  testKey: process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY,
+  androidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+  iosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+});
+const API_KEY = billing.key;
 
 export type ServerStatus = {
   configured: boolean;
   mode: 'test' | 'live';
   active: boolean;
   expiresAt: string | null;
+  verificationIssue?: VerificationIssue;
 };
 
 export type ServerState =
@@ -107,7 +124,7 @@ function errorMessage(e: unknown): string {
   if (e && typeof e === 'object' && 'message' in e && typeof (e as { message: unknown }).message === 'string') {
     return (e as { message: string }).message;
   }
-  return 'حدث خطأ غير متوقع';
+  return tx('حدث خطأ غير متوقع');
 }
 
 function isCancelled(e: unknown): boolean {
@@ -122,7 +139,17 @@ function isNetworkError(e: unknown): boolean {
   return err.code === PURCHASES_ERROR_CODE.NETWORK_ERROR || /network|fetch/i.test(err.message ?? '');
 }
 
+function offeringsErrorMessage(e: unknown): string {
+  if (isNetworkError(e)) return tx('لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم حدّث الخطط.');
+  const message = errorMessage(e);
+  if (/configuration|product|store|offering/i.test(message)) {
+    return tx('عروض المتجر غير جاهزة لهذه النسخة. تحقّق من ربط منتجات الاشتراك بالعرض الحالي في RevenueCat، ثم حدّث الخطط.');
+  }
+  return tx('تعذّر تحميل خطط الاشتراك من المتجر. حاول مرة أخرى بعد قليل.');
+}
+
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
+  useUiLanguage();
   const { isSignedIn, userId: clerkUserId, getToken } = useAuth();
   const userId = isSignedIn ? clerkUserId ?? null : null;
 
@@ -161,16 +188,20 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     abortRef.current?.abort();
     abortRef.current = controller;
+    const superseded = () => stale() || abortRef.current !== controller;
     try {
-      const token = await getTokenRef.current();
-      if (stale()) return { kind: 'idle' };
-      if (!token) {
-        result = { kind: 'signedOut' };
-      } else {
-        const body = await getSubscriptionStatus({
+      const body = await withSubscriptionDeadline(async () => {
+        const token = await getTokenRef.current();
+        if (superseded() || controller.signal.aborted || !token) return null;
+        return getSubscriptionStatus({
           signal: controller.signal,
           headers: { Authorization: `Bearer ${token}` },
         });
+      }, () => controller.abort());
+      if (superseded()) return { kind: 'idle' };
+      if (!body) {
+        result = { kind: 'signedOut' };
+      } else {
         result = {
           kind: 'ok',
           status: {
@@ -178,18 +209,21 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
             mode: body.mode === 'live' ? 'live' : 'test',
             active: body.active === true,
             expiresAt: typeof body.expiresAt === 'string' ? body.expiresAt : null,
+            verificationIssue: body.verificationIssue ?? 'none',
           },
         };
       }
     } catch (e) {
-      if (stale() || controller.signal.aborted) return { kind: 'idle' };
+      if (superseded()) return { kind: 'idle' };
       const status = e && typeof e === 'object' && 'status' in e ? (e as { status?: unknown }).status : undefined;
-      if (status === 401) result = { kind: 'signedOut' };
+      if (e instanceof SubscriptionCheckTimeout) result = { kind: 'error', message: e.message };
+      else if (controller.signal.aborted) return { kind: 'idle' };
+      else if (status === 401) result = { kind: 'signedOut' };
       else if (status === 503) result = { kind: 'unavailable' };
-      else if (typeof status === 'number') result = { kind: 'error', message: `تعذر التحقق (${status})` };
+      else if (typeof status === 'number') result = { kind: 'error', message: tx('تعذر التحقق ({0})', status) };
       else result = isNetworkError(e) || e instanceof TypeError ? { kind: 'offline' } : { kind: 'error', message: errorMessage(e) };
     }
-    if (stale()) return { kind: 'idle' };
+    if (superseded()) return { kind: 'idle' };
     setServer(result);
     return result;
   }, []);
@@ -204,7 +238,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setOffering(offerings.all[OFFERING_ID] ?? null);
     } catch (e) {
       if (gen !== genRef.current || !mountedRef.current) return;
-      setOfferingsError(isNetworkError(e) ? 'لا يوجد اتصال بالإنترنت' : errorMessage(e));
+      setOfferingsError(offeringsErrorMessage(e));
     } finally {
       if (gen === genRef.current && mountedRef.current) setOfferingsLoading(false);
     }
@@ -233,6 +267,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
     if (!API_KEY) {
       setSdkState('notConfigured');
+      setSdkError(billing.error);
       if (userId) void fetchServer(gen);
       return;
     }
@@ -269,6 +304,24 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   const refreshServerStatus = useCallback(() => fetchServer(genRef.current), [fetchServer]);
 
+  // Refresh store prices and server access when returning from Play or resuming.
+  // Do not restart an in-flight purchase or restore operation.
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const listener = AppState.addEventListener('change', (next) => {
+      const resumed = next === 'active' && previous !== 'active';
+      previous = next;
+      if (!resumed || !userId || txLockRef.current) return;
+      const gen = genRef.current;
+      void fetchServer(gen);
+      if (sdkState === 'ready') {
+        void loadOfferings(gen);
+        void loadManagementUrl(gen);
+      }
+    });
+    return () => listener.remove();
+  }, [userId, sdkState, fetchServer, loadOfferings, loadManagementUrl]);
+
   // Poll server after a store transaction; server decides, never SDK customerInfo.
   const verifyWithServer = useCallback(async (gen: number): Promise<PurchaseOutcome> => {
     const delays = [0, 1500, 3000, 5000];
@@ -278,18 +331,22 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       const s = await fetchServer(gen);
       if (gen !== genRef.current || !mountedRef.current) return { kind: 'stale' };
       if (s.kind === 'ok' && s.status.active) return { kind: 'verified' };
-      if (s.kind === 'signedOut') return { kind: 'error', message: 'انتهت جلستك، سجّل الدخول مجددًا' };
+      if (s.kind === 'ok') {
+        const message = verificationMessage(s.status.verificationIssue);
+        if (message) return { kind: 'error', message };
+      }
+      if (s.kind === 'signedOut') return { kind: 'error', message: tx('انتهت جلستك، سجّل الدخول مجددًا') };
     }
     return { kind: 'pending' };
   }, [fetchServer]);
 
   const runTransaction = useCallback(
     async (kind: 'purchase' | 'restore', op: () => Promise<unknown>): Promise<PurchaseOutcome> => {
-      if (txLockRef.current) return { kind: 'error', message: 'هناك عملية جارية بالفعل' };
+      if (txLockRef.current) return { kind: 'error', message: tx('هناك عملية جارية بالفعل') };
       const gen = genRef.current;
       const owner = ownerRef.current;
       if (!owner || sdkState !== 'ready') {
-        return { kind: 'error', message: 'سجّل الدخول أولًا لإتمام العملية' };
+        return { kind: 'error', message: tx('سجّل الدخول أولًا لإتمام العملية') };
       }
       txLockRef.current = true;
       const isStale = () => gen !== genRef.current || !mountedRef.current || ownerRef.current !== owner;
@@ -299,7 +356,28 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         const sdkId = await enqueueSdk(async () => (desiredOwner === owner ? Purchases.getAppUserID() : null));
         if (isStale()) return { kind: 'stale' };
         if (sdkId !== owner || sdkUserId !== owner) {
-          return { kind: 'error', message: 'هوية المتجر لا تطابق حسابك الحالي. أعد المحاولة بعد لحظات.' };
+          return { kind: 'error', message: tx('هوية المتجر لا تطابق حسابك الحالي. أعد المحاولة بعد لحظات.') };
+        }
+        if (kind === 'purchase') {
+          const currentServer = await fetchServer(gen);
+          if (isStale()) return { kind: 'stale' };
+          if (currentServer.kind === 'ok') {
+            const issue = verificationMessage(currentServer.status.verificationIssue);
+            if (issue) return { kind: 'error', message: issue };
+            if (currentServer.status.active) return { kind: 'verified' };
+          }
+          const readinessError = purchaseReadinessError(REVENUECAT_MODE, currentServer, {
+            platform: Platform.OS,
+            allowPlaySandboxTesting: PLAY_SANDBOX_TESTING,
+          });
+          if (readinessError) return { kind: 'error', message: readinessError };
+          // SDK data may prevent a duplicate checkout, but can never unlock AI.
+          // An already-owned receipt must be rechecked by the server instead.
+          const existing = await Purchases.getCustomerInfo();
+          if (isStale()) return { kind: 'stale' };
+          if (existing.entitlements.active[ENTITLEMENT_ID]?.isActive) {
+            return await verifyWithServer(gen);
+          }
         }
         await op();
         if (isStale()) return { kind: 'stale' };
@@ -308,13 +386,13 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (isStale()) return { kind: 'stale' };
         if (isCancelled(e)) return { kind: 'cancelled' };
-        return { kind: 'error', message: isNetworkError(e) ? 'لا يوجد اتصال بالإنترنت' : errorMessage(e) };
+        return { kind: 'error', message: isNetworkError(e) ? tx('لا يوجد اتصال بالإنترنت') : errorMessage(e) };
       } finally {
         if (gen === genRef.current) txLockRef.current = false;
         if (gen === genRef.current && mountedRef.current) setBusy(null);
       }
     },
-    [sdkState, verifyWithServer, loadManagementUrl],
+    [sdkState, verifyWithServer, loadManagementUrl, fetchServer],
   );
 
   const purchase = useCallback(
@@ -346,6 +424,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSubscription(): Ctx {
+  useUiLanguage();
   const ctx = useContext(SubscriptionContext);
   if (!ctx) throw new Error('useSubscription must be used within SubscriptionProvider');
   return ctx;
@@ -356,9 +435,9 @@ export const isExpoGoPreview = Platform.OS !== 'web' && !!(globalThis as { expo?
 export function packagePeriodLabel(pkg: PurchasesPackage): string {
   switch (pkg.packageType) {
     case 'MONTHLY':
-      return 'شهري';
+      return tx('شهري');
     case 'ANNUAL':
-      return 'سنوي';
+      return tx('سنوي');
     default:
       return pkg.product.title;
   }

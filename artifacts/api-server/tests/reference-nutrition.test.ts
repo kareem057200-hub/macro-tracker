@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { referenceNutrition, referenceFoods, normalizeFoodText } from '../src/lib/reference-nutrition';
+import { localizeApiResponse, requestLanguage } from '../src/lib/request-language';
 import { validSubscriptions } from '../src/lib/subscriptions';
 import { macrosFor } from '../../macro-tracker/lib/meal-draft';
 import { fieldsFromAnalysis, nutritionMetaForSave } from '../../macro-tracker/lib/manual-food-analysis';
@@ -36,13 +37,33 @@ test('every Arabic and English alias resolves uniquely to its documented referen
   }
 });
 
+test('English food presentation changes names and notes without changing sourced nutrition or diary identifiers', () => {
+  const arabic = referenceNutrition('banana', 'ar')!;
+  const english = referenceNutrition('banana', 'en')!;
+  assert.equal(english.productName, 'Banana');
+  assert.equal(english.sourceId, arabic.sourceId);
+  assert.equal(english.sourceUrl, arabic.sourceUrl);
+  assert.equal(english.calories, arabic.calories);
+  assert.equal(english.protein, arabic.protein);
+  assert.equal(english.carbs, arabic.carbs);
+  assert.equal(english.fat, arabic.fat);
+  assert.match(english.notes, /fixed USDA.*100 g edible portion/i);
+  assert.doesNotMatch(english.notes, /[\u0600-\u06ff]/);
+  assert.equal(localizeApiResponse({ error: 'تعذر إكمال الرد. حاول مرة أخرى.', productName: 'تمر هندي خاص' }, 'en').error, 'The response could not be completed. Try again.');
+  assert.equal(localizeApiResponse({ error: 'تعذر إكمال الرد. حاول مرة أخرى.', productName: 'تمر هندي خاص' }, 'en').productName, 'تمر هندي خاص');
+  assert.equal(requestLanguage({ get: () => 'en-GB,en;q=0.9' }), 'en');
+  assert.equal(requestLanguage({ get: () => 'ar-SA,ar;q=0.9' }), 'ar');
+  assert.equal(requestLanguage({ get: () => undefined }), 'ar');
+});
+
 test('preparation, skin and enrichment never silently collapse to another food', () => {
   for (const text of [
     'rice', 'ارز', 'دجاج', 'chicken breast', 'egg', 'بيض', 'بطاطس',
-    'fried banana', 'banana bread', 'عصير برتقال', 'مانجو بالحليب',
+    'fried banana', 'banana bread', 'عصير برتقال محلى', 'عصير تفاح محلى', 'مانجو بالحليب',
     'cooked spinach', 'raw hard boiled egg', 'hard boiled egg raw',
     'fresh cooked enriched long grain white rice', 'رز كبسة', 'سلطة جزر',
     'تفاح بدون قشر', 'موز بالقشر', 'صدر دجاج مقلي', 'soft boiled egg',
+    'بياض بيض مقلي', 'عصير تفاح محلى', 'orange juice with sugar',
     'roasted skinless boneless chicken breast with oil',
     'banana 0g', 'banana -5g', 'banana +5g', 'banana .5g',
     'banana 1.2.3g', 'banana 1,500g', 'banana 1e3g',
@@ -53,6 +74,11 @@ test('preparation, skin and enrichment never silently collapse to another food',
   assert.equal(referenceNutrition('cooked enriched long grain white rice')?.calories, 130);
   assert.equal(referenceNutrition('raw skinless boneless chicken breast')?.calories, 120);
   assert.equal(referenceNutrition('roasted skinless boneless chicken breast')?.calories, 165);
+  assert.equal(referenceNutrition('بياض بيض 200 جرام')?.sourceId, 'USDA-FDC-172183');
+  assert.equal(referenceNutrition('بياض بيض 200 جرام')?.calories, 52);
+  assert.equal(referenceNutrition('كاسة عصير برتقال'), null);
+  assert.equal(referenceNutrition('apple juice')?.sourceId, 'USDA-FDC-173933');
+  assert.equal(referenceNutrition('عصير برتقال 100 غرام')?.calories, 45);
   assert.equal(referenceNutrition('  أَكَلْتُ   مَوْزَة  ١٥٠٫٥ غرام ')?.calories, 89);
 });
 
@@ -98,6 +124,21 @@ test('reference values never change with repeated descriptions or Arabic digits'
     assert.equal(referenceNutrition('أكلت تفاحة 150 جرام')?.calories, 52);
     assert.equal(referenceNutrition('تفاح 300 جرام')?.calories, 52);
   }
+});
+test('plum and expanded common-food references resolve to fixed USDA values', () => {
+  const plum = referenceNutrition('البرقوق 100 غرام')!;
+  assert.equal(plum.sourceId, 'USDA-FDC-169949');
+  assert.equal(plum.productName, 'برقوق طازج');
+  assert.equal(plum.calories, 46);
+  assert.equal(plum.fiber, 1.4);
+  assert.equal(plum.sugar, 9.92);
+  assert.equal(plum.sodium, 0);
+  assert.equal(plum.potassium, 157);
+  assert.equal(referenceNutrition('raw plums')?.sourceId, 'USDA-FDC-169949');
+  assert.equal(referenceNutrition('كمثرى')?.sourceId, 'USDA-FDC-169118');
+  assert.equal(referenceNutrition('حمص حب مسلوق')?.sourceId, 'USDA-FDC-173757');
+  assert.equal(referenceNutrition('جبن فيتا')?.sourceId, 'USDA-FDC-173420');
+  assert.equal(referenceNutrition('مشروم')?.sourceId, 'USDA-FDC-169251');
 });
 test('never mistakes modified foods, liquids or mixtures for raw reference food', () => {
   for (const text of ['خوخ 150 جرام 200 جرام', 'خوخ -150 جرام', 'عصير تفاح 150 مل', 'تفاح مقلي 150 جرام', 'خوخ 150 جرام وتفاح 100 جرام', 'تفاح بدون قشر 150 جرام', 'سلطة خضراء 160 جرام']) {

@@ -11,6 +11,12 @@ if (!process.env.DATABASE_URL) {
 }
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+pool.on("error", (error: Error & { code?: string }) => {
+  console.error("[database pool] idle client error", {
+    name: error.name,
+    code: typeof error.code === "string" ? error.code : undefined,
+  });
+});
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";

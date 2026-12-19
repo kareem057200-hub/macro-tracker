@@ -5,6 +5,12 @@ description: Product confidence and data-source rules for meal suggestions.
 
 Build meal comparisons and recommendations only from recorded meals or sourced product nutrition; do not invent nutritional values. Keep data confidence visible and do not use low-confidence entries as automated recommendations.
 
+For the user's food logging flow, when no exact reference matches a food, the user allows an AI-only estimate only after two independent ChatGPT estimates agree within defined tolerances. Keep it labeled low-confidence and approximate, never call it a sourced or official value, and leave it uncounted when the estimates disagree or cannot be produced.
+
+**Why:** The owner requested broader food recognition but required ChatGPT or Gemini to be asked twice before using unreferenced nutrition.
+
+**How to apply:** Only run the fallback after confirming that an exact reference is unavailable; compare both outputs server-side, preserve explicit user weights, disclose the extra AI usage, and keep review-before-save.
+
 **Why:** The user prioritized distinguishing confirmed product nutrition from uncertain values, and recommendations need to follow the same trust standard.
 
 **How to apply:** For food search or recommendation features, use the existing catalog and logged data, label source confidence, and explain when reliable recommendations are unavailable.
@@ -15,8 +21,14 @@ Keep unknown optional AI metadata separate from invalid nutrition: normalize mis
 
 **How to apply:** Preserve confidence labels and review-before-save when adjusting AI response handling; never fill missing nutrient values with invented defaults.
 
-For typed foods, resolve a verified reference and scale its per-100-unit values deterministically. If there is no exact safe match, ask the user to choose a catalog record or provide a label rather than generate fresh numerical estimates repeatedly.
+For typed foods and meal estimates, resolve ingredients against checked references and scale their per-100-unit values deterministically. Known household portions may use fixed, disclosed approximate weights. AI may identify ingredients and estimate portions, but must not invent nutrient values or claim an unsupported food matches a reference.
 
-**Why:** The user demonstrated different macros for the identical peach description and explicitly requested stable, correct values.
+**Why:** The user demonstrated different macros for the identical peach description and requested stable sources. They subsequently explicitly requested text, photo with optional caption, and voice estimates without requiring grams or manually entered macros.
 
-**How to apply:** Expand reference coverage only with checked source data; keep USDA CC0 reference records separate from the Open Food Facts product catalog, preserve raw/cooked/peeled distinctions, and snapshot accepted nutrition into the diary.
+**How to apply:** Expand reference coverage only with checked source data; keep USDA CC0 reference records separate from the Open Food Facts product catalog, preserve raw/cooked/peeled distinctions, and snapshot accepted nutrition into the diary. Explicit user weights override visual estimates. For a clearly identified unweighted food, an agreed typical single serving may be estimated without asking for grams; disclose the assumed portion, source and uncertainty before saving. Unknown identity or preparation may need clarification, not invented calories. A weighed portion improves calculation but is not a guarantee of 100% nutritional accuracy.
+
+When a meal photo clearly shows a nutrition label, copy its readable core values and basis amount, normalize to the displayed 100 g/100 ml reference, and prefill the serving amount when readable. Keep the result reviewable and do not infer missing label values.
+
+**Why:** The user expects to log food without supplying grams and showed package-label values that should take precedence over a generic visual estimate.
+
+**How to apply:** Treat visible label values as sourced from the user's image, not as generated nutrition; mark visually estimated serving amounts as low confidence and keep review-before-save.

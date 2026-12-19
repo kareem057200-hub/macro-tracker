@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { reloadAppAsync } from 'expo';
-import { Alert } from 'react-native';
+import { Alert, AppState, Platform, Text, View, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -15,69 +15,144 @@ import {
 } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import * as Notifications from 'expo-notifications';
 import { ClerkProvider, useAuth } from '@clerk/expo';
-import { StartupGate } from '@/components/StartupGate';
+import { StartupGate, useStartupOfflineIdentity } from '@/components/StartupGate';
 import { startupMark } from '@/lib/startup-metrics';
 import { tokenCache } from '@clerk/expo/token-cache';
+import Constants from 'expo-constants';
 import { WelcomeIntro } from '@/components/WelcomeIntro';
 import { MacroProvider } from '@/context/MacroContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { SubscriptionProvider } from '@/lib/subscriptions';
-import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
+import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
+import { LanguageProvider, getCurrentLanguage, translate, useI18n, useUiLanguage, tx, logicalStyle } from '@/lib/i18n';
+import { resolveClerkProxyUrl } from '@/lib/clerk-proxy-url';
+import { AppUpdateProvider } from '@/lib/app-updates';
+import { ThemeProvider, useThemePreference } from '@/context/ThemeContext';
+import { StepActivityProvider } from '@/components/StepActivity';
+import { useColors } from '@/hooks/useColors';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const notificationKind = notification.request.content.data?.kind;
+      const isPersonalReminder = notificationKind === 'personal_reminder';
+      const isWorkoutRestAlert = notificationKind === 'workout_rest';
+      // The active workout timer already vibrates at the deadline; suppress its
+      // notification banner while foregrounded to avoid a duplicate alert.
+      const shouldPresent = isPersonalReminder || (isWorkoutRestAlert && AppState.currentState !== 'active');
+      return {
+        shouldShowBanner: shouldPresent,
+        shouldShowList: shouldPresent,
+        shouldPlaySound: shouldPresent,
+        shouldSetBadge: false,
+      };
+    },
+  });
+}
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 }
 
+// Reads the live module-level language, so switching never needs re-registration.
+setRequestLanguageGetter(getCurrentLanguage);
+
 const queryClient = new QueryClient();
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
+const clerkProxyUrl = resolveClerkProxyUrl(
+  Platform.OS === 'web' ? 'web' : 'native',
+  process.env.EXPO_PUBLIC_CLERK_PROXY_URL,
+  Constants.expoConfig?.extra?.replitClerkProxyUrl,
+);
 
 function RootLayoutNav() {
+  const { t } = useI18n();
+  const colors = useColors();
+  const { colorMode } = useThemePreference();
+  const systemScheme = useColorScheme();
+  const isDark = colorMode === 'dark' || (colorMode === 'system' && systemScheme === 'dark');
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      void SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+    }
+  }, [colors.background]);
+
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Back' }}>
-      <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)/sign-up" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)/forgot-password" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="profile-setup" options={{ headerShown: false }} />
-      <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'modal' }} />
-      <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal' }} />
-      <Stack.Screen name="quick-food" options={{ headerShown: false, presentation: 'modal' }} />
-      <Stack.Screen name="workouts" options={{ headerShown: false }} />
-      <Stack.Screen name="workout-session" options={{ headerShown: false }} />
-      <Stack.Screen name="body-progress" options={{ headerShown: false }} />
-      <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal' }} />
-      <Stack.Screen name="subscription" options={{ headerShown: false }} />
-    </Stack>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack screenOptions={{
+        headerBackTitle: t('common.back'),
+        animation: 'default',
+        contentStyle: { backgroundColor: colors.background },
+      }}>
+        <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)/sign-up" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)/forgot-password" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="profile-setup" options={{ headerShown: false }} />
+        <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="quick-food" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="workouts" options={{ headerShown: false }} />
+        <Stack.Screen name="recipes" options={{ headerShown: false }} />
+        <Stack.Screen name="workout-session" options={{ headerShown: false }} />
+        <Stack.Screen name="body-progress" options={{ headerShown: false }} />
+        <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="subscription" options={{ headerShown: false }} />
+        <Stack.Screen name="guide" options={{ headerShown: false }} />
+        <Stack.Screen name="reminders" options={{ headerShown: false }} />
+        <Stack.Screen name="nutrition-tips" options={{ headerShown: false }} />
+      </Stack>
+    </>
   );
 }
 
 function AuthenticatedApp() {
   const { getToken, isSignedIn, userId } = useAuth();
+  useUiLanguage();
+  const colors = useColors();
+  const offlineIdentity = useStartupOfflineIdentity();
+  const offlineMode = offlineIdentity !== null;
+  const storeUserId = offlineIdentity?.kind === 'account'
+    ? offlineIdentity.userId
+    : isSignedIn ? userId ?? null : null;
 
   useEffect(() => {
-    setAuthTokenGetter(isSignedIn ? () => getToken() : null);
+    setAuthTokenGetter(!offlineMode && isSignedIn ? () => getToken() : null);
     return () => setAuthTokenGetter(null);
-  }, [getToken, isSignedIn]);
+  }, [getToken, isSignedIn, offlineMode]);
 
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <MacroProvider key={userId ?? 'guest'} userId={isSignedIn ? userId ?? null : null}>
-            <FavoritesProvider userId={isSignedIn ? userId ?? null : null}>
-              <GestureHandlerRootView>
-                <KeyboardProvider>
-                  <SubscriptionProvider>
-                    <RootLayoutNav />
-                    <WelcomeIntro />
-                  </SubscriptionProvider>
-                </KeyboardProvider>
-              </GestureHandlerRootView>
+          <MacroProvider key={`${storeUserId ?? 'guest'}:${offlineMode ? 'offline' : 'online'}`} userId={storeUserId} offlineMode={offlineMode}>
+            <FavoritesProvider userId={storeUserId} offlineMode={offlineMode}>
+              <StepActivityProvider>
+                <GestureHandlerRootView>
+                  <KeyboardProvider>
+                    <SubscriptionProvider>
+                      {offlineMode ? <View testID="offline-mode-banner" style={logicalStyle({
+                        paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.secondary,
+                      })}>
+                        <Text style={logicalStyle({ color: colors.secondaryForeground, textAlign: 'center', fontSize: 12 })}>
+                          {tx('وضع عدم الاتصال: سجلات هذا الجهاز متاحة. ستتوقف المزامنة والخدمات المتصلة حتى يعود الإنترنت.')}
+                        </Text>
+                      </View> : null}
+                      <RootLayoutNav />
+                      <WelcomeIntro />
+                    </SubscriptionProvider>
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </StepActivityProvider>
             </FavoritesProvider>
           </MacroProvider>
         </QueryClientProvider>
@@ -107,6 +182,9 @@ export default function RootLayout() {
 
   return (
     <ErrorBoundary>
+    <LanguageProvider>
+    <ThemeProvider>
+    <AppUpdateProvider>
     <ClerkProvider
       publishableKey={clerkPublishableKey}
       tokenCache={tokenCache}
@@ -115,11 +193,14 @@ export default function RootLayout() {
       <StartupGate onRetry={() => {
         // Clerk's singleton can remain degraded after a Provider remount.
         // Reload only the still-gated app; no private store is mounted here.
-        void reloadAppAsync().catch(() => Alert.alert('تعذر إعادة الفتح', 'أغلق التطبيق وافتحه مجددًا بعد التحقق من الاتصال.'));
+        void reloadAppAsync().catch(() => Alert.alert(translate('root.reopenFailedTitle'), translate('root.reopenFailedBody')));
       }}>
         <AuthenticatedApp />
       </StartupGate>
     </ClerkProvider>
+    </AppUpdateProvider>
+    </ThemeProvider>
+    </LanguageProvider>
     </ErrorBoundary>
   );
 }

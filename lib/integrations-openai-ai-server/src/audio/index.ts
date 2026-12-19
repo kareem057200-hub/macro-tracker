@@ -4,6 +4,7 @@ export {
   convertToWav,
   ensureCompatibleFormat,
   type AudioFormat,
+  type AudioRequestOptions,
   voiceChat,
   voiceChatStream,
   textToSpeech,

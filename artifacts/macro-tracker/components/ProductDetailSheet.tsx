@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage, mealLabel , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { router } from 'expo-router';
@@ -5,6 +7,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/MacroUI';
+import { DateStepper } from '@/components/MealDraftEditor';
 import {
   ConfidenceBadge,
   FavoriteButton,
@@ -16,7 +19,15 @@ import {
 } from '@/components/FoodCatalogUI';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
-import { macrosFor } from '@/lib/meal-draft';
+import { DEFAULT_MEALS, isValidDateKey, macrosFor } from '@/lib/meal-draft';
+import { parseDecimalInput } from '@/lib/number-input';
+
+type DiaryTarget = {
+  date: string;
+  meal: string;
+  onDateChange: (date: string) => void;
+  onMealChange: (meal: string) => void;
+};
 
 const QUICK_AMOUNTS = [30, 50, 100, 150, 200, 250];
 
@@ -27,6 +38,8 @@ export function ProductDetailSheet({
   onToggleFavorite,
   onClose,
   onAdd,
+  diaryTarget,
+  error,
 }: {
   food: FoodSearchProduct | null;
   favorite: boolean;
@@ -34,7 +47,10 @@ export function ProductDetailSheet({
   onToggleFavorite: () => void;
   onClose: () => void;
   onAdd: (food: FoodProduct, grams: number) => void;
+  diaryTarget?: DiaryTarget;
+  error?: string;
 }) {
+  useUiLanguage();
   return (
     <Modal visible={!!food} animationType="slide" transparent onRequestClose={onClose}>
       {food ? (
@@ -46,6 +62,8 @@ export function ProductDetailSheet({
           onToggleFavorite={onToggleFavorite}
           onClose={onClose}
           onAdd={onAdd}
+          diaryTarget={diaryTarget}
+          error={error}
         />
       ) : null}
     </Modal>
@@ -59,6 +77,8 @@ function SheetBody({
   onToggleFavorite,
   onClose,
   onAdd,
+  diaryTarget,
+  error,
 }: {
   food: FoodSearchProduct;
   favorite: boolean;
@@ -66,12 +86,16 @@ function SheetBody({
   onToggleFavorite: () => void;
   onClose: () => void;
   onAdd: (food: FoodProduct, grams: number) => void;
+  diaryTarget?: DiaryTarget;
+  error?: string;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState(String(initialGrams));
-  const amount = Number(text.replace(',', '.'));
+  const amount = parseDecimalInput(text) ?? NaN;
   const valid = Number.isFinite(amount) && amount > 0 && amount <= 5000;
+  const targetValid = !diaryTarget || (isValidDateKey(diaryTarget.date) && !!diaryTarget.meal.trim());
   const complete = food.nutritionComplete !== false;
   const unit = foodAmountUnit(complete ? food : {});
   const scaled = complete && valid ? macrosFor(food, amount) : null;
@@ -80,102 +104,130 @@ function SheetBody({
 
   const rows: { label: string; per100: string; scaled: string; tint: string }[] = complete
     ? [
-        { label: 'السعرات', per100: `${food.calories}`, scaled: scaled ? `${scaled.calories}` : '—', tint: colors.primary },
-        { label: 'بروتين', per100: `${food.protein} غ`, scaled: scaled ? `${scaled.protein} غ` : '—', tint: colors.protein },
-        { label: 'كربوهيدرات', per100: `${food.carbs} غ`, scaled: scaled ? `${scaled.carbs} غ` : '—', tint: colors.carbs },
-        { label: 'دهون', per100: `${food.fat} غ`, scaled: scaled ? `${scaled.fat} غ` : '—', tint: colors.fat },
+        { label: tx('السعرات'), per100: `${food.calories}`, scaled: scaled ? `${scaled.calories}` : '—', tint: colors.primary },
+        { label: tx('بروتين'), per100: tx('{0} غ', food.protein), scaled: scaled ? tx('{0} غ', scaled.protein) : '—', tint: colors.protein },
+        { label: tx('كربوهيدرات'), per100: tx('{0} غ', food.carbs), scaled: scaled ? tx('{0} غ', scaled.carbs) : '—', tint: colors.carbs },
+        { label: tx('دهون'), per100: tx('{0} غ', food.fat), scaled: scaled ? tx('{0} غ', scaled.fat) : '—', tint: colors.fat },
       ]
     : [];
 
   return (
-    <View style={styles.backdrop}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="إغلاق" />
-      <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16 }]}>
-        <View style={[styles.grabber, { backgroundColor: colors.border }]} />
+    <View style={logicalStyle(styles.backdrop)}>
+      <Pressable style={logicalStyle(StyleSheet.absoluteFill)} onPress={onClose} accessibilityLabel={tx('إغلاق')} />
+      <View style={logicalStyle([styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16 }])}>
+        <View style={logicalStyle([styles.grabber, { backgroundColor: colors.border }])} />
         <KeyboardAwareScrollViewCompat contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.topRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose} hitSlop={8} testID="close-product-detail" style={[styles.close, { backgroundColor: colors.muted }]}>
+          <View style={logicalStyle(styles.topRow)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tx('إغلاق')} onPress={onClose} hitSlop={8} testID="close-product-detail" style={logicalStyle([styles.close, { backgroundColor: colors.muted }])}>
               <Feather name="x" size={18} color={colors.foreground} />
             </Pressable>
             <FavoriteButton active={favorite} onPress={onToggleFavorite} testID="detail-favorite-toggle" size={40} />
           </View>
 
-          <View style={styles.hero}>
+          <View style={logicalStyle(styles.hero)}>
             <ProductImage uri={food.image} size={120} radius={24} />
-            <View style={styles.heroText}>
-              <Text style={[styles.name, { color: colors.foreground }]}>{food.name}</Text>
-              <Text style={[styles.brand, { color: colors.mutedForeground }]}>{food.brand || 'علامة تجارية غير مذكورة'}</Text>
+            <View style={logicalStyle(styles.heroText)}>
+              <Text style={logicalStyle([styles.name, { color: colors.foreground }])}>{food.name}</Text>
+              <Text style={logicalStyle([styles.brand, { color: colors.mutedForeground }])}>{food.brand || tx('علامة تجارية غير مذكورة')}</Text>
               <ConfidenceBadge food={food} />
             </View>
           </View>
 
-          <View style={[styles.metaBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={logicalStyle([styles.metaBox, { backgroundColor: colors.card, borderColor: colors.border }])}>
             <MetaLine icon="database" text={foodSourceLabel(food)} />
             {market ? <MetaLine icon="shopping-bag" text={market} /> : null}
             {origin ? <MetaLine icon="map-pin" text={origin} /> : null}
-            {food.barcode ? <MetaLine icon="hash" text={`باركود ${food.barcode}`} /> : null}
-            {food.nutritionConfidenceReason ? <MetaLine icon="info" text={food.nutritionConfidenceReason} /> : null}
+            {food.barcode ? <MetaLine icon="hash" text={tx('باركود {0}', food.barcode)} /> : null}
+            {food.nutritionConfidenceReason ? (
+              <MetaLine
+                icon="info"
+                text={'missingNutrition' in food && food.missingNutrition.length
+                  ? tx('Missing nutrition data: {0}. Add the values from the product label before adding this item.', food.missingNutrition.map((item) => tx(item)).join(', '))
+                  : tx(food.nutritionConfidenceReason)}
+              />
+            ) : null}
           </View>
 
           {complete ? (
             <>
-              <View style={[styles.table, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={[styles.tableRow, styles.tableHead, { borderBottomColor: colors.border }]}>
-                  <Text style={[styles.cellLabel, { color: colors.mutedForeground }]}>القيمة</Text>
-                  <Text style={[styles.cell, { color: colors.mutedForeground }]}>لكل {basisLabel(food)}</Text>
-                  <Text style={[styles.cell, { color: colors.mutedForeground }]}>لكميتك</Text>
+              <View style={logicalStyle([styles.table, { backgroundColor: colors.card, borderColor: colors.border }])}>
+                <View style={logicalStyle([styles.tableRow, styles.tableHead, { borderBottomColor: colors.border }])}>
+                  <Text style={logicalStyle([styles.cellLabel, { color: colors.mutedForeground }])}>{tx('القيمة')}</Text>
+                  <Text style={logicalStyle([styles.cell, { color: colors.mutedForeground }])}>{tx('لكل ')}{basisLabel(food)}</Text>
+                  <Text style={logicalStyle([styles.cell, { color: colors.mutedForeground }])}>{tx('لكميتك')}</Text>
                 </View>
                 {rows.map((row) => (
-                  <View key={row.label} style={styles.tableRow}>
-                    <View style={styles.cellLabelWrap}>
-                      <View style={[styles.dot, { backgroundColor: row.tint }]} />
-                      <Text style={[styles.cellLabel, { color: colors.foreground }]}>{row.label}</Text>
+                  <View key={row.label} style={logicalStyle(styles.tableRow)}>
+                    <View style={logicalStyle(styles.cellLabelWrap)}>
+                      <View style={logicalStyle([styles.dot, { backgroundColor: row.tint }])} />
+                      <Text style={logicalStyle([styles.cellLabel, { color: colors.foreground }])}>{row.label}</Text>
                     </View>
-                    <Text style={[styles.cell, { color: colors.foreground }]}>{food.nutritionIsApproximate ? '≈ ' : ''}{row.per100}</Text>
-                    <Text style={[styles.cell, styles.cellStrong, { color: row.tint }]}>{row.scaled}</Text>
+                    <Text style={logicalStyle([styles.cell, { color: colors.foreground }])}>{food.nutritionIsApproximate ? '≈ ' : ''}{row.per100}</Text>
+                    <Text style={logicalStyle([styles.cell, styles.cellStrong, { color: row.tint }])}>{row.scaled}</Text>
                   </View>
                 ))}
               </View>
 
-              <Text style={[styles.label, { color: colors.foreground }]}>الكمية ({unit})</Text>
-              <View style={styles.qtyRow}>
+              <Text style={logicalStyle([styles.label, { color: colors.foreground }])}>{tx('الكمية (')}{unit})</Text>
+              <View style={logicalStyle(styles.qtyRow)}>
                 <TextInput
                   value={text}
                   onChangeText={setText}
                   keyboardType="decimal-pad"
                   testID="detail-quantity-input"
-                  accessibilityLabel="الكمية"
-                  style={[styles.qtyInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: valid ? colors.border : colors.destructive }]}
+                  accessibilityLabel={tx('الكمية')}
+                  style={logicalStyle([styles.qtyInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: valid ? colors.border : colors.destructive }])}
                 />
-                <View style={styles.quickRow}>
+                <View style={logicalStyle(styles.quickRow)}>
                   {QUICK_AMOUNTS.map((value) => (
                     <Pressable
                       key={value}
                       onPress={() => setText(String(value))}
-                      style={[styles.quick, { backgroundColor: amount === value ? colors.primary : colors.muted }]}
+                      style={logicalStyle([styles.quick, { backgroundColor: amount === value ? colors.primary : colors.muted }])}
                     >
-                      <Text style={[styles.quickText, { color: amount === value ? colors.primaryForeground : colors.foreground }]}>{value}</Text>
+                      <Text style={logicalStyle([styles.quickText, { color: amount === value ? colors.primaryForeground : colors.foreground }])}>{value}</Text>
                     </Pressable>
                   ))}
                 </View>
               </View>
-              {!valid ? <Text style={[styles.warn, { color: colors.destructive }]}>أدخل كمية بين 1 و 5000.</Text> : null}
+              {!valid ? <Text style={logicalStyle([styles.warn, { color: colors.destructive }])}>{tx('أدخل كمية بين 1 و 5000.')}</Text> : null}
+              {diaryTarget ? (
+                <View style={logicalStyle({ gap: 10 })}>
+                  <Text style={logicalStyle([styles.missingTitle, { color: colors.foreground }])}>{tx('الإضافة إلى سجل يومك مباشرة')}</Text>
+                  <DateStepper date={diaryTarget.date} onChange={diaryTarget.onDateChange} testIDPrefix="barcode-diary-date" />
+                  <Text style={logicalStyle([styles.brand, { color: colors.foreground }])}>{tx('الوجبة')}</Text>
+                  <View style={logicalStyle(styles.quickRow)}>
+                    {DEFAULT_MEALS.map(meal => (
+                      <Pressable
+                        key={meal}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: diaryTarget.meal === meal }}
+                        testID={`barcode-meal-${DEFAULT_MEALS.indexOf(meal)}`}
+                        onPress={() => diaryTarget.onMealChange(meal)}
+                        style={logicalStyle([styles.quick, { backgroundColor: diaryTarget.meal === meal ? colors.primary : colors.muted }])}
+                      >
+                        <Text style={logicalStyle([styles.quickText, { color: diaryTarget.meal === meal ? colors.primaryForeground : colors.foreground }])}>{mealLabel(meal)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              {error ? <Text accessibilityRole="alert" testID="detail-add-error" style={logicalStyle([styles.warn, { color: colors.destructive }])}>{error}</Text> : null}
               <ActionButton
-                title="أضف إلى الوجبة"
-                onPress={() => valid && onAdd(food, amount)}
-                disabled={!valid}
+                title={diaryTarget ? tx('إضافة إلى يومي') : tx('أضف إلى مسودة الوجبة')}
+                onPress={() => valid && targetValid && onAdd(food, amount)}
+                disabled={!valid || !targetValid}
                 icon={<Feather name="plus" size={17} color={colors.primaryForeground} />}
                 testID="confirm-add-food"
               />
             </>
           ) : (
-            <View style={[styles.missingBox, { borderColor: colors.destructive, backgroundColor: colors.card }]}>
-              <Text style={[styles.missingTitle, { color: colors.destructive }]}>القيم الغذائية غير مكتملة</Text>
-              <Text style={[styles.missingText, { color: colors.mutedForeground }]}>
-                غير متوفر في المصدر: {food.missingNutrition.join('، ') || 'بعض الماكروز'}. لا نعرضها كصفر؛ أكملها من الملصق قبل التسجيل.
-              </Text>
+            <View style={logicalStyle([styles.missingBox, { borderColor: colors.destructive, backgroundColor: colors.card }])}>
+              <Text style={logicalStyle([styles.missingTitle, { color: colors.destructive }])}>{tx('القيم الغذائية غير مكتملة')}</Text>
+              <Text style={logicalStyle([styles.missingText, { color: colors.mutedForeground }])}>
+                {tx('غير متوفر في المصدر: ')}{food.missingNutrition.map((item) => tx(item)).join(tx('، ')) || tx('بعض الماكروز')}{tx('. لا نعرضها كصفر؛ أكملها من الملصق قبل التسجيل.')}</Text>
               <ActionButton
-                title="أكمل القيم من الملصق"
+                title={tx('أكمل القيم من الملصق')}
                 onPress={() => {
                   onClose();
                   router.push({ pathname: '/manual-food', params: { name: food.name, brand: food.brand, barcode: food.barcode } });
@@ -192,11 +244,12 @@ function SheetBody({
 }
 
 function MetaLine({ icon, text }: { icon: React.ComponentProps<typeof Feather>['name']; text: string }) {
+  useUiLanguage();
   const colors = useColors();
   return (
-    <View style={styles.metaLine}>
+    <View style={logicalStyle(styles.metaLine)}>
       <Feather name={icon} size={13} color={colors.mutedForeground} />
-      <Text style={[styles.metaText, { color: colors.foreground }]}>{text}</Text>
+      <Text style={logicalStyle([styles.metaText, { color: colors.foreground }])}>{text}</Text>
     </View>
   );
 }

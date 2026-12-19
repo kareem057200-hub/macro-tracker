@@ -1,29 +1,14 @@
 import { DecodeBarcodeImageBody } from "@workspace/api-zod";
 import { readBarcodes } from "zxing-wasm/reader";
 import { Router, type IRouter } from "express";
+import { isBarcodeRateLimited } from "../lib/barcode-rate-limit";
+import { persistentRateLimitStore } from "../lib/persistent-rate-limit-store";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 const maxImageBytes = 5 * 1024 * 1024;
 const maxBase64Characters = 7_000_000;
-const rateWindowMs = 5 * 60 * 1000;
-const rateLimit = 12;
-const requestsByAddress = new Map<string, { startedAt: number; count: number }>();
-
-function isRateLimited(address: string) {
-  const now = Date.now();
-  if (requestsByAddress.size > 1000) {
-    for (const [key, bucket] of requestsByAddress) {
-      if (now - bucket.startedAt >= rateWindowMs) requestsByAddress.delete(key);
-    }
-  }
-  const bucket = requestsByAddress.get(address);
-  if (!bucket || now - bucket.startedAt >= rateWindowMs) {
-    requestsByAddress.set(address, { startedAt: now, count: 1 });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > rateLimit;
-}
 
 router.post("/barcode/decode", async (req, res) => {
   const rawImage = req.body?.imageBase64;
@@ -51,7 +36,15 @@ router.post("/barcode/decode", async (req, res) => {
   }
 
   const clientAddress = req.ip ?? req.socket.remoteAddress ?? "unknown";
-  if (isRateLimited(clientAddress)) {
+  let rateLimited: boolean;
+  try {
+    rateLimited = await isBarcodeRateLimited(persistentRateLimitStore, clientAddress);
+  } catch (error) {
+    req.log.error({ err: error }, "Barcode rate-limit storage failed");
+    res.status(503).json({ error: "تعذر التحقق من حد المحاولات. حاول مرة أخرى بعد قليل." });
+    return;
+  }
+  if (rateLimited) {
     res.status(429).json({ error: "حاولت قراءة صور كثيرة. انتظر قليلًا ثم حاول مرة أخرى." });
     return;
   }

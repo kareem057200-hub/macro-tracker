@@ -1,3 +1,4 @@
+import { txArray, uiLocale } from '@/lib/i18n';
 import type { DiaryEntry } from '@/context/MacroContext';
 import type { FoodProduct } from '@/lib/foods';
 
@@ -5,7 +6,7 @@ export type DraftItem = { id: string; food: FoodProduct; grams: number };
 export type MacroTotals = { calories: number; protein: number; carbs: number; fat: number };
 
 export const DEFAULT_MEALS = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
-export const WEEKDAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+export const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
 export function draftId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -58,7 +59,7 @@ export function isValidDateKey(key: string): boolean {
 
 export function formatDateKey(key: string, withYear = false): string {
   if (!isValidDateKey(key)) return key;
-  return dateFromKey(key).toLocaleDateString('ar-SA', {
+  return dateFromKey(key).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

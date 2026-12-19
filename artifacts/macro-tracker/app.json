@@ -2,20 +2,56 @@
   "expo": {
     "name": "ماكروز",
     "slug": "macro-tracker",
-    "version": "1.0.0",
+    "owner": "kareem057200",
+    "extra": {
+      "eas": {
+        "projectId": "77f6f801-ef58-4cdb-b8e7-54673d74d9c8"
+      },
+      "replitClerkProxyUrl": "https://macro-tracker-kareem057200.replit.app/api/__clerk"
+    },
+    "version": "1.0.8",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/77f6f801-ef58-4cdb-b8e7-54673d74d9c8",
+      "checkAutomatically": "NEVER",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "macro-tracker",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.macros.nutritiontracker",
       "supportsTablet": false
     },
-    "android": {},
+    "android": {
+      "package": "com.macros.nutritiontracker",
+      "versionCode": 14,
+      "permissions": [
+        "SCHEDULE_EXACT_ALARM",
+        "android.permission.health.READ_STEPS"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#f8f7f2"
+      }
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "minSdkVersion": 26
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -27,14 +63,29 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "يستخدم ماكروز الكاميرا لمسح باركود المنتجات أو تحليل التكنيك أثناء جلسة التمرين التي تبدأها."
+          "cameraPermission": "يستخدم ماكروز الكاميرا عندما تختار تصوير وجبة لتقدير ماكروزها، أو لمسح باركود منتج أو تحليل تمرين."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يستخدم ماكروز الصورة التي تختارها فقط لتحليل الطعام أو متابعة تقدمك.",
+          "cameraPermission": "يستخدم ماكروز الكاميرا عندما تختار تصوير وجبة لتقدير ماكروزها، أو لمسح باركود منتج أو تحليل تمرين.",
+          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تختار تسجيل وصف وجبتك أو التحدث إلى مدرب التمرين."
         }
       ],
       "expo-notifications",
+      "react-native-health-connect",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "يستخدم ماكروز حركة الجهاز لعرض خطواتك اليومية محليًا على هذا الجهاز. Macros uses device motion to show your daily steps locally on this device."
+        }
+      ],
       [
         "expo-audio",
         {
-          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تضغط للتحدث إلى مدرب التمرين المباشر.",
+          "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تختار تسجيل وصف وجبتك أو التحدث إلى مدرب التمرين.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }

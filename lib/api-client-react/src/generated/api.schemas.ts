@@ -5,6 +5,512 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type WorkoutPlannerInputGoal = typeof WorkoutPlannerInputGoal[keyof typeof WorkoutPlannerInputGoal];
+
+
+export const WorkoutPlannerInputGoal = {
+  muscle: 'muscle',
+  strength: 'strength',
+  fitness: 'fitness',
+  fat_loss: 'fat_loss',
+} as const;
+
+export type WorkoutPlannerInputLevel = typeof WorkoutPlannerInputLevel[keyof typeof WorkoutPlannerInputLevel];
+
+
+export const WorkoutPlannerInputLevel = {
+  beginner: 'beginner',
+  intermediate: 'intermediate',
+  advanced: 'advanced',
+} as const;
+
+export interface WorkoutPlannerExercise {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  libraryId: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  sets: number;
+  /**
+     * @minimum 1
+     * @maximum 3600
+     */
+  reps: number;
+  /**
+     * @minimum 15
+     * @maximum 300
+     */
+  restSeconds: number;
+  /** @maxLength 500 */
+  note: string;
+}
+
+export interface WorkoutPlannerDay {
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  dayNumber: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 250
+     */
+  focus: string;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  exercises: WorkoutPlannerExercise[];
+}
+
+export interface WorkoutPlannerReply {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500
+     */
+  summary: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  safetyNote: string;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  days: WorkoutPlannerDay[];
+}
+
+export interface WorkoutPlannerInput {
+  /**
+     * @minLength 1
+     * @maxLength 1500
+     */
+  message: string;
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  daysPerWeek: number;
+  /**
+     * @minimum 15
+     * @maximum 120
+     */
+  minutesPerSession: number;
+  goal: WorkoutPlannerInputGoal;
+  level: WorkoutPlannerInputLevel;
+  /**
+     * @minItems 1
+     * @maxItems 12
+     * @items.maxLength 40
+     */
+  equipment: string[];
+  previousPlan?: WorkoutPlannerReply;
+}
+
+export interface AiMealRecommendationFood {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * Per 100 g.
+     * @minimum 0
+     * @maximum 1200
+     */
+  calories: number;
+  /**
+     * Grams per 100 g.
+     * @minimum 0
+     * @maximum 100
+     */
+  protein: number;
+  /**
+     * Grams per 100 g.
+     * @minimum 0
+     * @maximum 100
+     */
+  carbs: number;
+  /**
+     * Grams per 100 g.
+     * @minimum 0
+     * @maximum 100
+     */
+  fat: number;
+  /** This option is a saved user recipe. */
+  recipe: boolean;
+}
+
+export type AiMealRecommendationInputLanguage = typeof AiMealRecommendationInputLanguage[keyof typeof AiMealRecommendationInputLanguage];
+
+
+export const AiMealRecommendationInputLanguage = {
+  ar: 'ar',
+  en: 'en',
+} as const;
+
+export type AiMealRecommendationInputRemaining = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  fat: number;
+};
+
+export interface AiMealRecommendationInput {
+  sessionConsent: boolean;
+  language: AiMealRecommendationInputLanguage;
+  remaining: AiMealRecommendationInputRemaining;
+  /**
+     * @minItems 1
+     * @maxItems 32
+     */
+  foods: AiMealRecommendationFood[];
+}
+
+export interface AiMealRecommendationItem {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  foodId: string;
+  /**
+     * @minimum 10
+     * @maximum 1000
+     */
+  grams: number;
+}
+
+export interface AiMealRecommendationTotals {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  fat: number;
+}
+
+export interface AiMealRecommendation {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  reason: string;
+  /**
+     * @minItems 1
+     * @maxItems 4
+     */
+  items: AiMealRecommendationItem[];
+  totals: AiMealRecommendationTotals;
+}
+
+export interface AiMealRecommendationReply {
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  suggestions: AiMealRecommendation[];
+}
+
+export type AiRecipeInputLanguage = typeof AiRecipeInputLanguage[keyof typeof AiRecipeInputLanguage];
+
+
+export const AiRecipeInputLanguage = {
+  ar: 'ar',
+  en: 'en',
+} as const;
+
+export type AiRecipeInputRemaining = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  fat: number;
+};
+
+export interface AiRecipeInput {
+  sessionConsent: boolean;
+  language: AiRecipeInputLanguage;
+  /**
+     * Optional requested ingredient; no diary foods are sent.
+     * @maxLength 120
+     */
+  ingredientPreference?: string;
+  remaining: AiRecipeInputRemaining;
+}
+
+export interface AiRecipeIngredient {
+  foodId: string;
+  name: string;
+  /** @minimum 1 */
+  grams: number;
+  /** @minimum 0 */
+  calories: number;
+  /** @minimum 0 */
+  protein: number;
+  /** @minimum 0 */
+  carbs: number;
+  /** @minimum 0 */
+  fat: number;
+  /** @nullable */
+  fiber?: number | null;
+  /** @nullable */
+  sugar?: number | null;
+  /** @nullable */
+  sodium?: number | null;
+  /** @nullable */
+  potassium?: number | null;
+  portion: string;
+  sourceId: string;
+  sourceUrl: string;
+  preparation?: string;
+}
+
+export interface AiRecipeTotals {
+  /** @minimum 0 */
+  calories: number;
+  /** @minimum 0 */
+  protein: number;
+  /** @minimum 0 */
+  carbs: number;
+  /** @minimum 0 */
+  fat: number;
+}
+
+export type AiRecipeServings = typeof AiRecipeServings[keyof typeof AiRecipeServings];
+
+
+export const AiRecipeServings = {
+  NUMBER_1: 1,
+} as const;
+
+export interface AiRecipe {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 280
+     */
+  summary: string;
+  servings: AiRecipeServings;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  ingredients: AiRecipeIngredient[];
+  /**
+     * @minItems 2
+     * @maxItems 8
+     * @items.minLength 1
+     * @items.maxLength 500
+     */
+  steps: string[];
+  totals: AiRecipeTotals;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  safetyNote: string;
+}
+
+export interface AiRecipeReply {
+  recipe: AiRecipe;
+}
+
+export type ExerciseAssistantInputIntent = typeof ExerciseAssistantInputIntent[keyof typeof ExerciseAssistantInputIntent];
+
+
+export const ExerciseAssistantInputIntent = {
+  equipment: 'equipment',
+  technique: 'technique',
+  question: 'question',
+} as const;
+
+export type ExerciseAssistantInputMimeType = typeof ExerciseAssistantInputMimeType[keyof typeof ExerciseAssistantInputMimeType];
+
+
+export const ExerciseAssistantInputMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type ExerciseAssistantInputHistoryItemRole = typeof ExerciseAssistantInputHistoryItemRole[keyof typeof ExerciseAssistantInputHistoryItemRole];
+
+
+export const ExerciseAssistantInputHistoryItemRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export type ExerciseAssistantInputHistoryItem = {
+  role: ExerciseAssistantInputHistoryItemRole;
+  /**
+     * @minLength 1
+     * @maxLength 2500
+     */
+  content: string;
+};
+
+export interface ExerciseAssistantInput {
+  /** @maxLength 1000 */
+  question?: string;
+  intent: ExerciseAssistantInputIntent;
+  /**
+     * @minLength 32
+     * @maxLength 2400000
+     */
+  imageBase64?: string;
+  mimeType?: ExerciseAssistantInputMimeType;
+  photoConsent?: boolean;
+  /** @maxItems 6 */
+  history?: ExerciseAssistantInputHistoryItem[];
+}
+
+export type ExerciseAssistantReplyStatus = typeof ExerciseAssistantReplyStatus[keyof typeof ExerciseAssistantReplyStatus];
+
+
+export const ExerciseAssistantReplyStatus = {
+  guidance: 'guidance',
+  needs_details: 'needs_details',
+  stop: 'stop',
+} as const;
+
+export type ExerciseAssistantReplyConfidence = typeof ExerciseAssistantReplyConfidence[keyof typeof ExerciseAssistantReplyConfidence];
+
+
+export const ExerciseAssistantReplyConfidence = {
+  low: 'low',
+  medium: 'medium',
+} as const;
+
+export type ExerciseAssistantReplySource = typeof ExerciseAssistantReplySource[keyof typeof ExerciseAssistantReplySource];
+
+
+export const ExerciseAssistantReplySource = {
+  image: 'image',
+  text: 'text',
+} as const;
+
+export interface ExerciseAssistantReply {
+  status: ExerciseAssistantReplyStatus;
+  confidence: ExerciseAssistantReplyConfidence;
+  source: ExerciseAssistantReplySource;
+  /** @maxLength 120 */
+  exerciseName: string;
+  /**
+     * @minLength 1
+     * @maxLength 1600
+     */
+  answer: string;
+  /**
+     * @maxItems 6
+     * @items.maxLength 150
+     */
+  targetMuscles: string[];
+  /**
+     * @maxItems 5
+     * @items.maxLength 350
+     */
+  setup: string[];
+  /** @maxLength 500 */
+  seatGuidance: string;
+  /**
+     * @maxItems 6
+     * @items.maxLength 350
+     */
+  steps: string[];
+  /**
+     * @maxItems 5
+     * @items.maxLength 350
+     */
+  mistakes: string[];
+  /**
+     * @maxItems 4
+     * @items.maxLength 350
+     */
+  observations: string[];
+  /** @maxLength 400 */
+  clarificationQuestion: string;
+  /**
+     * @minLength 1
+     * @maxLength 800
+     */
+  safetyNote: string;
+}
+
 export type SubscriptionStatusMode = typeof SubscriptionStatusMode[keyof typeof SubscriptionStatusMode];
 
 
@@ -13,12 +519,27 @@ export const SubscriptionStatusMode = {
   live: 'live',
 } as const;
 
+/**
+ * Server-verified reason access is inactive; never grants access.
+ */
+export type SubscriptionStatusVerificationIssue = typeof SubscriptionStatusVerificationIssue[keyof typeof SubscriptionStatusVerificationIssue];
+
+
+export const SubscriptionStatusVerificationIssue = {
+  none: 'none',
+  test_purchase: 'test_purchase',
+  admin_adjustment: 'admin_adjustment',
+  pending_payment: 'pending_payment',
+} as const;
+
 export interface SubscriptionStatus {
   configured: boolean;
   mode: SubscriptionStatusMode;
   active: boolean;
   /** @nullable */
   expiresAt: string | null;
+  /** Server-verified reason access is inactive; never grants access. */
+  verificationIssue?: SubscriptionStatusVerificationIssue;
 }
 
 export interface HealthStatus {
@@ -170,10 +691,45 @@ export interface BodyProgressAnalysis {
   disclaimer: string;
 }
 
+export interface FoodAudioInput {
+  sessionConsent: boolean;
+  /**
+     * @minLength 32
+     * @maxLength 8500000
+     */
+  audioBase64: string;
+}
+
+export interface FoodTranscript {
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  text: string;
+}
+
 export type FoodNutritionAnalysisInputImageMimeType = typeof FoodNutritionAnalysisInputImageMimeType[keyof typeof FoodNutritionAnalysisInputImageMimeType];
 
 
 export const FoodNutritionAnalysisInputImageMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type FoodNutritionAnalysisInputFrontImageMimeType = typeof FoodNutritionAnalysisInputFrontImageMimeType[keyof typeof FoodNutritionAnalysisInputFrontImageMimeType];
+
+
+export const FoodNutritionAnalysisInputFrontImageMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type FoodNutritionAnalysisInputNutritionLabelImageMimeType = typeof FoodNutritionAnalysisInputNutritionLabelImageMimeType[keyof typeof FoodNutritionAnalysisInputNutritionLabelImageMimeType];
+
+
+export const FoodNutritionAnalysisInputNutritionLabelImageMimeType = {
   'image/jpeg': 'image/jpeg',
   'image/png': 'image/png',
   'image/webp': 'image/webp',
@@ -187,12 +743,30 @@ export interface FoodNutritionAnalysisInput {
      */
   imageBase64?: string;
   imageMimeType?: FoodNutritionAnalysisInputImageMimeType;
+  /**
+     * Optional front-of-package photo for product identification.
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  frontImageBase64?: string;
+  frontImageMimeType?: FoodNutritionAnalysisInputFrontImageMimeType;
+  /**
+     * Optional nutrition-label photo; may be sent together with the front photo.
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  nutritionLabelImageBase64?: string;
+  nutritionLabelImageMimeType?: FoodNutritionAnalysisInputNutritionLabelImageMimeType;
+  /** Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source. */
+  identificationOnly?: boolean;
   /** @maxLength 120 */
   productName?: string;
   /** @maxLength 120 */
   brand?: string;
   /** @maxLength 1200 */
   details: string;
+  /** Resolve a meal using reference portions; label-reading clients omit this. */
+  mealEstimate?: boolean;
 }
 
 export type FoodNutritionAnalysisStatus = typeof FoodNutritionAnalysisStatus[keyof typeof FoodNutritionAnalysisStatus];
@@ -228,12 +802,284 @@ export const FoodNutritionAnalysisSourceType = {
   estimate: 'estimate',
   unknown: 'unknown',
   catalog: 'catalog',
+  web: 'web',
 } as const;
+
+export type FoodNutritionAnalysisWebSourcesItem = {
+  /** @maxLength 240 */
+  title: string;
+  /** @maxLength 2000 */
+  url: string;
+  /** @maxLength 1000 */
+  snippet: string;
+};
+
+export type FoodNutritionComponentAnalysisStatus = typeof FoodNutritionComponentAnalysisStatus[keyof typeof FoodNutritionComponentAnalysisStatus];
+
+
+export const FoodNutritionComponentAnalysisStatus = {
+  ready: 'ready',
+  needs_details: 'needs_details',
+} as const;
+
+export type FoodNutritionComponentAnalysisBasis = typeof FoodNutritionComponentAnalysisBasis[keyof typeof FoodNutritionComponentAnalysisBasis];
+
+
+export const FoodNutritionComponentAnalysisBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export type FoodNutritionComponentAnalysisConfidence = typeof FoodNutritionComponentAnalysisConfidence[keyof typeof FoodNutritionComponentAnalysisConfidence];
+
+
+export const FoodNutritionComponentAnalysisConfidence = {
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export type FoodNutritionComponentAnalysisSourceType = typeof FoodNutritionComponentAnalysisSourceType[keyof typeof FoodNutritionComponentAnalysisSourceType];
+
+
+export const FoodNutritionComponentAnalysisSourceType = {
+  estimate: 'estimate',
+  unknown: 'unknown',
+} as const;
+
+export interface FoodNutritionComponentAnalysis {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  id: string;
+  status: FoodNutritionComponentAnalysisStatus;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  productName: string;
+  /**
+     * @maxItems 12
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
+  identifiedFoods: string[];
+  /**
+     * @minimum 0
+     * @maximum 1200
+     * @nullable
+     */
+  calories: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  protein: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  carbs: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fat: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fiber?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  sugar?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  sodium?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  potassium?: number | null;
+  basis: FoodNutritionComponentAnalysisBasis;
+  confidence: FoodNutritionComponentAnalysisConfidence;
+  sourceType: FoodNutritionComponentAnalysisSourceType;
+  /** @maxLength 300 */
+  sourceId?: string;
+  /** @maxLength 500 */
+  sourceUrl?: string;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  notes: string;
+  /**
+     * @maxItems 6
+     * @items.minLength 1
+     * @items.maxLength 120
+     */
+  missingDetails: string[];
+}
+
+export type FoodNutritionMealAnalysisStatus = typeof FoodNutritionMealAnalysisStatus[keyof typeof FoodNutritionMealAnalysisStatus];
+
+
+export const FoodNutritionMealAnalysisStatus = {
+  ready: 'ready',
+  needs_details: 'needs_details',
+} as const;
+
+export type FoodNutritionMealAnalysisBasis = typeof FoodNutritionMealAnalysisBasis[keyof typeof FoodNutritionMealAnalysisBasis];
+
+
+export const FoodNutritionMealAnalysisBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export type FoodNutritionMealAnalysisConfidence = typeof FoodNutritionMealAnalysisConfidence[keyof typeof FoodNutritionMealAnalysisConfidence];
+
+
+export const FoodNutritionMealAnalysisConfidence = {
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export type FoodNutritionMealAnalysisSourceType = typeof FoodNutritionMealAnalysisSourceType[keyof typeof FoodNutritionMealAnalysisSourceType];
+
+
+export const FoodNutritionMealAnalysisSourceType = {
+  estimate: 'estimate',
+  unknown: 'unknown',
+} as const;
+
+export interface FoodNutritionMealAnalysis {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  id: string;
+  status: FoodNutritionMealAnalysisStatus;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  productName: string;
+  /**
+     * @maxItems 12
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
+  identifiedFoods: string[];
+  /**
+     * Individually recognized foods within this plate, with separate approximate portions.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
+  /**
+     * @minimum 0
+     * @maximum 1200
+     * @nullable
+     */
+  calories: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  protein: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  carbs: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fat: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fiber?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  sugar?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  sodium?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  potassium?: number | null;
+  basis: FoodNutritionMealAnalysisBasis;
+  confidence: FoodNutritionMealAnalysisConfidence;
+  sourceType: FoodNutritionMealAnalysisSourceType;
+  /** @maxLength 300 */
+  sourceId?: string;
+  /** @maxLength 500 */
+  sourceUrl?: string;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  notes: string;
+  /**
+     * @maxItems 6
+     * @items.minLength 1
+     * @items.maxLength 120
+     */
+  missingDetails: string[];
+}
 
 export interface FoodNutritionAnalysis {
   status: FoodNutritionAnalysisStatus;
   /** @maxLength 120 */
   productName: string;
+  /**
+     * Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.
+     * @maxItems 12
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
+  identifiedFoods?: string[];
   /** @maxLength 120 */
   brand: string;
   /**
@@ -260,11 +1106,52 @@ export interface FoodNutritionAnalysis {
      * @nullable
      */
   fat: number | null;
+  /**
+     * Dietary fiber per 100 g or 100 ml, in grams; null when unavailable.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fiber?: number | null;
+  /**
+     * Total sugars per 100 g or 100 ml, in grams; null when unavailable.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  sugar?: number | null;
+  /**
+     * Sodium per 100 g or 100 ml, in milligrams; null when unavailable.
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  sodium?: number | null;
+  /**
+     * Potassium per 100 g or 100 ml, in milligrams; null when unavailable.
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  potassium?: number | null;
   basis: FoodNutritionAnalysisBasis;
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
   sourceId?: string;
+  /** @maxLength 2000 */
   sourceUrl?: string;
+  /**
+     * Web pages used to find candidate product information. The user must review product and package matches.
+     * @maxItems 6
+     */
+  webSources?: FoodNutritionAnalysisWebSourcesItem[];
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
   /**
      * @minLength 1
      * @maxLength 500
@@ -276,6 +1163,16 @@ export interface FoodNutritionAnalysis {
      * @items.maxLength 120
      */
   missingDetails: string[];
+  /**
+     * Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
+  /**
+     * Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.
+     * @maxItems 6
+     */
+  meals?: FoodNutritionMealAnalysis[];
 }
 
 export interface WorkoutFrameInput {
@@ -316,7 +1213,7 @@ export interface WorkoutVoiceInput {
   audioBase64: string;
   /**
      * @minLength 1
-     * @maxLength 120
+     * @maxLength 60
      */
   exerciseName: string;
   /**
@@ -334,7 +1231,7 @@ export interface WorkoutVoiceInput {
      * @maximum 500
      */
   weightKg?: number;
-  /** @maxLength 240 */
+  /** @maxLength 160 */
   lastTechniqueCue?: string;
 }
 
@@ -427,6 +1324,7 @@ export type FavoriteFoodSource = typeof FavoriteFoodSource[keyof typeof Favorite
 
 export const FavoriteFoodSource = {
   Open_Food_Facts: 'Open Food Facts',
+  USDA_FoodData_Central: 'USDA FoodData Central',
   manual: 'manual',
 } as const;
 
@@ -473,6 +1371,10 @@ export interface FavoriteFood {
   /** @maxLength 1000 */
   brand: string;
   source: FavoriteFoodSource;
+  /** @maxLength 200 */
+  sourceId?: string;
+  /** @maxLength 2000 */
+  sourceUrl?: string;
   /** @maxLength 500 */
   barcode?: string;
   /** @maxLength 2000 */
@@ -487,6 +1389,14 @@ export interface FavoriteFood {
   carbs?: number;
   /** @minimum 0 */
   fat?: number;
+  /** @minimum 0 */
+  fiber?: number;
+  /** @minimum 0 */
+  sugar?: number;
+  /** @minimum 0 */
+  sodium?: number;
+  /** @minimum 0 */
+  potassium?: number;
   catalog?: FavoriteFoodCatalog;
   marketCountry?: FavoriteFoodMarketCountry;
   marketCountries?: string[];
@@ -542,6 +1452,33 @@ export interface AccountSyncResponse {
   updatedAt: string | null;
 }
 
+export type PublishRecipeCollectionInputRecipesItem = { [key: string]: unknown };
+
+export interface PublishRecipeCollectionInput {
+  /** @pattern ^[A-Za-z0-9-]{2,20}$ */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  title: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  recipes: PublishRecipeCollectionInputRecipesItem[];
+  publicConsent: true;
+}
+
+export type RecipeCollectionRecipesItem = { [key: string]: unknown };
+
+export interface RecipeCollection {
+  code: string;
+  title: string;
+  recipes: RecipeCollectionRecipesItem[];
+  updatedAt: string;
+}
+
 export interface AdminLoginInput {
   /**
      * @minLength 1
@@ -579,9 +1516,236 @@ export interface NotificationCampaignSummary {
 
 export type NotificationCampaign = NotificationCampaignSummary;
 
+export interface AppContentInput {
+  /** @minimum 0 */
+  revision: number;
+  enabled: boolean;
+  /** @maxLength 120 */
+  title: string;
+  /** @maxLength 2000 */
+  message: string;
+  /**
+     * Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.
+     * @maxLength 100
+     */
+  playPromoCode: string;
+}
+
+export type AppContent = AppContentInput;
+
 export interface AdminOverview {
   optedInDevices: number;
   /** @maxItems 20 */
   recentCampaigns: NotificationCampaignSummary[];
 }
+
+export type AdminUserSubscriptionStatus = typeof AdminUserSubscriptionStatus[keyof typeof AdminUserSubscriptionStatus];
+
+
+export const AdminUserSubscriptionStatus = {
+  active: 'active',
+  inactive: 'inactive',
+  unavailable: 'unavailable',
+} as const;
+
+export type AdminUserSubscriptionAccessType = typeof AdminUserSubscriptionAccessType[keyof typeof AdminUserSubscriptionAccessType];
+
+
+export const AdminUserSubscriptionAccessType = {
+  none: 'none',
+  store: 'store',
+  promotional: 'promotional',
+  combined: 'combined',
+  unknown: 'unknown',
+  manual: 'manual',
+} as const;
+
+export interface AdminUserSubscription {
+  adjusted: boolean;
+  /** @minimum 0 */
+  adjustmentRevision: number;
+  active: boolean;
+  status: AdminUserSubscriptionStatus;
+  /** @nullable */
+  expiresAt: string | null;
+  accessType: AdminUserSubscriptionAccessType;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  periodDays: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  daysRemaining: number | null;
+}
+
+export interface AdminAiSpend {
+  /** @minimum 0 */
+  requestCount: number;
+  /** @minimum 0 */
+  unpricedRequests: number;
+  /** @minimum 0 */
+  totalTokens: number;
+  /** @minimum 0 */
+  estimatedUsd: number;
+  /** @minimum 0 */
+  estimatedMonthUsd: number;
+  /** @nullable */
+  lastUsedAt: string | null;
+}
+
+export interface AdminUser {
+  userId: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  subscription: AdminUserSubscription;
+  aiSpend: AdminAiSpend;
+}
+
+export interface AdminUsersPage {
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  offset: number;
+  /** @minimum 1 */
+  limit: number;
+  users: AdminUser[];
+}
+
+export type AdminAccessAdjustmentInputAction = typeof AdminAccessAdjustmentInputAction[keyof typeof AdminAccessAdjustmentInputAction];
+
+
+export const AdminAccessAdjustmentInputAction = {
+  adjust: 'adjust',
+  reset: 'reset',
+} as const;
+
+export interface AdminAccessAdjustmentInput {
+  action: AdminAccessAdjustmentInputAction;
+  /**
+     * @minimum -365
+     * @maximum 365
+     */
+  deltaDays: number;
+  /**
+     * @minLength 3
+     * @maxLength 200
+     */
+  reason: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @nullable */
+  expectedExpiresAt: string | null;
+}
+
+export interface AdminAccessAdjustmentResult {
+  userId: string;
+  adjusted: boolean;
+  /** @nullable */
+  expiresAt: string | null;
+  revision: number;
+}
+
+export interface AdminUserGrantInput {
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  durationDays: number;
+  /**
+     * @minLength 3
+     * @maxLength 200
+     */
+  reason: string;
+}
+
+export interface AdminUserGrant {
+  userId: string;
+  /** @minimum 1 */
+  durationDays: number;
+  expiresAt: string;
+}
+
+export interface AdminAccessCoupon {
+  enabled: boolean;
+  /** @maxLength 32 */
+  code: string;
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  durationDays: number;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  maxRedemptions: number;
+  /** @minimum 0 */
+  redemptionCount: number;
+  /** @nullable */
+  expiresAt: string | null;
+  /** @minimum 0 */
+  revision: number;
+}
+
+export interface UpdateAdminAccessCouponInput {
+  enabled: boolean;
+  /**
+     * @maxLength 32
+     * @pattern ^[A-Z0-9-]{4,32}$
+     */
+  code: string;
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  durationDays: number;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  maxRedemptions: number;
+  /** @nullable */
+  expiresAt: string | null;
+  /** @minimum 0 */
+  revision: number;
+}
+
+export interface RedeemAccessCouponInput {
+  /**
+     * @minLength 4
+     * @maxLength 32
+     * @pattern ^[A-Za-z0-9-]+$
+     */
+  code: string;
+}
+
+export interface AccessCouponRedemption {
+  /** @minimum 1 */
+  durationDays: number;
+  expiresAt: string;
+}
+
+export type DeleteRecipeCollection200 = {
+  deleted: boolean;
+};
+
+export type GetAdminUsersParams = {
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+limit?: number;
+};
 

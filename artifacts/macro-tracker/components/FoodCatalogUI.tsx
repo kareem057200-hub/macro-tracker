@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,47 +9,48 @@ import type { FoodSearchProduct } from '@/lib/foods';
 export function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') {
     return food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
-      ? 'إدخال بمساعدة AI'
-      : 'إدخال يدوي';
+      ? tx('إدخال بمساعدة AI')
+      : tx('إدخال يدوي');
   }
+  if (food.source === 'USDA FoodData Central') return tx('مرجع USDA FoodData Central');
   return food.catalog === 'saudi' || food.marketCountry === 'Saudi Arabia'
-    ? 'Open Food Facts · السعودية'
-    : 'Open Food Facts · عالمي';
+    ? tx('Open Food Facts · السعودية')
+    : tx('Open Food Facts · عالمي');
 }
 
 /** Market availability and origin are reported separately and never merged. */
 export function foodMarketLabel(food: FoodSearchProduct): string {
-  if (food.source === 'manual') return '';
-  if (food.marketCountry === 'Saudi Arabia') return 'متوفر في السعودية';
-  if (food.marketCountries?.length) return `يباع في ${food.marketCountries[0]}`;
-  return 'سوق البيع غير محدد';
+  if (food.source !== 'Open Food Facts') return '';
+  if (food.marketCountry === 'Saudi Arabia') return tx('متوفر في السعودية');
+  if (food.marketCountries?.length) return tx('يباع في {0}', food.marketCountries[0]);
+  return tx('سوق البيع غير محدد');
 }
 
 export function foodOriginLabel(food: FoodSearchProduct): string {
-  if (food.source === 'manual' || !food.originCountries?.length) return '';
-  return `بلد المنشأ: ${food.originCountries[0]}`;
+  if (food.source !== 'Open Food Facts' || !food.originCountries?.length) return '';
+  return tx('بلد المنشأ: {0}', food.originCountries[0]);
 }
 
 export function basisLabel(food: FoodSearchProduct): string {
-  return 'nutritionBasis' in food && food.nutritionBasis === '100ml' ? '100 مل' : '100 غ';
+  return 'nutritionBasis' in food && food.nutritionBasis === '100ml' ? tx('100 مل') : tx('100 غ');
 }
 
 export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeof useColors>) {
   const confidence = food.nutritionConfidence ?? (food.source === 'manual' ? 'manual' : 'medium');
   const aiAssistedManual = food.source === 'manual' && Boolean(food.nutritionConfidence);
   const label = food.nutritionComplete === false
-    ? 'ماكروز ناقصة'
+    ? tx('ماكروز ناقصة')
     : aiAssistedManual && confidence === 'low'
-      ? 'تقدير AI · منخفض'
+      ? tx('تقدير AI · منخفض')
       : aiAssistedManual && confidence === 'medium'
-        ? 'قراءة AI · تحقق'
+        ? tx('قراءة AI · تحقق')
         : confidence === 'high'
-          ? 'ثقة عالية · مصدر الشركة'
+          ? food.source === 'USDA FoodData Central' ? tx('مرجع USDA موثوق') : tx('ثقة عالية · مصدر الشركة')
           : confidence === 'medium'
-            ? 'ثقة متوسطة · راجع الملصق'
+            ? tx('ثقة متوسطة · راجع الملصق')
             : confidence === 'low'
-              ? 'ثقة منخفضة'
-              : 'إدخال يدوي';
+              ? tx('ثقة منخفضة')
+              : tx('إدخال يدوي');
   const icon = confidence === 'high' ? 'check-circle' : confidence === 'medium' ? 'alert-triangle' : confidence === 'low' ? 'alert-circle' : 'edit-3';
   const tint = food.nutritionComplete === false || confidence === 'low'
     ? colors.destructive
@@ -60,12 +63,13 @@ export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeo
 }
 
 export function ConfidenceBadge({ food, compact = false }: { food: FoodSearchProduct; compact?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
   const meta = confidenceMeta(food, colors);
   return (
-    <View style={[styles.badge, { backgroundColor: colors.muted }]}>
+    <View style={logicalStyle([styles.badge, { backgroundColor: colors.muted }])}>
       <Feather name={meta.icon} size={11} color={meta.tint} />
-      <Text numberOfLines={1} style={[styles.badgeText, { color: meta.tint }]}>
+      <Text numberOfLines={1} style={logicalStyle([styles.badgeText, { color: meta.tint }])}>
         {compact ? meta.label.split(' · ')[0] : meta.label}
       </Text>
     </View>
@@ -73,14 +77,15 @@ export function ConfidenceBadge({ food, compact = false }: { food: FoodSearchPro
 }
 
 export function ProductImage({ uri, size, radius = 14 }: { uri?: string; size: number | '100%'; radius?: number }) {
+  useUiLanguage();
   const colors = useColors();
   const [failed, setFailed] = useState(false);
   const box = { width: size, height: size === '100%' ? undefined : size, aspectRatio: size === '100%' ? 1.25 : undefined, borderRadius: radius };
   if (!uri || failed) {
     return (
-      <View style={[box, styles.placeholder, { backgroundColor: colors.secondary }]} accessibilityLabel="لا توجد صورة للمنتج">
+      <View style={logicalStyle([box, styles.placeholder, { backgroundColor: colors.secondary }])} accessibilityLabel={tx('لا توجد صورة للمنتج')}>
         <Feather name="package" size={22} color={colors.secondaryForeground} />
-        <Text style={[styles.placeholderText, { color: colors.secondaryForeground }]}>بدون صورة</Text>
+        <Text style={logicalStyle([styles.placeholderText, { color: colors.secondaryForeground }])}>{tx('بدون صورة')}</Text>
       </View>
     );
   }
@@ -88,7 +93,7 @@ export function ProductImage({ uri, size, radius = 14 }: { uri?: string; size: n
     <Image
       source={{ uri }}
       onError={() => setFailed(true)}
-      style={[box, { backgroundColor: colors.muted }]}
+      style={logicalStyle([box, { backgroundColor: colors.muted }])}
       resizeMode="cover"
     />
   );
@@ -105,19 +110,20 @@ export function FavoriteButton({
   testID?: string;
   size?: number;
 }) {
+  useUiLanguage();
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={active ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+      accessibilityLabel={active ? tx('إزالة من المفضلة') : tx('إضافة إلى المفضلة')}
       accessibilityState={{ selected: active }}
       hitSlop={8}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.favButton,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border, opacity: pressed ? 0.7 : 1 },
-      ]}
+      ])}
     >
       <Feather name="heart" size={size * 0.45} color={active ? colors.primaryForeground : colors.mutedForeground} />
     </Pressable>
@@ -137,44 +143,44 @@ export function ProductTile({
   onToggleFavorite: () => void;
   caption?: string;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const incomplete = food.nutritionComplete === false;
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={logicalStyle([styles.tile, { backgroundColor: colors.card, borderColor: colors.border }])}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`تفاصيل ${food.name}`}
+      accessibilityLabel={tx('تفاصيل {0}', food.name)}
       onPress={onPress}
       testID={`food-result-${food.id}`}
-      style={({ pressed }) => [{ gap: 8, opacity: pressed ? 0.85 : 1 }]}
+      style={logicalStyle(({ pressed }) => [{ gap: 8, opacity: pressed ? 0.85 : 1 }])}
     >
       <View>
         <ProductImage uri={food.image} size="100%" radius={14} />
       </View>
-      <View style={styles.tileBody}>
-        <Text numberOfLines={2} style={[styles.tileName, { color: colors.foreground }]}>{food.name}</Text>
-        <Text numberOfLines={1} style={[styles.tileBrand, { color: colors.mutedForeground }]}>{food.brand || 'علامة غير مذكورة'}</Text>
+      <View style={logicalStyle(styles.tileBody)}>
+        <Text numberOfLines={2} style={logicalStyle([styles.tileName, { color: colors.foreground }])}>{food.name}</Text>
+        <Text numberOfLines={1} style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>{food.brand || tx('علامة غير مذكورة')}</Text>
         {incomplete ? (
-          <Text numberOfLines={2} style={[styles.tileMissing, { color: colors.destructive }]}>قيم ناقصة · أكملها من الملصق</Text>
+          <Text numberOfLines={2} style={logicalStyle([styles.tileMissing, { color: colors.destructive }])}>{tx('قيم ناقصة · أكملها من الملصق')}</Text>
         ) : (
-          <View style={styles.tileKcalRow}>
-            <Text style={[styles.tileKcal, { color: colors.primary }]}>
+          <View style={logicalStyle(styles.tileKcalRow)}>
+            <Text style={logicalStyle([styles.tileKcal, { color: colors.primary }])}>
               {food.nutritionIsApproximate ? '≈' : ''}{food.calories}
             </Text>
-            <Text style={[styles.tileUnit, { color: colors.mutedForeground }]}>سعرة / {basisLabel(food)}</Text>
+            <Text style={logicalStyle([styles.tileUnit, { color: colors.mutedForeground }])}>{tx('سعرة / ')}{basisLabel(food)}</Text>
           </View>
         )}
         <ConfidenceBadge food={food} compact />
         {!incomplete ? (
-          <Text style={[styles.tileBrand, { color: colors.mutedForeground }]}>
-            ب {food.protein} · ك {food.carbs} · د {food.fat} غ
-          </Text>
+          <Text style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>
+            {tx('ب ')}{food.protein} {tx(' · ك ')}{food.carbs} {tx(' · د ')}{food.fat} {tx(' غ')}</Text>
         ) : null}
-        <Text style={[styles.tileBrand, { color: colors.mutedForeground }]}>{foodSourceLabel(food)}</Text>
-        {caption ? <Text numberOfLines={1} style={[styles.tileCaption, { color: colors.mutedForeground }]}>{caption}</Text> : null}
+        <Text style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>{foodSourceLabel(food)}</Text>
+        {caption ? <Text numberOfLines={1} style={logicalStyle([styles.tileCaption, { color: colors.mutedForeground }])}>{caption}</Text> : null}
       </View>
     </Pressable>
-      <View style={styles.tileFav}>
+      <View style={logicalStyle(styles.tileFav)}>
         <FavoriteButton active={favorite} onPress={onToggleFavorite} size={34} testID={`favorite-toggle-${food.id}`} />
       </View>
     </View>
@@ -182,14 +188,15 @@ export function ProductTile({
 }
 
 export function TileSkeleton() {
+  useUiLanguage();
   const colors = useColors();
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={{ width: '100%', aspectRatio: 1.25, borderRadius: 14, backgroundColor: colors.muted }} />
-      <View style={styles.tileBody}>
-        <View style={[styles.skelLine, { width: '85%', backgroundColor: colors.muted }]} />
-        <View style={[styles.skelLine, { width: '55%', backgroundColor: colors.muted }]} />
-        <View style={[styles.skelLine, { width: '40%', height: 14, backgroundColor: colors.muted }]} />
+    <View style={logicalStyle([styles.tile, { backgroundColor: colors.card, borderColor: colors.border }])}>
+      <View style={logicalStyle({ width: '100%', aspectRatio: 1.25, borderRadius: 14, backgroundColor: colors.muted })} />
+      <View style={logicalStyle(styles.tileBody)}>
+        <View style={logicalStyle([styles.skelLine, { width: '85%', backgroundColor: colors.muted }])} />
+        <View style={logicalStyle([styles.skelLine, { width: '55%', backgroundColor: colors.muted }])} />
+        <View style={logicalStyle([styles.skelLine, { width: '40%', height: 14, backgroundColor: colors.muted }])} />
       </View>
     </View>
   );

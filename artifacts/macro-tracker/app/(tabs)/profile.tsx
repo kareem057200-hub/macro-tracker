@@ -1,21 +1,21 @@
+'use no memo';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  useRegisterPushDevice,
+  registerPushDevice,
   useUnregisterPushDevice,
 } from '@workspace/api-client-react';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
-import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
-import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -30,23 +30,74 @@ import {
   SectionTitle,
 } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements, type WeightEntry } from '@/context/MacroContext';
-import { bmiCategory, calculateBmi } from '@/lib/nutrition-calculations';
+import {
+  bmiCategory,
+  calculateBmi,
+  calculateMacroCalories,
+  calculateNutritionEstimate,
+  isPersonalProfile,
+  type NutritionEstimate,
+} from '@/lib/nutrition-calculations';
+import { RemoteContentCard } from '@/components/RemoteContentCard';
+import { MeasurementGuide } from '@/components/MeasurementGuide';
+import { BmiInterpretation } from '@/components/BmiInterpretation';
+import { useI18n, tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
+import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
+import { enableDevicePush, PUSH_TOKEN_KEY, PUSH_TOKEN_OWNER_KEY } from '@/lib/device-permissions';
+import { DevicePermissionCard } from '@/components/DevicePermissionCard';
+import themePalettes, { accentSwatches } from '@/constants/colors';
+import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
+import { StepActivityCard } from '@/components/StepActivity';
+import { cancelAllPersonalReminderNotifications } from '@/lib/local-reminders';
+
+const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
+  { id: 'navy', title: 'الكحلي والسماوي' },
+  { id: 'botanical', title: 'النباتي والمرجاني', note: 'مظهر ماكروز السابق' },
+  { id: 'lilac', title: 'الليلكي الهادئ' },
+  { id: 'sunset', title: 'غروب دافئ' },
+  { id: 'forest', title: 'غابة هادئة' },
+  { id: 'graphite', title: 'الرمادي الأنيق' },
+  { id: 'charcoalGold', title: 'فحمي وذهبي', note: 'المظهر الافتراضي · فحمي عميق ولمسات ذهبية' },
+  { id: 'citrusPulse', title: 'نبض الحمضيات', note: 'ليموني حيوي مع درجات غابة عميقة' },
+  { id: 'obsidian', title: 'أسود سبج', note: 'أسود حقيقي بلمسات فضية هادئة' },
+  { id: 'rosewood', title: 'خشب الورد', note: 'وردي توتي عميق ولمسات دافئة' },
+];
+
+const THEME_MODE_OPTIONS: { id: ThemeMode; title: string; icon: 'smartphone' | 'sun' | 'moon' }[] = [
+  { id: 'system', title: 'حسب الجهاز', icon: 'smartphone' },
+  { id: 'light', title: 'فاتح', icon: 'sun' },
+  { id: 'dark', title: 'داكن', icon: 'moon' },
+];
+
+const ACCENT_OPTIONS: { id: AccentChoice; title: string }[] = [
+  { id: 'theme', title: 'لون الثيم' },
+  { id: 'cyan', title: 'سماوي' },
+  { id: 'violet', title: 'بنفسجي' },
+  { id: 'coral', title: 'مرجاني' },
+  { id: 'mint', title: 'نعناعي' },
+  { id: 'amber', title: 'ذهبي' },
+];
+
+const DASHBOARD_LAYOUT_OPTIONS: { id: DashboardLayout; title: string; note: string }[] = [
+  { id: 'compact', title: 'الواجهة المختصرة', note: 'السعرات والماكروز دون تكرار' },
+  { id: 'classic', title: 'الواجهة التفصيلية', note: 'تحافظ على تفاصيل العرض الحالي' },
+];
 
 function dateLabel(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
-  return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', options);
+  return new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), options);
 }
 
 function measurementSummary(measurements: BodyMeasurements) {
   return [
-    { label: 'خصر', value: measurements.waist },
-    { label: 'ورك', value: measurements.hips },
-    { label: 'صدر', value: measurements.chest },
-    { label: 'ذراع', value: measurements.arm },
+    { label: tx('خصر'), value: measurements.waist },
+    { label: tx('ورك'), value: measurements.hips },
+    { label: tx('صدر'), value: measurements.chest },
+    { label: tx('ذراع'), value: measurements.arm },
   ]
     .filter((item) => item.value !== undefined)
-    .map((item) => `${item.label} ${item.value} سم`)
+    .map((item) => tx('{0} {1} سم', item.label, item.value))
     .join(' · ');
 }
 
@@ -56,6 +107,7 @@ function WeightTrend({ entries, width, color, muted }: {
   color: string;
   muted: string;
 }) {
+  useUiLanguage();
   const height = 160;
   const padding = 22;
   const values = entries.map((entry) => entry.kilograms);
@@ -71,9 +123,9 @@ function WeightTrend({ entries, width, color, muted }: {
 
   if (entries.length === 0) {
     return (
-      <View style={[styles.chartEmpty, { height: 125 }]}>
+      <View style={logicalStyle([styles.chartEmpty, { height: 125 }])}>
         <Feather name="trending-down" size={22} color={muted} />
-        <Text style={[styles.chartEmptyText, { color: muted }]}>بعد تسجيل وزنك، سيظهر اتجاه التغيّر هنا</Text>
+        <Text style={logicalStyle([styles.chartEmptyText, { color: muted }])}>{tx('بعد تسجيل وزنك، سيظهر اتجاه التغيّر هنا')}</Text>
       </View>
     );
   }
@@ -110,9 +162,13 @@ function WeightTrend({ entries, width, color, muted }: {
 }
 
 export default function ProgressScreen() {
+  useUiLanguage();
   const colors = useColors();
+  const { theme, setTheme, colorMode, setColorMode, accent, setAccent, dashboardLayout, setDashboardLayout } = useThemePreference();
+  const systemScheme = useColorScheme();
+  const previewMode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
+  const i18n = useI18n();
   const { width: windowWidth } = useWindowDimensions();
-  const registerPushDevice = useRegisterPushDevice();
   const unregisterPushDevice = useUnregisterPushDevice();
   const {
     goals,
@@ -129,16 +185,21 @@ export default function ProgressScreen() {
     setWaterGoal,
     personalProfile,
     syncStatus,
+    syncFailureStage,
     retrySync,
   } = useMacro();
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
-  const [calories, setCalories] = useState(`${goals.calories}`);
+  const [calories, setCalories] = useState(`${calculateMacroCalories(goals)}`);
   const [proteinGoal, setProteinGoal] = useState(`${goals.protein}`);
   const [carbsGoal, setCarbsGoal] = useState(`${goals.carbs}`);
   const [fatGoal, setFatGoal] = useState(`${goals.fat}`);
   const [weightInput, setWeightInput] = useState('');
+  const [pendingWeightGoalUpdate, setPendingWeightGoalUpdate] = useState<{
+    kilograms: number;
+    estimate: NutritionEstimate | null;
+  } | null>(null);
   const [waterGoalInput, setWaterGoalInput] = useState(`${waterGoal}`);
   const [waist, setWaist] = useState('');
   const [hips, setHips] = useState('');
@@ -153,6 +214,7 @@ export default function ProgressScreen() {
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushLoaded, setPushLoaded] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
   const currentWater = waterLogs[todayKey()] ?? 0;
   const scrollRef = useRef<any>(null);
   const sectionY = useRef<Record<'weight' | 'water' | 'goals', number>>({ weight: 0, water: 0, goals: 0 });
@@ -169,60 +231,59 @@ export default function ProgressScreen() {
   const latestWeight = sortedWeights.at(-1);
   const previousWeight = sortedWeights.at(-2);
   const profileWeight = latestWeight?.kilograms ?? personalProfile?.currentWeightKg;
-  const profileBmi = personalProfile && profileWeight
+  const profileBmi = personalProfile && profileWeight &&
+    isPersonalProfile({ ...personalProfile, currentWeightKg: profileWeight })
     ? calculateBmi(profileWeight, personalProfile.heightCm)
     : null;
   const weightDelta = latestWeight && previousWeight
     ? latestWeight.kilograms - previousWeight.kilograms
     : null;
   const latestBody = bodyLogs[0];
-  useEffect(() => {
-    AsyncStorage.getItem('macro-opted-in-push-token-v1')
-      .then(setPushToken)
-      .catch(() => setPushToken(null))
-      .finally(() => setPushLoaded(true));
-  }, []);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const token = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
+        const ownerId = await AsyncStorage.getItem(PUSH_TOKEN_OWNER_KEY);
+        if (!active) return;
+        if (token && isSignedIn && user?.id && ownerId !== user.id) {
+          setPushBusy(true);
+          await registerPushDevice({ token, platform: Platform.OS === 'ios' ? 'ios' : 'android' });
+          await AsyncStorage.setItem(PUSH_TOKEN_OWNER_KEY, user.id);
+        }
+        if (active) {
+          setPushToken(token);
+          setPushMessage('');
+        }
+      } catch {
+        if (active) {
+          setPushToken(null);
+          setPushMessage(tx('تعذر ربط الإشعارات بحسابك. أعد تفعيلها بعد التحقق من الاتصال.'));
+        }
+      } finally {
+        if (active) {
+          setPushBusy(false);
+          setPushLoaded(true);
+        }
+      }
+    })();
+    return () => { active = false; };
+  }, [isSignedIn, user?.id]));
 
   const enablePushNotifications = async () => {
-    if (Platform.OS === 'web') {
-      Alert.alert('استخدم نسخة الجوال', 'تفعيل الإشعارات متاح من نسخة التطبيق المثبتة على الهاتف.');
+    if (!isSignedIn || !user?.id) {
+      setPushMessage(tx('سجّل الدخول لتفعيل إشعارات هذا الجهاز.'));
       return;
     }
-    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) {
-      Alert.alert(
-        'الإشعارات غير جاهزة لهذه النسخة',
-        'تحتاج الإشعارات إلى نسخة جوال مرتبطة بمشروع Expo. لن نطلب إذن الإشعارات قبل إعداد النسخة.',
-      );
-      return;
-    }
-
     setPushBusy(true);
     try {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'إشعارات ماكروز',
-          importance: Notifications.AndroidImportance.HIGH,
-          vibrationPattern: [0, 250, 250, 250],
-        });
-      }
-      const currentPermission = await Notifications.getPermissionsAsync();
-      const permission = currentPermission.granted
-        ? currentPermission
-        : await Notifications.requestPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('الإشعارات متوقفة', 'فعّل إذن الإشعارات من إعدادات الهاتف إذا رغبت باستقبال الرسائل.');
-        return;
-      }
-      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-      await registerPushDevice.mutateAsync({
-        data: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
-      });
-      await AsyncStorage.setItem('macro-opted-in-push-token-v1', token);
+      const token = await enableDevicePush(user.id);
       setPushToken(token);
-      Alert.alert('تم تفعيل الإشعارات', 'سيصلك تنبيه عند إرسال رسالة جديدة لمستخدمي التطبيق.');
-    } catch {
-      Alert.alert('تعذر تفعيل الإشعارات', 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');
+      setPushMessage('');
+      Alert.alert(tx('تم تفعيل الإشعارات'), tx('سيصلك تنبيه عند إرسال رسالة جديدة لمستخدمي التطبيق.'));
+    } catch (error) {
+      setPushMessage(error instanceof Error ? error.message : tx('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.'));
+      Alert.alert(tx('تعذر تفعيل الإشعارات'), error instanceof Error ? error.message : tx('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.'));
     } finally {
       setPushBusy(false);
     }
@@ -233,10 +294,12 @@ export default function ProgressScreen() {
     setPushBusy(true);
     try {
       await unregisterPushDevice.mutateAsync({ data: { token: pushToken } });
-      await AsyncStorage.removeItem('macro-opted-in-push-token-v1');
+      await AsyncStorage.removeItem(PUSH_TOKEN_KEY);
+      await AsyncStorage.removeItem(PUSH_TOKEN_OWNER_KEY);
       setPushToken(null);
+      setPushMessage('');
     } catch {
-      Alert.alert('تعذر إيقاف الإشعارات', 'لم يتم إلغاء تسجيل هذا الجهاز. تحقق من الاتصال وحاول مرة أخرى.');
+      Alert.alert(tx('تعذر إيقاف الإشعارات'), tx('لم يتم إلغاء تسجيل هذا الجهاز. تحقق من الاتصال وحاول مرة أخرى.'));
     } finally {
       setPushBusy(false);
     }
@@ -254,7 +317,7 @@ export default function ProgressScreen() {
 
   useEffect(() => {
     if (!ready) return;
-    setCalories(`${goals.calories}`);
+    setCalories(`${calculateMacroCalories(goals)}`);
     setProteinGoal(`${goals.protein}`);
     setCarbsGoal(`${goals.carbs}`);
     setFatGoal(`${goals.fat}`);
@@ -271,14 +334,42 @@ export default function ProgressScreen() {
   const saveWeight = () => {
     const value = parseDecimalInput(weightInput) ?? Number.NaN;
     if (!Number.isFinite(value) || value < 20 || value > 500) {
-      reportInvalid('weight', 'تحقق من الوزن', 'أدخل وزنًا بالكيلوغرام بين 20 و500.');
+      reportInvalid('weight', tx('تحقق من الوزن'), tx('أدخل وزنًا بالكيلوغرام بين 20 و500.'));
       return;
     }
     setInputError(null);
-    addWeight(Math.round(value * 10) / 10);
-    setSavedNotice('تم تسجيل الوزن؛ جارٍ حفظه. تابع حالة المزامنة أعلى الشاشة.');
+    const kilograms = Math.round(value * 10) / 10;
+    addWeight(kilograms);
     setWeightInput('');
+    if (personalProfile) {
+      setPendingWeightGoalUpdate({
+        kilograms,
+        estimate: calculateNutritionEstimate({ ...personalProfile, currentWeightKg: kilograms }),
+      });
+      setSavedNotice('');
+    } else {
+      setPendingWeightGoalUpdate(null);
+      setSavedNotice(tx('تم تسجيل الوزن؛ جارٍ حفظه. تابع حالة المزامنة أعلى الشاشة.'));
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const keepCurrentGoals = () => {
+    setPendingWeightGoalUpdate(null);
+    setSavedNotice(tx('تم تسجيل الوزن؛ بقيت أهدافك كما هي.'));
+  };
+
+  const applyWeightBasedGoals = () => {
+    if (!pendingWeightGoalUpdate) return;
+    if (!pendingWeightGoalUpdate.estimate) {
+      setPendingWeightGoalUpdate(null);
+      jumpTo('goals');
+      setSavedNotice(tx('هذا الملف لا يتيح تقديرًا تلقائيًا؛ يمكنك تعديل الأهداف يدويًا.'));
+      return;
+    }
+    updateGoals(pendingWeightGoalUpdate.estimate.goals);
+    setPendingWeightGoalUpdate(null);
+    setSavedNotice(tx('تم تحديث الأهداف بناءً على وزنك الجديد.'));
   };
 
   const saveMeasurements = () => {
@@ -293,45 +384,67 @@ export default function ProgressScreen() {
       if (!raw.trim()) continue;
       const value = parseDecimalInput(raw) ?? Number.NaN;
       if (!Number.isFinite(value) || value < 10 || value > 250) {
-        Alert.alert('تحقق من القياسات', 'أدخل قياسات بالسنتيمتر بين 10 و250.');
+        Alert.alert(tx('تحقق من القياسات'), tx('أدخل قياسات بالسنتيمتر بين 10 و250.'));
         return;
       }
       next[key] = Math.round(value * 10) / 10;
     }
     if (Object.keys(next).length === 0) {
-      Alert.alert('أدخل قياسًا واحدًا على الأقل', 'يمكنك تسجيل المتوفر وترك بقية الخانات فارغة.');
+      Alert.alert(tx('أدخل قياسًا واحدًا على الأقل'), tx('يمكنك تسجيل المتوفر وترك بقية الخانات فارغة.'));
       return;
     }
     addMeasurements(next);
-    setSavedNotice('تم تعديل القياسات؛ جارٍ حفظها. تابع حالة الحفظ أعلى الشاشة.');
+    setSavedNotice(tx('تم تعديل القياسات؛ جارٍ حفظها. تابع حالة الحفظ أعلى الشاشة.'));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const saveWaterTarget = () => {
     const value = parseDecimalInput(waterGoalInput) ?? Number.NaN;
     if (!Number.isFinite(value) || value < 250 || value > 10000) {
-      reportInvalid('water', 'تحقق من هدف الماء', 'أدخل هدفًا بين 250 و10000 ملليلتر.');
+      reportInvalid('water', tx('تحقق من هدف الماء'), tx('أدخل هدفًا بين 250 و10000 ملليلتر.'));
       return;
     }
     setInputError(null);
     setWaterGoal(Math.round(value / 50) * 50);
-    setSavedNotice('تم تعديل هدف شرب الماء؛ جارٍ حفظه.');
+    setSavedNotice(tx('تم تعديل هدف شرب الماء؛ جارٍ حفظه.'));
+  };
+
+  const updateGoalMacro = (key: 'protein' | 'carbs' | 'fat', value: string) => {
+    const next = { protein: proteinGoal, carbs: carbsGoal, fat: fatGoal, [key]: value };
+    if (key === 'protein') setProteinGoal(value);
+    if (key === 'carbs') setCarbsGoal(value);
+    if (key === 'fat') setFatGoal(value);
+    const values = [next.protein, next.carbs, next.fat].map(parseDecimalInput);
+    if (values.some((item) => item === null || item < 0)) {
+      setCalories('');
+      return;
+    }
+    setCalories(String(calculateMacroCalories({
+      protein: values[0]!,
+      carbs: values[1]!,
+      fat: values[2]!,
+    })));
   };
 
   const saveNutritionGoals = () => {
-    const values = [calories, proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
+    const values = [proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
-      reportInvalid('goals', 'تحقق من الأرقام', 'أدخل أهدافًا أكبر من صفر وأقل من 10000.');
+      reportInvalid('goals', tx('تحقق من الأرقام'), tx('أدخل أهدافًا أكبر من صفر وأقل من 10000.'));
       return;
     }
+    const calorieGoal = calculateMacroCalories({
+      protein: values[0],
+      carbs: values[1],
+      fat: values[2],
+    });
     setInputError(null);
     updateGoals({
-      calories: values[0],
-      protein: values[1],
-      carbs: values[2],
-      fat: values[3],
+      calories: calorieGoal,
+      protein: values[0],
+      carbs: values[1],
+      fat: values[2],
     });
-    setSavedNotice('تم تعديل أهداف التغذية؛ جارٍ حفظها.');
+    setSavedNotice(tx('تم تعديل أهداف التغذية؛ جارٍ حفظها.'));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
@@ -342,157 +455,364 @@ export default function ProgressScreen() {
 
   const waterProgress = Math.min(currentWater / Math.max(waterGoal, 1), 1);
   const bodyFields = [
-    { label: 'محيط الخصر (سم)', value: waist, change: setWaist },
-    { label: 'محيط الورك (سم)', value: hips, change: setHips },
-    { label: 'محيط الصدر (سم)', value: chest, change: setChest },
-    { label: 'محيط الذراع (سم)', value: arm, change: setArm },
+    { label: tx('محيط الخصر (سم)'), value: waist, change: setWaist },
+    { label: tx('محيط الورك (سم)'), value: hips, change: setHips },
+    { label: tx('محيط الصدر (سم)'), value: chest, change: setChest },
+    { label: tx('محيط الذراع (سم)'), value: arm, change: setArm },
   ];
   const bodySummary = [
-    { label: 'الخصر', value: latestBody?.measurements.waist },
-    { label: 'الورك', value: latestBody?.measurements.hips },
-    { label: 'الصدر', value: latestBody?.measurements.chest },
-    { label: 'الذراع', value: latestBody?.measurements.arm },
+    { label: tx('الخصر'), value: latestBody?.measurements.waist },
+    { label: tx('الورك'), value: latestBody?.measurements.hips },
+    { label: tx('الصدر'), value: latestBody?.measurements.chest },
+    { label: tx('الذراع'), value: latestBody?.measurements.arm },
   ].filter((item) => item.value !== undefined);
   const accountEmail = user?.primaryEmailAddress?.emailAddress
     ?? user?.emailAddresses[0]?.emailAddress
     ?? '';
+  const syncFailureLabel = syncFailureStage === 'local-save'
+    ? tx('حفظ البيانات على الجهاز')
+    : syncFailureStage === 'account-read'
+      ? tx('قراءة بيانات الحساب')
+      : syncFailureStage === 'account-data'
+        ? tx('فحص بيانات الحساب')
+        : syncFailureStage === 'local-backup'
+          ? tx('حفظ نسخة الحماية على الجهاز')
+          : syncFailureStage === 'account-write'
+            ? tx('إرسال التعديلات إلى الحساب')
+            : syncFailureStage === 'account-response'
+              ? tx('تأكيد استجابة الحساب')
+              : syncFailureStage === 'account-conflict'
+                ? tx('حل تعارض التعديلات')
+                : tx('الاتصال بالحساب');
   const syncLabel = syncStatus === 'syncing'
-    ? 'جارٍ مزامنة بياناتك'
+    ? tx('جارٍ مزامنة بياناتك')
     : syncStatus === 'synced'
-      ? 'بياناتك محفوظة في حسابك'
+      ? tx('بياناتك محفوظة في حسابك')
       : syncStatus === 'error'
-        ? 'تعذرت المزامنة؛ آخر تعديلاتك لم تصل إلى حسابك بعد'
-        : 'البيانات على هذا الجهاز فقط وغير مزامنة';
+        ? tx('تعذرت المزامنة أثناء {0}؛ لم نحذف بيانات الجهاز', syncFailureLabel)
+        : tx('البيانات على هذا الجهاز فقط وغير مزامنة');
 
   const confirmSignOut = () => {
+    const signOutSafely = async () => {
+      try {
+        await cancelAllPersonalReminderNotifications();
+        await signOut();
+      } catch {
+        Alert.alert(
+          tx('تعذر تسجيل الخروج'),
+          tx('تعذر إلغاء إشعارات التذكير قبل الخروج. أعد المحاولة حتى لا تبقى تذكيرات هذا الحساب على الجهاز.'),
+        );
+      }
+    };
     Alert.alert(
-      'تسجيل الخروج',
+      tx('تسجيل الخروج'),
       syncStatus === 'synced'
-        ? 'ما تمت مزامنته يبقى في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.'
-        : 'لديك تعديلات لم تتم مزامنتها؛ تبقى على هذا الجهاز فقط وقد لا تظهر في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.',
+        ? tx('ما تمت مزامنته يبقى في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.')
+        : tx('لديك تعديلات لم تتم مزامنتها؛ تبقى على هذا الجهاز فقط وقد لا تظهر في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.'),
       [
-        { text: 'إلغاء', style: 'cancel' },
-        { text: 'تسجيل الخروج', style: 'destructive', onPress: () => { void signOut(); } },
+        { text: tx('إلغاء'), style: 'cancel' },
+        { text: tx('تسجيل الخروج'), style: 'destructive', onPress: () => { void signOutSafely(); } },
       ],
     );
   };
 
   return (
     <Page keyboardAware scrollRef={scrollRef}>
-      <Heading title="ملفك الشخصي" subtitle="وزنك وأهدافك اليومية وعاداتك في مكان واحد" />
-
-      <Card style={styles.summaryCard}>
-        <View style={styles.summaryHead}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>أهدافك اليومية</Text>
-          <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>الأهداف وليست ما استهلكته اليوم</Text>
+      <View style={logicalStyle({ flexDirection: i18n.row, justifyContent: 'space-between', alignItems: 'center' })}>
+        <LanguageToggle testID="profile-language-toggle" />
+      </View>
+      <Heading title={i18n.t('tabs.profile')} subtitle={tx('وزنك وأهدافك اليومية وعاداتك في مكان واحد')} />
+      <Pressable
+        accessibilityRole="button"
+        testID="profile-open-guide"
+        onPress={() => router.push('/guide')}
+        style={logicalStyle(({ pressed }) => [{ flexDirection: i18n.row, alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, opacity: pressed ? 0.8 : 1 }])}
+      >
+        <View style={logicalStyle({ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent })}>
+          <Feather name="book-open" size={18} color={colors.accentForeground} />
         </View>
-        <View style={styles.summaryGrid}>
+        <View style={logicalStyle({ flex: 1, gap: 2 })}>
+          <Text style={logicalStyle({ color: colors.foreground, fontWeight: '800', fontSize: 15, textAlign: i18n.textAlign })}>{i18n.t('profile.guideTitle')}</Text>
+          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12.5, textAlign: i18n.textAlign })}>{i18n.t('profile.guideBody')}</Text>
+        </View>
+        <Feather name={i18n.forwardIcon} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      <UpdateBanner />
+
+      <Card style={logicalStyle({ gap: 13 })}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
+            <Feather name="droplet" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('مظهر التطبيق')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('اختَر ألوان ماكروز على هذا الجهاز فقط')}</Text>
+          </View>
+        </View>
+        <View style={logicalStyle(styles.themeGrid)}>
+        {THEME_OPTIONS.map((option) => {
+          const selected = theme === option.id;
+          const palette = themePalettes.themes[option.id][previewMode];
+          return (
+            <Pressable
+              key={option.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${tx(option.title)}${option.note ? `، ${tx(option.note)}` : ''}`}
+              onPress={() => {
+                setTheme(option.id);
+                Haptics.selectionAsync().catch(() => {});
+              }}
+              testID={`theme-choice-${option.id}`}
+              style={logicalStyle(({ pressed }) => [
+                styles.themeChoice,
+                { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border, opacity: pressed ? 0.78 : 1 },
+              ])}
+            >
+              <View style={logicalStyle(styles.themeChoiceHeader)}>
+                <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>{tx(option.title)}</Text>
+                <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
+                  {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
+                </View>
+              </View>
+              <View style={logicalStyle([styles.themePreview, { backgroundColor: palette.background, borderColor: palette.border }])}>
+                {[palette.primary, palette.protein, palette.carbs, palette.fat].map((swatch, index) => (
+                  <View key={`${option.id}-swatch-${index}`} style={logicalStyle([styles.themePreviewDot, { backgroundColor: swatch }])} />
+                ))}
+              </View>
+              {option.note ? <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'right' })}>{tx(option.note)}</Text> : null}
+            </Pressable>
+          );
+        })}
+        </View>
+
+        <View style={logicalStyle(styles.themeSectionHeader)}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('تخطيط الصفحة الرئيسية')}</Text>
+          <Feather name="layout" size={15} color={colors.mutedForeground} />
+        </View>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', gap: 8 })}>
+          {DASHBOARD_LAYOUT_OPTIONS.map((option) => {
+            const selected = dashboardLayout === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${tx(option.title)}، ${tx(option.note)}`}
+                onPress={() => {
+                  setDashboardLayout(option.id);
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+                testID={`dashboard-layout-${option.id}`}
+                style={logicalStyle(({ pressed }) => ({
+                  flex: 1,
+                  minHeight: 72,
+                  justifyContent: 'center',
+                  gap: 7,
+                  paddingHorizontal: 10,
+                  paddingVertical: 9,
+                  borderRadius: 15,
+                  borderWidth: 1,
+                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.secondary : colors.card,
+                  opacity: pressed ? 0.78 : 1,
+                }))}
+              >
+                <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 })}>
+                  <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 11, fontWeight: '800', textAlign: 'right' })}>{tx(option.title)}</Text>
+                  <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
+                    {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
+                  </View>
+                </View>
+                <Text numberOfLines={2} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, lineHeight: 15, textAlign: 'right' })}>{tx(option.note)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'right' })}>
+          {tx('اختر تخطيطًا مستقلًا عن ألوان الثيم ووضع الشاشة.')}
+        </Text>
+
+        <View style={logicalStyle(styles.themeSectionHeader)}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('وضع الشاشة')}</Text>
+          <Feather name="sun" size={15} color={colors.mutedForeground} />
+        </View>
+        <View style={logicalStyle(styles.themeModeRow)}>
+          {THEME_MODE_OPTIONS.map((option) => {
+            const selected = colorMode === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={tx(option.title)}
+                onPress={() => {
+                  setColorMode(option.id);
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+                testID={`theme-mode-${option.id}`}
+                style={logicalStyle([
+                  styles.themeModeButton,
+                  { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border },
+                ])}
+              >
+                <Feather name={option.icon} size={14} color={selected ? colors.primaryForeground : colors.mutedForeground} />
+                <Text style={logicalStyle({ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: selected ? '800' : '600' })}>{tx(option.title)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={logicalStyle(styles.themeSectionHeader)}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>{tx('لون التمييز')}</Text>
+          <Feather name="sliders" size={15} color={colors.mutedForeground} />
+        </View>
+        <View style={logicalStyle(styles.themeAccentRow)}>
+          {ACCENT_OPTIONS.map((option) => {
+            const selected = accent === option.id;
+            const swatch = option.id === 'theme'
+              ? themePalettes.themes[theme][previewMode]
+              : accentSwatches[option.id][previewMode];
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={tx(option.title)}
+                onPress={() => {
+                  setAccent(option.id);
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+                testID={`theme-accent-${option.id}`}
+                style={logicalStyle([
+                  styles.themeAccentOption,
+                  { backgroundColor: selected ? colors.secondary : 'transparent' },
+                ])}
+              >
+                <View style={logicalStyle([styles.themeAccentSwatch, { backgroundColor: swatch.primary, borderColor: selected ? colors.foreground : colors.border }])}>
+                  {selected ? <Feather name="check" size={13} color={swatch.primaryForeground} /> : null}
+                </View>
+                <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 9, textAlign: 'center' })}>{tx(option.title)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'right' })}>
+          {colorMode === 'system' ? tx('الوضع الحالي يتبع إعدادات الجهاز.') : tx('الوضع المختار يطبق على التطبيق كله.')}
+        </Text>
+      </Card>
+
+      <RemoteContentCard />
+
+      <Card style={logicalStyle(styles.summaryCard)}>
+        <View style={logicalStyle(styles.summaryHead)}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('أهدافك اليومية')}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('الأهداف وليست ما استهلكته اليوم')}</Text>
+        </View>
+        <View style={logicalStyle(styles.summaryGrid)}>
           {([
-            { key: 'weight', id: 'weight', label: 'الوزن الحالي', value: ready && profileWeight ? `${profileWeight.toFixed(1)} كغ` : '—', icon: 'trending-up' },
-            { key: 'goals', id: 'calories', label: 'السعرات اليومية', value: ready ? `${goals.calories} سعرة` : '—', icon: 'zap' },
-            { key: 'goals', id: 'protein', label: 'البروتين', value: ready ? `${goals.protein} غ` : '—', icon: 'target' },
-            { key: 'goals', id: 'carbs', label: 'الكارب', value: ready ? `${goals.carbs} غ` : '—', icon: 'target' },
-            { key: 'goals', id: 'fat', label: 'الدهون', value: ready ? `${goals.fat} غ` : '—', icon: 'target' },
-            { key: 'water', id: 'water', label: 'هدف الماء', value: ready ? `${waterGoal.toLocaleString('ar-SA')} مل` : '—', icon: 'droplet' },
+            { key: 'weight', id: 'weight', label: tx('الوزن الحالي'), value: ready && profileWeight ? tx('{0} كغ', profileWeight.toFixed(1)) : '—', icon: 'trending-up' },
+            { key: 'goals', id: 'calories', label: tx('السعرات اليومية'), value: ready ? tx('{0} سعرة', goals.calories) : '—', icon: 'zap' },
+            { key: 'goals', id: 'protein', label: tx('البروتين'), value: ready ? tx('{0} غ', goals.protein) : '—', icon: 'target' },
+            { key: 'goals', id: 'carbs', label: tx('الكارب'), value: ready ? tx('{0} غ', goals.carbs) : '—', icon: 'target' },
+            { key: 'goals', id: 'fat', label: tx('الدهون'), value: ready ? tx('{0} غ', goals.fat) : '—', icon: 'target' },
+            { key: 'water', id: 'water', label: tx('هدف الماء'), value: ready ? tx('{0} مل', waterGoal.toLocaleString(uiLocale())) : '—', icon: 'droplet' },
           ] as const).map((item) => (
             <Pressable
               key={item.id}
               accessibilityRole="button"
-              accessibilityLabel={`تعديل ${item.label}: ${item.value}`}
+              accessibilityLabel={tx('تعديل {0}: {1}', item.label, item.value)}
               onPress={() => jumpTo(item.key)}
               testID={`summary-edit-${item.id}`}
-              style={({ pressed }) => [styles.summaryTile, { backgroundColor: colors.secondary, opacity: pressed ? 0.75 : 1 }]}
+              style={logicalStyle(({ pressed }) => [styles.summaryTile, { backgroundColor: colors.secondary, opacity: pressed ? 0.75 : 1 }])}
             >
-              <View style={styles.summaryTileTop}>
+              <View style={logicalStyle(styles.summaryTileTop)}>
                 <Feather name={item.icon} size={13} color={colors.primary} />
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{item.label}</Text>
+                <Text style={logicalStyle([styles.summaryLabel, { color: colors.mutedForeground }])} numberOfLines={1}>{item.label}</Text>
               </View>
-              <Text style={[styles.summaryValue, { color: colors.secondaryForeground }]} numberOfLines={1} testID={`summary-value-${item.id}`}>{item.value}</Text>
-              <View style={styles.summaryEdit}>
+              <Text style={logicalStyle([styles.summaryValue, { color: colors.secondaryForeground }])} numberOfLines={1} testID={`summary-value-${item.id}`}>{item.value}</Text>
+              <View style={logicalStyle(styles.summaryEdit)}>
                 <Feather name="edit-2" size={11} color={colors.primary} />
-                <Text style={[styles.summaryEditText, { color: colors.primary }]}>تعديل</Text>
+                <Text style={logicalStyle([styles.summaryEditText, { color: colors.primary }])}>{tx('تعديل')}</Text>
               </View>
             </Pressable>
           ))}
         </View>
-        <Text style={[styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }]}>
-          تسجيل وزن جديد لا يغيّر أهداف السعرات والماكروز تلقائيًا.
-        </Text>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('تسجيل وزن جديد لا يغيّر أهداف السعرات والماكروز تلقائيًا.')}</Text>
       </Card>
 
-      <Card style={styles.accountCard}>
-        <View style={styles.cardHeader}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+      <Card style={logicalStyle(styles.accountCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.secondary }])}>
             <Feather name="cloud" size={18} color={colors.primary} />
           </View>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>حسابك ومزامنة بياناتك</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
-              استعد سجلك عند تسجيل الدخول من جوال آخر
-            </Text>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('حسابك ومزامنة بياناتك')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+              {tx('استعد سجلك عند تسجيل الدخول من جوال آخر')}</Text>
           </View>
         </View>
 
         {isSignedIn ? (
           <>
-            <Text style={[styles.accountEmail, { color: colors.foreground }]}>{accountEmail || 'حسابك متصل'}</Text>
-            <View style={styles.syncStatusRow}>
+            <Text style={logicalStyle([styles.accountEmail, { color: colors.foreground }])}>{accountEmail || tx('حسابك متصل')}</Text>
+            <View style={logicalStyle(styles.syncStatusRow)}>
               <Feather
                 name={syncStatus === 'synced' ? 'check-circle' : syncStatus === 'error' ? 'alert-circle' : syncStatus === 'syncing' ? 'refresh-cw' : 'smartphone'}
                 size={16}
-                color={syncStatus === 'error' ? '#B42318' : colors.primary}
+                color={syncStatus === 'error' ? colors.destructive : colors.primary}
               />
-              <Text style={[styles.cardSubtitle, { color: syncStatus === 'error' ? '#B42318' : colors.mutedForeground }]}>
+              <Text style={logicalStyle([styles.cardSubtitle, { color: syncStatus === 'error' ? colors.destructive : colors.mutedForeground }])}>
                 {syncLabel}
               </Text>
             </View>
-            <Text style={[styles.accountPrivacy, { color: colors.mutedForeground }]}>
-              تتم مزامنة الوجبات والأهداف والوزن والمقاسات والماء والتمارين. صور التقدم تبقى على هذا الجهاز.
-            </Text>
-            <View style={styles.accountActions}>
+            <Text style={logicalStyle([styles.accountPrivacy, { color: colors.mutedForeground }])}>
+              {tx('تتم مزامنة الوجبات والأهداف والوزن والمقاسات والماء والتمارين. صور التقدم تبقى على هذا الجهاز.')}</Text>
+            <View style={logicalStyle(styles.accountActions)}>
               <Pressable
                 accessibilityRole="button"
                 onPress={retrySync}
-                style={[styles.accountAction, { backgroundColor: colors.secondary }]}
+                style={logicalStyle([styles.accountAction, { backgroundColor: colors.secondary }])}
                 testID="retry-account-sync"
               >
                 <Feather name="refresh-cw" size={15} color={colors.secondaryForeground} />
-                <Text style={[styles.accountActionText, { color: colors.secondaryForeground }]}>مزامنة الآن</Text>
+                <Text style={logicalStyle([styles.accountActionText, { color: colors.secondaryForeground }])}>{tx('مزامنة الآن')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={confirmSignOut}
-                style={[styles.accountAction, { borderColor: colors.border }]}
+                style={logicalStyle([styles.accountAction, { borderColor: colors.border }])}
                 testID="sign-out"
               >
                 <Feather name="log-out" size={15} color={colors.foreground} />
-                <Text style={[styles.accountActionText, { color: colors.foreground }]}>تسجيل الخروج</Text>
+                <Text style={logicalStyle([styles.accountActionText, { color: colors.foreground }])}>{tx('تسجيل الخروج')}</Text>
               </Pressable>
             </View>
           </>
         ) : (
           <>
-            <Text style={[styles.accountPrivacy, { color: colors.mutedForeground }]}>
-              أنشئ حسابًا بالبريد وكلمة المرور أو تابع باستخدام Google لنسخ بياناتك واستعادتها على جهاز آخر.
-            </Text>
-            <View style={styles.accountActions}>
+            <Text style={logicalStyle([styles.accountPrivacy, { color: colors.mutedForeground }])}>
+              {tx('أنشئ حسابًا بالبريد وكلمة المرور أو تابع باستخدام Google لنسخ بياناتك واستعادتها على جهاز آخر.')}</Text>
+            <View style={logicalStyle(styles.accountActions)}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/sign-up')}
-                style={[styles.accountAction, { backgroundColor: colors.primary }]}
+                style={logicalStyle([styles.accountAction, { backgroundColor: colors.primary }])}
                 testID="create-account"
               >
                 <Feather name="user-plus" size={15} color={colors.primaryForeground} />
-                <Text style={[styles.accountActionText, { color: colors.primaryForeground }]}>إنشاء حساب</Text>
+                <Text style={logicalStyle([styles.accountActionText, { color: colors.primaryForeground }])}>{tx('إنشاء حساب')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/sign-in')}
-                style={[styles.accountAction, { borderColor: colors.border }]}
+                style={logicalStyle([styles.accountAction, { borderColor: colors.border }])}
                 testID="open-sign-in"
               >
                 <Feather name="log-in" size={15} color={colors.foreground} />
-                <Text style={[styles.accountActionText, { color: colors.foreground }]}>تسجيل الدخول</Text>
+                <Text style={logicalStyle([styles.accountActionText, { color: colors.foreground }])}>{tx('تسجيل الدخول')}</Text>
               </Pressable>
             </View>
           </>
@@ -502,45 +822,56 @@ export default function ProgressScreen() {
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/subscription')}
-        style={[styles.accountCard, { flexDirection: 'row-reverse', alignItems: 'center', padding: 16, borderRadius: 18, backgroundColor: colors.secondary, marginBottom: 14 }]}
+        style={logicalStyle([styles.accountCard, { flexDirection: 'row-reverse', alignItems: 'center', padding: 16, borderRadius: 18, backgroundColor: colors.secondary, marginBottom: 14 }])}
         testID="open-subscription"
       >
         <Feather name="award" size={18} color={colors.primary} />
-        <Text style={[styles.cardTitle, { flex: 1, color: colors.secondaryForeground }]}>ماكروز برو والاشتراك</Text>
+        <Text style={logicalStyle([styles.cardTitle, { flex: 1, color: colors.secondaryForeground }])}>{tx('ماكروز برو والاشتراك')}</Text>
         <Feather name="chevron-left" size={18} color={colors.secondaryForeground} />
       </Pressable>
 
-      {personalProfile && profileBmi !== null ? (
-        <Card style={styles.profileCard}>
-          <View style={styles.cardHeader}>
-            <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+      {personalProfile && !isPersonalProfile(personalProfile) ? (
+        <Card style={logicalStyle(styles.profileCard)}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('راجع بيانات ملفك الصحي')}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+            {tx('احتفظنا ببياناتك القديمة، لكن إحدى القيم خارج نطاق الحسابات الصحية المدعوم. صحّحها قبل حساب أهداف غذائية جديدة؛ هذا لا يمنع مزامنة سجلك.')}</Text>
+          <ActionButton
+            title={tx('تصحيح بيانات الملف الصحي')}
+            onPress={() => router.push({ pathname: '/profile-setup', params: { returnTo: 'profile' } })}
+            testID="correct-health-profile"
+          />
+        </Card>
+      ) : personalProfile && profileBmi !== null ? (
+        <Card style={logicalStyle(styles.profileCard)}>
+          <View style={logicalStyle(styles.cardHeader)}>
+            <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
               <Feather name="user" size={18} color={colors.accentForeground} />
             </View>
-            <View style={styles.headerCopy}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>ملفك الصحي</Text>
-              <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
-                العمر {personalProfile.age} سنة · الطول {personalProfile.heightCm} سم
-              </Text>
+            <View style={logicalStyle(styles.headerCopy)}>
+              <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('ملفك الصحي')}</Text>
+              <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+                {tx('العمر ')}{personalProfile.age} {tx(' سنة · الطول ')}{personalProfile.heightCm} {tx(' سم')}</Text>
             </View>
           </View>
-          <View style={styles.profileStats}>
-            <View style={[styles.profileStat, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.profileStatValue, { color: colors.secondaryForeground }]}>{profileWeight?.toFixed(1)} كغ</Text>
-              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>الوزن الحالي</Text>
+          <View style={logicalStyle(styles.profileStats)}>
+            <View style={logicalStyle([styles.profileStat, { backgroundColor: colors.secondary }])}>
+              <Text style={logicalStyle([styles.profileStatValue, { color: colors.secondaryForeground }])}>{profileWeight?.toFixed(1)} {tx(' كغ')}</Text>
+              <Text style={logicalStyle([styles.profileStatLabel, { color: colors.mutedForeground }])}>{tx('الوزن الحالي')}</Text>
             </View>
-            <View style={[styles.profileStat, { backgroundColor: colors.accent }]}>
-              <Text style={[styles.profileStatValue, { color: colors.accentForeground }]}>{profileBmi.toFixed(1)}</Text>
-              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>BMI · {bmiCategory(profileBmi, personalProfile.age)}</Text>
+            <View style={logicalStyle([styles.profileStat, { backgroundColor: colors.accent }])}>
+              <Text style={logicalStyle([styles.profileStatValue, { color: colors.accentForeground }])}>{profileBmi.toFixed(1)}</Text>
+              <Text style={logicalStyle([styles.profileStatLabel, { color: colors.mutedForeground }])}>BMI · {bmiCategory(profileBmi, personalProfile.age)}</Text>
             </View>
-            <View style={[styles.profileStat, { backgroundColor: colors.muted }]}>
-              <Text style={[styles.profileStatValue, { color: colors.foreground }]}>
-                {personalProfile.targetWeightKg ? `${personalProfile.targetWeightKg} كغ` : '—'}
+            <View style={logicalStyle([styles.profileStat, { backgroundColor: colors.muted }])}>
+              <Text style={logicalStyle([styles.profileStatValue, { color: colors.foreground }])}>
+                {personalProfile.targetWeightKg ? tx('{0} كغ', personalProfile.targetWeightKg) : '—'}
               </Text>
-              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>الوزن المستهدف</Text>
+              <Text style={logicalStyle([styles.profileStatLabel, { color: colors.mutedForeground }])}>{tx('الوزن المستهدف')}</Text>
             </View>
           </View>
+          <BmiInterpretation bmi={profileBmi} age={personalProfile.age} />
           <ActionButton
-            title="تعديل بياناتي وحساب الأهداف"
+            title={tx('تعديل بياناتي وحساب الأهداف')}
             onPress={() => router.push({ pathname: '/profile-setup', params: { returnTo: 'profile' } })}
             secondary
             icon={<Feather name="edit-2" size={15} color={colors.secondaryForeground} />}
@@ -549,44 +880,45 @@ export default function ProgressScreen() {
         </Card>
       ) : null}
 
+      <StepActivityCard editableGoal />
+
       <View onLayout={recordY('weight')}>
-      <Card style={styles.weightCard}>
-        <View style={styles.cardHeader}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+      <Card style={logicalStyle(styles.weightCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
             <Feather name="trending-up" size={18} color={colors.accentForeground} />
           </View>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>متابعة الوزن</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>سجّل وزنك مرة كل يوم</Text>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('متابعة الوزن')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('سجّل وزنك مرة كل يوم')}</Text>
           </View>
         </View>
-        <View style={styles.weightReading}>
-          <Text style={[styles.weightValue, { color: colors.foreground }]}>
+        <View style={logicalStyle(styles.weightReading)}>
+          <Text style={logicalStyle([styles.weightValue, { color: colors.foreground }])}>
             {latestWeight ? latestWeight.kilograms.toFixed(1) : '—'}
-            <Text style={[styles.weightUnit, { color: colors.mutedForeground }]}> كغ</Text>
+            <Text style={logicalStyle([styles.weightUnit, { color: colors.mutedForeground }])}> {tx(' كغ')}</Text>
           </Text>
           {weightDelta !== null ? (
-            <View style={[styles.deltaPill, { backgroundColor: colors.secondary }]}>
+            <View style={logicalStyle([styles.deltaPill, { backgroundColor: colors.secondary }])}>
               <Feather name={weightDelta > 0 ? 'arrow-up-left' : weightDelta < 0 ? 'arrow-down-left' : 'minus'} size={13} color={colors.secondaryForeground} />
-              <Text style={[styles.deltaText, { color: colors.secondaryForeground }]}>
-                {Math.abs(weightDelta).toFixed(1)} كغ من آخر تسجيل
-              </Text>
+              <Text style={logicalStyle([styles.deltaText, { color: colors.secondaryForeground }])}>
+                {Math.abs(weightDelta).toFixed(1)} {tx(' كغ من آخر تسجيل')}</Text>
             </View>
           ) : (
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تسجيلة جديدة تظهر اتجاه التغيّر</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('تسجيلة جديدة تظهر اتجاه التغيّر')}</Text>
           )}
         </View>
-        <View style={styles.chartWrap}>
+        <View style={logicalStyle(styles.chartWrap)}>
           <WeightTrend entries={sortedWeights} width={chartWidth} color={colors.primary} muted={colors.border} />
         </View>
-        <View style={styles.addWeightRow}>
-          <View style={styles.weightInput}>
+        <View style={logicalStyle(styles.addWeightRow)}>
+          <View style={logicalStyle(styles.weightInput)}>
             <Field
-              label="وزنك اليوم (كغ)"
+              label={tx('وزنك اليوم (كغ)')}
               value={weightInput}
               onChangeText={setWeightInput}
               keyboardType="decimal-pad"
-              placeholder="مثال: 72.5"
+              placeholder={tx('مثال: 72.5')}
               testID="weight-input"
             />
           </View>
@@ -594,18 +926,36 @@ export default function ProgressScreen() {
             accessibilityRole="button"
             onPress={saveWeight}
             testID="save-weight"
-            style={({ pressed }) => [styles.squareAction, { backgroundColor: colors.primary, opacity: pressed ? 0.78 : 1 }]}
+            style={logicalStyle(({ pressed }) => [styles.squareAction, { backgroundColor: colors.primary, opacity: pressed ? 0.78 : 1 }])}
           >
             <Feather name="plus" size={21} color={colors.primaryForeground} />
           </Pressable>
         </View>
-        {inputError?.section === 'weight' ? <Text accessibilityLiveRegion="polite" style={[styles.inlineError, { color: colors.destructive }]} testID="weight-input-error">{inputError.message}</Text> : null}
+        {inputError?.section === 'weight' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="weight-input-error">{inputError.message}</Text> : null}
+        {pendingWeightGoalUpdate ? (
+          <View style={logicalStyle([styles.weightGoalPrompt, { backgroundColor: colors.secondary, borderColor: colors.border }])} testID="weight-goal-confirmation">
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.foreground }])}>
+              {tx('سجّلنا وزنك {0} كغ. هل تريد تحديث أهداف السعرات والماكروز؟', pendingWeightGoalUpdate.kilograms.toFixed(1))}
+            </Text>
+            {pendingWeightGoalUpdate.estimate && pendingWeightGoalUpdate.estimate.goals.calories < 1200 ? (
+              <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.cardSubtitle, { color: colors.destructive }])}>
+                {tx('التقدير أقل من 1200 سعرة؛ راجعه مع مختص قبل اعتماده.')}
+              </Text>
+            ) : null}
+            {pendingWeightGoalUpdate.estimate ? (
+              <ActionButton title={tx('إعادة حساب الأهداف')} onPress={applyWeightBasedGoals} icon={<Feather name="refresh-cw" size={16} color={colors.primaryForeground} />} testID="recalculate-weight-goals" />
+            ) : (
+              <ActionButton title={tx('تعديل الأهداف يدويًا')} onPress={applyWeightBasedGoals} secondary testID="edit-weight-goals" />
+            )}
+            <ActionButton title={tx('الإبقاء على الأهداف')} onPress={keepCurrentGoals} secondary testID="keep-current-goals" />
+          </View>
+        ) : null}
         {sortedWeights.length > 0 ? (
-          <View style={styles.recentDates}>
+          <View style={logicalStyle(styles.recentDates)}>
             {sortedWeights.slice(-4).reverse().map((entry) => (
-              <View key={entry.id} style={[styles.weightChip, { backgroundColor: colors.secondary }]}>
-                <Text style={[styles.weightChipValue, { color: colors.secondaryForeground }]}>{entry.kilograms.toFixed(1)} كغ</Text>
-                <Text style={[styles.weightChipDate, { color: colors.mutedForeground }]}>{dateLabel(entry.date)}</Text>
+              <View key={entry.id} style={logicalStyle([styles.weightChip, { backgroundColor: colors.secondary }])}>
+                <Text style={logicalStyle([styles.weightChipValue, { color: colors.secondaryForeground }])}>{entry.kilograms.toFixed(1)} {tx(' كغ')}</Text>
+                <Text style={logicalStyle([styles.weightChipDate, { color: colors.mutedForeground }])}>{dateLabel(entry.date)}</Text>
               </View>
             ))}
           </View>
@@ -614,74 +964,75 @@ export default function ProgressScreen() {
       </View>
 
       <View onLayout={recordY('water')}>
-      <Card style={styles.waterCard}>
-        <View style={styles.cardHeader}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+      <Card style={logicalStyle(styles.waterCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.secondary }])}>
             <Feather name="droplet" size={18} color={colors.primary} />
           </View>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>شرب الماء</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تتبّع بسيط طوال اليوم</Text>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('شرب الماء')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('تتبّع بسيط طوال اليوم')}</Text>
           </View>
         </View>
-        <View style={styles.waterAmountRow}>
-          <Text style={[styles.waterAmount, { color: colors.foreground }]}>{currentWater.toLocaleString('ar-SA')} <Text style={styles.waterUnit}>مل</Text></Text>
-          <Text style={[styles.waterGoalLabel, { color: colors.mutedForeground }]}>من {waterGoal.toLocaleString('ar-SA')} مل</Text>
+        <View style={logicalStyle(styles.waterAmountRow)}>
+          <Text style={logicalStyle([styles.waterAmount, { color: colors.foreground }])}>{currentWater.toLocaleString(uiLocale())} <Text style={logicalStyle(styles.waterUnit)}>{tx('مل')}</Text></Text>
+          <Text style={logicalStyle([styles.waterGoalLabel, { color: colors.mutedForeground }])}>{tx('من ')}{waterGoal.toLocaleString(uiLocale())} {tx(' مل')}</Text>
         </View>
-        <View style={[styles.waterTrack, { backgroundColor: colors.muted }]}>
-          <View style={[styles.waterProgress, { width: `${waterProgress * 100}%`, backgroundColor: colors.primary }]} />
+        <View style={logicalStyle([styles.waterTrack, { backgroundColor: colors.muted }])}>
+          <View style={logicalStyle([styles.waterProgress, { width: `${waterProgress * 100}%`, backgroundColor: colors.primary }])} />
         </View>
-        <View style={styles.waterButtons}>
-          <Pressable onPress={() => quickWater(-250)} disabled={currentWater === 0} style={[styles.waterButton, { backgroundColor: colors.muted, opacity: currentWater === 0 ? 0.45 : 1 }]} testID="water-minus">
+        <View style={logicalStyle(styles.waterButtons)}>
+          <Pressable onPress={() => quickWater(-250)} disabled={currentWater === 0} style={logicalStyle([styles.waterButton, { backgroundColor: colors.muted, opacity: currentWater === 0 ? 0.45 : 1 }])} testID="water-minus">
             <Feather name="minus" size={16} color={colors.foreground} />
-            <Text style={[styles.waterButtonText, { color: colors.foreground }]}>250 مل</Text>
+            <Text style={logicalStyle([styles.waterButtonText, { color: colors.foreground }])}>{tx('250 مل')}</Text>
           </Pressable>
-          <Pressable onPress={() => quickWater(500)} style={[styles.waterButton, { backgroundColor: colors.secondary }]} testID="water-plus-500">
+          <Pressable onPress={() => quickWater(500)} style={logicalStyle([styles.waterButton, { backgroundColor: colors.secondary }])} testID="water-plus-500">
             <Feather name="plus" size={16} color={colors.secondaryForeground} />
-            <Text style={[styles.waterButtonText, { color: colors.secondaryForeground }]}>500 مل</Text>
+            <Text style={logicalStyle([styles.waterButtonText, { color: colors.secondaryForeground }])}>{tx('500 مل')}</Text>
           </Pressable>
-          <Pressable onPress={() => quickWater(250)} style={[styles.waterButton, { backgroundColor: colors.accent }]} testID="water-plus-250">
+          <Pressable onPress={() => quickWater(250)} style={logicalStyle([styles.waterButton, { backgroundColor: colors.accent }])} testID="water-plus-250">
             <Feather name="plus" size={16} color={colors.accentForeground} />
-            <Text style={[styles.waterButtonText, { color: colors.accentForeground }]}>250 مل</Text>
+            <Text style={logicalStyle([styles.waterButtonText, { color: colors.accentForeground }])}>{tx('250 مل')}</Text>
           </Pressable>
         </View>
-        <View style={styles.waterGoalRow}>
-          <View style={styles.waterGoalInput}>
-            <Field label="الهدف اليومي (مل)" value={waterGoalInput} onChangeText={setWaterGoalInput} keyboardType="number-pad" testID="water-goal-input" />
+        <View style={logicalStyle(styles.waterGoalRow)}>
+          <View style={logicalStyle(styles.waterGoalInput)}>
+            <Field label={tx('الهدف اليومي (مل)')} value={waterGoalInput} onChangeText={setWaterGoalInput} keyboardType="number-pad" testID="water-goal-input" />
           </View>
-          <Pressable onPress={saveWaterTarget} style={[styles.smallSave, { borderColor: colors.border }]} testID="save-water-goal">
-            <Text style={[styles.smallSaveText, { color: colors.primary }]}>حفظ الهدف</Text>
+          <Pressable onPress={saveWaterTarget} style={logicalStyle([styles.smallSave, { borderColor: colors.border }])} testID="save-water-goal">
+            <Text style={logicalStyle([styles.smallSaveText, { color: colors.primary }])}>{tx('حفظ الهدف')}</Text>
           </Pressable>
         </View>
-        {inputError?.section === 'water' ? <Text accessibilityLiveRegion="polite" style={[styles.inlineError, { color: colors.destructive }]} testID="water-input-error">{inputError.message}</Text> : null}
+        {inputError?.section === 'water' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="water-input-error">{inputError.message}</Text> : null}
       </Card>
       </View>
 
-      <Card style={styles.notificationsCard}>
-        <View style={styles.cardHeader}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
+      <DevicePermissionCard alwaysVisible cameraOnly />
+      <Card style={logicalStyle(styles.notificationsCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
             <Feather name="bell" size={18} color={colors.accentForeground} />
           </View>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>رسائل التطبيق</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
-              اختيارية لهذا الجهاز فقط
-            </Text>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('رسائل التطبيق')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+              {tx('اختيارية لهذا الجهاز فقط')}</Text>
           </View>
         </View>
-        <Text style={[styles.emptyHint, { color: colors.mutedForeground }]}>
-          فعّلها إذا رغبت برسائل تذكير الماء والتحفيز. يمكنك إيقافها في أي وقت.
-        </Text>
+        <Text style={logicalStyle([styles.emptyHint, { color: colors.mutedForeground }])}>
+          {tx('فعّلها إذا رغبت برسائل تذكير الماء والتحفيز. يمكنك إيقافها في أي وقت.')}</Text>
+        {pushMessage ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="push-status-message">{pushMessage}</Text> : null}
+        {!isSignedIn ? <Text style={logicalStyle([styles.emptyHint, { color: colors.mutedForeground }])}>{tx('سجّل الدخول لإدارة إشعارات هذا الجهاز.')}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: !pushLoaded || pushBusy }}
-          disabled={!pushLoaded || pushBusy}
+          accessibilityState={{ disabled: !pushLoaded || pushBusy || !isSignedIn }}
+          disabled={!pushLoaded || pushBusy || !isSignedIn}
           onPress={() => void (pushToken ? disablePushNotifications() : enablePushNotifications())}
-          style={[
+          style={logicalStyle([
             styles.pushButton,
             { backgroundColor: pushToken ? colors.secondary : colors.accent },
-            (!pushLoaded || pushBusy) && styles.pushButtonDisabled,
-          ]}
+            (!pushLoaded || pushBusy || !isSignedIn) && styles.pushButtonDisabled,
+          ])}
           testID="toggle-push-notifications"
         >
           <Feather
@@ -689,55 +1040,76 @@ export default function ProgressScreen() {
             size={16}
             color={pushToken ? colors.secondaryForeground : colors.accentForeground}
           />
-          <Text style={[styles.pushButtonText, { color: pushToken ? colors.secondaryForeground : colors.accentForeground }]}>
-            {!pushLoaded ? 'جارٍ التحقق' : pushBusy ? 'جارٍ التحديث' : pushToken ? 'إيقاف الرسائل على هذا الجهاز' : 'تفعيل الرسائل على هذا الجهاز'}
+          <Text style={logicalStyle([styles.pushButtonText, { color: pushToken ? colors.secondaryForeground : colors.accentForeground }])}>
+            {!pushLoaded ? tx('جارٍ التحقق') : pushBusy ? tx('جارٍ التحديث') : pushToken ? tx('إيقاف الرسائل على هذا الجهاز') : tx('تفعيل الرسائل على هذا الجهاز')}
           </Text>
         </Pressable>
       </Card>
 
-      <Card style={styles.bodyCard}>
-        <View style={styles.cardHeader}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.accent }]}>
-            <Feather name="maximize" size={18} color={colors.accentForeground} />
+      <Card style={logicalStyle(styles.notificationsCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.secondary }])}>
+            <Feather name="clock" size={18} color={colors.secondaryForeground} />
           </View>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>قياسات الجسم</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>تابع تغيّرات المقاسات بالسنتيمتر</Text>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('تذكيرات الماء والمكملات')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+              {tx('حدد الرسالة والتكرار والوقت من جهازك')}
+            </Text>
           </View>
         </View>
+        <ActionButton
+          title={tx('إدارة التذكيرات')}
+          onPress={() => router.push('/reminders')}
+          icon={<Feather name="bell" size={16} color={colors.primaryForeground} />}
+          testID="open-local-reminders"
+        />
+      </Card>
+
+      <Card style={logicalStyle(styles.bodyCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
+            <Feather name="maximize" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('قياسات الجسم')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('تابع تغيّرات المقاسات بالسنتيمتر')}</Text>
+          </View>
+        </View>
+        <MeasurementGuide />
         {bodySummary.length > 0 ? (
-          <View style={styles.measurementSummary}>
+          <View style={logicalStyle(styles.measurementSummary)}>
             {bodySummary.map((item) => (
-              <View key={item.label} style={[styles.measurementPill, { backgroundColor: colors.secondary }]}>
-                <Text style={[styles.measurementValue, { color: colors.secondaryForeground }]}>{item.value} سم</Text>
-                <Text style={[styles.measurementLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+              <View key={item.label} style={logicalStyle([styles.measurementPill, { backgroundColor: colors.secondary }])}>
+                <Text style={logicalStyle([styles.measurementValue, { color: colors.secondaryForeground }])}>{item.value} {tx(' سم')}</Text>
+                <Text style={logicalStyle([styles.measurementLabel, { color: colors.mutedForeground }])}>{item.label}</Text>
               </View>
             ))}
-            <Text style={[styles.lastMeasured, { color: colors.mutedForeground }]}>آخر تحديث: {dateLabel(latestBody!.date, { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+            <Text style={logicalStyle([styles.lastMeasured, { color: colors.mutedForeground }])}>{tx('آخر تحديث: ')}{dateLabel(latestBody!.date, { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
           </View>
         ) : (
-          <Text style={[styles.emptyHint, { color: colors.mutedForeground }]}>ابدأ بقياس واحد أو أكثر؛ احفظها دوريًا لملاحظة التغيّر.</Text>
+          <Text style={logicalStyle([styles.emptyHint, { color: colors.mutedForeground }])}>{tx('ابدأ بقياس واحد أو أكثر؛ احفظها دوريًا لملاحظة التغيّر.')}</Text>
         )}
         {bodyLogs.length > 1 ? (
-          <View style={styles.bodyHistory}>
-            <Text style={[styles.historyTitle, { color: colors.foreground }]}>آخر القياسات</Text>
+          <View style={logicalStyle(styles.bodyHistory)}>
+            <Text style={logicalStyle([styles.historyTitle, { color: colors.foreground }])}>{tx('آخر القياسات')}</Text>
             {bodyLogs.slice(0, 4).map((entry) => (
-              <View key={entry.id} style={[styles.bodyHistoryRow, { borderTopColor: colors.border }]}>
-                <Text style={[styles.bodyHistoryValues, { color: colors.mutedForeground }]}>{measurementSummary(entry.measurements)}</Text>
-                <Text style={[styles.bodyHistoryDate, { color: colors.foreground }]}>{dateLabel(entry.date)}</Text>
+              <View key={entry.id} style={logicalStyle([styles.bodyHistoryRow, { borderTopColor: colors.border }])}>
+                <Text style={logicalStyle([styles.bodyHistoryValues, { color: colors.mutedForeground }])}>{measurementSummary(entry.measurements)}</Text>
+                <Text style={logicalStyle([styles.bodyHistoryDate, { color: colors.foreground }])}>{dateLabel(entry.date)}</Text>
               </View>
             ))}
           </View>
         ) : null}
-        <View style={styles.measureGrid}>
+        <View style={logicalStyle(styles.measureGrid)}>
           {bodyFields.map((field) => (
-            <View key={field.label} style={styles.measureField}>
+            <View key={field.label} style={logicalStyle(styles.measureField)}>
               <Field label={field.label} value={field.value} onChangeText={field.change} keyboardType="decimal-pad" placeholder="—" testID={`measure-${field.label}`} />
             </View>
           ))}
         </View>
         <ActionButton
-          title="احفظ القياسات"
+          title={tx('احفظ القياسات')}
           onPress={saveMeasurements}
           secondary
           icon={<Feather name="check" size={17} color={colors.secondaryForeground} />}
@@ -746,50 +1118,54 @@ export default function ProgressScreen() {
       </Card>
 
       <View onLayout={recordY('goals')}>
-      <Card style={styles.goalsCard}>
-        <SectionTitle>أهداف التغذية</SectionTitle>
-        <Text style={[styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }]}>
-          الأهداف الافتراضية إرشادية؛ عدّلها بما يناسبك أو حسب توجيه مختص.
-        </Text>
-        <MacroBar label="بروتين" value={todayMacros.protein} goal={goals.protein} tint={colors.protein} />
-        <MacroBar label="كربوهيدرات" value={todayMacros.carbs} goal={goals.carbs} tint={colors.carbs} />
-        <MacroBar label="دهون" value={todayMacros.fat} goal={goals.fat} tint={colors.fat} />
-        <View style={styles.goalFields}>
-          <Field label="السعرات" value={calories} onChangeText={setCalories} keyboardType="number-pad" testID="goal-calories" />
-          <Field label="البروتين (غ)" value={proteinGoal} onChangeText={setProteinGoal} keyboardType="number-pad" testID="goal-protein" />
-          <Field label="الكربوهيدرات (غ)" value={carbsGoal} onChangeText={setCarbsGoal} keyboardType="number-pad" testID="goal-carbs" />
-          <Field label="الدهون (غ)" value={fatGoal} onChangeText={setFatGoal} keyboardType="number-pad" testID="goal-fat" />
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <SectionTitle>{tx('أهداف التغذية')}</SectionTitle>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('الأهداف الافتراضية إرشادية؛ عدّلها بما يناسبك أو حسب توجيه مختص.')}</Text>
+        <MacroBar label={tx('بروتين')} value={todayMacros.protein} goal={goals.protein} tint={colors.protein} />
+        <MacroBar label={tx('كربوهيدرات')} value={todayMacros.carbs} goal={goals.carbs} tint={colors.carbs} />
+        <MacroBar label={tx('دهون')} value={todayMacros.fat} goal={goals.fat} tint={colors.fat} />
+        <View style={logicalStyle(styles.goalFields)}>
+          <Field
+            label={tx('السعرات')}
+            value={calories}
+            editable={false}
+            hint={tx('تُحسب تلقائيًا من البروتين والكربوهيدرات والدهون.')}
+            testID="goal-calories"
+          />
+          <Field label={tx('البروتين (غ)')} value={proteinGoal} onChangeText={(value) => updateGoalMacro('protein', value)} keyboardType="number-pad" testID="goal-protein" />
+          <Field label={tx('الكربوهيدرات (غ)')} value={carbsGoal} onChangeText={(value) => updateGoalMacro('carbs', value)} keyboardType="number-pad" testID="goal-carbs" />
+          <Field label={tx('الدهون (غ)')} value={fatGoal} onChangeText={(value) => updateGoalMacro('fat', value)} keyboardType="number-pad" testID="goal-fat" />
         </View>
-        <ActionButton title="حفظ الأهداف" onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
-        {inputError?.section === 'goals' ? <Text accessibilityLiveRegion="polite" style={[styles.inlineError, { color: colors.destructive }]} testID="goals-input-error">{inputError.message}</Text> : null}
-        {savedNotice ? <Text style={[styles.notice, { color: colors.accentForeground }]}>{savedNotice}</Text> : null}
+        <ActionButton title={tx('حفظ الأهداف')} onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
+        {inputError?.section === 'goals' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="goals-input-error">{inputError.message}</Text> : null}
+        {savedNotice ? <Text style={logicalStyle([styles.notice, { color: colors.accentForeground }])}>{savedNotice}</Text> : null}
       </Card>
       </View>
 
-      <Card style={styles.photoProgressCard}>
-        <View style={styles.cardHeader}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+      <Card style={logicalStyle(styles.photoProgressCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.secondary }])}>
             <Feather name="camera" size={18} color={colors.primary} />
           </View>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>صور ومقارنة التقدم</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>أضف صورة أسبوعية مع قياساتك</Text>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('صور ومقارنة التقدم')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('أضف صورة أسبوعية مع قياساتك')}</Text>
           </View>
         </View>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/body-progress')}
-          style={[styles.openProgressButton, { borderColor: colors.border }]}
+          style={logicalStyle([styles.openProgressButton, { borderColor: colors.border }])}
           testID="open-body-progress"
         >
           <Feather name="arrow-left" size={16} color={colors.primary} />
-          <Text style={[styles.smallSaveText, { color: colors.primary }]}>فتح سجل الصور والمقارنة</Text>
+          <Text style={logicalStyle([styles.smallSaveText, { color: colors.primary }])}>{tx('فتح سجل الصور والمقارنة')}</Text>
         </Pressable>
       </Card>
 
-      <Text style={[styles.privacyNote, { color: colors.mutedForeground }]}>
-        سجلاتك محفوظة على جهازك. لا تُرسل صور التقدم إلى الذكاء الاصطناعي إلا بعد موافقتك على المقارنة.
-      </Text>
+      <Text style={logicalStyle([styles.privacyNote, { color: colors.mutedForeground }])}>
+        {tx('سجلاتك محفوظة على جهازك. لا تُرسل صور التقدم إلى الذكاء الاصطناعي إلا بعد موافقتك على المقارنة.')}</Text>
     </Page>
   );
 }
@@ -819,6 +1195,7 @@ const styles = StyleSheet.create({
   profileStatValue: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
   profileStatLabel: { fontSize: 9, textAlign: 'right' },
   weightCard: { gap: 14 },
+  weightGoalPrompt: { gap: 10, padding: 12, borderWidth: 1, borderRadius: 14 },
   waterCard: { gap: 14 },
   notificationsCard: { gap: 13 },
   bodyCard: { gap: 14 },
@@ -887,4 +1264,17 @@ const styles = StyleSheet.create({
   goalFields: { gap: 11 },
   notice: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
   privacyNote: { fontSize: 10, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl', paddingHorizontal: 12 },
+  themeGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  themeChoice: { width: '48%', minHeight: 78, borderWidth: 1, borderRadius: 16, padding: 9, gap: 8 },
+  themeChoiceHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  themePreview: { minHeight: 25, borderWidth: 1, borderRadius: 9, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 7 },
+  themePreviewDot: { width: 12, height: 12, borderRadius: 6 },
+  themeRadio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  themeRadioSelected: { width: 12, height: 12, borderRadius: 6 },
+  themeSectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7, marginTop: 2 },
+  themeModeRow: { flexDirection: 'row-reverse', gap: 6 },
+  themeModeButton: { flex: 1, minHeight: 41, borderRadius: 12, borderWidth: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
+  themeAccentRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 3 },
+  themeAccentOption: { minWidth: 42, alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 3, borderRadius: 10 },
+  themeAccentSwatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

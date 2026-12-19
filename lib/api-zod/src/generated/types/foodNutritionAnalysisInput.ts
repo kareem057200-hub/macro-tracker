@@ -5,7 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FoodNutritionAnalysisInputFrontImageMimeType } from './foodNutritionAnalysisInputFrontImageMimeType';
 import type { FoodNutritionAnalysisInputImageMimeType } from './foodNutritionAnalysisInputImageMimeType';
+import type { FoodNutritionAnalysisInputNutritionLabelImageMimeType } from './foodNutritionAnalysisInputNutritionLabelImageMimeType';
 
 export interface FoodNutritionAnalysisInput {
   sessionConsent: boolean;
@@ -15,10 +17,28 @@ export interface FoodNutritionAnalysisInput {
      */
   imageBase64?: string;
   imageMimeType?: FoodNutritionAnalysisInputImageMimeType;
+  /**
+     * Optional front-of-package photo for product identification.
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  frontImageBase64?: string;
+  frontImageMimeType?: FoodNutritionAnalysisInputFrontImageMimeType;
+  /**
+     * Optional nutrition-label photo; may be sent together with the front photo.
+     * @minLength 32
+     * @maxLength 4000000
+     */
+  nutritionLabelImageBase64?: string;
+  nutritionLabelImageMimeType?: FoodNutritionAnalysisInputNutritionLabelImageMimeType;
+  /** Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source. */
+  identificationOnly?: boolean;
   /** @maxLength 120 */
   productName?: string;
   /** @maxLength 120 */
   brand?: string;
   /** @maxLength 1200 */
   details: string;
+  /** Resolve a meal using reference portions; label-reading clients omit this. */
+  mealEstimate?: boolean;
 }

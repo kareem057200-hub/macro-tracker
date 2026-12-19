@@ -22,6 +22,10 @@ export interface FavoriteFood {
   /** @maxLength 1000 */
   brand: string;
   source: FavoriteFoodSource;
+  /** @maxLength 200 */
+  sourceId?: string;
+  /** @maxLength 2000 */
+  sourceUrl?: string;
   /** @maxLength 500 */
   barcode?: string;
   /** @maxLength 2000 */
@@ -36,6 +40,14 @@ export interface FavoriteFood {
   carbs?: number;
   /** @minimum 0 */
   fat?: number;
+  /** @minimum 0 */
+  fiber?: number;
+  /** @minimum 0 */
+  sugar?: number;
+  /** @minimum 0 */
+  sodium?: number;
+  /** @minimum 0 */
+  potassium?: number;
   catalog?: FavoriteFoodCatalog;
   marketCountry?: FavoriteFoodMarketCountry;
   marketCountries?: string[];

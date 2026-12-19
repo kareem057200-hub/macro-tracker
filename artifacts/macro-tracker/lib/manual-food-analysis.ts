@@ -24,6 +24,90 @@ export interface ManualFields {
   basis: NutritionBasis;
 }
 
+export function productPhotoAnalysisPayload(photoBase64: string) {
+  return {
+    details: '',
+    imageBase64: photoBase64 || undefined,
+    imageMimeType: photoBase64 ? 'image/jpeg' as const : undefined,
+  };
+}
+
+export function buildProductSearchQueries(productName: string, brand: string): string[] {
+  const name = productName.trim().replace(/\s+/g, ' ');
+  const maker = brand.trim().replace(/\s+/g, ' ');
+  const nameTokens = name.match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu) ?? [];
+  const productCore = nameTokens
+    .filter((token) => !/^(?:product|food|plain|original|classic|new|nutrition|protein)$/i.test(token))
+    .slice(0, 2)
+    .join(' ');
+  const firstPair = nameTokens.slice(0, 2).join(' ');
+  return [...new Set([
+    maker && name ? `${maker} ${name}` : '',
+    name,
+    maker && firstPair ? `${maker} ${firstPair}` : '',
+    firstPair,
+    productCore,
+    maker,
+  ].map((query) => query.trim().replace(/\s+/g, ' ').slice(0, 160)).filter(Boolean))].slice(0, 5);
+}
+
+const GENERIC_PRODUCT_TOKENS = new Set([
+  'food', 'product', 'nutrition', 'protein', 'milk', 'drink', 'shake', 'powder',
+  'plain', 'original', 'classic', 'vanilla', 'chocolate', 'low', 'fat',
+  'منتج', 'غذاء', 'تغذيه', 'تغذية', 'بروتين', 'حليب', 'مشروب', 'مسحوق',
+  'ساده', 'اصلي', 'كلاسيك', 'فانيلا', 'شوكولاته', 'قليل', 'الدسم',
+]);
+
+function normalizeSearchToken(token: string): string {
+  const normalized = token
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[أإآٱ]/gu, 'ا')
+    .replace(/ى/gu, 'ي')
+    .replace(/ة/gu, 'ه')
+    .replace(/\u0640/gu, '')
+    .toLocaleLowerCase();
+  if (normalized === 'loaves') return 'loaf';
+  if (normalized.length > 4 && normalized.endsWith('ies')) return `${normalized.slice(0, -3)}y`;
+  return normalized.length > 4 && normalized.endsWith('s') ? normalized.slice(0, -1) : normalized;
+}
+
+function searchTokens(value: string): Set<string> {
+  return new Set((value.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map(normalizeSearchToken)
+    .filter(Boolean));
+}
+
+export function rankProductMatches<T extends { id: string; barcode?: string; name: string; brand: string }>(
+  products: T[],
+  productName: string,
+  brand: string,
+): T[] {
+  const expectedName = searchTokens(productName);
+  const expectedBrand = searchTokens(brand);
+  const distinctNameTokens = new Set([...expectedName].filter((token) => !GENERIC_PRODUCT_TOKENS.has(token)));
+  const identityNameTokens = distinctNameTokens.size > 0 ? distinctNameTokens : expectedName;
+  const minimumNameMatches = Math.min(2, identityNameTokens.size);
+  const score = (product: T) => {
+    const nameTokens = searchTokens(`${product.name} ${product.brand}`);
+    const brandTokens = searchTokens(product.brand);
+    const nameOverlap = [...identityNameTokens].filter((token) => nameTokens.has(token)).length;
+    const brandOverlap = [...expectedBrand].filter((token) => nameTokens.has(token)).length;
+    const relevant = nameOverlap >= minimumNameMatches && (expectedBrand.size === 0 || brandOverlap > 0);
+    return relevant ? nameOverlap * 4 + brandOverlap * 3 + [...expectedBrand].filter((token) => brandTokens.has(token)).length : -1;
+  };
+  const seen = new Set<string>();
+  return products
+    .filter((product) => {
+      const key = product.barcode || product.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .filter((product) => score(product) >= 0)
+    .sort((a, b) => score(b) - score(a));
+}
+
 const numberField = (value: number | null | undefined, usable: boolean) =>
   usable && typeof value === 'number' && Number.isFinite(value) && value >= 0 ? String(value) : '';
 
@@ -62,7 +146,11 @@ export function nutritionMetaForSave(analysis: AnalysisLike | null, editedAfterA
   return {
     nutritionConfidence: analysis.status === 'ready' ? analysis.confidence : 'low',
     nutritionIsApproximate: analysis.sourceType === 'estimate' ? true : undefined,
-    nutritionConfidenceReason: `${analysis.sourceType === 'catalog' ? 'مرجع غذائي' : 'مساعدة الذكاء الاصطناعي'}: ${analysis.notes}`,
+    nutritionConfidenceReason: `${analysis.sourceType === 'catalog'
+      ? 'مرجع غذائي'
+      : analysis.sourceType === 'web'
+        ? 'بحث ويب موثق'
+        : 'مساعدة الذكاء الاصطناعي'}: ${analysis.notes}`,
   };
 }
 

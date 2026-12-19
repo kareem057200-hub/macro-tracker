@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/macroza-ad/"
+title = "إعلان ماكروز"
+description = "فيلم ترويجي عربي قصير لتطبيق ماكروز، يعرض مزايا تسجيل الطعام وتتبع التمارين باستخدام لقطات فعلية من التطبيق."
+version = "1.0.0"
+id = "artifacts/macroza-ad"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/macroza-ad/" ]
+localPort = 22939
+
+[services.development]
+run = "pnpm --filter @workspace/macroza-ad run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/macroza-ad", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/macroza-ad/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22939"
+BASE_PATH = "/macroza-ad/"

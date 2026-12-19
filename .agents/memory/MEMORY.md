@@ -1,12 +1,39 @@
 - [Food database licensing](food-database-licensing.md) — Confirm reuse and compatibility terms before combining another food catalog with Open Food Facts.
+- [Product photo catalog search](product-photo-search.md) — Search shorter brand and product phrases; one long combined query can miss products that are in Open Food Facts.
 - [Nutrition recommendations](nutrition-recommendations.md) — Use sourced or user-recorded nutrition only; keep confidence visible and don't invent macros.
+- [Locale-safe nutrition responses](locale-safe-nutrition.md) — Localize authored nutrition text only; preserve food names, source IDs and numeric values, and partition text caches by locale.
+- [Native media permissions](native-media-permissions.md) — Media plugins share Android microphone permission; disabling it in the image picker can block voice recording.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.
+- [Android Health Connect boundary](health-connect-android.md) — Expo Pedometer cannot read historical Android steps; never present live sensor counts as Health Connect sync.
+- [iPhone step source](ios-step-source.md) — The user chose local iPhone Core Motion steps instead of Apple Health; label the source accurately and never call it HealthKit sync.
 - [Stale workflow listeners](workflow-stale-listeners.md) — A failed artifact restart may leave child processes holding ports; verify ownership before stopping them and retrying.
 - [Account sync privacy](account-sync-privacy.md) — Keep progress photos and AI photo history device-local unless the user explicitly opts into cloud backup.
 - [Mobile auth verification](mobile-auth-verification.md) — Browser checks cannot prove Expo Go OAuth handoff; keep auth diagnostics free of callback URLs and tokens.
 - [Favorites conflict policy](favorites-conflicts.md) — Deletions survive old-device migration; explicit re-add requires observing deletion, and guest favorites never auto-import.
 - [Diary conflict policy](diary-conflict-policy.md) — Versioned writes preserve deletions; legacy snapshots without a baseline need explicit recovery, not automatic union.
 - [Production context identity](production-context-identity.md) — Development prebundling can mask duplicate React context packages; validate provider fixes against the production build.
-- [Subscription pricing](subscription-pricing.md) — Owner-approved monthly/annual SAR prices and separate AI billing.
+- [Subscription pricing and access](subscription-pricing.md) — Owner-approved SAR prices, subscriber AI and administrative access-day policy.
+- [Google Play sandbox billing](google-play-sandbox-billing.md) — Internal license-test purchases use Play billing on-device while RevenueCat verifies the sandbox environment.
+- [Play purchase credential access](google-play-credential-access.md) — Play Console app permissions and GCP Pub/Sub roles are separate; a connected topic does not prove purchase validation access.
 - [Startup identity gating](startup-identity-gating.md) — Fonts must not delay authentication; unknown identity never opens private caches or becomes a guest.
-- [Form validation feedback](form-validation-feedback.md) — Numeric editors need visible inline errors; native alerts alone are not reliable in the web preview.
+- [Native Clerk proxy](native-clerk-proxy.md) — EAS native release builds need the Replit production Clerk proxy set in Expo config; web bundler forwarding does not reach them.
+- [Production OAuth providers](clerk-production-oauth.md) — Replit-managed Clerk SSO provider toggles are per environment; check Production before rebuilding Android.
+- [Android release version codes](android-release-version-codes.md) — Use remote EAS auto-increment and queue Android store builds sequentially to avoid duplicate Google Play version codes.
+- [Form feedback and confirmations](form-validation-feedback.md) — Numeric errors and critical confirmations must work in Expo web; native alerts alone are insufficient.
+- [GitHub source-control access](github-source-control-access.md) — An empty integration connection list does not disprove Git access; check the configured secure Git remote.
+- [Startup diagnostic privacy](startup-diagnostic-privacy.md) — Diagnostic APK screenshots show allowlisted categories, never raw SDK exceptions or stacks.
+- [Codegen runtime](build-tooling-runtime.md) — Use Node 22+ for API generation; Node 20 can leave partially generated outputs.
+- [pnpm catalog edit safety](pnpm-catalog-edit-safety.md) — Inspect workspace settings after adding a catalog dependency; pnpm can rewrite unrelated policy comments and ranges.
+- [Historical health data](historical-health-data.md) — Recommendation limits must not block diary sync or erase structurally valid historical values.
+- [RevenueCat write authorization](revenuecat-write-authorization.md) — Customer reads can work while grants fail; check OAuth write scopes before reconnecting.
+- [Exercise teaching](exercise-teaching.md) — Seat setup is machine-specific; prefer controlled diagrams over inaccurate AI motion, with Arabic narration and landscape 1080p.
+- [Barcode diary expectations](barcode-diary-expectations.md) — Scanned-product confirmation records directly in the chosen diary day and meal, not an undisclosed draft.
+- [Recipe nutrition policy](recipe-nutrition-policy.md) — Preserve ingredient units and accepted diary values; mixed units cannot imply a prepared recipe weight.
+- [App experience requirements](app-experience-preferences.md) — Full Arabic/English support, bright welcoming onboarding, visible first-use help, and user-approved cloud updates.
+- [Personal food-name aliases](food-name-aliases.md) — Save diary renames as account-synced aliases for future selection while preserving old diary snapshots.
+- [Node nutrition test bundles](node-nutrition-test-bundles.md) — Keep React Native out of Node-bundled API nutrition tests because its package entry uses Flow syntax.
+- [AI usage accounting](ai-usage-accounting.md) — Admin per-user AI costs are estimates from logged provider usage, not exact Replit invoice entries.
+- [Mobile test runtime](mobile-test-runtime.md) — Node's strip-only TypeScript cannot run parameter-property modules; keep direct Node tests dependency-free or use a supported TS runner.
+- [Expo OTA delivery](expo-ota-delivery.md) — Check out source in custom workflows and match published runtime versions to the active store build.
+- [Browser video capture](browser-video-capture.md) — Playwright recording also needs its cached FFmpeg; system FFmpeg alone is insufficient.
+- [Calorie goal update policy](calorie-goal-update-policy.md) — No fixed calorie minimum; ask before recalculating goals after a weight change.

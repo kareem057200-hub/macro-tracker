@@ -1,11 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DiaryStore, mergeDiary, importGuestDiary } from '../lib/diary-store.ts';
+import { DiaryStore, mergeDiary, importGuestDiary, hasConcurrentDiaryConflict } from '../lib/diary-store.ts';
+import { isStoredPersonalProfile, isPersonalProfile, calculateNutritionEstimate } from '../lib/nutrition-calculations.ts';
 const empty = () => ({ entries: [], waterLogs: {}, goals: {calories: 2000} });
 const storage = () => {
   const values = new Map();
   return {values, getItem: async k => values.get(k) ?? null, setItem: async (k,v) => {values.set(k,v);}};
 };
+test('out-of-range historical health profile syncs unchanged but cannot generate recommendations', async () => {
+  const profile = { age: 30, heightCm: 170, currentWeightKg: 10,
+    sexForFormula: 'male', activityLevel: 'light', goal: 'maintain' };
+  assert.equal(isStoredPersonalProfile(profile), true);
+  assert.equal(isPersonalProfile(profile), false);
+  assert.equal(calculateNutritionEstimate(profile), null);
+  const remote = { ...empty(), personalProfile: profile };
+  const writes = [];
+  const validate = value => {
+    if (value.personalProfile != null && !isStoredPersonalProfile(value.personalProfile)) throw new Error('Invalid profile');
+    return value;
+  };
+  const store = new DiaryStore('owner', storage(), empty(), validate, {
+    get: async () => ({ snapshot: remote, updatedAt: 'v1' }),
+    put: async snapshot => {
+      writes.push(snapshot);
+      return { snapshot, updatedAt: 'v2' };
+    },
+  }, () => {});
+  await store.load();
+  await store.sync();
+  assert.equal(store.syncStatus, 'synced');
+  assert.deepEqual(store.current.personalProfile, profile);
+  assert.equal(writes.length, 0);
+  store.update({ ...store.current, goals: { calories: 2100 } });
+  await store.sync();
+  assert.equal(store.syncStatus, 'synced');
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].personalProfile, profile);
+  for (const bad of [-1, NaN, Infinity, '10']) {
+    assert.equal(isStoredPersonalProfile({ ...profile, currentWeightKg: bad }), false);
+  }
+  assert.equal(isPersonalProfile({ ...profile, currentWeightKg: 70 }), true);
+});
+test('empty or malformed server envelopes cannot erase local data or trigger writes', async () => {
+  for (const remote of [null, undefined, {}, { snapshot: null }, { snapshot: [], updatedAt: null }]) {
+    let writes = 0;
+    const snapshot = { ...empty(), entries: [{ id: 'local-record' }] };
+    const store = new DiaryStore('owner', storage(), snapshot, x => x, {
+      get: async () => remote,
+      put: async () => { writes++; throw new Error('Unexpected write'); },
+    }, () => {});
+    await store.load();
+    await store.sync();
+    assert.equal(writes, 0);
+    assert.deepEqual(store.current.entries, snapshot.entries);
+    assert.equal(store.syncFailureStage, 'account-response');
+  }
+});
 test('profile targets and weight persist without changing historical nutrition or the guest owner', async () => {
   const io = storage();
   const historical = { id: 'past-meal', date: '2026-10-20', calories: 410, protein: 25, carbs: 55, fat: 10 };
@@ -29,6 +79,24 @@ test('profile targets and weight persist without changing historical nutrition o
   assert.equal(guest.current.personalProfile.currentWeightKg, 75);
   assert.equal(guest.current.goals.calories, 2000);
   assert.equal(guest.current.waterGoal, 2000);
+});
+test('an active workout and edited sets survive leaving and reopening the app', async () => {
+  const io = storage();
+  const store = new DiaryStore('owner', io, empty(), value => value, null, () => {});
+  await store.load();
+  const activeWorkout = {
+    id: 'workout-active', planName: 'Push day',
+    exercises: [{
+      id: 'exercise-1', name: 'Chest press',
+      sets: [{ id: 'set-1', reps: 10, weightKg: 20, restSeconds: 90, completed: true }],
+    }],
+  };
+  store.update({ ...store.current, activeWorkout });
+  assert.equal(await store.persist(), true);
+
+  const reopened = new DiaryStore('owner', io, empty(), value => value, null, () => {});
+  await reopened.load();
+  assert.deepEqual(reopened.current.activeWorkout, activeWorkout);
 });
 test('a superseded local read or read error cannot replace the successful retry', async () => {
   let rejectOld;
@@ -113,6 +181,90 @@ test('separate additions merge and water increments add', () => {
     {...empty(),entries:[{id:'b'}],waterLogs:{today:500}});
   assert.equal(result.entries.length,2); assert.equal(result.waterLogs.today,750);
 });
+test('independent diary changes do not create a device-conflict notice', () => {
+  const base = { ...empty(), entries: [{ id: 'same', meal: 'breakfast' }] };
+  const local = { ...base, entries: [...base.entries, { id: 'local', meal: 'lunch' }] };
+  const remote = { ...base, entries: [...base.entries, { id: 'remote', meal: 'dinner' }] };
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), false);
+  assert.equal(hasConcurrentDiaryConflict(base,
+    { ...base, entries: [{ id: 'same', meal: 'lunch' }] },
+    { ...base, entries: [{ id: 'same', meal: 'snack' }] }), true);
+});
+test('sync notice is shown for a real same-record conflict, not separate additions', async () => {
+  const base = { ...empty(), entries: [{ id: 'seed', meal: 'breakfast', calories: 100 }] };
+  const localOnly = { ...base, entries: [...base.entries, { id: 'local', meal: 'lunch', calories: 200 }] };
+  const remoteOnly = { ...base, entries: [...base.entries, { id: 'remote', meal: 'dinner', calories: 300 }] };
+  const makeStore = async (current, remote) => {
+    const local = storage();
+    local.values.set('diary', JSON.stringify({ format: 2, current, base, version: 'v1' }));
+    const store = new DiaryStore('diary', local, empty(), (value) => value, {
+      get: async () => ({ snapshot: remote, updatedAt: 'v1' }),
+      put: async (snapshot) => ({ snapshot, updatedAt: 'v2' }),
+    }, () => {});
+    await store.load();
+    await store.sync();
+    return store;
+  };
+
+  const independentStore = await makeStore(localOnly, remoteOnly);
+  assert.equal(independentStore.notice, '');
+  const conflictingStore = await makeStore(
+    { ...base, entries: [{ id: 'seed', meal: 'breakfast', calories: 110 }] },
+    { ...base, entries: [{ id: 'seed', meal: 'breakfast', calories: 120 }] },
+  );
+  assert.match(conflictingStore.notice, /تُعتمد نسخة الحساب/);
+});
+test('separate workout-set edits merge without overwriting either device', () => {
+  const workout = {
+    id: 'active-1', planName: 'Push', exercises: [{
+      id: 'exercise-1', name: 'Press', sets: [
+        { id: 'set-1', reps: 10, weightKg: 20, completed: false },
+        { id: 'set-2', reps: 10, weightKg: 22, completed: false },
+      ],
+    }],
+  };
+  const base = { ...empty(), activeWorkout: workout };
+  const local = structuredClone(base);
+  local.activeWorkout.exercises[0].sets[0].weightKg = 24;
+  const remote = structuredClone(base);
+  remote.activeWorkout.exercises[0].sets[1].reps = 12;
+
+  const merged = mergeDiary(base, local, remote);
+  assert.equal(merged.activeWorkout.exercises[0].sets[0].weightKg, 24);
+  assert.equal(merged.activeWorkout.exercises[0].sets[1].reps, 12);
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), false);
+});
+test('same workout set conflicts keep the account copy and are reported', () => {
+  const workout = { id: 'active-1', exercises: [{
+    id: 'exercise-1', sets: [{ id: 'set-1', reps: 10, weightKg: 20 }],
+  }] };
+  const base = { ...empty(), activeWorkout: workout };
+  const local = structuredClone(base);
+  local.activeWorkout.exercises[0].sets[0].weightKg = 25;
+  const remote = structuredClone(base);
+  remote.activeWorkout.exercises[0].sets[0].weightKg = 27;
+
+  const merged = mergeDiary(base, local, remote);
+  assert.equal(merged.activeWorkout.exercises[0].sets[0].weightKg, 27);
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), true);
+});
+test('deleted workout sets do not reappear when another device edits them', () => {
+  const workout = { id: 'active-1', exercises: [{
+    id: 'exercise-1', sets: [
+      { id: 'set-1', reps: 10, weightKg: 20 },
+      { id: 'set-2', reps: 8, weightKg: 15 },
+    ],
+  }] };
+  const base = { ...empty(), activeWorkout: workout };
+  const local = structuredClone(base);
+  local.activeWorkout.exercises[0].sets = local.activeWorkout.exercises[0].sets.filter((set) => set.id !== 'set-1');
+  const remote = structuredClone(base);
+  remote.activeWorkout.exercises[0].sets[0].weightKg = 25;
+
+  const merged = mergeDiary(base, local, remote);
+  assert.deepEqual(merged.activeWorkout.exercises[0].sets.map((set) => set.id), ['set-2']);
+  assert.equal(hasConcurrentDiaryConflict(base, local, remote), true);
+});
 test('server tombstone suppresses pre-baseline stale record', () => {
   assert.deepEqual(mergeDiary(empty(), {...empty(),entries:[{id:'a'}]},
     {...empty(),_deleted:{entries:['a']}}).entries, []);
@@ -154,4 +306,50 @@ test('409 refetch merges independent concurrent edits', async () => {
     put:async(snapshot)=>{if(!calls++){throw Object.assign(Error(),{status:409});}return {snapshot,updatedAt:'v3'};},
   },()=>{});
   await store.load();await store.sync();assert.equal(store.current.entries.length,2);assert.equal(store.syncStatus,'synced');
+});
+
+test('sync requested while a read is pending queues a follow-up pass', async () => {
+  const disk = storage();
+  let reads = 0;
+  let resolveFirstRead;
+  let firstReadStarted;
+  const firstReadEntered = new Promise(resolve => { firstReadStarted = resolve; });
+  let writes = 0;
+  const store = new DiaryStore('owner', disk, empty(), x => x, {
+    get: async () => {
+      reads++;
+      if (reads === 1) {
+        firstReadStarted();
+        return new Promise(resolve => { resolveFirstRead = resolve; });
+      }
+      return { snapshot: { ...empty(), entries: [{ id: 'fresh' }] }, updatedAt: 'v2' };
+    },
+    put: async snapshot => {
+      writes++;
+      return { snapshot, updatedAt: 'v2' };
+    },
+  }, () => {});
+  await store.load();
+  const firstSync = store.sync();
+  await firstReadEntered;
+  store.update({ ...store.current, entries: [{ id: 'fresh' }] });
+  void store.sync();
+  resolveFirstRead({ snapshot: empty(), updatedAt: 'v1' });
+  await firstSync;
+  assert.equal(reads, 2);
+  assert.equal(writes, 1);
+  assert.equal(store.syncStatus, 'synced');
+});
+
+test('invalid remote account snapshot reports its safe failure stage', async () => {
+  const store = new DiaryStore('owner', storage(), empty(), () => {
+    throw new Error('invalid remote snapshot');
+  }, {
+    get: async () => ({ snapshot: { invalid: true }, updatedAt: 'v1' }),
+    put: async snapshot => ({ snapshot, updatedAt: 'v2' }),
+  }, () => {});
+  await store.load();
+  await store.sync();
+  assert.equal(store.syncStatus, 'error');
+  assert.equal(store.syncFailureStage, 'account-data');
 });

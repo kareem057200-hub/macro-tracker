@@ -2,11 +2,11 @@
 name: Startup identity gating
 description: Keep font loading off authentication's critical path without exposing private cached data.
 ---
-Load decorative resources independently of identity initialization; unresolved authentication must never be treated as a guest or used to open the last user's cache. Show an explicit retryable waiting state instead.
+Load decorative resources independently of identity initialization. Unresolved authentication must never be treated as a guest or used to open a private cache unless a previously verified owner marker exists; that fallback may open only the matching device-local store and must disable network synchronization.
 
-**Why:** A delayed font request previously delayed the start of authentication, multiplying blank startup time. Removing the identity guard instead would expose private local records or assign writes to the wrong owner.
+**Why:** A delayed font request previously delayed authentication, while removing the identity guard exposed private records or assigned writes to the wrong owner. The user also requires local diary access during cold starts without internet.
 
-**How to apply:** Keep owner-keyed stores behind resolved identity, allow ordinary fonts while assets load, and distinguish development web measurements from installed-device startup.
+**How to apply:** Keep owner-keyed stores behind resolved identity, allow ordinary fonts while assets load, and distinguish development web measurements from installed-device startup. Persist an owner marker only after Clerk reports ready; after a network timeout, allow that owner’s local store without sync. If no trusted marker exists, remain gated.
 
 Clerk's loaded flag alone does not mean successful identity initialization: it may be loaded in degraded mode after network failure. A provider remount may retain that degraded singleton.
 

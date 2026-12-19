@@ -42,6 +42,25 @@ test('same account restores on isolated device; other accounts and guest remain 
   assert.ok(disk1.data.has('macro-tracker-favorites-v1:user:A'), 'Migration preserves recovery copy');
 });
 
+test('empty first sync downloads favorites on a clean device and throttles empty pulls', async () => {
+  const server = cloud();
+  server.accounts.set('A', [{ key: food.id, revision: 1, food }]);
+  const disk = storage();
+  let emptyPulls = 0;
+  const store = new FavoritesStore('A', disk, async (entries) => {
+    if (entries.length === 0) emptyPulls += 1;
+    return server.send('A')(entries);
+  }, () => {});
+
+  await store.load();
+  await store.sync();
+  await store.sync();
+
+  assert.deepEqual(store.favorites, [food]);
+  assert.equal(emptyPulls, 1);
+  assert.equal(store.status, 'synced');
+});
+
 test('offline removal survives restart, reconnect, stale migration and stale device add', async () => {
   const server = cloud();
   const disk = storage();
