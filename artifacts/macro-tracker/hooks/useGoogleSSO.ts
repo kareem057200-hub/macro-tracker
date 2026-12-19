@@ -20,7 +20,9 @@ import { tx, useI18n } from '@/lib/i18n';
 
 export { GOOGLE_OAUTH_CALLBACK_PATH, GOOGLE_OAUTH_SCHEME };
 
-const SHOW_AUTH_DIAGNOSTICS = process.env.EXPO_PUBLIC_STARTUP_DIAGNOSTICS === 'true';
+// These messages expose only a sanitized stage, stable error code, or HTTP status.
+// Keep them visible in store builds so production OAuth configuration failures are actionable.
+const SHOW_AUTH_DIAGNOSTICS = true;
 
 WebBrowser.maybeCompleteAuthSession();
 
