@@ -22,7 +22,18 @@ import { useColors } from '@/hooks/useColors';
 
 WebBrowser.maybeCompleteAuthSession();
 
+function useWarmUpBrowser() {
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    void WebBrowser.warmUpAsync().catch(() => undefined);
+    return () => {
+      void WebBrowser.coolDownAsync().catch(() => undefined);
+    };
+  }, []);
+}
+
 export default function SignInScreen() {
+  useWarmUpBrowser();
   useUiLanguage();
   const colors = useColors();
   const auth = authStyles(colors);
@@ -40,14 +51,6 @@ export default function SignInScreen() {
   useEffect(() => {
     if (isSignedIn) router.replace('/(tabs)');
   }, [isSignedIn, router]);
-
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    void WebBrowser.warmUpAsync();
-    return () => {
-      void WebBrowser.coolDownAsync();
-    };
-  }, []);
 
   const finishSignIn = useCallback(async () => {
     await signIn.finalize({

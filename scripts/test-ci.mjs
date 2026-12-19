@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -36,30 +36,15 @@ for (const workspace of [
 }
 
 const mobileDir = join(root, 'artifacts/macro-tracker');
-const bundledMobileTests = [
+const tsxMobileTests = [
   'tests/food-catalog.test.mjs',
   'tests/exercise-library.test.mjs',
   'tests/diary-store.test.mjs',
   'tests/recipes.test.mjs',
 ];
-const bundleDir = '/tmp/macro-mobile-ts-tests';
-rmSync(bundleDir, { recursive: true, force: true });
-mkdirSync(bundleDir, { recursive: true });
-run('pnpm', [
-  '--filter', '@workspace/api-server', 'exec', 'esbuild',
-  ...bundledMobileTests.map((file) => join('..', 'macro-tracker', file)),
-  '--bundle', '--platform=node', '--format=esm', '--out-extension:.js=.mjs',
-  '--outbase=../macro-tracker/tests', `--outdir=${bundleDir}`,
-], 'bundle mobile TypeScript-backed tests');
-const bundledOutputs = readdirSync(bundleDir)
-  .filter((file) => file.endsWith('.mjs'))
-  .map((file) => join(bundleDir, file));
-if (bundledOutputs.length !== bundledMobileTests.length) {
-  throw new Error(`Expected ${bundledMobileTests.length} bundled test files, found ${bundledOutputs.length}`);
-}
-run('node', ['--test', ...bundledOutputs], 'mobile TypeScript-backed tests');
+run('pnpm', ['--filter', '@workspace/macro-tracker', 'run', 'test'], 'mobile TypeScript-backed tests via tsx');
 
-const bundledNames = new Set(bundledMobileTests.map((file) => file.split('/').at(-1)));
+const bundledNames = new Set(tsxMobileTests.map((file) => file.split('/').at(-1)));
 const mobileTests = readdirSync(join(mobileDir, 'tests'))
   .filter((file) => /\.(test\.mjs|test\.cjs)$/.test(file) && !bundledNames.has(file))
   .map((file) => join(mobileDir, 'tests', file));
