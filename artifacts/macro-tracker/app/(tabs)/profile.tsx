@@ -2,10 +2,12 @@
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  deleteAccount as deleteAccountRequest,
   registerPushDevice,
   useUnregisterPushDevice,
 } from '@workspace/api-client-react';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
+import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -51,6 +53,7 @@ import themePalettes, { accentSwatches } from '@/constants/colors';
 import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
 import { StepActivityCard } from '@/components/StepActivity';
 import { cancelAllPersonalReminderNotifications } from '@/lib/local-reminders';
+import { clearDeletedAccountLocalData } from '@/lib/account-local-data';
 
 const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'navy', title: 'الكحلي والسماوي' },
@@ -168,6 +171,7 @@ export default function ProgressScreen() {
   const systemScheme = useColorScheme();
   const previewMode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
   const i18n = useI18n();
+  const queryClient = useQueryClient();
   const { width: windowWidth } = useWindowDimensions();
   const unregisterPushDevice = useUnregisterPushDevice();
   const {
@@ -188,7 +192,7 @@ export default function ProgressScreen() {
     syncFailureStage,
     retrySync,
   } = useMacro();
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, userId } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
   const [calories, setCalories] = useState(`${calculateMacroCalories(goals)}`);
@@ -215,9 +219,40 @@ export default function ProgressScreen() {
   const [pushLoaded, setPushLoaded] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState('');
+  const [accountDeleteStep, setAccountDeleteStep] = useState<0 | 1 | 2>(0);
+  const [accountDeleteBusy, setAccountDeleteBusy] = useState(false);
+  const [accountDeleteError, setAccountDeleteError] = useState('');
   const currentWater = waterLogs[todayKey()] ?? 0;
   const scrollRef = useRef<any>(null);
   const sectionY = useRef<Record<'weight' | 'water' | 'goals', number>>({ weight: 0, water: 0, goals: 0 });
+  const accountDeleteBusyRef = useRef(false);
+  const deleteCurrentAccount = useCallback(async () => {
+    if (!userId || accountDeleteBusyRef.current) return;
+    accountDeleteBusyRef.current = true;
+    setAccountDeleteBusy(true);
+    setAccountDeleteError('');
+    let deletionSucceeded = false;
+    try {
+      await cancelAllPersonalReminderNotifications();
+      await deleteAccountRequest();
+      try {
+        await clearDeletedAccountLocalData(userId);
+      } catch {
+        // Continue signing out after server deletion; local cleanup is best effort.
+      }
+      queryClient.clear();
+      deletionSucceeded = true;
+      setAccountDeleteStep(0);
+      setAccountDeleteBusy(false);
+      await signOut().catch(() => undefined);
+      router.replace('/sign-in');
+    } catch {
+      setAccountDeleteError(i18n.t('account.deleteError'));
+    } finally {
+      accountDeleteBusyRef.current = false;
+      if (!deletionSucceeded) setAccountDeleteBusy(false);
+    }
+  }, [i18n, queryClient, signOut, userId]);
   const recordY = (key: 'weight' | 'water' | 'goals') => (e: { nativeEvent: { layout: { y: number } } }) => {
     sectionY.current[key] = e.nativeEvent.layout.y;
   };
@@ -790,11 +825,101 @@ export default function ProgressScreen() {
                 <Text style={logicalStyle([styles.accountActionText, { color: colors.foreground }])}>{tx('تسجيل الخروج')}</Text>
               </Pressable>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t('account.deleteButton')}
+              onPress={() => {
+                setAccountDeleteError('');
+                setAccountDeleteStep(1);
+              }}
+              style={logicalStyle([styles.accountAction, { flex: 0, alignSelf: 'flex-start', borderColor: colors.destructive }])}
+              testID="delete-account"
+            >
+              <Feather name="trash-2" size={15} color={colors.destructive} />
+              <Text style={logicalStyle([styles.accountActionText, { color: colors.destructive }])}>
+                {i18n.t('account.deleteButton')}
+              </Text>
+            </Pressable>
+            {accountDeleteStep > 0 ? (
+              <View
+                style={logicalStyle([
+                  styles.accountDeletePanel,
+                  { backgroundColor: colors.secondary, borderColor: colors.border },
+                ])}
+              >
+                <Text style={logicalStyle([styles.accountDeleteCopy, { color: colors.foreground }])}>
+                  {accountDeleteStep === 1
+                    ? i18n.t('account.deleteIntro')
+                    : i18n.t('account.deleteFinalBody')}
+                </Text>
+                {accountDeleteStep === 2 ? (
+                  <Text style={logicalStyle([styles.accountDeleteCopy, { color: colors.destructive }])}>
+                    {i18n.t('account.deleteFinalTitle')}
+                  </Text>
+                ) : null}
+                {accountDeleteError ? (
+                  <Text
+                    accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
+                    style={logicalStyle([styles.inlineError, { color: colors.destructive }])}
+                    testID="delete-account-error"
+                  >
+                    {accountDeleteError}
+                  </Text>
+                ) : null}
+                <View style={logicalStyle(styles.accountActions)}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={accountDeleteBusy}
+                    onPress={() => {
+                      if (accountDeleteStep === 1) {
+                        setAccountDeleteStep(2);
+                      } else {
+                        void deleteCurrentAccount();
+                      }
+                    }}
+                    style={logicalStyle([
+                      styles.accountAction,
+                      { backgroundColor: accountDeleteStep === 2 ? colors.destructive : colors.secondary },
+                      accountDeleteBusy && { opacity: 0.6 },
+                    ])}
+                    testID="confirm-delete-account"
+                  >
+                    <Text
+                      style={logicalStyle([
+                        styles.accountActionText,
+                        { color: accountDeleteStep === 2 ? colors.primaryForeground : colors.secondaryForeground },
+                      ])}
+                    >
+                      {accountDeleteBusy
+                        ? i18n.t('account.deleteLoading')
+                        : accountDeleteStep === 1
+                          ? i18n.t('account.deleteContinue')
+                          : i18n.t('account.deleteConfirm')}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={accountDeleteBusy}
+                    onPress={() => {
+                      setAccountDeleteStep(0);
+                      setAccountDeleteError('');
+                    }}
+                    style={logicalStyle([styles.accountAction, { borderColor: colors.border }])}
+                    testID="cancel-delete-account"
+                  >
+                    <Text style={logicalStyle([styles.accountActionText, { color: colors.foreground }])}>
+                      {i18n.t('common.cancel')}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </>
         ) : (
           <>
             <Text style={logicalStyle([styles.accountPrivacy, { color: colors.mutedForeground }])}>
-              {tx('أنشئ حسابًا بالبريد وكلمة المرور أو تابع باستخدام Google لنسخ بياناتك واستعادتها على جهاز آخر.')}</Text>
+              {i18n.t('account.signupInfo')}</Text>
             <View style={logicalStyle(styles.accountActions)}>
               <Pressable
                 accessibilityRole="button"
@@ -1176,6 +1301,8 @@ const styles = StyleSheet.create({
   syncStatusRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
   accountPrivacy: { fontSize: 11, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   accountActions: { flexDirection: 'row-reverse', gap: 8 },
+  accountDeletePanel: { gap: 10, padding: 12, borderWidth: 1, borderRadius: 14 },
+  accountDeleteCopy: { fontSize: 12, lineHeight: 19, textAlign: 'right', writingDirection: 'rtl' },
   accountAction: {
     flex: 1,
     minHeight: 43,

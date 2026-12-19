@@ -553,6 +553,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /account:
+    delete:
+      operationId: deleteAccount
+      tags: [account]
+      summary: Delete the authenticated user's account and private records
+      security:
+        - ClerkBearerAuth: []
+      responses:
+        "200":
+          description: Account and private records deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted:
+                    type: boolean
+                    const: true
+        "401":
+          description: Authentication required
+        "503":
+          description: Account data or identity deletion could not be completed
   /account/favorites:
     post:
       operationId: syncAccountFavorites

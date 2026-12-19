@@ -51,6 +51,7 @@ export * from './bodyProgressAnalysis';
 export * from './bodyProgressAnalysisInput';
 export * from './bodyProgressAnalysisInputAfterMimeType';
 export * from './bodyProgressAnalysisInputBeforeMimeType';
+export * from './deleteAccount200';
 export * from './deleteRecipeCollection200';
 export * from './exerciseAssistantInput';
 export * from './exerciseAssistantInputHistoryItem';

@@ -1733,6 +1733,10 @@ export type DeleteRecipeCollection200 = {
   deleted: boolean;
 };
 
+export type DeleteAccount200 = {
+  deleted: true;
+};
+
 export type GetAdminUsersParams = {
 /**
  * @maxLength 200

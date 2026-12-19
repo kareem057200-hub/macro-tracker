@@ -13,6 +13,7 @@ import exerciseMediaRouter from "./exercise-media";
 import recipeCollectionsRouter from "./recipe-collections";
 import { localizeJsonResponses, requestLanguage } from "../lib/request-language";
 import oauthCallbackRouter from "./oauth-callback";
+import accountDeleteRouter from "./account-delete";
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -93,5 +94,6 @@ router.use(adminUsersRouter);
 router.use(accessCouponRouter);
 router.use(appContentRouter);
 router.use(accountSyncRouter);
+router.use(accountDeleteRouter);
 
 export default router;

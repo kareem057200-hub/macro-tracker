@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
+import { tx, useUiLanguage, useI18n, logicalStyle } from '@/lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth, useSignIn } from '@clerk/expo';
@@ -19,10 +19,11 @@ import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { authRequestErrorMessage } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 import { PasswordInput } from '@/components/PasswordInput';
-import { useGoogleSSO } from '@/hooks/useGoogleSSO';
+import { useSocialSSO } from '@/hooks/useGoogleSSO';
 
 export default function SignInScreen() {
   useUiLanguage();
+  const i18n = useI18n();
   const colors = useColors();
   const auth = authStyles(colors);
   const router = useRouter();
@@ -32,13 +33,18 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [message, setMessage] = useState('');
-  const { googleBusy, startGoogleAuth: signInWithGoogle } = useGoogleSSO({
+  const {
+    googleBusy,
+    appleBusy,
+    startGoogleAuth: signInWithGoogle,
+    startAppleAuth: signInWithApple,
+  } = useSocialSSO({
     flowName: 'sign-in',
     onMessage: setMessage,
     incompleteTaskMessage: 'أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.',
   });
   const busy = fetchStatus === 'fetching';
-  const anyBusy = busy || googleBusy;
+  const anyBusy = busy || googleBusy || appleBusy;
 
   useEffect(() => {
     if (isSignedIn) router.replace('/(tabs)');
@@ -208,6 +214,25 @@ export default function SignInScreen() {
               {googleBusy ? <ActivityIndicator color={colors.foreground} /> : <Feather name="globe" size={17} color={colors.foreground} />}
               <Text style={logicalStyle(auth.secondaryButtonText)}>{tx('المتابعة باستخدام Google')}</Text>
             </Pressable>
+            {Platform.OS === 'ios' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={i18n.t('auth.appleSignIn')}
+                testID="apple-auth-button"
+                onPress={signInWithApple}
+                disabled={anyBusy}
+                style={logicalStyle(({ pressed }) => [
+                  auth.secondaryButton,
+                  { backgroundColor: colors.foreground, borderColor: colors.foreground },
+                  pressed && styles.pressed,
+                ])}
+              >
+                {appleBusy ? <ActivityIndicator color={colors.background} /> : null}
+                <Text style={logicalStyle([auth.secondaryButtonText, { color: colors.background }])}>
+                  {i18n.t('auth.appleSignIn')}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               testID="continue-as-guest-button"

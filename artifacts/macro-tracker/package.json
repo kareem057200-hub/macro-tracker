@@ -9,7 +9,7 @@
     "build": "node scripts/build.js",
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test tests/food-catalog.test.mjs tests/exercise-library.test.mjs tests/diary-store.test.mjs tests/recipes.test.mjs",
+    "test": "tsx --test tests/food-catalog.test.mjs tests/exercise-library.test.mjs tests/diary-store.test.mjs tests/recipes.test.mjs tests/account-deletion-policy.test.mjs",
     "test:manual-input": "node --test tests/manual-input.test.mjs",
     "test:bmi": "node --test tests/bmi-category.test.mjs",
     "test:theme-palette": "node --test tests/theme-palette.test.mjs",

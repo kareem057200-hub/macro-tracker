@@ -16,7 +16,7 @@ import {
   googleAuthFeedback,
   googleRedirectUri,
 } from '@/lib/google-auth';
-import { tx } from '@/lib/i18n';
+import { tx, useI18n } from '@/lib/i18n';
 
 export { GOOGLE_OAUTH_CALLBACK_PATH, GOOGLE_OAUTH_SCHEME };
 
@@ -34,7 +34,7 @@ export function useWarmUpAuthBrowser() {
   }, []);
 }
 
-export function useGoogleSSO({
+export function useSocialSSO({
   flowName,
   onMessage,
   incompleteTaskMessage,
@@ -46,19 +46,21 @@ export function useGoogleSSO({
   useWarmUpAuthBrowser();
   const router = useRouter();
   const { startSSOFlow } = useSSO();
-  const [googleBusy, setGoogleBusy] = useState(false);
+  const i18n = useI18n();
+  const [busyProvider, setBusyProvider] = useState<'google' | 'apple' | null>(null);
 
-  const startGoogleAuth = useCallback(async () => {
+  const startProviderAuth = useCallback(async (provider: 'google' | 'apple') => {
     if (Platform.OS !== 'web') {
       void Haptics.selectionAsync().catch(() => undefined);
     }
-    setGoogleBusy(true);
+    setBusyProvider(provider);
     onMessage('');
     let failureStage: GoogleAuthFailureStage = 'oauth_flow';
+    const providerLabel = provider === 'google' ? 'Google' : 'Apple';
 
     try {
       const result = await startSSOFlow({
-        strategy: 'oauth_google',
+        strategy: provider === 'google' ? 'oauth_google' : 'oauth_apple',
         redirectUrl: googleRedirectUri(),
       });
       const { createdSessionId, setActive } = result;
@@ -79,29 +81,40 @@ export function useGoogleSSO({
         });
       } else {
         const diagnostic = googleAuthResultDiagnostic(result);
-        console.info(`[Google auth] ${flowName} incomplete`, {
+        console.info(`[${providerLabel} auth] ${flowName} incomplete`, {
           stage: diagnostic.stage,
           diagnosticCode: diagnostic.code,
           browserResult: result.authSessionResult?.type ?? 'not_started',
           signInStatus: result.signIn?.status,
           signUpStatus: result.signUp?.status,
         });
-        onMessage(googleAuthFeedback(result, SHOW_AUTH_DIAGNOSTICS));
+        onMessage(provider === 'google'
+          ? googleAuthFeedback(result, SHOW_AUTH_DIAGNOSTICS)
+          : i18n.t('auth.appleIncomplete'));
       }
     } catch (error) {
       const diagnosticCode = googleAuthDiagnosticCode(error);
-      console.info(`[Google auth] ${flowName} flow failed`, {
+      console.info(`[${providerLabel} auth] ${flowName} flow failed`, {
         stage: failureStage,
         diagnosticCode,
       });
       if (Platform.OS !== 'web') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
       }
-      onMessage(googleAuthDiagnosticMessage(failureStage, diagnosticCode, SHOW_AUTH_DIAGNOSTICS));
+      onMessage(provider === 'google'
+        ? googleAuthDiagnosticMessage(failureStage, diagnosticCode, SHOW_AUTH_DIAGNOSTICS)
+        : i18n.t('auth.appleError'));
     } finally {
-      setGoogleBusy(false);
+      setBusyProvider(null);
     }
-  }, [flowName, incompleteTaskMessage, onMessage, router, startSSOFlow]);
+  }, [flowName, i18n, incompleteTaskMessage, onMessage, router, startSSOFlow]);
 
-  return { googleBusy, startGoogleAuth };
+  const startGoogleAuth = useCallback(() => startProviderAuth('google'), [startProviderAuth]);
+  const startAppleAuth = useCallback(() => startProviderAuth('apple'), [startProviderAuth]);
+  return {
+    googleBusy: busyProvider === 'google',
+    appleBusy: busyProvider === 'apple',
+    startGoogleAuth,
+    startAppleAuth,
+  };
 }

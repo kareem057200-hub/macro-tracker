@@ -1093,6 +1093,14 @@ export const UnregisterPushDeviceResponse = zod.object({
 
 
 /**
+ * @summary Delete the authenticated user's account and private records
+ */
+export const DeleteAccountResponse = zod.object({
+  "deleted": zod.literal(true)
+})
+
+
+/**
  * @summary Reconcile account favorites using per-item revisions
  */
 export const syncAccountFavoritesBodyEntriesItemKeyMax = 500;

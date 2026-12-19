@@ -1,5 +1,5 @@
 'use no memo';
-import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
+import { tx, useUiLanguage, useI18n, logicalStyle } from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,10 +22,11 @@ import { useColors } from '@/hooks/useColors';
 import { useMacro } from '@/context/MacroContext';
 import { ONBOARDING_PROFILE_DRAFT_KEY, type OnboardingProfileDraft } from '@/lib/onboarding-profile-transfer';
 import { PasswordInput } from '@/components/PasswordInput';
-import { useGoogleSSO } from '@/hooks/useGoogleSSO';
+import { useSocialSSO } from '@/hooks/useGoogleSSO';
 
 export default function SignUpScreen() {
   useUiLanguage();
+  const i18n = useI18n();
   const colors = useColors();
   const auth = authStyles(colors);
   const router = useRouter();
@@ -37,13 +38,18 @@ export default function SignUpScreen() {
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationSent, setVerificationSent] = useState(false);
   const [message, setMessage] = useState('');
-  const { googleBusy, startGoogleAuth: signUpWithGoogle } = useGoogleSSO({
+  const {
+    googleBusy,
+    appleBusy,
+    startGoogleAuth: signUpWithGoogle,
+    startAppleAuth: signUpWithApple,
+  } = useSocialSSO({
     flowName: 'sign-up',
     onMessage: setMessage,
     incompleteTaskMessage: 'أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.',
   });
   const busy = fetchStatus === 'fetching';
-  const anyBusy = busy || googleBusy;
+  const anyBusy = busy || googleBusy || appleBusy;
 
   useEffect(() => {
     if (isSignedIn) router.replace('/(tabs)');
@@ -220,6 +226,25 @@ export default function SignUpScreen() {
               {googleBusy ? <ActivityIndicator color={colors.foreground} /> : <Feather name="globe" size={17} color={colors.foreground} />}
               <Text style={logicalStyle(auth.secondaryButtonText)}>{tx('التسجيل باستخدام Google')}</Text>
             </Pressable>
+            {Platform.OS === 'ios' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={i18n.t('auth.appleSignUp')}
+                testID="apple-auth-button"
+                onPress={signUpWithApple}
+                disabled={anyBusy}
+                style={logicalStyle(({ pressed }) => [
+                  auth.secondaryButton,
+                  { backgroundColor: colors.foreground, borderColor: colors.foreground },
+                  pressed && styles.pressed,
+                ])}
+              >
+                {appleBusy ? <ActivityIndicator color={colors.background} /> : null}
+                <Text style={logicalStyle([auth.secondaryButtonText, { color: colors.background }])}>
+                  {i18n.t('auth.appleSignUp')}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               testID="continue-as-guest-button"
