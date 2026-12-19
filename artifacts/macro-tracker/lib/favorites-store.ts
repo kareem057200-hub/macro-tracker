@@ -21,6 +21,8 @@ export class FavoritesStore {
   private favoritesCache: FoodSearchProduct[] = [];
   private writes: Promise<unknown> = Promise.resolve();
   private syncing = false;
+  private lastEmptyPullAt = 0;
+  private readonly emptyPullIntervalMs = 60_000;
   private blockedOperations = new Set<number>();
   private userId: string | null;
   private storage: Storage;
@@ -169,16 +171,26 @@ export class FavoritesStore {
     try {
       await this.writes;
       let pending = this.document.pending.filter((entry) => !this.blockedOperations.has(entry.operation));
+      let appliedServerSnapshot = false;
       for (let offset = 0; offset < pending.length; offset += 300) {
         if (this.stopped) return;
         const batch = pending.slice(offset, offset + 300);
         const result = await this.sendBatch(batch);
         if (this.stopped) return;
         for (const operation of result.rejected) this.blockedOperations.add(operation);
-        if (result.entries) await this.applyResponse(
-          batch.filter((entry) => result.accepted.includes(entry.operation)),
-          result.entries,
-        );
+        if (result.entries) {
+          await this.applyResponse(
+            batch.filter((entry) => result.accepted.includes(entry.operation)),
+            result.entries,
+          );
+          appliedServerSnapshot = true;
+        }
+      }
+      if (!appliedServerSnapshot && Date.now() - this.lastEmptyPullAt >= this.emptyPullIntervalMs) {
+        this.lastEmptyPullAt = Date.now();
+        const response = await this.send([]);
+        if (this.stopped) return;
+        await this.applyResponse([], response.entries);
       }
       pending = this.document.pending;
       this.status = pending.some((entry) => this.blockedOperations.has(entry.operation))

@@ -1,16 +1,19 @@
 import { Feather } from '@/components/SafeFeather';
 import { ActionButton, Card, Field, Heading, Page } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
+import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { useUiLanguage, tx, logicalStyle } from '@/lib/i18n';
 import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
 import {
   cancelLocalReminder,
+  cancelAllPersonalReminderNotifications,
   createLocalReminderId,
   ensureLocalReminderPermission,
   getLocalReminderDiagnostics,
   formatLocalReminderTime,
   loadLocalReminders,
   LocalReminderError,
+  LOCAL_REMINDERS_KEY,
   reconcileLocalReminderSchedules,
   MAX_LOCAL_REMINDERS,
   parseLocalReminderTime,
@@ -18,6 +21,7 @@ import {
   saveLocalReminders,
   scheduleLocalReminder,
   scheduleLocalReminderTest,
+  localReminderNotificationIds,
   type LocalReminderDiagnostics,
   type LocalReminder,
   type ReminderInterval,
@@ -59,6 +63,8 @@ function intervalLabel(hours: ReminderInterval): string {
 
 export default function RemindersScreen() {
   const colors = useColors();
+  const owner = usePrivateOwner();
+  const storageKey = owner.key(LOCAL_REMINDERS_KEY);
   const language = useUiLanguage();
   const isArabic = language === 'ar';
   const textDirection = isArabic
@@ -67,7 +73,19 @@ export default function RemindersScreen() {
   const rowDirection = isArabic ? 'row-reverse' as const : 'row' as const;
   const templates = getReminderTemplates();
 
-  const [reminders, setReminders] = useState<LocalReminder[]>([]);
+  const [reminderState, setReminderState] = useState<{ storageKey: string; reminders: LocalReminder[] }>({
+    storageKey,
+    reminders: [],
+  });
+  const reminders = reminderState.storageKey === storageKey ? reminderState.reminders : [];
+  const setReminders = useCallback((next: LocalReminder[] | ((current: LocalReminder[]) => LocalReminder[])) => {
+    setReminderState((current) => ({
+      storageKey,
+      reminders: typeof next === 'function'
+        ? next(current.storageKey === storageKey ? current.reminders : [])
+        : next,
+    }));
+  }, [storageKey]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [busyReminderId, setBusyReminderId] = useState<string | null>(null);
@@ -81,13 +99,14 @@ export default function RemindersScreen() {
   const [frequency, setFrequency] = useState<ReminderFrequency>('daily');
   const [intervalHours, setIntervalHours] = useState<ReminderInterval>(1);
   const [time, setTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('22:00');
 
   const refreshReminders = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
     if (showLoading) setFormError('');
     try {
-      const stored = await loadLocalReminders();
-      const reconciled = await reconcileLocalReminderSchedules(stored);
+      const stored = await loadLocalReminders(storageKey);
+      const reconciled = await reconcileLocalReminderSchedules(stored, storageKey);
       setReminders(reconciled.reminders);
       setNotificationStatus(await getLocalReminderDiagnostics());
       if (reconciled.restored > 0) {
@@ -98,7 +117,7 @@ export default function RemindersScreen() {
     } finally {
       if (showLoading) setLoading(false);
     }
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     void refreshReminders(true);
@@ -152,6 +171,7 @@ export default function RemindersScreen() {
     setFrequency('daily');
     setIntervalHours(1);
     setTime('09:00');
+    setEndTime('22:00');
   };
 
   const submitReminder = async () => {
@@ -159,15 +179,25 @@ export default function RemindersScreen() {
     setNotice('');
     const cleanTitle = title.trim();
     const cleanBody = body.trim();
-    const parsedTime = frequency === 'daily' ? parseLocalReminderTime(time) : null;
+    const parsedTime = parseLocalReminderTime(time);
+    const parsedEndTime = frequency === 'interval' ? parseLocalReminderTime(endTime) : null;
     const previous = reminders.find((item) => item.id === editingId);
 
     if (!cleanTitle || !cleanBody) {
       setFormError(tx('اكتب عنوان التذكير ونص الرسالة.'));
       return;
     }
-    if (frequency === 'daily' && !parsedTime) {
+    if (!parsedTime) {
       setFormError(tx('أدخل الوقت بصيغة 24 ساعة مثل 08:30.'));
+      return;
+    }
+    if (frequency === 'interval' && !parsedEndTime) {
+      setFormError(tx('أدخل وقت نهاية صالحًا بصيغة 24 ساعة مثل 22:00.'));
+      return;
+    }
+    if (frequency === 'interval' && parsedEndTime &&
+        !intervalReminderTimes(parsedTime, parsedEndTime, intervalHours).length) {
+      setFormError(tx('حدد وقت بداية ونهاية مختلفين لنافذة التذكير.'));
       return;
     }
     if (!previous && reminders.length >= MAX_LOCAL_REMINDERS) {
@@ -182,41 +212,65 @@ export default function RemindersScreen() {
         title: cleanTitle,
         body: cleanBody,
         frequency,
-        hour: parsedTime?.hour ?? previous?.hour ?? 9,
-        minute: parsedTime?.minute ?? previous?.minute ?? 0,
+        hour: parsedTime.hour,
+        minute: parsedTime.minute,
+        endHour: parsedEndTime?.hour ?? previous?.endHour ?? 22,
+        endMinute: parsedEndTime?.minute ?? previous?.endMinute ?? 0,
         intervalHours,
         enabled: previous ? previous.enabled : true,
         notificationId: null,
+        notificationIds: [],
+        scheduleVersion: 2,
       };
 
-      const notificationId = draft.enabled ? await scheduleLocalReminder(draft) : null;
-      const savedReminder = { ...draft, notificationId };
-      const next = previous
-        ? reminders.map((item) => item.id === previous.id ? savedReminder : item)
-        : [...reminders, savedReminder];
-
+      const previousIds = previous ? localReminderNotificationIds(previous) : [];
+      if (previous?.enabled) await cancelLocalReminder(previousIds);
+      let notificationIds: string[] = [];
+      let previousRestored = false;
+      const restorePrevious = async () => {
+        if (!previous?.enabled || previousRestored) return;
+        const restoredIds = await scheduleLocalReminder({
+          ...previous,
+          notificationId: null,
+          notificationIds: [],
+          scheduleVersion: 2,
+        }).catch(() => []);
+        const restored = {
+          ...previous,
+          notificationId: restoredIds[0] ?? null,
+          notificationIds: restoredIds,
+          scheduleVersion: 2 as const,
+        };
+        await saveLocalReminders(reminders.map((item) => item.id === previous.id ? restored : item), storageKey).catch(() => {});
+        setReminders(reminders.map((item) => item.id === previous.id ? restored : item));
+        previousRestored = true;
+      };
       try {
-        await saveLocalReminders(next);
+        notificationIds = draft.enabled ? await scheduleLocalReminder(draft) : [];
+        const savedReminder = {
+          ...draft,
+          notificationId: notificationIds[0] ?? null,
+          notificationIds,
+        };
+        const next = previous
+          ? reminders.map((item) => item.id === previous.id ? savedReminder : item)
+          : [...reminders, savedReminder];
+        try {
+          await saveLocalReminders(next, storageKey);
+        } catch (error) {
+          await cancelLocalReminder(notificationIds).catch(() => {});
+          await restorePrevious();
+          throw error;
+        }
+        setReminders(next);
+        resetForm();
+        setNotice(tx(previous ? 'تم تحديث التذكير.' : 'تم حفظ التذكير على هذا الجهاز.'));
+        void refreshReminders(false);
       } catch (error) {
-        await cancelLocalReminder(notificationId).catch(() => {});
+        await cancelLocalReminder(notificationIds).catch(() => {});
+        await restorePrevious();
         throw error;
       }
-
-      if (previous?.notificationId) {
-        try {
-          await cancelLocalReminder(previous.notificationId);
-        } catch {
-          await cancelLocalReminder(notificationId).catch(() => {});
-          await saveLocalReminders(reminders).catch(() => {});
-          setFormError(tx('تعذر استبدال التذكير السابق؛ أبقينا الجدول القديم كما هو.'));
-          return;
-        }
-      }
-
-      setReminders(next);
-      resetForm();
-      setNotice(tx(previous ? 'تم تحديث التذكير.' : 'تم حفظ التذكير على هذا الجهاز.'));
-      void refreshReminders(false);
     } catch (error) {
       handleError(error);
     } finally {
@@ -231,6 +285,7 @@ export default function RemindersScreen() {
     setFrequency(item.frequency);
     setIntervalHours(item.intervalHours);
     setTime(formatLocalReminderTime(item.hour, item.minute));
+    setEndTime(formatLocalReminderTime(item.endHour, item.endMinute));
     setFormError('');
     setNotice('');
   };
