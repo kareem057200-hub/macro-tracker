@@ -4,6 +4,7 @@ import {
   googleAuthDiagnosticMessage,
   googleAuthResultDiagnostic,
 } from '@/lib/auth-errors';
+import { googleRedirectUriFor } from '@/lib/google-auth-redirect';
 // Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
 const tx = (source: string, ...values: unknown[]): string => {
   const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
@@ -13,18 +14,18 @@ const tx = (source: string, ...values: unknown[]): string => {
 export const GOOGLE_OAUTH_SCHEME = 'macro-tracker';
 export const GOOGLE_OAUTH_CALLBACK_PATH = 'oauth-native-callback';
 
-export function googleRedirectUri() {
-  if (Platform.OS === 'web') {
-    const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-    if (domain) return `https://${domain}/api/auth/oauth-callback`;
-    return AuthSession.makeRedirectUri();
-  }
-
-  // Keep this exact scheme/path in the Production Clerk mobile SSO allowlist.
-  return AuthSession.makeRedirectUri({
-    scheme: GOOGLE_OAUTH_SCHEME,
-    path: GOOGLE_OAUTH_CALLBACK_PATH,
-  });
+export function googleRedirectUri(): string {
+  const fallbackUri = Platform.OS === 'web'
+    ? AuthSession.makeRedirectUri()
+    : AuthSession.makeRedirectUri({
+        scheme: GOOGLE_OAUTH_SCHEME,
+        path: GOOGLE_OAUTH_CALLBACK_PATH,
+      });
+  return googleRedirectUriFor(
+    Platform.OS === 'web' ? 'web' : 'native',
+    process.env.EXPO_PUBLIC_DOMAIN,
+    fallbackUri,
+  );
 }
 
 type GoogleResult = {

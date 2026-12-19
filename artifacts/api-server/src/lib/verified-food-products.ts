@@ -1,0 +1,128 @@
+import { createHash } from 'node:crypto';
+import { eq, or } from 'drizzle-orm';
+import { db, verifiedFoodProductsTable, type VerifiedFoodProductRow } from '@workspace/db';
+
+export type VerifiedFoodProductInput = {
+  barcode?: string;
+  productName: string;
+  brand: string;
+  packageSize?: string;
+};
+
+export type VerifiedFoodProductConfirmation = VerifiedFoodProductInput & {
+  basis: '100g' | '100ml';
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number | null;
+  sugar?: number | null;
+  sodium?: number | null;
+  potassium?: number | null;
+  sourceType: 'label' | 'web';
+  sourceId?: string;
+  sourceUrl?: string;
+};
+
+function normalizeIdentityPart(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[أإآٱ]/gu, 'ا')
+    .replace(/ى/gu, 'ي')
+    .replace(/ة/gu, 'ه')
+    .replace(/[\u0640]/gu, '')
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+export function normalizeProductBarcode(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const digits = value.replace(/\D/g, '');
+  return /^(?:\d{8}|\d{12,14})$/.test(digits) ? digits : undefined;
+}
+
+export function makeVerifiedProductKey(input: VerifiedFoodProductInput) {
+  const barcode = normalizeProductBarcode(input.barcode);
+  const name = normalizeIdentityPart(input.productName);
+  const brand = normalizeIdentityPart(input.brand);
+  const packageSize = normalizeIdentityPart(input.packageSize ?? '');
+  if (name && brand && packageSize) return `product:${name}|${brand}|${packageSize}`;
+  if (barcode) return `barcode:${barcode}`;
+  return null;
+}
+
+function rowId(key: string) {
+  return createHash('sha256').update(key).digest('hex');
+}
+
+export async function findVerifiedFoodProduct(
+  input: VerifiedFoodProductInput,
+): Promise<VerifiedFoodProductRow | null> {
+  const clauses = [];
+  const barcode = normalizeProductBarcode(input.barcode);
+  if (barcode) clauses.push(eq(verifiedFoodProductsTable.barcode, barcode));
+  const key = makeVerifiedProductKey(input);
+  if (key) clauses.push(eq(verifiedFoodProductsTable.normalizedKey, key));
+  if (clauses.length === 0) return null;
+
+  const matches = await db.select().from(verifiedFoodProductsTable)
+    .where(clauses.length === 1 ? clauses[0] : or(...clauses))
+    .limit(2);
+  if (matches.length !== 1) return null;
+  const row = matches[0];
+  if (!row) return null;
+
+  const expectedName = normalizeIdentityPart(input.productName);
+  const expectedBrand = normalizeIdentityPart(input.brand);
+  const expectedPackage = normalizeIdentityPart(input.packageSize ?? '');
+  const exactName = normalizeIdentityPart(row.productName) === expectedName;
+  const exactBrand = normalizeIdentityPart(row.brand) === expectedBrand;
+  const exactPackage = !expectedPackage || normalizeIdentityPart(row.packageSize ?? '') === expectedPackage;
+  if (barcode && row.barcode === barcode) {
+    if (!exactName || !exactBrand || (expectedPackage && !exactPackage)) return null;
+  } else if (!key || row.normalizedKey !== key) {
+    return null;
+  }
+  return row;
+}
+
+export async function saveVerifiedFoodProduct(
+  input: VerifiedFoodProductConfirmation,
+): Promise<VerifiedFoodProductRow | null> {
+  const normalizedKey = makeVerifiedProductKey(input);
+  if (!normalizedKey) return null;
+  const barcode = normalizeProductBarcode(input.barcode) ?? null;
+  const now = new Date();
+  const values = {
+    id: rowId(normalizedKey),
+    barcode,
+    normalizedKey,
+    productName: input.productName.trim().slice(0, 120),
+    brand: input.brand.trim().slice(0, 120),
+    packageSize: input.packageSize?.trim().slice(0, 80) || null,
+    basis: input.basis,
+    calories: input.calories,
+    protein: input.protein,
+    carbs: input.carbs,
+    fat: input.fat,
+    fiber: input.fiber ?? null,
+    sugar: input.sugar ?? null,
+    sodium: input.sodium ?? null,
+    potassium: input.potassium ?? null,
+    sourceType: input.sourceType,
+    sourceId: input.sourceId?.trim().slice(0, 300) || null,
+    sourceUrl: input.sourceUrl?.trim().slice(0, 2000) || null,
+    confirmedAt: now,
+    updatedAt: now,
+  };
+  const [saved] = await db.insert(verifiedFoodProductsTable)
+    .values(values)
+    .onConflictDoUpdate({
+      set: values,
+    })
+    .returning();
+  return saved ?? null;
+}

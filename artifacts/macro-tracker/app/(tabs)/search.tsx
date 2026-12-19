@@ -1,10 +1,11 @@
 'use no memo';
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
+import { AppText as Text } from '@/components/AppTypography';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton, Card, Page } from '@/components/MacroUI';
 import { ProductTile, TileSkeleton } from '@/components/FoodCatalogUI';

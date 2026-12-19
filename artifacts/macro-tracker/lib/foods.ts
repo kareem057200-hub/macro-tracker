@@ -1,6 +1,9 @@
 import { displayTranslation } from './translation-runtime';
+import { matchesLocalFoodSearch } from './food-search-normalization';
+import { saudiDishFoods } from './saudi-dishes';
 
 export type FoodCatalog = 'saudi' | 'global';
+export type FoodServingOption = { label: string; grams: number };
 
 export type FoodProduct = {
   id: string;
@@ -21,6 +24,7 @@ export type FoodProduct = {
   barcode?: string;
   image?: string;
   serving?: string;
+  servingOptions?: FoodServingOption[];
   packageQuantity?: string;
   catalog?: FoodCatalog;
   marketCountry?: 'Saudi Arabia';
@@ -90,6 +94,10 @@ const PAGE_SIZE = 40;
 export const OPEN_FOOD_FACTS_TIMEOUT_MS = 12_000;
 const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { expiresAt: number; result: FoodSearchPage }>();
+
+export function searchLocalSaudiDishes(term: string): FoodProduct[] {
+  return saudiDishFoods.filter((food) => matchesLocalFoodSearch(term, food));
+}
 
 export type FoodSearchPage = {
   foods: FoodSearchProduct[];
@@ -423,13 +431,42 @@ export async function searchFoods(
   page = 1,
   catalog?: FoodCatalog,
 ): Promise<FoodSearchPage> {
-  if (catalog) {
-    return catalog === 'saudi' ? searchAt(term, page) : searchGlobal(term, page);
+  const localFoods = page === 1 && catalog !== 'global' ? searchLocalSaudiDishes(term) : [];
+  const localPage = (): FoodSearchPage => ({
+    foods: localFoods,
+    total: localFoods.length,
+    page: 1,
+    pageCount: localFoods.length ? 1 : 0,
+    catalog: 'saudi',
+    countIsExact: true,
+  });
+  const mergeLocalFoods = (remote: FoodSearchPage): FoodSearchPage => {
+    if (localFoods.length === 0) return remote;
+    const remoteIds = new Set(remote.foods.map((food) => food.id));
+    const uniqueLocal = localFoods.filter((food) => !remoteIds.has(food.id));
+    const total = remote.total + uniqueLocal.length;
+    return {
+      ...remote,
+      foods: [...uniqueLocal, ...remote.foods],
+      total,
+      pageCount: Math.max(remote.pageCount, Math.ceil(total / PAGE_SIZE)),
+    };
+  };
+
+  if (catalog === 'global') return searchGlobal(term, page);
+  if (catalog === 'saudi') {
+    try {
+      return mergeLocalFoods(await searchAt(term, page));
+    } catch (error) {
+      if (localFoods.length) return localPage();
+      throw error;
+    }
   }
   try {
     const localResults = await searchAt(term, page);
-    if (localResults.foods.length > 0) return localResults;
+    if (localResults.foods.length > 0 || localFoods.length > 0) return mergeLocalFoods(localResults);
   } catch {
+    if (localFoods.length) return localPage();
     // The Saudi regional endpoint may be temporarily unavailable. Preserve
     // search by falling back to the same Open Food Facts catalog globally.
   }

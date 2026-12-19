@@ -278,7 +278,9 @@ export async function cancelAllPersonalReminderNotifications(): Promise<void> {
   if (Platform.OS === 'web') return;
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ids = scheduled
-    .filter((request) => request.content.data?.kind === 'personal_reminder')
+    .filter((request) =>
+      request.content.data?.kind === 'personal_reminder'
+      || request.content.data?.kind === 'smart_reminder')
     .map((request) => request.identifier);
   await cancelLocalReminder(ids);
 }

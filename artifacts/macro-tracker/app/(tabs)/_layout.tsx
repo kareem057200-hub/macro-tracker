@@ -65,6 +65,9 @@ function ClassicTabLayout() {
   return (
     <Tabs
       screenOptions={{
+        lazy: true,
+        freezeOnBlur: true,
+        animation: 'fade',
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { reloadAppAsync } from 'expo';
 import { Alert, AppState, Platform, Text, View, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -30,7 +30,8 @@ import { startupMark } from '@/lib/startup-metrics';
 import { tokenCache } from '@clerk/expo/token-cache';
 import Constants from 'expo-constants';
 import { WelcomeIntro } from '@/components/WelcomeIntro';
-import { MacroProvider } from '@/context/MacroContext';
+import { MacroProvider, todayKey, useMacro } from '@/context/MacroContext';
+import { RamadanModeProvider, useRamadanMode } from '@/context/RamadanModeContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
@@ -38,8 +39,11 @@ import { LanguageProvider, getCurrentLanguage, translate, useI18n, useUiLanguage
 import { resolveClerkProxyUrl } from '@/lib/clerk-proxy-url';
 import { AppUpdateProvider } from '@/lib/app-updates';
 import { ThemeProvider, useThemePreference } from '@/context/ThemeContext';
-import { StepActivityProvider } from '@/components/StepActivity';
+import { StepActivityProvider, useStepActivity } from '@/components/StepActivity';
 import { useColors } from '@/hooks/useColors';
+import { usePrivateOwner } from '@/hooks/usePrivateOwner';
+import { refreshSmartReminderSchedule, SMART_REMINDER_PREFERENCES_KEY } from '@/lib/smart-reminders';
+import { getWidgetMotivation, syncWidgetSummary } from '@/lib/widgets/widget-summary';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -49,10 +53,11 @@ if (Platform.OS !== 'web') {
     handleNotification: async (notification) => {
       const notificationKind = notification.request.content.data?.kind;
       const isPersonalReminder = notificationKind === 'personal_reminder';
+      const isSmartReminder = notificationKind === 'smart_reminder';
       const isWorkoutRestAlert = notificationKind === 'workout_rest';
       // The active workout timer already vibrates at the deadline; suppress its
       // notification banner while foregrounded to avoid a duplicate alert.
-      const shouldPresent = isPersonalReminder || (isWorkoutRestAlert && AppState.currentState !== 'active');
+      const shouldPresent = isPersonalReminder || isSmartReminder || (isWorkoutRestAlert && AppState.currentState !== 'active');
       return {
         shouldShowBanner: shouldPresent,
         shouldShowList: shouldPresent,
@@ -61,6 +66,15 @@ if (Platform.OS !== 'web') {
       };
     },
   });
+}
+
+if (Platform.OS === 'android') {
+  try {
+    const androidWidgets = require('../lib/widgets/android-widgets') as typeof import('../lib/widgets/android-widgets');
+    androidWidgets.registerAndroidWidgetHandler();
+  } catch (error) {
+    if (__DEV__) console.info('Android home widgets are available in builds that include native widget support.', error);
+  }
 }
 
 if (
@@ -85,11 +99,67 @@ const clerkProxyUrl = resolveClerkProxyUrl(
 );
 
 function RootLayoutNav() {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const colors = useColors();
+  const owner = usePrivateOwner();
+  const { entries, goals, ready: macroReady } = useMacro();
+  const { steps, goal: stepGoal, status: stepStatus } = useStepActivity();
+  const { enabled: ramadanMode } = useRamadanMode();
+  const smartReminderStorageKey = owner.key(SMART_REMINDER_PREFERENCES_KEY);
   const { colorMode } = useThemePreference();
   const systemScheme = useColorScheme();
   const isDark = colorMode === 'dark' || (colorMode === 'system' && systemScheme === 'dark');
+  const widgetSummary = useMemo(() => {
+    const date = todayKey();
+    const dayEntries = macroReady ? entries.filter((entry) => entry.date === date) : [];
+    const caloriesLogged = dayEntries.reduce((total, entry) => total + entry.calories, 0);
+    const proteinLogged = dayEntries.reduce((total, entry) => total + entry.protein, 0);
+    const calorieGoal = macroReady ? goals.calories : 0;
+    const proteinGoal = macroReady ? goals.protein : 0;
+    const widgetSteps = macroReady && stepStatus === 'granted' ? steps : null;
+    const caloriesLeft = Math.max(0, calorieGoal - caloriesLogged);
+    return {
+      dayKey: date,
+      calorieGoal,
+      caloriesLogged,
+      proteinGoal,
+      proteinLogged,
+      steps: widgetSteps,
+      stepsGoal: stepGoal,
+      updatedAt: Date.now(),
+      labels: {
+        brand: tx('ماكروز'),
+        caloriesLeft: calorieGoal > 0
+          ? tx('{0} سعرة متبقية', formatNumber(caloriesLeft))
+          : tx('سجّل وجباتك لمتابعة السعرات'),
+        calorieProgress: calorieGoal > 0
+          ? tx('السعرات {0} / {1}', formatNumber(caloriesLogged), formatNumber(calorieGoal))
+          : tx('هدف السعرات غير محدد'),
+        proteinProgress: proteinGoal > 0
+          ? tx('البروتين {0} / {1} غ', formatNumber(proteinLogged), formatNumber(proteinGoal))
+          : tx('هدف البروتين غير محدد'),
+        addMeal: tx('اضغط لإضافة وجبة'),
+        stepsTitle: tx('خطوات اليوم'),
+        stepsCount: widgetSteps === null
+          ? tx('افتح ماكروز لتحديث خطوات اليوم')
+          : formatNumber(widgetSteps),
+        stepsGoal: tx('هدف الخطوات: {0}', formatNumber(stepGoal)),
+        stepsMessage: getWidgetMotivation(widgetSteps, stepGoal),
+      },
+    };
+  }, [entries, formatNumber, goals.calories, goals.protein, macroReady, stepGoal, stepStatus, steps, t]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sync = () => {
+      void syncWidgetSummary(widgetSummary);
+    };
+    sync();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync();
+    });
+    return () => subscription.remove();
+  }, [smartReminderStorageKey, widgetSummary]);
 
   useEffect(() => {
     if (Platform.OS === 'android') {
@@ -97,12 +167,33 @@ function RootLayoutNav() {
     }
   }, [colors.background]);
 
+  useEffect(() => {
+    if (!macroReady || Platform.OS === 'web') return;
+    const refresh = () => {
+      const date = todayKey();
+      const proteinToday = entries
+        .filter((entry) => entry.date === date)
+        .reduce((total, entry) => total + entry.protein, 0);
+      void refreshSmartReminderSchedule(smartReminderStorageKey, {
+        today: date,
+        proteinGoalReached: goals.protein > 0 && proteinToday >= goals.protein,
+        ramadanMode,
+      }).catch(() => {});
+    };
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => subscription.remove();
+  }, [entries, goals.protein, macroReady, ramadanMode, smartReminderStorageKey]);
+
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{
         headerBackTitle: t('common.back'),
         animation: 'default',
+        freezeOnBlur: true,
         contentStyle: { backgroundColor: colors.background },
       }}>
         <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
@@ -148,6 +239,7 @@ function AuthenticatedApp() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <MacroProvider key={`${storeUserId ?? 'guest'}:${offlineMode ? 'offline' : 'online'}`} userId={storeUserId} offlineMode={offlineMode}>
+            <RamadanModeProvider>
             <FavoritesProvider userId={storeUserId} offlineMode={offlineMode}>
               <StepActivityProvider>
                 <GestureHandlerRootView>
@@ -167,6 +259,7 @@ function AuthenticatedApp() {
                 </GestureHandlerRootView>
               </StepActivityProvider>
             </FavoritesProvider>
+            </RamadanModeProvider>
           </MacroProvider>
         </QueryClientProvider>
       </ErrorBoundary>

@@ -123,7 +123,7 @@ export default function SignInScreen() {
         title={awaitingCode ? tx('تحقق من هويتك') : tx('مرحبًا بعودتك')}
         subtitle={awaitingCode
           ? tx('أدخل الرمز الذي أرسلناه إلى بريدك الإلكتروني.')
-          : tx('سجّل الدخول لتستعيد سجلك وأهدافك على هذا الجهاز.')}
+          : tx('خطوتك اليوم تصنع فرق بكرة — أهلاً بك من جديد')}
       >
         {awaitingCode ? (
           <View style={logicalStyle(auth.fieldGroup)}>
@@ -240,7 +240,7 @@ export default function SignInScreen() {
               disabled={anyBusy}
               style={logicalStyle(({ pressed }) => [auth.guestButton, pressed && styles.pressed])}
             >
-              <Text style={logicalStyle(auth.guestButtonText)}>{tx('جرّب التطبيق مجانًا بدون حساب')}</Text>
+              <Text style={logicalStyle(auth.guestButtonText)}>{tx('جرّب التطبيق مجانًا وابدأ أول خطوة')}</Text>
             </Pressable>
           </>
         ) : (

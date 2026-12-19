@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps,
@@ -19,6 +18,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
 import { useI18n , logicalStyle} from '@/lib/i18n';
+import { AppText as Text } from '@/components/AppTypography';
 
 export function Page({
   children,

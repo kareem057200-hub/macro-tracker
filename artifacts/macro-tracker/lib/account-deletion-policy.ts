@@ -1,4 +1,4 @@
-import { parseStartupOfflineIdentity } from './startup-offline-identity';
+import { parseStartupOfflineIdentity } from './startup-offline-identity.ts';
 
 export async function deleteAccountBeforeReminderCleanup(
   deleteAccount: () => Promise<unknown>,

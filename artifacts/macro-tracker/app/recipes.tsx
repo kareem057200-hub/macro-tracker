@@ -264,6 +264,13 @@ export default function RecipesScreen() {
             </View>
 
             <RecipeSharing recipes={recipes} />
+            <ActionButton
+              title={tx('جهّز مقاضي الأسبوع')}
+              secondary
+              onPress={() => router.push('/shopping-list')}
+              icon={<Feather name="shopping-cart" size={16} color={colors.foreground} />}
+              testID="open-weekly-shopping-list"
+            />
 
             {recipes.length === 0 ? (
               <Card style={logicalStyle(styles.empty)}>

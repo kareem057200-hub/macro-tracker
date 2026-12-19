@@ -3,7 +3,8 @@ import { tx, txArray, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { Card } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 

@@ -1,6 +1,7 @@
 import { isProminent } from '@/lib/update-policy';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { Feather } from '@/components/SafeFeather';
 import { useColors } from '@/hooks/useColors';
 import { useI18n , logicalStyle} from '@/lib/i18n';

@@ -422,6 +422,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /openai/food-nutrition/confirm:
+    post:
+      operationId: confirmVerifiedFoodProduct
+      tags: [openai]
+      summary: Save a product after the user confirms its nutrition values
+      description: Stores public product nutrition only; requests must not include account identifiers or personal data.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifiedFoodProductConfirmationInput"
+      responses:
+        "200":
+          description: Confirmed product saved to the shared verified catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifiedFoodProductConfirmation"
+        "400":
+          description: Invalid or incomplete product confirmation
+        "401":
+          description: Sign-in required
+        "403":
+          description: Premium AI access required
+        "429":
+          description: Too many product confirmations
   /openai/workout-frame:
     post:
       operationId: analyzeWorkoutFrame
@@ -1518,6 +1545,12 @@ components:
         brand:
           type: string
           maxLength: 120
+        barcode:
+          type: string
+          pattern: "^(?:[0-9]{8}|[0-9]{12,14})$"
+        packageSize:
+          type: string
+          maxLength: 80
         details:
           type: string
           maxLength: 1200
@@ -1547,6 +1580,9 @@ components:
         brand:
           type: string
           maxLength: 120
+        packageSize:
+          type: string
+          maxLength: 80
         calories:
           type: ["number", "null"]
           minimum: 0
@@ -1659,6 +1695,85 @@ components:
         - sourceType
         - notes
         - missingDetails
+    VerifiedFoodProductConfirmationInput:
+      type: object
+      properties:
+        productName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        brand:
+          type: string
+          maxLength: 120
+        barcode:
+          type: string
+          pattern: "^(?:[0-9]{8}|[0-9]{12,14})$"
+        packageSize:
+          type: string
+          maxLength: 80
+        basis:
+          type: string
+          enum: [100g, 100ml]
+        calories:
+          type: number
+          minimum: 0
+          maximum: 1200
+        protein:
+          type: number
+          minimum: 0
+          maximum: 100
+        carbs:
+          type: number
+          minimum: 0
+          maximum: 100
+        fat:
+          type: number
+          minimum: 0
+          maximum: 100
+        fiber:
+          type: number
+          minimum: 0
+          maximum: 100
+        sugar:
+          type: number
+          minimum: 0
+          maximum: 100
+        sodium:
+          type: number
+          minimum: 0
+          maximum: 100000
+        potassium:
+          type: number
+          minimum: 0
+          maximum: 100000
+        sourceType:
+          type: string
+          enum: [label, web]
+        sourceId:
+          type: string
+          maxLength: 300
+        sourceUrl:
+          type: string
+          format: uri
+          maxLength: 2000
+      required:
+        - productName
+        - brand
+        - basis
+        - calories
+        - protein
+        - carbs
+        - fat
+        - sourceType
+    VerifiedFoodProductConfirmation:
+      type: object
+      properties:
+        saved:
+          type: boolean
+        productName:
+          type: string
+          maxLength: 120
+      required: [saved, productName]
     FoodNutritionMealAnalysis:
       type: object
       properties:

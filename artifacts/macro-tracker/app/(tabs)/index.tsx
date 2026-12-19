@@ -3,14 +3,13 @@ import { Feather } from '@/components/SafeFeather';
 import { MacroIllustration, type MacroIllustrationKind } from '@/components/MacroIllustration';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import { router } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type NativeScrollEvent,
@@ -18,16 +17,20 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Card, Field, Page, SectionTitle } from '@/components/MacroUI';
+import { AppText as Text } from '@/components/AppTypography';
 import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { NutritionTipPreview } from '@/components/NutritionTipPreview';
+import { WeeklyChallengeCard } from '@/components/WeeklyChallengeCard';
 import { GuestBanner } from '@/components/GuestBanner';
 import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { useThemePreference } from '@/context/ThemeContext';
+import { useRamadanMode } from '@/context/RamadanModeContext';
 import { foodAmountUnit } from '@/lib/foods';
 import { parseDecimalInput } from '@/lib/number-input';
+import { yesterdayMealOptions, type YesterdayMealOption } from '@/lib/repeat-meal-options';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { StepActivityCard } from '@/components/StepActivity';
@@ -35,8 +38,10 @@ import { calculateFoodLoggingStreak } from '@/lib/logging-streak';
 import { useFavorites } from '@/context/FavoritesContext';
 import { normalizeFoodDisplayName } from '@/lib/food-name-alias';
 import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
+import { orderedMealNames } from '@/lib/ramadan-mode';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
+const DEFAULT_MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 
 function sumEntries(entries: DiaryEntry[]) {
   return entries.reduce(
@@ -49,6 +54,65 @@ function sumEntries(entries: DiaryEntry[]) {
     { calories: 0, protein: 0, carbs: 0, fat: 0 },
   );
 }
+
+type HomeMealFoodLineProps = {
+  entry: DiaryEntry;
+  favorite: boolean;
+  colors: ReturnType<typeof useColors>;
+  onToggleFavorite: (food: DiaryEntry['food']) => void;
+  onEdit: (entry: DiaryEntry) => void;
+  onRemove: (entry: DiaryEntry) => void;
+};
+
+const HomeMealFoodLine = React.memo(function HomeMealFoodLine({
+  entry,
+  favorite,
+  colors,
+  onToggleFavorite,
+  onEdit,
+  onRemove,
+}: HomeMealFoodLineProps) {
+  useUiLanguage();
+  return (
+    <View style={logicalStyle([styles.foodLine, { borderTopColor: colors.border }])}>
+      <View style={logicalStyle([styles.foodDot, { backgroundColor: colors.accent }])}>
+        <Feather name="check" size={14} color={colors.accentForeground} />
+      </View>
+      <View style={logicalStyle(styles.foodInfo)}>
+        <Text numberOfLines={1} style={logicalStyle([styles.foodTitle, { color: colors.foreground }])}>
+          {entry.food.name}
+        </Text>
+        <Text style={logicalStyle([styles.foodMeta, { color: colors.mutedForeground }])}>
+          {entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}
+        </Text>
+      </View>
+      <FavoriteButton
+        active={favorite}
+        onPress={() => onToggleFavorite(entry.food)}
+        size={28}
+        testID={`favorite-diary-${entry.id}`}
+      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onEdit(entry)}
+        hitSlop={8}
+        accessibilityLabel={tx('تعديل اسم وكمية وقيم الطعام')}
+        testID={`edit-entry-${entry.id}`}
+        style={logicalStyle({ padding: 5 })}
+      >
+        <Feather name="edit-2" size={15} color={colors.secondaryForeground} />
+      </Pressable>
+      <Pressable
+        onPress={() => onRemove(entry)}
+        hitSlop={8}
+        accessibilityLabel={tx('حذف {0}', entry.food.name)}
+        testID={`remove-${entry.id}`}
+      >
+        <Feather name="x" size={17} color={colors.mutedForeground} />
+      </Pressable>
+    </View>
+  );
+});
 
 function dateFromKey(dateKey: string) {
   return new Date(`${dateKey}T12:00:00`);
@@ -528,6 +592,7 @@ function NutritionPager({
 export default function TodayScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { enabled: ramadanMode } = useRamadanMode();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { dashboardLayout } = useThemePreference();
   const { t } = useI18n();
@@ -535,6 +600,7 @@ export default function TodayScreen() {
     entries,
     goals,
     ready,
+    addFoods,
     removeEntry,
     updateEntryAmount,
     mealCountGoal,
@@ -554,6 +620,8 @@ export default function TodayScreen() {
     fat: '',
   });
   const [entryAmountError, setEntryAmountError] = useState('');
+  const [repeatUndoIds, setRepeatUndoIds] = useState<string[]>([]);
+  const [repeatUndoMeal, setRepeatUndoMeal] = useState('');
   const entryNameDraftRef = useRef('');
   const entryAmountDraftRef = useRef('');
   const entryNutritionDraftRef = useRef<DiaryNutritionDraft>({
@@ -563,19 +631,47 @@ export default function TodayScreen() {
     fat: '',
   });
   const entryNutritionBaselineRef = useRef<DiaryNutritionBaseline | null>(null);
-  const selectedEntries = entries.filter((entry) => entry.date === selectedDiaryDate);
-  const loggingStreak = calculateFoodLoggingStreak(entries, todayKey());
-  const total = sumEntries(selectedEntries);
+  const repeatUndoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
+  }, []);
+  const selectedEntries = useMemo(
+    () => entries.filter((entry) => entry.date === selectedDiaryDate),
+    [entries, selectedDiaryDate],
+  );
+  const loggingStreak = useMemo(() => calculateFoodLoggingStreak(entries, todayKey()), [entries]);
+  const total = useMemo(() => sumEntries(selectedEntries), [selectedEntries]);
   const remaining = Math.max(goals.calories - total.calories, 0);
   const over = Math.max(total.calories - goals.calories, 0);
   const loggedMeals = new Set(selectedEntries.map((entry) => entry.meal.trim()).filter(Boolean)).size;
   const remainingMeals = Math.max(mealCountGoal - loggedMeals, 0);
-  const defaultMeals: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
-  const customMeals = [...new Set(selectedEntries.map((entry) => entry.meal))]
-    .filter((meal) => !defaultMeals.includes(meal));
-  const meals = [...defaultMeals, ...customMeals];
+  const customMeals = useMemo(
+    () => [...new Set(selectedEntries.map((entry) => entry.meal))]
+      .filter((meal) => !DEFAULT_MEALS.includes(meal)),
+    [selectedEntries],
+  );
+  const defaultMealOrder = useMemo(() => orderedMealNames(ramadanMode) as MealName[], [ramadanMode]);
+  const meals = useMemo(() => [...defaultMealOrder, ...customMeals], [customMeals, defaultMealOrder]);
+  const mealEntriesByName = useMemo(() => {
+    const grouped = new Map<MealName, DiaryEntry[]>();
+    for (const entry of selectedEntries) {
+      const group = grouped.get(entry.meal) ?? [];
+      group.push(entry);
+      grouped.set(entry.meal, group);
+    }
+    return grouped;
+  }, [selectedEntries]);
   const isToday = selectedDiaryDate === todayKey();
   const isFuture = selectedDiaryDate > todayKey();
+  const repeatOptions = useMemo(
+    () => isToday ? yesterdayMealOptions(entries, selectedDiaryDate) : [],
+    [entries, isToday, selectedDiaryDate],
+  );
+  const calorieGoalAchieved = ready
+    && isToday
+    && goals.calories > 0
+    && total.calories >= goals.calories * 0.97
+    && total.calories <= goals.calories * 1.03;
   const dateLabel = dateFromKey(selectedDiaryDate).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
@@ -583,24 +679,24 @@ export default function TodayScreen() {
   });
   const water = waterLogs[selectedDiaryDate] ?? 0;
   const progress = Math.min(total.calories / Math.max(goals.calories, 1), 1);
-  const macroRows: MacroRow[] = [
+  const macroRows: MacroRow[] = useMemo(() => [
     { key: 'protein', label: tx('بروتين'), value: total.protein, goal: goals.protein, tint: colors.protein },
     { key: 'carbs', label: tx('كارب'), value: total.carbs, goal: goals.carbs, tint: colors.carbs },
     { key: 'fat', label: tx('دهون'), value: total.fat, goal: goals.fat, tint: colors.fat },
-  ];
+  ], [colors.carbs, colors.fat, colors.protein, goals.carbs, goals.fat, goals.protein, total.carbs, total.fat, total.protein]);
 
-  const askRemove = (entry: DiaryEntry) => {
-    if (Platform.OS === 'web') {
-      if (window.confirm(tx('حذف {0} من سجل هذا اليوم؟', entry.food.name))) removeEntry(entry.id);
-      return;
-    }
-    Alert.alert(tx('حذف الصنف؟'), tx('سيتم حذف {0} من سجل هذا اليوم.', entry.food.name), [
-      { text: tx('إلغاء'), style: 'cancel' },
-      { text: tx('حذف'), style: 'destructive', onPress: () => removeEntry(entry.id) },
-    ]);
-  };
+  const askRemove = useCallback((entry: DiaryEntry) => {
+      if (Platform.OS === 'web') {
+        if (window.confirm(tx('حذف {0} من سجل هذا اليوم؟', entry.food.name))) removeEntry(entry.id);
+        return;
+      }
+      Alert.alert(tx('حذف الصنف؟'), tx('سيتم حذف {0} من سجل هذا اليوم.', entry.food.name), [
+        { text: tx('إلغاء'), style: 'cancel' },
+        { text: tx('حذف'), style: 'destructive', onPress: () => removeEntry(entry.id) },
+      ]);
+    }, [removeEntry]);
 
-  const startAmountEdit = (entry: DiaryEntry) => {
+  const startAmountEdit = useCallback((entry: DiaryEntry) => {
     const values: DiaryNutritionValues = {
       calories: entry.calories,
       protein: entry.protein,
@@ -617,7 +713,38 @@ export default function TodayScreen() {
     setEntryAmountDraft(entryAmountDraftRef.current);
     setEntryNutritionDraft(nutritionDraft);
     setEntryAmountError('');
-  };
+  }, []);
+  const toggleMealFavorite = useCallback(
+    (food: DiaryEntry['food']) => toggleFavorite(food),
+    [toggleFavorite],
+  );
+  const repeatYesterdayMeal = useCallback((option: YesterdayMealOption) => {
+    const ids = addFoods(
+      option.entries.map(({ food, grams }) => ({ food, grams })),
+      option.meal as MealName,
+      todayKey(),
+      { saveAsCustom: false },
+    );
+    if (ids.length === 0) return;
+    setSelectedDiaryDate(todayKey());
+    setRepeatUndoIds(ids);
+    setRepeatUndoMeal(option.meal);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
+    repeatUndoTimer.current = setTimeout(() => {
+      setRepeatUndoIds([]);
+      setRepeatUndoMeal('');
+      repeatUndoTimer.current = null;
+    }, 4000);
+  }, [addFoods, setSelectedDiaryDate]);
+  const undoRepeatedMeal = useCallback(() => {
+    if (!repeatUndoIds.length) return;
+    if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
+    for (const id of repeatUndoIds) removeEntry(id);
+    setRepeatUndoIds([]);
+    setRepeatUndoMeal('');
+    repeatUndoTimer.current = null;
+  }, [removeEntry, repeatUndoIds]);
 
   const changeEntryAmountDraft = (value: string) => {
     entryAmountDraftRef.current = value;
@@ -737,6 +864,54 @@ export default function TodayScreen() {
       <DevicePermissionCard />
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
+      {repeatOptions.length > 0 ? (
+        <Card style={logicalStyle([styles.repeatCard, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+          <View style={logicalStyle(styles.repeatHeader)}>
+            <Text style={logicalStyle([styles.repeatTitle, { color: colors.foreground }])}>{tx('وجبة أمس بضغطة')}</Text>
+            <Text style={logicalStyle([styles.repeatHint, { color: colors.mutedForeground }])}>{tx('كرر وجبة من أمس مع نفس المقادير')}</Text>
+          </View>
+          <View style={logicalStyle(styles.repeatOptions)}>
+            {repeatOptions.map((option) => (
+              <Pressable
+                key={option.meal}
+                accessibilityRole="button"
+                accessibilityLabel={tx('كرر {0} لليوم', mealLabel(option.meal as MealName))}
+                disabled={repeatUndoIds.length > 0}
+                onPress={() => repeatYesterdayMeal(option)}
+                testID={`repeat-yesterday-${option.meal}`}
+                style={logicalStyle(({ pressed }) => [
+                  styles.repeatOption,
+                  { backgroundColor: colors.card, borderColor: colors.border, opacity: repeatUndoIds.length > 0 ? 0.6 : pressed ? 0.8 : 1 },
+                ])}
+              >
+                <View style={logicalStyle(styles.repeatOptionCopy)}>
+                  <Text style={logicalStyle([styles.repeatMeal, { color: colors.foreground }])}>{tx('نفس {0} أمس؟', mealLabel(option.meal as MealName))}</Text>
+                  <Text style={logicalStyle([styles.repeatNutrition, { color: colors.mutedForeground }])}>
+                    {tx('{0} سعرة · {1} غ بروتين', option.calories, option.protein)}
+                  </Text>
+                </View>
+                <Feather name="plus-circle" size={18} color={colors.primary} />
+              </Pressable>
+            ))}
+          </View>
+          {repeatUndoIds.length > 0 ? (
+            <View style={logicalStyle(styles.repeatUndoRow)}>
+              <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.repeatFeedback, { color: colors.foreground }])}>
+                {tx('تكررت وجبة {0} لليوم.', mealLabel(repeatUndoMeal as MealName))}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={undoRepeatedMeal}
+                testID="undo-repeat-yesterday"
+                style={logicalStyle([styles.repeatUndoButton, { backgroundColor: colors.card }])}
+              >
+                <Text style={logicalStyle([styles.repeatUndoText, { color: colors.primary }])}>{tx('تراجع عن التكرار')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
+      <WeeklyChallengeCard entries={entries} proteinGoal={goals.protein} streakDays={loggingStreak.days} today={todayKey()} />
       <Card style={logicalStyle([styles.streakCard, { backgroundColor: colors.secondary }])}>
         <View style={logicalStyle([styles.streakIcon, { backgroundColor: colors.accent }])}>
           <Feather name="zap" size={18} color={colors.accentForeground} />
@@ -744,8 +919,10 @@ export default function TodayScreen() {
         <View style={logicalStyle(styles.streakCopy)}>
           <Text style={logicalStyle([styles.streakTitle, { color: colors.foreground }])}>{tx('سلسلة تسجيل أكلك')}</Text>
           <Text style={logicalStyle([styles.streakHint, { color: colors.mutedForeground }])}>
-            {loggingStreak.days === 0
-              ? tx('بداية بسيطة؟ سجّل أول وجبة وقت ما يناسبك 🍽️')
+            {calorieGoalAchieved
+              ? tx('أنجزت هدفك اليوم! فخورين بالتزامك واستمراريتك')
+              : loggingStreak.days === 0
+              ? tx('بداية ممتازة! سجّل أول وجبة اليوم وخلّينا نتابع هدفك سوا')
               : loggingStreak.loggedToday
                 ? tx('يا سلام، سجّلت اليوم! خلك على راحتك 🌟')
                 : tx('رجعتك اليوم تكمل السلسلة إذا يناسبك ✨')}</Text>
@@ -800,12 +977,18 @@ export default function TodayScreen() {
       <View style={logicalStyle(styles.quickGrid)}>
         <QuickTile
           strong
-          wide
           icon="plus"
           label={tx('سجّل وجبتك')}
           sub={tx('اختر طريقة التسجيل التي تناسبك')}
           onPress={() => router.push('/quick-food')}
           testID="add-meal"
+        />
+        <QuickTile
+          icon="mic"
+          label={tx('سجّل بالصوت')}
+          sub={tx('تحدث عن وجبتك')}
+          onPress={() => router.push({ pathname: '/quick-food', params: { mode: 'voice' } })}
+          testID="quick-voice-meal"
         />
       </View>
 
@@ -824,6 +1007,24 @@ export default function TodayScreen() {
           <View style={logicalStyle(styles.suggestionContent)}>
             <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('وصفاتي')}</Text>
             <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>{tx('احفظ طبخك البيتي وسجّله بالحصة أو بالجرام')}</Text>
+          </View>
+          <Feather name="arrow-left" size={17} color={colors.primary} />
+        </Card>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tx('شارك إنجاز اليوم')}
+        testID="open-achievement-share"
+        onPress={() => router.push('/share-achievement')}
+      >
+        <Card style={logicalStyle(styles.suggestionCard)}>
+          <View style={logicalStyle([styles.suggestionIcon, { backgroundColor: colors.accent }])}>
+            <Feather name="share-2" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={logicalStyle(styles.suggestionContent)}>
+            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('شارك إنجاز اليوم')}</Text>
+            <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>{tx('بطاقة يومية بلا بريد أو وزن')}</Text>
           </View>
           <Feather name="arrow-left" size={17} color={colors.primary} />
         </Card>
@@ -914,7 +1115,7 @@ export default function TodayScreen() {
         </Pressable>
       </View>
       {meals.map((meal) => {
-        const mealEntries = selectedEntries.filter((entry) => entry.meal === meal);
+        const mealEntries = mealEntriesByName.get(meal) ?? [];
         const mealCalories = mealEntries.reduce((sum, entry) => sum + entry.calories, 0);
         return (
           <Card key={meal} style={logicalStyle(styles.mealCard)}>
@@ -958,32 +1159,14 @@ export default function TodayScreen() {
             </View>
             {mealEntries.map((entry) => (
               <React.Fragment key={entry.id}>
-                <View style={logicalStyle([styles.foodLine, { borderTopColor: colors.border }])}>
-                  <View style={logicalStyle([styles.foodDot, { backgroundColor: colors.accent }])}><Feather name="check" size={14} color={colors.accentForeground} /></View>
-                  <View style={logicalStyle(styles.foodInfo)}>
-                    <Text numberOfLines={1} style={logicalStyle([styles.foodTitle, { color: colors.foreground }])}>{entry.food.name}</Text>
-                    <Text style={logicalStyle([styles.foodMeta, { color: colors.mutedForeground }])}>{entry.grams} {foodAmountUnit(entry.food)} · {entry.calories} {tx(' سعرة')}</Text>
-                  </View>
-                  <FavoriteButton
-                    active={isFavorite(entry.food)}
-                    onPress={() => toggleFavorite(entry.food)}
-                    size={28}
-                    testID={`favorite-diary-${entry.id}`}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => startAmountEdit(entry)}
-                    hitSlop={8}
-                    accessibilityLabel={tx('تعديل اسم وكمية وقيم الطعام')}
-                    testID={`edit-entry-${entry.id}`}
-                    style={logicalStyle({ padding: 5 })}
-                  >
-                    <Feather name="edit-2" size={15} color={colors.secondaryForeground} />
-                  </Pressable>
-                  <Pressable onPress={() => askRemove(entry)} hitSlop={8} accessibilityLabel={tx('حذف {0}', entry.food.name)} testID={`remove-${entry.id}`}>
-                    <Feather name="x" size={17} color={colors.mutedForeground} />
-                  </Pressable>
-                </View>
+                <HomeMealFoodLine
+                  entry={entry}
+                  favorite={isFavorite(entry.food)}
+                  colors={colors}
+                  onToggleFavorite={toggleMealFavorite}
+                  onEdit={startAmountEdit}
+                  onRemove={askRemove}
+                />
                 {editingEntryId === entry.id ? (
                   <View style={logicalStyle([styles.amountEditor, { backgroundColor: colors.secondary }])}>
                     <Field
@@ -1109,6 +1292,19 @@ const styles = StyleSheet.create({
   streakCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, paddingVertical: 12 },
   streakIcon: { width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   streakCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  repeatCard: { gap: 10, padding: 13, borderWidth: 1 },
+  repeatHeader: { alignItems: 'flex-end', gap: 3 },
+  repeatTitle: { fontSize: 15, fontWeight: '800', textAlign: 'right' },
+  repeatHint: { fontSize: 11, textAlign: 'right' },
+  repeatOptions: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  repeatOption: { flex: 1, minWidth: 145, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 13, borderWidth: 1 },
+  repeatOptionCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  repeatMeal: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  repeatNutrition: { fontSize: 10, textAlign: 'right' },
+  repeatUndoRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  repeatFeedback: { flex: 1, fontSize: 11, textAlign: 'right' },
+  repeatUndoButton: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
+  repeatUndoText: { fontSize: 11, fontWeight: '800' },
   streakTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   streakHint: { fontSize: 10, lineHeight: 15, textAlign: 'right', writingDirection: 'rtl' },
   streakCountWrap: { minWidth: 43, alignItems: 'center' },

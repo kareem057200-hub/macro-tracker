@@ -2,7 +2,8 @@
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { useColors } from '@/hooks/useColors';
 import type { FoodSearchProduct } from '@/lib/foods';
 

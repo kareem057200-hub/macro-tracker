@@ -6,6 +6,7 @@ import { fetch as expoFetch } from 'expo/fetch';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
+import { AppText as Text } from '@/components/AppTypography';
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +14,6 @@ import {
   Keyboard,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -424,10 +424,10 @@ export default function CoachScreen() {
         <View style={logicalStyle([styles.guestCoachCard, { backgroundColor: colors.card, borderColor: colors.border }])}>
           <Feather name="user-plus" size={25} color={colors.primary} />
           <Text style={logicalStyle([styles.guestCoachTitle, { color: colors.foreground }])}>
-            {tx('المدرب الذكي يحتاج حسابًا مجانيًا')}
+            {tx('مدربك الذكي')}
           </Text>
           <Text style={logicalStyle([styles.guestCoachBody, { color: colors.mutedForeground }])}>
-            {tx('أنشئ حسابًا مجانيًا لتسأل عن التغذية وتحصل على إرشادات تناسب استخدامك.')}
+            {tx('مدربك الذكي جاهز يرتّب لك خطتك — أنشئ حسابًا مجانيًا للبدء')}
           </Text>
           <Pressable
             accessibilityRole="button"

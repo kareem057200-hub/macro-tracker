@@ -1,9 +1,10 @@
 'use no memo';
 import { tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
+import { AppText as Text } from '@/components/AppTypography';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
 import { MacroDistributionCard } from '@/components/MacroDistributionCard';
 import { FavoriteButton } from '@/components/FoodCatalogUI';

@@ -8,9 +8,10 @@ import { ActionButton, Card, SmallTag } from '@/components/MacroUI';
 import { ProductImage } from '@/components/FoodCatalogUI';
 import { todayKey } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import { useRamadanMode } from '@/context/RamadanModeContext';
+import { orderedMealNames } from '@/lib/ramadan-mode';
 import { foodAmountUnit } from '@/lib/foods';
 import {
-  DEFAULT_MEALS,
   formatDateKey,
   isValidDateKey,
   macrosFor,
@@ -172,6 +173,8 @@ export function MealDraftEditor({
 }) {
   useUiLanguage();
   const colors = useColors();
+  const { enabled: ramadanMode } = useRamadanMode();
+  const mealOptions = orderedMealNames(ramadanMode);
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -228,7 +231,7 @@ export function MealDraftEditor({
           style={logicalStyle([styles.nameInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: cleanName ? colors.border : colors.destructive }])}
         />
         <View style={logicalStyle(styles.chips)}>
-          {DEFAULT_MEALS.map((option) => (
+          {mealOptions.map((option) => (
             <Pressable key={option} onPress={() => onMealNameChange(option)} testID={`meal-name-${option}`}>
               <SmallTag label={mealLabel(option)} active={mealName === option} />
             </Pressable>

@@ -181,7 +181,7 @@ type MacroContextValue = {
   syncFailureStage: SyncFailureStage | null;
   retrySync: () => void;
   addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string, options?: AddFoodOptions) => void;
-  addFoods: (items: MealFoodInput[], meal: MealName, date?: string, options?: AddFoodOptions) => void;
+  addFoods: (items: MealFoodInput[], meal: MealName, date?: string, options?: AddFoodOptions) => string[];
   saveRecipe: (food: RecipeFood) => void;
   deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
@@ -727,6 +727,7 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
         return next;
       });
     }
+    return newEntries.map((entry) => entry.id);
   }, [selectedDiaryDate, customFoods]);
   const addFood = useCallback(
     (food: FoodProduct, meal: MealName, grams: number, date?: string, options?: AddFoodOptions) =>

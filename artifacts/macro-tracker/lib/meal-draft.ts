@@ -89,3 +89,4 @@ export function recentFoodsFromEntries(entries: DiaryEntry[], limit = 30): Recen
 export function draftFromEntries(entries: DiaryEntry[]): DraftItem[] {
   return entries.map((entry) => ({ id: draftId(), food: entry.food, grams: entry.grams }));
 }
+

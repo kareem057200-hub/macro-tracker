@@ -2,6 +2,8 @@ import { Feather } from '@/components/SafeFeather';
 import { ActionButton, Card, Field, Heading, Page } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
+import { useMacro, todayKey } from '@/context/MacroContext';
+import { useRamadanMode } from '@/context/RamadanModeContext';
 import { useUiLanguage, tx, logicalStyle } from '@/lib/i18n';
 import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
 import {
@@ -27,6 +29,13 @@ import {
   type ReminderFrequency,
 } from '@/lib/local-reminders';
 import { intervalReminderTimes } from '@/lib/reminder-schedule';
+import {
+  loadSmartReminderPreferences,
+  refreshSmartReminderSchedule,
+  setSmartRemindersEnabled,
+  SMART_REMINDER_PREFERENCES_KEY,
+  type SmartReminderPreferences,
+} from '@/lib/smart-reminders';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -36,9 +45,9 @@ import {
   Platform,
   Pressable,
   Switch,
-  Text,
   View,
 } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 
 type ReminderTemplateId = 'water' | 'creatine' | 'supplements' | 'custom';
 
@@ -65,6 +74,14 @@ export default function RemindersScreen() {
   const colors = useColors();
   const owner = usePrivateOwner();
   const storageKey = owner.key(LOCAL_REMINDERS_KEY);
+  const smartReminderStorageKey = owner.key(SMART_REMINDER_PREFERENCES_KEY);
+  const { entries, goals } = useMacro();
+  const { enabled: ramadanMode } = useRamadanMode();
+  const today = todayKey();
+  const currentProtein = entries
+    .filter((entry) => entry.date === today)
+    .reduce((total, entry) => total + entry.protein, 0);
+  const proteinGoalReached = goals.protein > 0 && currentProtein >= goals.protein;
   const language = useUiLanguage();
   const isArabic = language === 'ar';
   const textDirection = isArabic
@@ -92,6 +109,12 @@ export default function RemindersScreen() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [notificationStatus, setNotificationStatus] = useState<LocalReminderDiagnostics | null>(null);
+  const [smartReminderState, setSmartReminderState] = useState<{
+    storageKey: string;
+    preferences: SmartReminderPreferences;
+  }>({ storageKey: smartReminderStorageKey, preferences: { enabled: false, notificationIds: [], scheduledOnDate: null, proteinGoalReachedOnSchedule: null, ramadanModeOnSchedule: null, lastMessageIds: {} } });
+  const smartRemindersEnabled = smartReminderState.storageKey === smartReminderStorageKey
+    && smartReminderState.preferences.enabled;
   const [testPending, setTestPending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -124,6 +147,18 @@ export default function RemindersScreen() {
   }, [refreshReminders]);
 
   useEffect(() => {
+    let active = true;
+    void loadSmartReminderPreferences(smartReminderStorageKey)
+      .then((preferences) => {
+        if (active) setSmartReminderState({ storageKey: smartReminderStorageKey, preferences });
+      })
+      .catch((error) => {
+        if (active) handleError(error);
+      });
+    return () => { active = false; };
+  }, [smartReminderStorageKey]);
+
+  useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refreshReminders(false);
     });
@@ -153,6 +188,27 @@ export default function RemindersScreen() {
       setNotice(tx('ارجع إلى التطبيق بعد السماح بالتنبيهات الدقيقة؛ قد يحد توفير الطاقة من وصولها في الوقت المحدد.'));
     } catch {
       setFormError(tx('تعذر فتح إعدادات التنبيه الدقيق. افتح إعدادات التطبيق يدويًا.'));
+    }
+  };
+
+  const toggleSmartReminders = async (enabled: boolean) => {
+    setBusy(true);
+    setFormError('');
+    setNotice('');
+    try {
+      const preferences = await setSmartRemindersEnabled(smartReminderStorageKey, enabled);
+      const updated = enabled
+        ? await refreshSmartReminderSchedule(smartReminderStorageKey, { today, proteinGoalReached, ramadanMode })
+        : preferences;
+      setSmartReminderState({ storageKey: smartReminderStorageKey, preferences: updated });
+      setNotice(tx(enabled
+        ? 'فُعّلت التذكيرات الذكية؛ نرسل حتى تذكيرين يوميًا بين 7 صباحًا و10 مساءً.'
+        : 'أوقفت التذكيرات الذكية.'));
+      void refreshReminders(false);
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -451,6 +507,25 @@ export default function RemindersScreen() {
         </Text>
         <Text style={[styles.disclaimer, textDirection, { color: colors.mutedForeground }]}>
           {tx('هذه رسائل تذكير تختارها بنفسك، وليست نصيحة طبية أو توصية بجرعة.')}
+        </Text>
+      </Card>
+
+      <Card style={styles.smartCard}>
+        <View style={[styles.infoRow, { flexDirection: rowDirection }]}>
+          <Feather name="zap" size={17} color={colors.primary} />
+          <Text style={[styles.infoTitle, textDirection, { color: colors.foreground, flex: 1 }]}>
+            {tx('تذكيرات ذكية متنوعة')}
+          </Text>
+          <Switch
+            value={smartRemindersEnabled}
+            onValueChange={(enabled) => { void toggleSmartReminders(enabled); }}
+            disabled={busy || Platform.OS === 'web'}
+            accessibilityLabel={tx('تفعيل التذكيرات الذكية')}
+            testID="smart-reminders-toggle"
+          />
+        </View>
+        <Text style={[styles.infoText, textDirection, { color: colors.mutedForeground }]}>
+          {tx('رسائل متغيرة للوجبات والماء والبروتين، بحد أقصى تذكيرين يوميًا. لا نرسل تذكير البروتين بعد اكتمال هدفك، ولا نرسل إشعارات بين 10 مساءً و7 صباحًا.')}
         </Text>
       </Card>
 
@@ -773,6 +848,7 @@ const styles = {
   backButton: { width: 42, height: 42, alignItems: 'center' as const, justifyContent: 'center' as const },
   topIcon: { width: 42, height: 42, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const },
   infoCard: { gap: 9, marginTop: 8 },
+  smartCard: { gap: 10, marginTop: 8 },
   infoRow: { alignItems: 'center' as const, gap: 8 },
   infoTitle: { fontSize: 14, fontWeight: '800' as const },
   infoText: { fontSize: 12, lineHeight: 20 },

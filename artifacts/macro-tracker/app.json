@@ -79,7 +79,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "يستخدم ماكروز حركة الجهاز لعرض خطواتك اليومية محليًا على هذا الجهاز. Macros uses device motion to show your daily steps locally on this device."
+          "motionPermission": "يستخدم ماكروز حركة الجهاز لعرض خطواتك اليومية محليًا على هذا الجهاز."
         }
       ],
       [
@@ -88,6 +88,56 @@
           "microphonePermission": "يستخدم ماكروز الميكروفون فقط عندما تختار تسجيل وصف وجبتك أو التحدث إلى مدرب التمرين.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.macros.nutritiontracker",
+          "widgets": [
+            {
+              "name": "NutritionProgressWidget",
+              "displayName": "تقدم التغذية",
+              "description": "السعرات والبروتين المتبقيان مع اختصار لإضافة وجبة.",
+              "supportedFamilies": ["systemSmall", "systemMedium"],
+              "contentMarginsDisabled": false
+            },
+            {
+              "name": "DailyStepsWidget",
+              "displayName": "خطوات اليوم",
+              "description": "عدد خطوات اليوم وتقدمك نحو الهدف.",
+              "supportedFamilies": ["systemSmall", "systemMedium"],
+              "contentMarginsDisabled": false
+            }
+          ]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "NutritionProgressWidget",
+              "label": "تقدم التغذية",
+              "description": "السعرات والبروتين المتبقيان مع اختصار لإضافة وجبة.",
+              "minWidth": "250dp",
+              "minHeight": "170dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "DailyStepsWidget",
+              "label": "خطوات اليوم",
+              "description": "عدد خطوات اليوم وتقدمك نحو الهدف.",
+              "minWidth": "250dp",
+              "minHeight": "160dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ],

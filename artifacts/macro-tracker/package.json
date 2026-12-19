@@ -9,7 +9,7 @@
     "build": "node scripts/build.js",
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test tests/food-catalog.test.mjs tests/exercise-library.test.mjs tests/diary-store.test.mjs tests/recipes.test.mjs tests/account-deletion-policy.test.mjs",
+    "test": "tsx --test tests/food-catalog.test.mjs tests/exercise-library.test.mjs tests/diary-store.test.mjs tests/recipes.test.mjs tests/account-deletion-policy.test.mjs tests/google-auth-redirect.test.mjs tests/quick-meal-estimate.test.mjs tests/meal-draft.test.mjs tests/weekly-challenge.test.mjs tests/saudi-dishes.test.mjs tests/smart-reminder-copy.test.mjs tests/ramadan-mode.test.mjs tests/weekly-shopping-list.test.mjs tests/weight-goal-eta.test.mjs tests/widget-summary-policy.test.mjs",
     "test:manual-input": "node --test tests/manual-input.test.mjs",
     "test:bmi": "node --test tests/bmi-category.test.mjs",
     "test:theme-palette": "node --test tests/theme-palette.test.mjs",
@@ -69,6 +69,7 @@
   "dependencies": {
     "@clerk/expo": "^4.17.8",
     "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
+    "@expo/ui": "~57.0.26",
     "expo-asset": "~57.0.22",
     "expo-audio": "~57.0.5",
     "expo-auth-session": "~57.0.17",
@@ -82,9 +83,13 @@
     "expo-notifications": "~57.0.26",
     "expo-secure-store": "~57.0.4",
     "expo-sensors": "~57.0.3",
+    "expo-sharing": "~57.0.27",
     "expo-updates": "~57.0.29",
     "expo-video": "~57.0.5",
+    "expo-widgets": "~57.0.28",
+    "react-native-android-widget": "0.26.1",
     "react-native-health-connect": "5.2.0",
-    "react-native-purchases": "^10.15.1"
+    "react-native-purchases": "^10.15.1",
+    "react-native-view-shot": "5.1.0"
   }
 }

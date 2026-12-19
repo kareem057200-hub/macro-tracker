@@ -5,7 +5,8 @@ import { useI18n, logicalStyle } from '@/lib/i18n';
 import { getDailyNutritionTip } from '@/lib/nutrition-tips';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 
 export function NutritionTipPreview() {
   const colors = useColors();

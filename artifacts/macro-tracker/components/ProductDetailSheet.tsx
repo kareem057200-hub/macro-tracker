@@ -4,9 +4,10 @@ import { Feather } from '@/components/SafeFeather';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/MacroUI';
+import { AppText as Text } from '@/components/AppTypography';
 import { DateStepper } from '@/components/MealDraftEditor';
 import {
   ConfidenceBadge,
@@ -18,8 +19,10 @@ import {
   foodSourceLabel,
 } from '@/components/FoodCatalogUI';
 import { useColors } from '@/hooks/useColors';
+import { useRamadanMode } from '@/context/RamadanModeContext';
+import { orderedMealNames } from '@/lib/ramadan-mode';
 import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
-import { DEFAULT_MEALS, isValidDateKey, macrosFor } from '@/lib/meal-draft';
+import { isValidDateKey, macrosFor } from '@/lib/meal-draft';
 import { parseDecimalInput } from '@/lib/number-input';
 
 type DiaryTarget = {
@@ -91,6 +94,8 @@ function SheetBody({
 }) {
   useUiLanguage();
   const colors = useColors();
+  const { enabled: ramadanMode } = useRamadanMode();
+  const mealOptions = orderedMealNames(ramadanMode);
   const insets = useSafeAreaInsets();
   const [text, setText] = useState(String(initialGrams));
   const amount = parseDecimalInput(text) ?? NaN;
@@ -189,6 +194,32 @@ function SheetBody({
                     </Pressable>
                   ))}
                 </View>
+                {food.servingOptions?.length ? (
+                  <View style={logicalStyle(styles.quickRow)}>
+                    {food.servingOptions.map((option) => (
+                      <Pressable
+                        key={`${option.label}-${option.grams}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={tx('{0}, {1} غرام', option.label, option.grams)}
+                        onPress={() => setText(String(option.grams))}
+                        testID={`serving-option-${food.id}-${option.grams}`}
+                        style={logicalStyle([
+                          styles.quick,
+                          { backgroundColor: amount === option.grams ? colors.primary : colors.accent },
+                        ])}
+                      >
+                        <Text
+                          style={logicalStyle([
+                            styles.quickText,
+                            { color: amount === option.grams ? colors.primaryForeground : colors.foreground },
+                          ])}
+                        >
+                          {tx('{0} · {1} غ', option.label, option.grams)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
               </View>
               {!valid ? <Text style={logicalStyle([styles.warn, { color: colors.destructive }])}>{tx('أدخل كمية بين 1 و 5000.')}</Text> : null}
               {diaryTarget ? (
@@ -197,12 +228,12 @@ function SheetBody({
                   <DateStepper date={diaryTarget.date} onChange={diaryTarget.onDateChange} testIDPrefix="barcode-diary-date" />
                   <Text style={logicalStyle([styles.brand, { color: colors.foreground }])}>{tx('الوجبة')}</Text>
                   <View style={logicalStyle(styles.quickRow)}>
-                    {DEFAULT_MEALS.map(meal => (
+                    {mealOptions.map(meal => (
                       <Pressable
                         key={meal}
                         accessibilityRole="button"
                         accessibilityState={{ selected: diaryTarget.meal === meal }}
-                        testID={`barcode-meal-${DEFAULT_MEALS.indexOf(meal)}`}
+                        testID={`barcode-meal-${mealOptions.indexOf(meal)}`}
                         onPress={() => diaryTarget.onMealChange(meal)}
                         style={logicalStyle([styles.quick, { backgroundColor: diaryTarget.meal === meal ? colors.primary : colors.muted }])}
                       >

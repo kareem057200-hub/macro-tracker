@@ -1,6 +1,7 @@
 'use no memo';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { useAuth } from '@clerk/expo';
 import { useRouter } from 'expo-router';
 import { Feather } from '@/components/SafeFeather';
@@ -26,7 +27,7 @@ export function GuestBanner() {
       <View style={logicalStyle(styles.copy)}>
         <Feather name="shield" size={16} color={colors.primary} />
         <Text style={logicalStyle([styles.text, { color: colors.foreground }])}>
-          {tx('وضع التجربة: بياناتك محفوظة على هذا الجهاز فقط.')}
+          {tx('تقدمك محفوظ على جهازك — أنشئ حسابك مجانًا عشان ما يضيع')}
         </Text>
       </View>
       <Pressable
@@ -39,7 +40,7 @@ export function GuestBanner() {
         testID="guest-save-account"
       >
         <Text style={logicalStyle([styles.ctaText, { color: colors.primaryForeground }])}>
-          {tx('احفظ حسابك')}
+          {tx('أنشئ حسابًا مجانيًا')}
         </Text>
       </Pressable>
     </View>

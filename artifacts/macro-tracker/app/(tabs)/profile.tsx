@@ -11,12 +11,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppText as Text } from '@/components/AppTypography';
 import {
   Alert,
   Platform,
   Pressable,
   StyleSheet,
-  Text,
+  Switch,
   useColorScheme,
   useWindowDimensions,
   View,
@@ -53,6 +54,7 @@ import themePalettes, { accentSwatches } from '@/constants/colors';
 import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
 import { StepActivityCard } from '@/components/StepActivity';
 import { cancelAllPersonalReminderNotifications } from '@/lib/local-reminders';
+import { useRamadanMode } from '@/context/RamadanModeContext';
 import { clearDeletedAccountLocalData } from '@/lib/account-local-data';
 import { deleteAccountBeforeReminderCleanup } from '@/lib/account-deletion-policy';
 
@@ -68,6 +70,18 @@ const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'obsidian', title: 'أسود سبج', note: 'أسود حقيقي بلمسات فضية هادئة' },
   { id: 'rosewood', title: 'خشب الورد', note: 'وردي توتي عميق ولمسات دافئة' },
 ];
+
+function translatedThemeTitle(option: (typeof THEME_OPTIONS)[number]) {
+  if (option.id === 'obsidian') return tx('أسود سبج');
+  if (option.id === 'rosewood') return tx('خشب الورد');
+  return tx(option.title);
+}
+
+function translatedThemeNote(option: (typeof THEME_OPTIONS)[number]) {
+  if (option.id === 'obsidian') return tx('أسود حقيقي بلمسات فضية هادئة');
+  if (option.id === 'rosewood') return tx('وردي توتي عميق ولمسات دافئة');
+  return option.note ? tx(option.note) : '';
+}
 
 const THEME_MODE_OPTIONS: { id: ThemeMode; title: string; icon: 'smartphone' | 'sun' | 'moon' }[] = [
   { id: 'system', title: 'حسب الجهاز', icon: 'smartphone' },
@@ -168,6 +182,7 @@ function WeightTrend({ entries, width, color, muted }: {
 export default function ProgressScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { enabled: ramadanMode, ready: ramadanModeReady, setEnabled: setRamadanModeEnabled } = useRamadanMode();
   const { theme, setTheme, colorMode, setColorMode, accent, setAccent, dashboardLayout, setDashboardLayout } = useThemePreference();
   const systemScheme = useColorScheme();
   const previewMode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
@@ -602,7 +617,7 @@ export default function ProgressScreen() {
               key={option.id}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={`${tx(option.title)}${option.note ? `، ${tx(option.note)}` : ''}`}
+              accessibilityLabel={`${translatedThemeTitle(option)}${option.note ? `، ${translatedThemeNote(option)}` : ''}`}
               onPress={() => {
                 setTheme(option.id);
                 Haptics.selectionAsync().catch(() => {});
@@ -614,7 +629,7 @@ export default function ProgressScreen() {
               ])}
             >
               <View style={logicalStyle(styles.themeChoiceHeader)}>
-                <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>{tx(option.title)}</Text>
+                <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>{translatedThemeTitle(option)}</Text>
                 <View style={logicalStyle([styles.themeRadio, { borderColor: selected ? colors.primary : colors.mutedForeground }])}>
                   {selected ? <View style={logicalStyle([styles.themeRadioSelected, { backgroundColor: colors.primary }])} /> : null}
                 </View>
@@ -1198,6 +1213,31 @@ export default function ProgressScreen() {
           icon={<Feather name="bell" size={16} color={colors.primaryForeground} />}
           testID="open-local-reminders"
         />
+      </Card>
+
+      <Card style={logicalStyle(styles.notificationsCard)}>
+        <View style={logicalStyle(styles.cardHeader)}>
+          <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
+            <Feather name="moon" size={18} color={colors.accentForeground} />
+          </View>
+          <View style={logicalStyle(styles.headerCopy)}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('وضع رمضان')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>
+              {tx('يعرض الإفطار والسناك والسحور بترتيب رمضان، ويضبط التذكيرات الذكية إلى المساء.')}
+            </Text>
+          </View>
+          <Switch
+            value={ramadanMode}
+            disabled={!ramadanModeReady}
+            onValueChange={(enabled) => {
+              void setRamadanModeEnabled(enabled).catch(() => {
+                Alert.alert(tx('وضع رمضان'), tx('تعذر حفظ إعداد وضع رمضان على هذا الجهاز.'));
+              });
+            }}
+            accessibilityLabel={tx('تفعيل وضع رمضان')}
+            testID="ramadan-mode-toggle"
+          />
+        </View>
       </Card>
 
       <Card style={logicalStyle(styles.bodyCard)}>

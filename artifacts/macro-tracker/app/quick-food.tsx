@@ -14,11 +14,12 @@ import {
   type FoodNutritionAnalysis,
 } from '@workspace/api-client-react';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
 import { useMacro, type MealName } from '@/context/MacroContext';
+import { useRamadanMode } from '@/context/RamadanModeContext';
 import { useColors } from '@/hooks/useColors';
 import { useFoodVoiceRecorder, MAX_FOOD_RECORDING_MS, type VoiceResult } from '@/hooks/useFoodVoiceRecorder';
 import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
@@ -29,8 +30,8 @@ import { stableQuickFoodId } from '@/lib/quick-food-id';
 import { compressImageForUpload } from '@/lib/image-compress';
 import { describeQuickError, portionAmountFrom, scalePer100, type QuickProblem } from '@/lib/quick-meal-estimate';
 import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
+import { orderedMealNames } from '@/lib/ramadan-mode';
 
-const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 type Mode = 'text' | 'photo' | 'voice';
 type EntryMethod = Mode | 'barcode' | 'product' | 'library';
 type Analysis = FoodNutritionAnalysis & { portionGrams?: number; portionDescription?: string };
@@ -54,8 +55,10 @@ function displayMacro(value: number, digits = 1): string {
 export default function QuickFoodScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { enabled: ramadanMode } = useRamadanMode();
+  const mealOptions = useMemo(() => orderedMealNames(ramadanMode) as MealName[], [ramadanMode]);
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ meal?: string }>();
+  const params = useLocalSearchParams<{ meal?: string; mode?: string }>();
   const { addFood, addFoods, selectedDiaryDate } = useMacro();
   const { userId, isSignedIn } = useAuth();
   const analyzeMutation = useAnalyzeFoodNutrition();
@@ -67,9 +70,9 @@ export default function QuickFoodScreen() {
 
   // Diary day captured at open, so a later date change elsewhere cannot redirect this save.
   const diaryDateRef = useRef(selectedDiaryDate);
-  const initialMeal = MEALS.find((m) => m === params.meal) ?? 'وجبة خفيفة';
+  const initialMeal = mealOptions.find((m) => m === params.meal) ?? 'وجبة خفيفة';
 
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<Mode | null>(params.mode === 'voice' ? 'voice' : null);
   const [description, setDescription] = useState('');
   const [photoNote, setPhotoNote] = useState('');
   const [photoUri, setPhotoUri] = useState('');
@@ -218,6 +221,10 @@ export default function QuickFoodScreen() {
     return () => clearInterval(t);
   }, [voice.recording, voice.startedAt]);
 
+  useEffect(() => {
+    if (params.mode === 'voice') setMode('voice');
+  }, [params.mode]);
+
   const analysisInput = (): { details: string; image?: string } | null => {
     if (mode === 'text') return description.trim() ? { details: description.trim() } : null;
     if (mode === 'voice') return transcript.trim() ? { details: transcript.trim() } : null;
@@ -280,7 +287,7 @@ export default function QuickFoodScreen() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     } catch (error) {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
-        setProblem(describeQuickError(error, tx('تعذر التحليل الآن. تحقق من الاتصال وحاول مرة أخرى.')));
+        setProblem(describeQuickError(error, tx('تعذر تحليل الوجبة الآن. حاول مرة أخرى.'), 'image'));
       }
     } finally {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
@@ -321,7 +328,7 @@ export default function QuickFoodScreen() {
       recordSessionRef.current = -1;
     } catch (error) {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
-        setProblem(describeQuickError(error, tx('تعذر تحويل التسجيل إلى نص. حاول مرة أخرى.')));
+        setProblem(describeQuickError(error, tx('تعذر تحويل التسجيل إلى نص. حاول مرة أخرى.'), 'audio'));
       }
     } finally {
       if (mountedRef.current && gate.current.isCurrent(requestId)) {
@@ -524,7 +531,7 @@ export default function QuickFoodScreen() {
     // Drop media before leaving; nothing about the photo or audio is stored.
     setOwnPhoto('', '');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    setSavedMessage(tx('انضافت وجبتك إلى يومك ✨'));
+    setSavedMessage(tx('كفو عليك! انحفظت وجبتك — استمر على هالمستوى'));
   };
 
   const addMultiMealsToDiary = () => {
@@ -581,7 +588,7 @@ export default function QuickFoodScreen() {
 
   const mealPicker = (
     <View style={logicalStyle(styles.mealPicker)}>
-      {MEALS.map((option) => (
+          {mealOptions.map((option) => (
         <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: meal === option }} onPress={() => setMeal(option)} testID={`quick-food-meal-${option}`}>
           <SmallTag label={mealLabel(option)} active={meal === option} />
         </Pressable>

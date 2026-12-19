@@ -12,6 +12,7 @@ test('Arabic food search ignores hamza, tashkeel and taa marbuta differences', (
   assert.equal(matchesLocalFoodSearch('الحليب', { name: 'حليب', brand: 'المراعي' }), true);
   assert.equal(matchesLocalFoodSearch('أَلْأُرُز', { name: 'الأرز', brand: '' }), true);
   assert.equal(matchesLocalFoodSearch('زباديه', { name: 'زبادية', brand: '' }), true);
+  assert.equal(matchesLocalFoodSearch('مندي', { name: 'فول مدمس بقليل من الزيت', brand: 'أطباق خليجية' }), false);
 });
 
 test('Arabic and Persian barcode digits are searched as numeric barcodes', () => {

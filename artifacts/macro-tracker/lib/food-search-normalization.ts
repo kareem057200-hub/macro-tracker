@@ -1,3 +1,5 @@
+import { builtInFoodSearchAliases } from './food-name-alias';
+
 const BARCODE_LENGTH = /^(?:\d{8}|\d{12,14})$/;
 
 export function normalizeBarcodeDigits(value: string): string {
@@ -34,7 +36,7 @@ function tokenVariants(token: string): string[] {
 
 export function matchesLocalFoodSearch(
   query: string,
-  food: { name: string; brand: string; barcode?: string },
+  food: { id?: string; name: string; brand: string; barcode?: string; searchAliases?: string[] },
 ): boolean {
   if (isBarcodeSearchQuery(query)) {
     const barcode = normalizeBarcodeDigits(query);
@@ -43,12 +45,15 @@ export function matchesLocalFoodSearch(
 
   const queryTokens = normalizeFoodSearchText(query).split(/\s+/).filter(Boolean);
   if (queryTokens.length === 0) return false;
-  const foodTokens = normalizeFoodSearchText(`${food.name} ${food.brand}`).split(/\s+/).filter(Boolean);
+  const aliases = [...builtInFoodSearchAliases(food), ...(food.searchAliases ?? [])];
+  const foodTokens = normalizeFoodSearchText(`${food.name} ${food.brand} ${aliases.join(' ')}`).split(/\s+/).filter(Boolean);
   return queryTokens.every((queryToken) =>
     tokenVariants(queryToken).some((queryVariant) =>
       foodTokens.some((foodToken) =>
         tokenVariants(foodToken).some((foodVariant) =>
-          foodVariant.includes(queryVariant) || queryVariant.includes(foodVariant),
+          foodVariant === queryVariant ||
+          (queryVariant.length >= 3 && foodVariant.includes(queryVariant)) ||
+          (foodVariant.length >= 3 && queryVariant.includes(foodVariant)),
         ),
       ),
     ),

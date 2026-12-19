@@ -1,5 +1,3 @@
-import { ReplitConnectors } from '@replit/connectors-sdk';
-
 export type ProductWebSource = {
   title: string;
   url: string;
@@ -23,7 +21,7 @@ export type ProductWebNutrition = {
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000;
 const EMPTY_OR_UNVERIFIED_CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 100;
-const sourceCache = new Map<string, { expiresAt: number; sources: ProductWebSource[] }>();
+const searchCache = new Map<string, { expiresAt: number; result: ProductGeminiSearchResult }>();
 const GENERIC_PRODUCT_WORDS = new Set([
   'food', 'product', 'nutrition', 'facts', 'label', 'brand', 'pack', 'serving', 'size',
   'calories', 'kcal', '100g', '100ml', 'غذاء', 'منتج', 'تغذية', 'تغذيه', 'حقائق',
@@ -35,7 +33,22 @@ const ARABIC_NUTRITION_QUERY = 'القيم الغذائية السعرات ال�
 const ENGLISH_NUTRITION_QUERY = 'nutrition facts calories protein carbs fat';
 const MAX_PRODUCT_SEARCH_QUERIES = 3;
 const MAX_PRODUCT_SEARCH_SOURCES = 12;
-const BRAVE_QUERY_TIMEOUT_MS = 8_000;
+const GEMINI_SEARCH_TIMEOUT_MS = 25_000;
+export const GEMINI_PRODUCT_SEARCH_MODEL = 'gemini-4-hydrogen';
+
+export type ProductGeminiSearchResult = {
+  sources: ProductWebSource[];
+  nutrition: ProductWebNutrition | null;
+  usage?: { input_tokens?: number; output_tokens?: number };
+};
+
+type ProductSearchFetcher = typeof fetch;
+let productSearchFetcher: ProductSearchFetcher = (...args) => fetch(...args);
+
+export function setProductSearchFetcherForTests(fetcher: ProductSearchFetcher) {
+  productSearchFetcher = fetcher;
+  searchCache.clear();
+}
 
 function cleanText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
@@ -330,19 +343,253 @@ export function nutritionFromWebEvidence(
   return Object.values(nutrition).some((item) => typeof item === 'number') ? nutrition : null;
 }
 
-function withTimeout<T>(
-  work: Promise<T>,
-  milliseconds: number,
-  controller?: AbortController,
-): Promise<T> {
+function withTimeout<T>(work: Promise<T>, milliseconds: number, controller?: AbortController): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error('Brave product search timed out'));
+      reject(new Error('Google Search grounding request timed out'));
       controller?.abort();
     }, milliseconds);
   });
   return Promise.race([work, timeout]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
+function candidateFromGemini(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const candidates = (value as Record<string, unknown>).candidates;
+  if (!Array.isArray(candidates) || !candidates[0] || typeof candidates[0] !== 'object') return null;
+  return candidates[0] as Record<string, unknown>;
+}
+
+function geminiSources(candidate: Record<string, unknown>, language: 'ar' | 'en') {
+  const metadata = candidate.groundingMetadata;
+  if (!metadata || typeof metadata !== 'object') return [];
+  const chunks = (metadata as Record<string, unknown>).groundingChunks;
+  if (!Array.isArray(chunks)) return [];
+  const sources: ProductWebSource[] = [];
+  const seen = new Set<string>();
+  for (const chunk of chunks) {
+    if (!chunk || typeof chunk !== 'object') continue;
+    const web = (chunk as Record<string, unknown>).web;
+    if (!web || typeof web !== 'object') continue;
+    const data = web as Record<string, unknown>;
+    const url = httpsUrl(data.uri);
+    const title = cleanText(data.title, 240);
+    if (!url || !title || seen.has(url)) continue;
+    seen.add(url);
+    sources.push({
+      title,
+      url,
+      snippet: language === 'en'
+        ? 'Google Search cited this page. Review the product and nutrition details before saving.'
+        : 'استشهد بحث Google بهذه الصفحة؛ راجع المنتج والقيم الغذائية قبل الحفظ.',
+    });
+    if (sources.length >= MAX_PRODUCT_SEARCH_SOURCES) break;
+  }
+  return sources;
+}
+
+function responseText(candidate: Record<string, unknown>) {
+  const content = candidate.content;
+  if (!content || typeof content !== 'object') return '';
+  const parts = (content as Record<string, unknown>).parts;
+  if (!Array.isArray(parts)) return '';
+  return parts
+    .map((part) => part && typeof part === 'object' && typeof (part as Record<string, unknown>).text === 'string'
+      ? String((part as Record<string, unknown>).text)
+      : '')
+    .join('')
+    .trim();
+}
+
+function parseGeminiNutrition(
+  candidate: Record<string, unknown>,
+  sources: ProductWebSource[],
+  productName: string,
+  brand: string,
+  packageSize: string,
+): ProductWebNutrition | null {
+  const text = responseText(candidate);
+  if (!text) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (record.productMatch !== 'exact') return null;
+  if (!sameIdentityText(record.productName, productName)) return null;
+  if (brand.trim() && !sameIdentityText(record.brand, brand)) return null;
+  if (packageSize.trim() && !samePackageSize(record.packageSize, packageSize)) return null;
+
+  const sourceUrl = httpsUrl(record.sourceUrl);
+  const source = sources.find((item) => item.url === sourceUrl);
+  if (!source) return null;
+  const basisAmount = record.basisAmount;
+  const basisUnit = record.basisUnit;
+  if (typeof basisAmount !== 'number' || !Number.isFinite(basisAmount) || basisAmount <= 0 || basisAmount > 1000) return null;
+  if (basisUnit !== 'g' && basisUnit !== 'ml') return null;
+  const scale = 100 / basisAmount;
+  const normalize = (key: string, maximum: number, decimalPlaces = 2) => {
+    const value = record[key];
+    if (value === null) return null;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > maximum) return null;
+    const result = Math.round(value * scale * (10 ** decimalPlaces)) / (10 ** decimalPlaces);
+    return Number.isFinite(result) && result <= maximum ? result : null;
+  };
+  const nutrition: ProductWebNutrition = {
+    sourceId: source.title,
+    sourceUrl: source.url,
+    basis: basisUnit === 'ml' ? '100ml' : '100g',
+    calories: normalize('calories', 1200, 1),
+    protein: normalize('protein', 100),
+    carbs: normalize('carbs', 100),
+    fat: normalize('fat', 100),
+    fiber: normalize('fiber', 100),
+    sugar: normalize('sugar', 100),
+    sodium: normalize('sodium', 100000, 1),
+    potassium: normalize('potassium', 100000, 1),
+  };
+  return Object.values(nutrition).some((item) => typeof item === 'number') ? nutrition : null;
+}
+
+function sameIdentityText(value: unknown, expected: string) {
+  if (typeof value !== 'string' || !value.trim() || !expected.trim()) return false;
+  const left = informativeTokens(value).sort();
+  const right = informativeTokens(expected).sort();
+  return left.length > 0 && left.length === right.length && left.every((token, index) => token === right[index]);
+}
+
+function samePackageSize(value: unknown, expected: string) {
+  if (typeof value !== 'string' || !value.trim() || !expected.trim()) return false;
+  const normalize = (raw: string) => raw
+    .toLocaleLowerCase()
+    .replace(/(\d)[,\s]+(?=\d)/g, '$1')
+    .replace(/\s*(kg|g|ml|l|oz|lb)\b/gi, '$1')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  return normalize(value) === normalize(expected);
+}
+
+function groundedNutritionSchema() {
+  const nullableNumber = { type: 'NUMBER', nullable: true };
+  return {
+    type: 'OBJECT',
+    properties: {
+      productMatch: { type: 'STRING', enum: ['exact', 'uncertain', 'no_match'] },
+      productName: { type: 'STRING' },
+      brand: { type: 'STRING' },
+      packageSize: { type: 'STRING' },
+      sourceUrl: { type: 'STRING' },
+      basisAmount: { type: 'NUMBER', nullable: true },
+      basisUnit: { type: 'STRING', enum: ['g', 'ml'] },
+      calories: nullableNumber,
+      protein: nullableNumber,
+      carbs: nullableNumber,
+      fat: nullableNumber,
+      fiber: nullableNumber,
+      sugar: nullableNumber,
+      sodium: nullableNumber,
+      potassium: nullableNumber,
+    },
+    required: [
+      'productMatch', 'productName', 'brand', 'packageSize', 'sourceUrl',
+      'basisAmount', 'basisUnit', 'calories', 'protein', 'carbs', 'fat',
+      'fiber', 'sugar', 'sodium', 'potassium',
+    ],
+  };
+}
+
+export async function searchProductWithGemini(
+  productName: string,
+  brand: string,
+  language: 'ar' | 'en',
+  options: { barcode?: string; packageSize?: string; signal?: AbortSignal } = {},
+): Promise<ProductGeminiSearchResult> {
+  const queries = buildProductWebQueries(productName, brand, language);
+  if (queries.length === 0) return { sources: [], nutrition: null };
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not configured for product search');
+
+  const cacheKey = `${language}:${normalizeToken(options.barcode ?? '')}:${informativeTokens(productName).join(' ')}:${informativeTokens(brand).join(' ')}:${informativeTokens(options.packageSize ?? '').join(' ')}`;
+  const now = Date.now();
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) return cached.result;
+
+  const prompt = [
+    'Find the exact packaged food using Google Search. Do not use memory or infer values from a similar flavor, size, or brand.',
+    'Prefer the manufacturer or an official nutrition source. If an exact match is not shown in a source, set productMatch to uncertain or no_match and return null for all nutrients.',
+    'Return nutrition values only when the cited page identifies this exact product and package. Include the source URL from the Google Search grounding results, exact product name, brand, package size, basis amount and unit, and nutrients for that same amount.',
+    'Do not convert between grams and milliliters. Unknown nutrient values must be null. Never estimate missing values.',
+    `Product name: ${productName.trim().slice(0, 160)}`,
+    `Brand: ${brand.trim().slice(0, 100) || '(not supplied)'}`,
+    `Package size: ${options.packageSize?.trim().slice(0, 80) || '(not supplied)'}`,
+    `Barcode: ${options.barcode?.trim().slice(0, 14) || '(not supplied)'}`,
+    `Search hint: ${queries[0]?.query ?? productName}`,
+  ].join('\n');
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener('abort', abortFromCaller, { once: true });
+
+  let result: ProductGeminiSearchResult;
+  try {
+    const response = await withTimeout(productSearchFetcher(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_PRODUCT_SEARCH_MODEL}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseJsonSchema: groundedNutritionSchema(),
+          },
+        }),
+        signal: controller.signal,
+      },
+    ), GEMINI_SEARCH_TIMEOUT_MS, controller);
+    if (!response.ok) throw new Error(`Google Search grounding failed with HTTP ${response.status}`);
+    const payload: unknown = await response.json();
+    const candidate = candidateFromGemini(payload);
+    const sources = candidate ? geminiSources(candidate, language) : [];
+    const nutrition = candidate
+      ? parseGeminiNutrition(candidate, sources, productName, brand, options.packageSize ?? '')
+      : null;
+    const usage = payload && typeof payload === 'object'
+      ? (payload as { usageMetadata?: Record<string, unknown> }).usageMetadata
+      : undefined;
+    result = {
+      sources,
+      nutrition,
+      usage: usage ? {
+        input_tokens: typeof usage.promptTokenCount === 'number' ? usage.promptTokenCount : undefined,
+        output_tokens: typeof usage.candidatesTokenCount === 'number' ? usage.candidatesTokenCount : undefined,
+      } : undefined,
+    };
+  } finally {
+    options.signal?.removeEventListener('abort', abortFromCaller);
+  }
+
+  const hasVerifiedCandidate = result.nutrition !== null;
+  searchCache.set(cacheKey, {
+    expiresAt: now + (hasVerifiedCandidate ? CACHE_TTL_MS : EMPTY_OR_UNVERIFIED_CACHE_TTL_MS),
+    result,
+  });
+  for (const [key, item] of searchCache) {
+    if (item.expiresAt <= now) searchCache.delete(key);
+  }
+  while (searchCache.size > MAX_CACHE_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    searchCache.delete(oldestKey);
+  }
+  return result;
 }
 
 export async function searchProductWeb(
@@ -350,83 +597,5 @@ export async function searchProductWeb(
   brand: string,
   language: 'ar' | 'en',
 ): Promise<ProductWebSource[]> {
-  const queries = buildProductWebQueries(productName, brand, language);
-  if (queries.length === 0) return [];
-
-  const cacheKey = `${language}:${informativeTokens(productName).join(' ')}:${informativeTokens(brand).join(' ')}`;
-  const now = Date.now();
-  const cached = sourceCache.get(cacheKey);
-  if (cached && cached.expiresAt > now) return cached.sources;
-
-  const connectors = new ReplitConnectors();
-  const proxyFetch = connectors.createProxyFetch('brave');
-  let sources: ProductWebSource[] = [];
-  let lastError: unknown;
-  const runQuery = (item: ProductWebQuery): Promise<ProductWebSource[]> => {
-    const controller = new AbortController();
-    return withTimeout((async () => {
-    const params = new URLSearchParams({
-      q: item.query,
-      country: 'SA',
-      search_lang: item.searchLanguage,
-      count: '8',
-      maximum_number_of_urls: '8',
-      maximum_number_of_snippets_per_url: '4',
-      maximum_number_of_snippets: '24',
-      maximum_number_of_tokens: '4500',
-      maximum_number_of_tokens_per_url: '1200',
-      context_threshold_mode: 'lenient',
-      enable_source_metadata: 'true',
-    });
-    const response = await proxyFetch(
-      `/res/v1/llm/context?${params.toString()}`,
-      { method: 'GET', headers: { Accept: 'application/json' }, signal: controller.signal },
-    );
-    if (!response.ok) throw new Error(`Brave product search failed with HTTP ${response.status}`);
-    return normalizeProductWebSources(await response.json());
-    })(), BRAVE_QUERY_TIMEOUT_MS, controller);
-  };
-  const hasVerified = (list: ProductWebSource[]) => list.some((source) =>
-    exactProductMatch(source, productName, brand) && hasCompleteNutritionEvidence(source)
-  );
-
-  // Fast path: most products resolve from the first query. Only when it does not
-  // verify do we fan the remaining queries out in parallel (instead of one by one).
-  const [firstQuery, ...otherQueries] = queries;
-  let firstQueryFailed = false;
-  try {
-    sources = mergeProductWebSources(sources, await runQuery(firstQuery), productName, brand);
-  } catch (error) {
-    lastError = error;
-    firstQueryFailed = true; // do not hammer a failing or rate-limited provider
-  }
-  if (!firstQueryFailed && !hasVerified(sources) && otherQueries.length > 0) {
-    const settled = await Promise.allSettled(otherQueries.map(runQuery));
-    for (const outcome of settled) {
-      if (outcome.status === 'fulfilled') {
-        sources = mergeProductWebSources(sources, outcome.value, productName, brand);
-      } else {
-        lastError = outcome.reason;
-      }
-    }
-  }
-
-  if (sources.length === 0 && lastError) throw lastError;
-
-  const hasVerifiedCandidate = sources.some((source) =>
-    exactProductMatch(source, productName, brand) && hasCompleteNutritionEvidence(source)
-  );
-  sourceCache.set(cacheKey, {
-    expiresAt: now + (hasVerifiedCandidate ? CACHE_TTL_MS : EMPTY_OR_UNVERIFIED_CACHE_TTL_MS),
-    sources,
-  });
-  for (const [key, item] of sourceCache) {
-    if (item.expiresAt <= now) sourceCache.delete(key);
-  }
-  while (sourceCache.size > MAX_CACHE_ENTRIES) {
-    const oldestKey = sourceCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    sourceCache.delete(oldestKey);
-  }
-  return sources;
+  return (await searchProductWithGemini(productName, brand, language)).sources;
 }

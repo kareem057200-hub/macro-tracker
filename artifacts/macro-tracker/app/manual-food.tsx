@@ -16,6 +16,7 @@ import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, Tex
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
 import { useMacro, type MealName } from '@/context/MacroContext';
+import { useRamadanMode } from '@/context/RamadanModeContext';
 import {
   foodAmountUnit,
   searchFoods,
@@ -25,6 +26,7 @@ import {
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
 import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
+import { orderedMealNames } from '@/lib/ramadan-mode';
 import { defaultConsumedAmount } from '@/lib/package-quantity';
 import {
   buildProductSearchQueries,
@@ -62,8 +64,6 @@ function computeLabelPreview(raw: Record<keyof LabelValues, string>, reference: 
   }
 }
 
-const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
-
 function isCompleteFood(food: FoodSearchProduct): food is FoodProduct {
   return food.nutritionComplete !== false;
 }
@@ -79,6 +79,8 @@ function readAiError(error: unknown): string {
 export default function ManualFoodScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { enabled: ramadanMode } = useRamadanMode();
+  const mealOptions = orderedMealNames(ramadanMode) as MealName[];
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string }>();
   const { isSignedIn } = useAuth();
@@ -912,7 +914,7 @@ export default function ManualFoodScreen() {
             testID="manual-meal-name"
           />
           <View style={logicalStyle(styles.mealPicker)}>
-            {MEALS.map((option) => (
+                {mealOptions.map((option) => (
               <Pressable key={option} onPress={() => { setSaveError(''); setMeal(option); }} testID={`manual-meal-${option}`}>
                 <SmallTag label={mealLabel(option)} active={meal === option} />
               </Pressable>

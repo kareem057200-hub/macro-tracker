@@ -136,7 +136,7 @@ export default function SignUpScreen() {
         title={verificationSent ? tx('تأكيد بريدك الإلكتروني') : tx('أنشئ حسابك')}
         subtitle={verificationSent
           ? tx('أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.')
-          : tx('احفظ وجباتك ووزنك وأهدافك لتستعيدها عند تغيير الجهاز.')}
+          : tx('ابدأ رحلتك بخطوة بسيطة، وتابع تقدمك كل يوم بثقة')}
       >
         {verificationSent ? (
           <View style={logicalStyle(auth.fieldGroup)}>
@@ -252,7 +252,7 @@ export default function SignUpScreen() {
               disabled={anyBusy}
               style={logicalStyle(({ pressed }) => [auth.guestButton, pressed && styles.pressed])}
             >
-              <Text style={logicalStyle(auth.guestButtonText)}>{tx('جرّب التطبيق مجانًا بدون حساب')}</Text>
+              <Text style={logicalStyle(auth.guestButtonText)}>{tx('جرّب التطبيق مجانًا وابدأ أول خطوة')}</Text>
             </Pressable>
           </>
         ) : (

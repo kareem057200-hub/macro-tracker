@@ -30,6 +30,7 @@ import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { orphanedProgressPhotoUris } from '@/lib/progress-photo-retention';
 import { compressImageForUpload } from '@/lib/image-compress';
+import { estimateWeightGoalEta } from '@/lib/weight-goal-eta';
 
 type ProgressPhoto = {
   id: string;
@@ -107,7 +108,13 @@ export default function BodyProgressScreen() {
   const AUTO_WEEKLY_KEY = owner.key('macro-body-progress-auto-weekly-v1');
   const colors = useColors();
   const { isSignedIn } = useAuth();
-  const { weightLogs, bodyLogs } = useMacro();
+  const { weightLogs, bodyLogs, personalProfile } = useMacro();
+  const weightGoalEta = estimateWeightGoalEta(
+    weightLogs,
+    personalProfile?.targetWeightKg,
+    personalProfile?.goal ?? 'maintain',
+    todayKey(),
+  );
   const compareMutation = useAnalyzeBodyProgress({ request: { signal: owner.signal } });
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [report, setReport] = useState<SavedReport | null>(null);
@@ -446,6 +453,20 @@ export default function BodyProgressScreen() {
         <Text style={logicalStyle([styles.privacyText, { color: colors.foreground }])}>
           {tx('الصور محفوظة على جهازك. لا تُرسل إلى الذكاء الاصطناعي إلا عندما تختار المقارنة وتوافق عليها. قد تشملها النسخ الاحتياطية للجهاز مثل iCloud حسب إعداداتك.')}</Text>
       </Card>
+
+      {weightGoalEta ? (
+        <Card style={logicalStyle(styles.addCard)}>
+          <View style={logicalStyle(styles.sectionHeading)}>
+            <Feather name={personalProfile?.goal === 'gain' ? 'trending-up' : 'trending-down'} size={18} color={colors.primary} />
+            <Text style={logicalStyle([styles.helperText, { color: colors.foreground }])}>
+              {tx('إذا استمر متوسطك الأسبوعي بهذا المعدل، قد تصل لهدفك تقريبًا بعد {0} أسبوعًا.', weightGoalEta.weeksRemaining)}
+            </Text>
+          </View>
+          <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground }])}>
+            {tx('تقدير تقريبي من قياسات الوزن المسجلة، وليس موعدًا مضمونًا.')}
+          </Text>
+        </Card>
+      ) : null}
 
       <Card style={logicalStyle(styles.addCard)}>
         <View style={logicalStyle(styles.sectionHeading)}>

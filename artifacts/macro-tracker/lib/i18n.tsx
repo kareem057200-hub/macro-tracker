@@ -208,5 +208,13 @@ export function uiLocale() { return currentLanguage === 'ar' ? 'ar-SA' : 'en-GB'
 const DEFAULT_MEAL_NAMES = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 /** Display-only label for a stored meal name. Stored names stay Arabic identities; user-created names pass through. */
 export function mealLabel(name: string): string {
-  return DEFAULT_MEAL_NAMES.includes(name) ? tx(name) : name;
+  if (!DEFAULT_MEAL_NAMES.includes(name)) return name;
+  const ramadanMode = (globalThis as { __macrosRamadanMode?: boolean }).__macrosRamadanMode === true;
+  if (ramadanMode) {
+    if (name === 'الفطور') return tx('السحور');
+    if (name === 'الغداء') return tx('سناك');
+    if (name === 'العشاء') return tx('الإفطار');
+    if (name === 'وجبة خفيفة') return tx('سناك إضافي');
+  }
+  return tx(name);
 }

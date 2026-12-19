@@ -15,10 +15,10 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 
 const STEP_GOAL_KEY = 'macro.steps.goal.v1';
 const DEFAULT_STEP_GOAL = 5000;
@@ -192,7 +192,7 @@ export function StepActivityProvider({ children }: { children: ReactNode }) {
   return <StepActivityContext.Provider value={value}>{children}</StepActivityContext.Provider>;
 }
 
-function useStepActivity() {
+export function useStepActivity() {
   const value = useContext(StepActivityContext);
   if (!value) throw new Error('useStepActivity must be used inside StepActivityProvider');
   return value;
