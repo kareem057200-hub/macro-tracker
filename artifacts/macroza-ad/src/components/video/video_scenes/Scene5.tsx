@@ -48,7 +48,7 @@ export function Scene5() {
           </motion.div>
         </motion.div>
       </div>
-      <motion.div className="absolute micro-label" style={{ right: '7%', bottom: '7%', fontSize: '1.5vmin', color: '#69777d' }} animate={leave ? { opacity: 0, scale: .7 } : { opacity: 1 }}>SETS / REPS / WEIGHT / REST</motion.div>
+      <motion.div className="absolute arabic-display" style={{ right: '7%', bottom: '7%', fontSize: '1.75vmin', color: '#69777d' }} animate={leave ? { opacity: 0, scale: .7 } : { opacity: 1 }}>المجموعات · التكرارات · الأوزان · الراحة</motion.div>
     </motion.section>
   );
 }
