@@ -4,7 +4,7 @@ import * as Updates from 'expo-updates';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
 import { translate } from '@/lib/i18n';
-import { canCheck, foregroundCheckDue, installPrompt, isDeferred, type UpdatePhase } from '@/lib/update-policy';
+import { canCheck, foregroundCheckDue, installPrompt, isDeferred, shouldAutoFetch, type UpdatePhase } from '@/lib/update-policy';
 
 export type { UpdatePhase };
 
@@ -52,6 +52,16 @@ export function AppUpdateProvider({ children }: { children: ReactNode }) {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
+  const fetchAvailable = useCallback(async () => {
+    setPhase('downloading');
+    try {
+      const result = await Updates.fetchUpdateAsync();
+      setPhase(result.isNew ? 'ready' : 'idle');
+    } catch (error) {
+      setPhase(looksOffline(error) ? 'offline' : 'error');
+    }
+  }, []);
+
   const check = useCallback(async (manual = false) => {
     // Never re-check once something is downloading or waiting to install.
     if (!canCheck(phaseRef.current, busy.current, updatesSupported)) return;
@@ -67,6 +77,9 @@ export function AppUpdateProvider({ children }: { children: ReactNode }) {
         const deferredId = await AsyncStorage.getItem(DEFER_KEY).catch(() => null);
         setDeferred(isDeferred(manual, deferredId, id));
         setPhase('available');
+        if (shouldAutoFetch(manual, phaseRef.current, updatesSupported)) {
+          await fetchAvailable();
+        }
       } else {
         setPhase('idle');
       }
@@ -75,7 +88,7 @@ export function AppUpdateProvider({ children }: { children: ReactNode }) {
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [fetchAvailable]);
 
   useEffect(() => {
     if (!updatesSupported) return;
@@ -87,20 +100,23 @@ export function AppUpdateProvider({ children }: { children: ReactNode }) {
   }, [check]);
 
   const download = useCallback(async () => {
-    if (!updatesSupported || phaseRef.current !== 'available') return;
-    setPhase('downloading');
+    if (!updatesSupported || phaseRef.current !== 'available' || busy.current) return;
+    busy.current = true;
     try {
-      const result = await Updates.fetchUpdateAsync();
-      setPhase(result.isNew ? 'ready' : 'idle');
-    } catch (error) {
-      setPhase(looksOffline(error) ? 'offline' : 'error');
+      await fetchAvailable();
+    } finally {
+      busy.current = false;
     }
-  }, []);
+  }, [fetchAvailable]);
 
   const install = useCallback(() => {
     if (!updatesSupported || phaseRef.current !== 'ready') return;
     const count = unsavedWorkCount();
     const { body, destructive } = installPrompt(count, { body: translate('upd.confirmBody'), unsaved: (n) => translate('upd.confirmUnsaved', { count: n }) });
+    if (count === 0) {
+      void Updates.reloadAsync().catch(() => setPhase('error'));
+      return;
+    }
     Alert.alert(translate('upd.confirmTitle'), body, [
       { text: translate('common.cancel'), style: 'cancel' },
       {

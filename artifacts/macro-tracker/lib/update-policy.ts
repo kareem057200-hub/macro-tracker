@@ -7,6 +7,10 @@ export const MIN_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export function canCheck(phase: UpdatePhase, busy: boolean, supported: boolean) {
   return supported && !busy && phase !== 'downloading' && phase !== 'ready';
 }
+/** Automatic checks download available updates in the background; manual checks keep the existing confirmation step. */
+export function shouldAutoFetch(manual: boolean, phase: UpdatePhase, supported: boolean) {
+  return supported && !manual && phase !== 'downloading' && phase !== 'ready';
+}
 export function foregroundCheckDue(now: number, lastCheck: number) {
   return now - lastCheck > MIN_CHECK_INTERVAL_MS;
 }

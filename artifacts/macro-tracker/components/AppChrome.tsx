@@ -73,10 +73,7 @@ export function UpdateBanner({ alwaysShow = false }: { alwaysShow?: boolean }) {
             {!alwaysShow ? <Btn label={t('upd.defer')} onPress={defer} /> : null}
           </>
         ) : phase === 'ready' ? (
-          <>
-            <Btn label={t('upd.install')} onPress={install} primary testID="update-install" />
-            {!alwaysShow ? <Btn label={t('common.later')} onPress={defer} /> : null}
-          </>
+          <Btn label={t('upd.install')} onPress={install} primary testID="update-install" />
         ) : phase === 'error' || phase === 'offline' ? (
           <Btn label={t('common.retry')} onPress={() => { void check(true); }} primary />
         ) : phase === 'idle' && alwaysShow ? (

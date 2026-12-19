@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canCheck, foregroundCheckDue, isDeferred, isProminent, installPrompt, MIN_CHECK_INTERVAL_MS } from '../lib/update-policy.ts';
+import { canCheck, foregroundCheckDue, isDeferred, isProminent, installPrompt, shouldAutoFetch, MIN_CHECK_INTERVAL_MS } from '../lib/update-policy.ts';
 
 test('no checks when unsupported, busy, downloading or ready', () => {
   assert.equal(canCheck('idle', false, true), true);
@@ -9,6 +9,13 @@ test('no checks when unsupported, busy, downloading or ready', () => {
   assert.equal(canCheck('downloading', false, true), false);
   assert.equal(canCheck('ready', false, true), false);
   assert.equal(canCheck('available', false, true), true);
+});
+test('only automatic supported checks fetch updates without a download already in progress', () => {
+  assert.equal(shouldAutoFetch(false, 'idle', true), true);
+  assert.equal(shouldAutoFetch(true, 'idle', true), false);
+  assert.equal(shouldAutoFetch(false, 'idle', false), false);
+  assert.equal(shouldAutoFetch(false, 'downloading', true), false);
+  assert.equal(shouldAutoFetch(false, 'ready', true), false);
 });
 test('foreground re-check throttled to the interval', () => {
   assert.equal(foregroundCheckDue(1000, 0), false);
