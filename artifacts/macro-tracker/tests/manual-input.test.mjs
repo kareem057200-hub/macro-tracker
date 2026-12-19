@@ -90,10 +90,12 @@ test('quick AI meals are not persisted as reusable custom foods', () => {
 
 test('product photo payload lets the server identify a single photo automatically', () => {
   assert.deepEqual(productPhotoAnalysisPayload('product-or-label-photo'), {
+    details: '',
     imageBase64: 'product-or-label-photo',
     imageMimeType: 'image/jpeg',
   });
   assert.deepEqual(productPhotoAnalysisPayload(''), {
+    details: '',
     imageBase64: undefined,
     imageMimeType: undefined,
   });

@@ -74,6 +74,7 @@ async function analyzeAutoPhoto(output: unknown) {
     headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `192.0.2.${++requestId}` },
     body: JSON.stringify({
       sessionConsent: true,
+      details: '',
       imageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
       imageMimeType: 'image/png',
     }),
@@ -167,7 +168,7 @@ test('one automatic product photo never accepts AI-only macros before web verifi
   for (const key of ['calories', 'protein', 'carbs', 'fat']) assert.equal(body[key], null);
   assert(productWebSearchCalls.length > 0);
   const request = lastRequest as { messages: Array<{ role: string; content: unknown }> };
-  assert.match(String(request.messages[0]?.content), /اقرأ العلامة التجارية من الشعار أو النص الظاهر/);
+  assert.match(String(request.messages[0]?.content), /اقرأ العلامة التجارية حرفيًا من الشعار أو النص الظاهر/);
   assert.match(String(request.messages[0]?.content), /لا تستنتج الشركة من فئة المنتج/);
 });
 

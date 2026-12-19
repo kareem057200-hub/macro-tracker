@@ -26,6 +26,7 @@ export interface ManualFields {
 
 export function productPhotoAnalysisPayload(photoBase64: string) {
   return {
+    details: '',
     imageBase64: photoBase64 || undefined,
     imageMimeType: photoBase64 ? 'image/jpeg' as const : undefined,
   };

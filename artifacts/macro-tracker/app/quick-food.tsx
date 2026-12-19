@@ -31,6 +31,7 @@ import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label
 
 const MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
 type Mode = 'text' | 'photo' | 'voice';
+type EntryMethod = Mode | 'barcode' | 'product' | 'library';
 type Analysis = FoodNutritionAnalysis & { portionGrams?: number; portionDescription?: string };
 
 const MODES: { key: Mode; label: string; icon: 'edit-3' | 'camera' | 'mic' }[] = [
@@ -67,7 +68,7 @@ export default function QuickFoodScreen() {
   const diaryDateRef = useRef(selectedDiaryDate);
   const initialMeal = MEALS.find((m) => m === params.meal) ?? 'وجبة خفيفة';
 
-  const [mode, setMode] = useState<Mode>('text');
+  const [mode, setMode] = useState<Mode | null>(null);
   const [description, setDescription] = useState('');
   const [photoNote, setPhotoNote] = useState('');
   const [photoUri, setPhotoUri] = useState('');
@@ -219,7 +220,8 @@ export default function QuickFoodScreen() {
   const analysisInput = (): { details: string; image?: string } | null => {
     if (mode === 'text') return description.trim() ? { details: description.trim() } : null;
     if (mode === 'voice') return transcript.trim() ? { details: transcript.trim() } : null;
-    return photoBase64 ? { details: photoNote.trim(), image: photoBase64 } : null;
+    if (mode === 'photo') return photoBase64 ? { details: photoNote.trim(), image: photoBase64 } : null;
+    return null;
   };
 
   const runAnalysis = async () => {
@@ -393,12 +395,19 @@ export default function QuickFoodScreen() {
     }
   };
 
-  const switchMode = (next: Mode) => {
+  const switchMode = (next: Mode | null) => {
     if (next === mode || busyRef.current) return;
     sessionRef.current += 1;
     void voice.stop(false);
     resetAnalysis();
     setMode(next);
+  };
+
+  const selectEntryMethod = (method: EntryMethod) => {
+    if (method === 'barcode') return router.push('/scan');
+    if (method === 'product') return router.push('/manual-food');
+    if (method === 'library') return router.push('/(tabs)/search');
+    switchMode(method);
   };
 
   const amountValue = parseDecimalInput(amount) ?? Number.NaN;
@@ -554,6 +563,14 @@ export default function QuickFoodScreen() {
       ))}
     </View>
   );
+  const entryMethods: { key: EntryMethod; title: string; description: string; icon: string }[] = [
+    { key: 'photo', title: tx('صورة الوجبة'), description: tx('صوّر طبقك لتقدير مكوناته'), icon: 'camera' },
+    { key: 'voice', title: tx('بالصوت'), description: tx('قل لنا وش أكلت'), icon: 'mic' },
+    { key: 'text', title: tx('اكتب وصفًا'), description: tx('اكتب الوجبة ومكوناتها'), icon: 'edit-3' },
+    { key: 'barcode', title: tx('امسح باركود'), description: tx('ابحث عن منتج معبأ'), icon: 'maximize' },
+    { key: 'product', title: tx('صورة منتج أو ملصق'), description: tx('استخراج بيانات العبوة'), icon: 'package' },
+    { key: 'library', title: tx('مكتبة الأغذية'), description: tx('اختر من المنتجات المحفوظة'), icon: 'search' },
+  ];
 
   return (
     <View style={logicalStyle([styles.screen, { backgroundColor: colors.background }])}>
@@ -561,7 +578,9 @@ export default function QuickFoodScreen() {
         <Pressable onPress={() => router.back()} style={logicalStyle(styles.close)} accessibilityLabel={tx('إغلاق')}>
           <Feather name="x" size={21} color={colors.foreground} />
         </Pressable>
-        <Text style={logicalStyle([styles.headerTitle, { color: colors.foreground }])}>{tx('إضافة سريعة')}</Text>
+        <Text style={logicalStyle([styles.headerTitle, { color: colors.foreground }])}>
+          {mode === null ? tx('سجّل وجبتك') : tx('تسجيل الوجبة')}
+        </Text>
       </View>
       <KeyboardAwareScrollViewCompat
         style={logicalStyle(styles.screen)}
@@ -569,7 +588,39 @@ export default function QuickFoodScreen() {
         bottomOffset={70}
         keyboardShouldPersistTaps="handled"
       >
-        <Heading title={tx('وش أكلت اليوم؟ 🍽️')} subtitle={tx('اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة.')} />
+        <Heading
+          title={mode ? tx('وش أكلت اليوم؟ 🍽️') : tx('سجّل وجبتك')}
+          subtitle={mode
+            ? tx('نقدّر الحصة بالغرام وتقدر تراجعها قبل الإضافة.')
+            : tx('اختر الطريقة الأسهل لك، وتقدر تراجع القيم قبل التسجيل.')}
+        />
+        {mode === null ? (
+          <Card style={logicalStyle(styles.entryChooser)}>
+            <Text style={logicalStyle([styles.entryChooserTitle, { color: colors.foreground }])}>{tx('كيف تحب تسجل وجبتك؟')}</Text>
+            <View style={logicalStyle(styles.entryMethodGrid)}>
+              {entryMethods.map((method) => (
+                <Pressable
+                  key={method.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${method.title}. ${method.description}`}
+                  onPress={() => selectEntryMethod(method.key)}
+                  style={logicalStyle(({ pressed }) => [
+                    styles.entryMethod,
+                    { backgroundColor: colors.muted, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                  ])}
+                  testID={`meal-entry-${method.key}`}
+                >
+                  <View style={logicalStyle([styles.entryMethodIcon, { backgroundColor: colors.card }])}>
+                    <Feather name={method.icon as React.ComponentProps<typeof Feather>['name']} size={18} color={colors.primary} />
+                  </View>
+                  <Text style={logicalStyle([styles.entryMethodTitle, { color: colors.foreground }])}>{method.title}</Text>
+                  <Text numberOfLines={2} style={logicalStyle([styles.entryMethodDescription, { color: colors.mutedForeground }])}>{method.description}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Card>
+        ) : (
+          <>
         <MotivationBanner topic="food" compact />
 
         <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])} accessibilityRole="tablist">
@@ -1072,6 +1123,18 @@ export default function QuickFoodScreen() {
             </Card>
           </>
         ) : null}
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy || transcribing || voice.recording}
+            onPress={() => switchMode(null)}
+            style={logicalStyle([styles.changeEntryMethod, { borderColor: colors.border, opacity: busy || transcribing || voice.recording ? 0.5 : 1 }])}
+            testID="choose-food-method-again"
+          >
+            <Feather name="grid" size={15} color={colors.primary} />
+            <Text style={logicalStyle([styles.changeEntryMethodText, { color: colors.primary }])}>{tx('اختَر طريقة تسجيل أخرى')}</Text>
+          </Pressable>
+          </>
+        )}
       </KeyboardAwareScrollViewCompat>
       {savedMessage ? (
         <View
@@ -1097,6 +1160,15 @@ const styles = StyleSheet.create({
   close: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800' },
   content: { paddingHorizontal: 20, gap: 16 },
+  entryChooser: { gap: 13 },
+  entryChooserTitle: { fontSize: 15, fontWeight: '800', textAlign: 'right' },
+  entryMethodGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 9 },
+  entryMethod: { flexBasis: '47%', flexGrow: 1, minHeight: 112, borderWidth: 1, borderRadius: 16, padding: 11, alignItems: 'flex-end', gap: 6 },
+  entryMethodIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  entryMethodTitle: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  entryMethodDescription: { fontSize: 10, lineHeight: 14, textAlign: 'right', writingDirection: 'rtl' },
+  changeEntryMethod: { minHeight: 38, borderWidth: 1, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12 },
+  changeEntryMethodText: { fontSize: 11, fontWeight: '800' },
   segment: { flexDirection: 'row-reverse', borderRadius: 15, padding: 4, gap: 4 },
   segmentItem: { flex: 1, minHeight: 40, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6 },
   segmentText: { fontSize: 13, fontWeight: '800' },

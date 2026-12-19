@@ -200,6 +200,7 @@ function QuickTile({
   onPress,
   testID,
   strong = false,
+  wide = false,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
@@ -207,6 +208,7 @@ function QuickTile({
   onPress: () => void;
   testID: string;
   strong?: boolean;
+  wide?: boolean;
 }) {
   useUiLanguage();
   const colors = useColors();
@@ -219,6 +221,7 @@ function QuickTile({
       testID={testID}
       style={logicalStyle(({ pressed }) => [
         styles.quickTile,
+        wide && styles.quickTileWide,
         {
           backgroundColor: strong ? colors.primary : colors.card,
           borderColor: strong ? colors.primary : colors.border,
@@ -226,11 +229,16 @@ function QuickTile({
         },
       ])}
     >
-      <View style={logicalStyle([styles.quickIcon, { backgroundColor: strong ? 'rgba(255,255,255,0.18)' : colors.secondary }])}>
-        <Feather name={icon} size={18} color={strong ? colors.primaryForeground : colors.secondaryForeground} />
+      <View style={logicalStyle(styles.quickWideContent)}>
+        <View style={logicalStyle([styles.quickIcon, { backgroundColor: strong ? 'rgba(255,255,255,0.18)' : colors.secondary }])}>
+          <Feather name={icon} size={18} color={strong ? colors.primaryForeground : colors.secondaryForeground} />
+        </View>
+        <View style={logicalStyle(styles.quickWideCopy)}>
+          <Text numberOfLines={1} style={logicalStyle([styles.quickLabel, { color: fg }])}>{label}</Text>
+          {sub ? <Text numberOfLines={1} style={logicalStyle([styles.quickSub, { color: strong ? colors.primaryForeground : colors.mutedForeground }])}>{sub}</Text> : null}
+        </View>
       </View>
-      <Text numberOfLines={1} style={logicalStyle([styles.quickLabel, { color: fg }])}>{label}</Text>
-      {sub ? <Text numberOfLines={1} style={logicalStyle([styles.quickSub, { color: strong ? colors.primaryForeground : colors.mutedForeground }])}>{sub}</Text> : null}
+      {wide ? <Feather name="arrow-left" size={18} color={fg} /> : null}
     </Pressable>
   );
 }
@@ -788,10 +796,15 @@ export default function TodayScreen() {
       />
 
       <View style={logicalStyle(styles.quickGrid)}>
-        <QuickTile strong icon="plus" label={tx('أضف أكل')} sub={tx('من مكتبة الأغذية')} onPress={() => router.push('/(tabs)/search')} testID="add-meal" />
-        <QuickTile icon="zap" label={tx('اكتب وش أكلت')} sub={tx('وصف سريع')} onPress={() => router.push('/quick-food')} testID="quick-add-food" />
-        <QuickTile icon="camera" label={tx('امسح باركود')} sub={tx('منتج معبأ')} onPress={() => router.push('/scan')} testID="scan-barcode" />
-        <QuickTile icon="image" label={tx('صوّر الملصق')} sub={tx('استخراج الماكروز')} onPress={() => router.push('/manual-food')} testID="analyze-product-photo" />
+        <QuickTile
+          strong
+          wide
+          icon="plus"
+          label={tx('سجّل وجبتك')}
+          sub={tx('اختر طريقة التسجيل التي تناسبك')}
+          onPress={() => router.push('/quick-food')}
+          testID="add-meal"
+        />
       </View>
 
       <NutritionTipPreview />
@@ -1116,6 +1129,9 @@ const styles = StyleSheet.create({
   calorieSummaryProgress: { height: 4, borderRadius: 2 },
   quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 21, padding: 14, gap: 7, alignItems: 'flex-end', minHeight: 108 },
+  quickTileWide: { flexBasis: '100%', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 82, paddingHorizontal: 17 },
+  quickWideContent: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  quickWideCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
   quickIcon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   quickSub: { fontSize: 12, textAlign: 'right' },
