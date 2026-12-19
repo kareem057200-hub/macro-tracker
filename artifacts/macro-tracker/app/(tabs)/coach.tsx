@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetch as expoFetch } from 'expo/fetch';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
@@ -124,7 +125,7 @@ function TypingIndicator() {
 
 export default function CoachScreen() {
   useUiLanguage();
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn } = useAuth();
   const owner = usePrivateOwner();
   const CONSENT_KEY = owner.key('macro-coach-consent-v1');
   const HISTORY_KEY = owner.key('macro-coach-history-v1');
@@ -153,7 +154,15 @@ export default function CoachScreen() {
   }, [reviewOwnerKey]);
 
   useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setMessages([]);
+      setConsent(false);
+      setReady(true);
+      return;
+    }
     let active = true;
+    setReady(false);
     Promise.all([AsyncStorage.getItem(CONSENT_KEY), AsyncStorage.getItem(HISTORY_KEY)])
       .then(([savedConsent, savedHistory]) => {
         if (!active) return;
@@ -172,10 +181,10 @@ export default function CoachScreen() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [CONSENT_KEY, HISTORY_KEY, isLoaded, isSignedIn]);
 
   const acceptConsent = async () => {
-    if (!owner.active()) return;
+    if (!isSignedIn || !owner.active()) return;
     try {
       await AsyncStorage.setItem(CONSENT_KEY, 'accepted');
       setConsent(true);
@@ -196,7 +205,7 @@ export default function CoachScreen() {
 
   const send = async (overrideText?: string) => {
     const text = (overrideText ?? input).trim();
-    if (!text || streaming || !consent) return;
+    if (!isSignedIn || !text || streaming || !consent) return;
 
     const currentMessages = [...messages];
     const userMessage: CoachMessage = { id: makeId(), role: 'user', content: text };
@@ -399,6 +408,45 @@ export default function CoachScreen() {
       </View>
     );
   };
+
+  if (isLoaded && isSignedIn === false) {
+    return (
+      <View style={logicalStyle([styles.consentScreen, { backgroundColor: colors.background, paddingTop: insets.top + 16 }])}>
+        <View style={logicalStyle(styles.coachHeader)}>
+          <View style={logicalStyle([styles.coachIcon, { backgroundColor: colors.accent }])}>
+            <Feather name="message-circle" size={22} color={colors.accentForeground} />
+          </View>
+          <Text style={logicalStyle([styles.coachTitle, { color: colors.foreground }])}>{tx('مستشارك الذكي')}</Text>
+          <Text style={logicalStyle([styles.coachSubtitle, { color: colors.mutedForeground }])}>
+            {tx('مساحة للأسئلة العامة عن الأكل والعادات الصحية')}
+          </Text>
+        </View>
+        <View style={logicalStyle([styles.guestCoachCard, { backgroundColor: colors.card, borderColor: colors.border }])}>
+          <Feather name="user-plus" size={25} color={colors.primary} />
+          <Text style={logicalStyle([styles.guestCoachTitle, { color: colors.foreground }])}>
+            {tx('المدرب الذكي يحتاج حسابًا مجانيًا')}
+          </Text>
+          <Text style={logicalStyle([styles.guestCoachBody, { color: colors.mutedForeground }])}>
+            {tx('أنشئ حسابًا مجانيًا لتسأل عن التغذية وتحصل على إرشادات تناسب استخدامك.')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/sign-up')}
+            style={logicalStyle(({ pressed }) => [
+              styles.guestCoachButton,
+              { backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 },
+            ])}
+            testID="guest-coach-signup"
+          >
+            <Text style={logicalStyle([styles.guestCoachButtonText, { color: colors.primaryForeground }])}>
+              {tx('إنشاء حساب مجاني')}
+            </Text>
+            <Feather name="arrow-left" size={17} color={colors.primaryForeground} />
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (!ready) {
     return (
@@ -643,6 +691,11 @@ export default function CoachScreen() {
 const styles = StyleSheet.create({
   loadingScreen: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   consentScreen: { flex: 1, paddingHorizontal: 20, justifyContent: 'center', gap: 20 },
+  guestCoachCard: { alignItems: 'center', gap: 14, borderRadius: 23, padding: 22, borderWidth: 1 },
+  guestCoachTitle: { fontSize: 19, fontWeight: '800', textAlign: 'center', writingDirection: 'rtl' },
+  guestCoachBody: { fontSize: 14, lineHeight: 23, textAlign: 'center', writingDirection: 'rtl' },
+  guestCoachButton: { width: '100%', minHeight: 50, borderRadius: 15, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 3 },
+  guestCoachButtonText: { fontSize: 14, fontWeight: '800' },
   coachHeader: { alignItems: 'center', gap: 8 },
   coachIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   coachTitle: { fontSize: 24, fontWeight: '800', textAlign: 'center' },

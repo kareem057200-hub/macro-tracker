@@ -2,9 +2,40 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   accountProgressPhotoUris,
+  deleteAccountBeforeReminderCleanup,
   isAccountOwnedStorageKey,
   startupIdentityBelongsToUser,
 } from '../lib/account-deletion-policy.ts';
+
+test('account deletion failure never cancels local reminders', async () => {
+  let cancelled = false;
+  await assert.rejects(
+    deleteAccountBeforeReminderCleanup(
+      async () => { throw new Error('server unavailable'); },
+      async () => { cancelled = true; },
+    ),
+    /server unavailable/,
+  );
+  assert.equal(cancelled, false);
+});
+
+test('local reminders are cancelled only after server deletion succeeds', async () => {
+  const order = [];
+  const result = await deleteAccountBeforeReminderCleanup(
+    async () => { order.push('server'); },
+    async () => { order.push('reminders'); },
+  );
+  assert.deepEqual(order, ['server', 'reminders']);
+  assert.deepEqual(result, { reminderCleanupFailed: false });
+});
+
+test('reminder cleanup failure does not turn a successful server deletion into failure', async () => {
+  const result = await deleteAccountBeforeReminderCleanup(
+    async () => {},
+    async () => { throw new Error('notification service unavailable'); },
+  );
+  assert.deepEqual(result, { reminderCleanupFailed: true });
+});
 
 test('account deletion selects only keys owned by the current account', () => {
   const ownId = 'user_abc';

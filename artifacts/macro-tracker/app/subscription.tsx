@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/expo';
 import { redeemAccessCoupon } from '@workspace/api-client-react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView as NativeKeyboardAvoidingView } from 'react-native-keyboard-controller';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { ActionButton, Card, Heading, Page } from '@/components/MacroUI';
@@ -23,6 +23,9 @@ import { billingTestNotice } from '@/lib/billing-config';
 import { beginSubscriptionCheckout } from '@/lib/subscription-checkout';
 import { verificationMessage } from '@/lib/subscription-verification';
 type Notice = { tone: 'ok' | 'warn' | 'error'; text: string } | null;
+
+const PRIVACY_POLICY_URL = 'https://njaarjeedamalm.blogspot.com/2026/10/blog-post.html';
+const TERMS_OF_USE_URL = 'https://njaarjeedamalm.blogspot.com/2026/12/blog-post.html';
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -116,6 +119,38 @@ export default function SubscriptionScreen() {
     }
   };
 
+  const openLegalLink = (url: string) => {
+    void Linking.openURL(url).catch(() => {
+      Alert.alert(tx('تعذر فتح الرابط'), tx('تحقق من اتصالك ثم حاول مجددًا.'));
+    });
+  };
+
+  const legalLinks = (
+    <View style={logicalStyle(styles.legalLinks)} testID="subscription-legal-links">
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={tx('سياسة الخصوصية')}
+        accessibilityHint={tx('يفتح في المتصفح')}
+        onPress={() => openLegalLink(PRIVACY_POLICY_URL)}
+        style={({ pressed }) => [styles.legalLink, { opacity: pressed ? 0.7 : 1 }]}
+        testID="privacy-policy-link"
+      >
+        <Text style={logicalStyle([styles.legalLinkText, { color: colors.primary }])}>{tx('سياسة الخصوصية')}</Text>
+      </Pressable>
+      <Text style={logicalStyle([styles.legalSeparator, { color: colors.mutedForeground }])}>•</Text>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={tx('شروط الاستخدام')}
+        accessibilityHint={tx('يفتح في المتصفح')}
+        onPress={() => openLegalLink(TERMS_OF_USE_URL)}
+        style={({ pressed }) => [styles.legalLink, { opacity: pressed ? 0.7 : 1 }]}
+        testID="terms-of-use-link"
+      >
+        <Text style={logicalStyle([styles.legalLinkText, { color: colors.primary }])}>{tx('شروط الاستخدام')}</Text>
+      </Pressable>
+    </View>
+  );
+
   const redeemCoupon = async () => {
     const code = couponCode.trim().toUpperCase();
     if (!code || couponBusy) return;
@@ -172,6 +207,7 @@ export default function SubscriptionScreen() {
           <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{tx('يرتبط الاشتراك بحسابك حتى يبقى معك على أي جهاز. أنشئ حسابًا مجانيًا قبل الشراء.')}</Text>
           <ActionButton title={tx('إنشاء حساب مجاني')} onPress={() => router.push('/sign-up')} testID="subscription-sign-up" />
         </Card>
+        {legalLinks}
       </Page>
     );
   }
@@ -356,6 +392,7 @@ export default function SubscriptionScreen() {
         ) : null}
         <Text style={logicalStyle([styles.small, { color: colors.mutedForeground }])}>{tx('يتم تفعيل الميزات فقط بعد تأكيد الخادم لاشتراكك.')}</Text>
       </Card>
+      {legalLinks}
 
       <Modal visible={isTest && confirmPkg !== null} transparent animationType="fade" onRequestClose={() => setConfirmPkg(null)}>
         <View style={logicalStyle(styles.overlay)}>
@@ -401,6 +438,10 @@ const styles = StyleSheet.create({
   planName: { fontFamily: 'Inter_600SemiBold', fontSize: 15, textAlign: 'right' },
   price: { fontFamily: 'Inter_700Bold', fontSize: 16 },
   couponInput: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, marginBottom: 10, fontFamily: 'Inter_600SemiBold', fontSize: 16, textAlign: 'center' },
+  legalLinks: { flexDirection: 'row-reverse', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
+  legalLink: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 4 },
+  legalLinkText: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', textAlign: 'center' },
+  legalSeparator: { fontSize: 12 },
   overlay: { flex: 1, backgroundColor: 'rgba(20,22,18,0.45)', justifyContent: 'center', padding: 24 },
   modal: { borderRadius: 20, padding: 20, gap: 12, alignItems: 'stretch' },
   modalActions: { flexDirection: 'row-reverse', gap: 10 },

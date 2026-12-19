@@ -1,5 +1,18 @@
 import { parseStartupOfflineIdentity } from './startup-offline-identity';
 
+export async function deleteAccountBeforeReminderCleanup(
+  deleteAccount: () => Promise<unknown>,
+  cancelReminders: () => Promise<void>,
+): Promise<{ reminderCleanupFailed: boolean }> {
+  await deleteAccount();
+  try {
+    await cancelReminders();
+    return { reminderCleanupFailed: false };
+  } catch {
+    return { reminderCleanupFailed: true };
+  }
+}
+
 export function isAccountOwnedStorageKey(key: string, userId: string): boolean {
   if (!userId) return false;
   const diaryPrefix = `macro-tracker-local-v1:user:${userId}`;

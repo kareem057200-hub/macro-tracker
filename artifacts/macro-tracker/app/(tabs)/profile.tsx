@@ -54,6 +54,7 @@ import { useThemePreference, type AccentChoice, type DashboardLayout, type Theme
 import { StepActivityCard } from '@/components/StepActivity';
 import { cancelAllPersonalReminderNotifications } from '@/lib/local-reminders';
 import { clearDeletedAccountLocalData } from '@/lib/account-local-data';
+import { deleteAccountBeforeReminderCleanup } from '@/lib/account-deletion-policy';
 
 const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'navy', title: 'الكحلي والسماوي' },
@@ -233,8 +234,10 @@ export default function ProgressScreen() {
     setAccountDeleteError('');
     let deletionSucceeded = false;
     try {
-      await cancelAllPersonalReminderNotifications();
-      await deleteAccountRequest();
+      const { reminderCleanupFailed } = await deleteAccountBeforeReminderCleanup(
+        deleteAccountRequest,
+        cancelAllPersonalReminderNotifications,
+      );
       try {
         await clearDeletedAccountLocalData(userId);
       } catch {
@@ -245,6 +248,12 @@ export default function ProgressScreen() {
       setAccountDeleteStep(0);
       setAccountDeleteBusy(false);
       await signOut().catch(() => undefined);
+      if (reminderCleanupFailed) {
+        Alert.alert(
+          tx('تم حذف الحساب'),
+          tx('تم حذف الحساب، لكن تعذر إلغاء بعض التذكيرات على هذا الجهاز. أوقفها من إعدادات التذكيرات في التطبيق.'),
+        );
+      }
       router.replace('/sign-in');
     } catch {
       setAccountDeleteError(i18n.t('account.deleteError'));
