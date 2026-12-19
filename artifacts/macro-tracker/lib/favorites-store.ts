@@ -17,6 +17,7 @@ export class FavoritesStore {
   private document: Document = { version: 2, entries: [], pending: [], sequence: 0 };
   private writes: Promise<unknown> = Promise.resolve();
   private syncing = false;
+  private blockedOperations = new Set<number>();
   ready = false;
   status: FavoritesStatus = 'local';
   private stopped = false;
@@ -26,6 +27,7 @@ export class FavoritesStore {
     private storage: Storage,
     private send: (entries: FavoriteEntry[]) => Promise<FavoritesSyncResponse>,
     private changed: () => void,
+    private syncEnabled = true,
   ) {
     this.key = `macro-tracker-favorites-v2:${userId ? `user:${userId}` : 'guest'}`;
   }
@@ -96,32 +98,70 @@ export class FavoritesStore {
         entries: [...this.document.entries.filter((value) => value.key !== key), entry] });
     });
   }
-  async sync() {
-    if (!this.userId || !this.ready || this.syncing || this.stopped) return;
+  private statusCode(error: unknown): number | null {
+    if (!error || typeof error !== 'object') return null;
+    const value = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } };
+    const status = [value.status, value.statusCode, value.response?.status]
+      .find((item) => typeof item === 'number' && Number.isInteger(item));
+    return typeof status === 'number' ? status : null;
+  }
+  private async sendBatch(entries: Pending[]): Promise<{ entries: FavoritesSyncResponse['entries'] | null; accepted: number[]; rejected: number[] }> {
+    const upload = entries.map(({ operation: _, ...entry }) => ({
+      ...entry, food: entry.food ? {
+        ...entry.food, image: entry.food.image?.startsWith('https://') ? entry.food.image : undefined,
+      } : null,
+    }));
+    try {
+      const response = await this.send(upload);
+      return { entries: response.entries, accepted: entries.map((entry) => entry.operation), rejected: [] };
+    } catch (error) {
+      if (this.statusCode(error) !== 400) throw error;
+      if (entries.length === 1) {
+        return { entries: null, accepted: [], rejected: [entries[0].operation] };
+      }
+      const midpoint = Math.ceil(entries.length / 2);
+      const left = await this.sendBatch(entries.slice(0, midpoint));
+      const right = await this.sendBatch(entries.slice(midpoint));
+      return {
+        entries: right.entries ?? left.entries,
+        accepted: [...left.accepted, ...right.accepted],
+        rejected: [...left.rejected, ...right.rejected],
+      };
+    }
+  }
+  private async applyResponse(sent: Pending[], response: FavoritesSyncResponse['entries']) {
+    await this.enqueue(async () => {
+      const acknowledged = new Set(sent.map((entry) => entry.operation));
+      const revisions = new Map(response.map((entry) => [entry.key, entry.revision]));
+      const sentKeys = new Set(sent.map((entry) => entry.key));
+      const pending = this.document.pending.filter((entry) => !acknowledged.has(entry.operation))
+        .map((entry) => sentKeys.has(entry.key) ? {
+          ...entry, revision: revisions.get(entry.key) ?? entry.revision,
+        } : entry);
+      await this.persist({ ...this.document, entries: response, pending });
+    });
+  }
+  async sync(retryBlocked = false) {
+    if (!this.syncEnabled || !this.userId || !this.ready || this.syncing || this.stopped) return;
+    if (retryBlocked) this.blockedOperations.clear();
     this.syncing = true;
     this.status = 'syncing';
     this.changed();
     try {
       await this.writes;
-      const sent = this.document.pending.slice(0, 300);
-      // Local image URIs are not portable and must never be uploaded.
-      const response = await this.send(sent.map(({ operation: _, ...entry }) => ({
-        ...entry, food: entry.food ? {
-          ...entry.food, image: entry.food.image?.startsWith('https://') ? entry.food.image : undefined,
-        } : null,
-      })));
-      if (this.stopped) return;
-      await this.enqueue(async () => {
-        const acknowledged = new Set(sent.map((entry) => entry.operation));
-        const revisions = new Map(response.entries.map((entry) => [entry.key, entry.revision]));
-        const sentKeys = new Set(sent.map((entry) => entry.key));
-        const pending = this.document.pending.filter((entry) => !acknowledged.has(entry.operation))
-          .map((entry) => sentKeys.has(entry.key) ? {
-            ...entry, revision: revisions.get(entry.key) ?? entry.revision,
-          } : entry);
-        await this.persist({ ...this.document, entries: response.entries, pending });
-        this.status = pending.length ? 'syncing' : 'synced';
-      });
+      let pending = this.document.pending.filter((entry) => !this.blockedOperations.has(entry.operation));
+      for (let offset = 0; offset < pending.length; offset += 300) {
+        if (this.stopped) return;
+        const batch = pending.slice(offset, offset + 300);
+        const result = await this.sendBatch(batch);
+        for (const operation of result.rejected) this.blockedOperations.add(operation);
+        if (result.entries) await this.applyResponse(
+          batch.filter((entry) => result.accepted.includes(entry.operation)),
+          result.entries,
+        );
+      }
+      pending = this.document.pending;
+      this.status = pending.length ? 'error' : 'synced';
     } catch {
       if (!this.stopped) this.status = 'error';
     } finally {

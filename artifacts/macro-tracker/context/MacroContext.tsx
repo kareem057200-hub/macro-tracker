@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
-import { buildWorkoutSets } from '@/lib/workout-set-targets';
+import { buildWorkoutSets, MAX_SETS } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
 import { compactDiaryEntries, compactDiaryFood, shouldSaveAsCustomFood } from '@/lib/diary-food';
 import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
@@ -390,7 +390,7 @@ function createLocalId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function MacroProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
+export function MacroProvider({ children, userId, offlineMode = false }: { children: ReactNode; userId: string | null; offlineMode?: boolean }) {
   useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -402,7 +402,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [, rerender] = useState(0);
   const [guestAvailable, setGuestAvailable] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
-  const [profileTransferPending, setProfileTransferPending] = useState(Boolean(userId));
+  const [profileTransferPending, setProfileTransferPending] = useState(Boolean(userId && !offlineMode));
   const [profileTransferAttempt, setProfileTransferAttempt] = useState(0);
   const profileTransferInFlight = useRef(false);
   const profileTransferAppliedByThisMount = useRef(false);
@@ -423,7 +423,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
     };
     return new DiaryStore(userId ? `${STORAGE_KEY}:user:${userId}` : GUEST_STORAGE_KEY,
-      diaryStorage, emptySnapshot(), validateSnapshot, userId ? {
+      diaryStorage, emptySnapshot(), validateSnapshot, userId && !offlineMode ? {
         get: async () => getAccountSync({ headers: await headers() }),
         put: async (snapshot, version) => saveAccountSync({
           protocol: 2, expectedUpdatedAt: version, snapshot,
@@ -449,10 +449,10 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [loadSlow, setLoadSlow] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [syncFailureStage, setSyncFailureStage] = useState<SyncFailureStage | null>(null);
-  const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
+  const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId && !offlineMode ? 'syncing' : 'local');
   useEffect(() => {
     let active = true;
-    if (!userId) {
+    if (!userId || offlineMode) {
       setProfileTransferPending(false);
       return () => { active = false; };
     }
@@ -472,10 +472,11 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         if (active) setProfileTransferPending(false);
       });
     return () => { active = false; };
-  }, [userId, clerkUserLoaded, accountEmail]);
+  }, [userId, clerkUserLoaded, accountEmail, offlineMode]);
 
   useEffect(() => {
     if (
+      offlineMode ||
       !userId ||
       !accountEmail ||
       !profileTransferPending ||
@@ -534,10 +535,11 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     syncStatus,
     profileTransferAttempt,
     store,
+    offlineMode,
   ]);
 
   useEffect(() => {
-    if (!userId || !accountEmail || !ready || syncStatus !== 'synced' || !personalProfile) return;
+    if (offlineMode || !userId || !accountEmail || !ready || syncStatus !== 'synced' || !personalProfile) return;
     void AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY).then((raw) => {
       const draft = parseOnboardingProfileDraft(raw);
       if (draft && matchesOnboardingProfileEmail(draft, accountEmail)) {
@@ -545,7 +547,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       }
       return undefined;
     }).catch(() => {});
-  }, [userId, accountEmail, ready, syncStatus, personalProfile]);
+  }, [userId, accountEmail, ready, syncStatus, personalProfile, offlineMode]);
 
   useEffect(() => {
     if (ready) { startupMark('diary'); setLoadSlow(false); return; }
@@ -600,7 +602,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   };
   useEffect(() => {
     store.start();
-    void store.load().then(() => store.sync());
+    void store.load().then(() => offlineMode ? undefined : store.sync());
     const timer = setInterval(() => { void store.sync(); }, 15000);
     const sub = AppState.addEventListener('change', state => { if (state === 'active') void store.sync(); });
     let active = true;
@@ -613,13 +615,13 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     void AsyncStorage.getItem(PRODUCT_LIBRARY_STORAGE_KEY).then(raw => {
       if (active && raw) { const products = JSON.parse(raw); if (Array.isArray(products)) setProductLibrary(products); }
     }).catch(() => {}); // Public search cache only; never user data.
-    if (userId) {
+    if (userId && !offlineMode) {
       void Promise.all([readGuestSnapshot(), AsyncStorage.getItem(`${store.key}:guest-choice`)]).then(([raw, choice]) => {
         if (active && raw && !choice) setGuestAvailable(true);
       }).catch(() => {});
     }
     return () => { active = false; store.stop(); clearInterval(timer); sub.remove(); };
-  }, [store, userId]);
+  }, [store, userId, offlineMode]);
 
   const snapshot = useMemo<MacroSnapshot>(() => ({
     _deleted: store.current._deleted,
@@ -893,6 +895,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         ...current,
         exercises: current.exercises.map((exercise) => {
           if (exercise.id !== exerciseId) return exercise;
+          if (exercise.sets.length >= MAX_SETS) return exercise;
           const previous = exercise.sets[exercise.sets.length - 1];
           return {
             ...exercise,
