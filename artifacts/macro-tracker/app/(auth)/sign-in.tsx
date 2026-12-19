@@ -16,8 +16,14 @@ import {
   View,
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
+import {
+  authRequestErrorMessage,
+  googleAuthDiagnosticCode,
+  googleAuthDiagnosticMessage,
+  googleAuthResultDiagnostic,
+  type GoogleAuthFailureStage,
+} from '@/lib/auth-errors';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
-import { authRequestErrorMessage, googleAuthDiagnosticCode } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -105,6 +111,7 @@ export default function SignInScreen() {
   const signInWithGoogle = async () => {
     setGoogleBusy(true);
     setMessage('');
+    let failureStage: GoogleAuthFailureStage = 'oauth_flow';
     try {
       const result = await startSSOFlow({
         strategy: 'oauth_google',
@@ -112,6 +119,7 @@ export default function SignInScreen() {
       });
       const { createdSessionId, setActive } = result;
       if (createdSessionId && setActive) {
+        failureStage = 'session_activation';
         await setActive({
           session: createdSessionId,
           navigate: async ({ session }) => {
@@ -123,7 +131,10 @@ export default function SignInScreen() {
           },
         });
       } else {
+        const diagnostic = googleAuthResultDiagnostic(result);
         console.info('[Google auth]', {
+          stage: diagnostic.stage,
+          diagnosticCode: diagnostic.code,
           browserResult: result.authSessionResult?.type ?? 'not_started',
           signInStatus: result.signIn?.status,
           signUpStatus: result.signUp?.status,
@@ -132,8 +143,8 @@ export default function SignInScreen() {
       }
     } catch (error) {
       const diagnosticCode = googleAuthDiagnosticCode(error);
-      console.info('[Google auth] sign-in flow failed', { diagnosticCode });
-      setMessage(tx('تعذر بدء تسجيل الدخول عبر Google. رمز التشخيص: {0}. أرسل الرمز لنا.', diagnosticCode));
+      console.info('[Google auth] sign-in flow failed', { stage: failureStage, diagnosticCode });
+      setMessage(googleAuthDiagnosticMessage(failureStage, diagnosticCode));
     } finally {
       setGoogleBusy(false);
     }

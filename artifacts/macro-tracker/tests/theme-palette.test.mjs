@@ -16,8 +16,7 @@ function contrastRatio(foreground, background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-test('citrus pulse has complete, readable light and dark palettes', () => {
-  const palette = colors.themes.citrusPulse;
+test('new palettes have complete, readable light and dark semantic tokens', () => {
   const readablePairs = [
     ['foreground', 'background'],
     ['cardForeground', 'card'],
@@ -27,28 +26,47 @@ test('citrus pulse has complete, readable light and dark palettes', () => {
     ['mutedForeground', 'muted'],
   ];
 
-  for (const mode of ['light', 'dark']) {
-    for (const [foregroundKey, backgroundKey] of readablePairs) {
-      const ratio = contrastRatio(palette[mode][foregroundKey], palette[mode][backgroundKey]);
-      assert.ok(ratio >= 4.5, `${mode} ${foregroundKey} on ${backgroundKey} contrast is ${ratio.toFixed(2)}:1`);
-    }
+  const requiredTokens = [
+    'text', 'tint', 'background', 'foreground', 'card', 'cardForeground',
+    'primary', 'primaryForeground', 'secondary', 'secondaryForeground',
+    'muted', 'mutedForeground', 'accent', 'accentForeground', 'destructive',
+    'destructiveForeground', 'border', 'input', 'protein', 'carbs', 'fat',
+  ];
 
-    for (const macroColor of ['protein', 'carbs', 'fat']) {
-      const ratio = contrastRatio(palette[mode][macroColor], palette[mode].card);
-      assert.ok(ratio >= 3, `${mode} ${macroColor} contrast is ${ratio.toFixed(2)}:1`);
+  for (const themeId of ['obsidian', 'rosewood']) {
+    const palette = colors.themes[themeId];
+    assert.ok(palette, `Missing selectable theme ${themeId}`);
+    for (const mode of ['light', 'dark']) {
+      for (const token of requiredTokens) {
+        assert.match(palette[mode][token], /^#[0-9a-f]{6}$/i, `${themeId}.${mode}.${token} must be a hex token`);
+      }
+      for (const [foregroundKey, backgroundKey] of readablePairs) {
+        const ratio = contrastRatio(palette[mode][foregroundKey], palette[mode][backgroundKey]);
+        assert.ok(ratio >= 4.5, `${themeId} ${mode} ${foregroundKey} on ${backgroundKey} contrast is ${ratio.toFixed(2)}:1`);
+      }
+      for (const macroColor of ['protein', 'carbs', 'fat']) {
+        const ratio = contrastRatio(palette[mode][macroColor], palette[mode].card);
+        assert.ok(ratio >= 3, `${themeId} ${mode} ${macroColor} contrast is ${ratio.toFixed(2)}:1`);
+      }
     }
   }
 });
 
-test('new visual identity is selectable, localized, and leaves the default intact', () => {
+test('new themes are selectable and localized, and the default palette is unchanged', () => {
   const profileScreen = fs.readFileSync(new URL('../app/(tabs)/profile.tsx', import.meta.url), 'utf8');
   const sourceKeys = JSON.parse(fs.readFileSync(new URL('../lib/i18n-source-keys.json', import.meta.url), 'utf8'));
   const english = JSON.parse(fs.readFileSync(new URL('../lib/i18n-en.json', import.meta.url), 'utf8'));
 
-  assert.match(profileScreen, /id: 'citrusPulse'/);
-  for (const label of ['نبض الحمضيات', 'ليموني حيوي مع درجات غابة عميقة']) {
-    assert.ok(sourceKeys.includes(label), `Missing source key: ${label}`);
-    assert.ok(english[label], `Missing English translation: ${label}`);
+  for (const [id, labels] of Object.entries({
+    obsidian: ['أسود سبج', 'أسود حقيقي بلمسات فضية هادئة'],
+    rosewood: ['خشب الورد', 'وردي توتي عميق ولمسات دافئة'],
+  })) {
+    assert.match(profileScreen, new RegExp(`id: '${id}'`), `${id} must appear in the profile theme picker`);
+    for (const label of labels) {
+      assert.ok(sourceKeys.includes(label), `Missing Arabic source key: ${label}`);
+      assert.ok(english[label], `Missing English translation: ${label}`);
+    }
   }
+  assert.equal(colors.themes.charcoalGold.light.background, '#f5f1e8');
   assert.equal(colors.themes.charcoalGold.dark.background, '#171614');
 });

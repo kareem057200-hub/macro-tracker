@@ -10,7 +10,13 @@ import {
   productPhotoAnalysisPayload,
   rankProductMatches,
 } from '../lib/manual-food-analysis.ts';
-import { authRequestErrorMessage, googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
+import {
+  authRequestErrorMessage,
+  googleAuthDiagnosticCode,
+  googleAuthDiagnosticMessage,
+  googleAuthResultDiagnostic,
+  passwordResetErrorMessage,
+} from '../lib/auth-errors.ts';
 import { stableQuickFoodId } from '../lib/quick-food-id.ts';
 
 test('quick food IDs stay stable for identical nutrition and change when values change', () => {
@@ -220,4 +226,29 @@ test('Google auth diagnostics expose only an error code or HTTP status', () => {
   assert.equal(googleAuthDiagnosticCode({ response: { status: 400 } }), 'http_400');
   assert.equal(googleAuthDiagnosticCode(new TypeError('private URL')), 'network_error');
   assert.equal(googleAuthDiagnosticCode({ code: 'private detail with spaces', message: 'secret' }), 'unknown');
+});
+
+test('Google auth diagnostics show the observed stage and a safe reason', () => {
+  const responseFailure = googleAuthDiagnosticMessage('oauth_flow', 'http_403');
+  assert.match(responseFailure, /في مرحلة/);
+  assert.match(responseFailure, /HTTP 403/);
+  assert.match(responseFailure, /http_403/);
+  assert.doesNotMatch(responseFailure, /https?:|token|private/i);
+
+  const sessionFailure = googleAuthDiagnosticMessage('session_activation', 'network_error');
+  assert.match(sessionFailure, /تفعيل جلسة الدخول/);
+  assert.match(sessionFailure, /الاتصال/);
+
+  assert.deepEqual(googleAuthResultDiagnostic({ authSessionResult: { type: 'cancel' } }), {
+    stage: 'oauth_flow',
+    code: 'browser_cancelled',
+  });
+  assert.deepEqual(googleAuthResultDiagnostic({ signIn: { status: 'needs_second_factor' } }), {
+    stage: 'account_requirements',
+    code: 'needs_second_factor',
+  });
+  assert.deepEqual(googleAuthResultDiagnostic({ signUp: { status: 'missing_requirements' } }), {
+    stage: 'account_requirements',
+    code: 'missing_requirements',
+  });
 });

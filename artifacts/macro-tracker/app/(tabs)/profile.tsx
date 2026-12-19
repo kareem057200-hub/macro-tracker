@@ -61,6 +61,8 @@ const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'graphite', title: 'الرمادي الأنيق' },
   { id: 'charcoalGold', title: 'فحمي وذهبي', note: 'المظهر الافتراضي · فحمي عميق ولمسات ذهبية' },
   { id: 'citrusPulse', title: 'نبض الحمضيات', note: 'ليموني حيوي مع درجات غابة عميقة' },
+  { id: 'obsidian', title: 'أسود سبج', note: 'أسود حقيقي بلمسات فضية هادئة' },
+  { id: 'rosewood', title: 'خشب الورد', note: 'وردي توتي عميق ولمسات دافئة' },
 ];
 
 const THEME_MODE_OPTIONS: { id: ThemeMode; title: string; icon: 'smartphone' | 'sun' | 'moon' }[] = [

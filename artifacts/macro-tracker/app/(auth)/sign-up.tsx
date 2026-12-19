@@ -17,8 +17,14 @@ import {
   View,
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
+import {
+  authRequestErrorMessage,
+  googleAuthDiagnosticCode,
+  googleAuthDiagnosticMessage,
+  googleAuthResultDiagnostic,
+  type GoogleAuthFailureStage,
+} from '@/lib/auth-errors';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
-import { authRequestErrorMessage, googleAuthDiagnosticCode } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 import { useMacro } from '@/context/MacroContext';
 import { ONBOARDING_PROFILE_DRAFT_KEY, type OnboardingProfileDraft } from '@/lib/onboarding-profile-transfer';
@@ -118,6 +124,7 @@ export default function SignUpScreen() {
   const signUpWithGoogle = async () => {
     setGoogleBusy(true);
     setMessage('');
+    let failureStage: GoogleAuthFailureStage = 'oauth_flow';
     try {
       const result = await startSSOFlow({
         strategy: 'oauth_google',
@@ -125,6 +132,7 @@ export default function SignUpScreen() {
       });
       const { createdSessionId, setActive } = result;
       if (createdSessionId && setActive) {
+        failureStage = 'session_activation';
         await setActive({
           session: createdSessionId,
           navigate: async ({ session }) => {
@@ -136,7 +144,10 @@ export default function SignUpScreen() {
           },
         });
       } else {
+        const diagnostic = googleAuthResultDiagnostic(result);
         console.info('[Google auth]', {
+          stage: diagnostic.stage,
+          diagnosticCode: diagnostic.code,
           browserResult: result.authSessionResult?.type ?? 'not_started',
           signInStatus: result.signIn?.status,
           signUpStatus: result.signUp?.status,
@@ -145,8 +156,8 @@ export default function SignUpScreen() {
       }
     } catch (error) {
       const diagnosticCode = googleAuthDiagnosticCode(error);
-      console.info('[Google auth] sign-up flow failed', { diagnosticCode });
-      setMessage(tx('تعذر إنشاء الحساب عبر Google. رمز التشخيص: {0}. أرسل الرمز لنا.', diagnosticCode));
+      console.info('[Google auth] sign-up flow failed', { stage: failureStage, diagnosticCode });
+      setMessage(googleAuthDiagnosticMessage(failureStage, diagnosticCode));
     } finally {
       setGoogleBusy(false);
     }

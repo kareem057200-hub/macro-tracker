@@ -223,6 +223,42 @@ const colors = {
         protein: '#9bd7a4', carbs: '#f3bd65', fat: '#ff9a8d',
       },
     },
+    obsidian: {
+      light: {
+        text: '#24272b', tint: '#4b535e', background: '#f1f2f3', foreground: '#24272b',
+        card: '#fcfcfd', cardForeground: '#24272b', primary: '#343a42', primaryForeground: '#ffffff',
+        secondary: '#e3e6e9', secondaryForeground: '#343a42', muted: '#e9ebed', mutedForeground: '#5c636b',
+        accent: '#dfe4e8', accentForeground: '#343a42', destructive: '#b83c43',
+        destructiveForeground: '#ffffff', border: '#d2d6da', input: '#c2c8ce',
+        protein: '#356d55', carbs: '#8b5a16', fat: '#a94442',
+      },
+      dark: {
+        text: '#f1f3f5', tint: '#d3d9df', background: '#050607', foreground: '#f1f3f5',
+        card: '#111315', cardForeground: '#f1f3f5', primary: '#d5dbe1', primaryForeground: '#14171a',
+        secondary: '#202428', secondaryForeground: '#e8ebee', muted: '#1b1e21', mutedForeground: '#b1b8bf',
+        accent: '#292e33', accentForeground: '#edf0f2', destructive: '#ff8b91',
+        destructiveForeground: '#351215', border: '#353a40', input: '#454c53',
+        protein: '#88c9a4', carbs: '#edbd6c', fat: '#f08e91',
+      },
+    },
+    rosewood: {
+      light: {
+        text: '#39252e', tint: '#a84c6d', background: '#fbf2f5', foreground: '#39252e',
+        card: '#fffafd', cardForeground: '#39252e', primary: '#963c5d', primaryForeground: '#ffffff',
+        secondary: '#f0dfe6', secondaryForeground: '#603247', muted: '#f1e8ec', mutedForeground: '#705b64',
+        accent: '#f2dce5', accentForeground: '#71354d', destructive: '#aa303c',
+        destructiveForeground: '#ffffff', border: '#e4d1d9', input: '#d7bdc8',
+        protein: '#39725d', carbs: '#875315', fat: '#a34055',
+      },
+      dark: {
+        text: '#f7edf1', tint: '#ef9ab6', background: '#201218', foreground: '#f7edf1',
+        card: '#2c1922', cardForeground: '#f7edf1', primary: '#ed9ab5', primaryForeground: '#351a27',
+        secondary: '#3e2431', secondaryForeground: '#f6e8ee', muted: '#34212a', mutedForeground: '#d1b8c2',
+        accent: '#4a2a39', accentForeground: '#f9eaf0', destructive: '#ff8b91',
+        destructiveForeground: '#351215', border: '#563746', input: '#694354',
+        protein: '#8ed0ad', carbs: '#edbd6c', fat: '#f08eaa',
+      },
+    },
   },
 
   // Border radius (in px). Sync from the sibling web artifact's --radius

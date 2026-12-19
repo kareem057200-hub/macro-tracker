@@ -14,6 +14,8 @@ type ErrorLike = {
   name?: string;
 };
 
+export type GoogleAuthFailureStage = 'oauth_flow' | 'session_activation' | 'account_requirements';
+
 export function authErrorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return '';
   const e = error as ErrorLike;
@@ -34,6 +36,81 @@ export function googleAuthDiagnosticCode(error: unknown): string {
   if (typeof status === 'number') return `http_${status}`;
   if (e.name === 'TypeError') return 'network_error';
   return 'unknown';
+}
+
+type GoogleAuthResultLike = {
+  authSessionResult?: { type: string } | null;
+  signIn?: { status: string | null };
+  signUp?: { status: string | null };
+};
+
+export function googleAuthResultDiagnostic(result: GoogleAuthResultLike): {
+  stage: GoogleAuthFailureStage;
+  code: string;
+} {
+  const browserResult = result.authSessionResult?.type;
+  if (browserResult === 'cancel' || browserResult === 'dismiss') {
+    return { stage: 'oauth_flow', code: 'browser_cancelled' };
+  }
+  if (result.signIn?.status === 'needs_second_factor' || result.signIn?.status === 'needs_client_trust') {
+    return { stage: 'account_requirements', code: result.signIn.status };
+  }
+  if (result.signUp?.status === 'missing_requirements') {
+    return { stage: 'account_requirements', code: 'missing_requirements' };
+  }
+  if (!result.authSessionResult) {
+    return { stage: 'oauth_flow', code: 'not_started' };
+  }
+  return { stage: 'oauth_flow', code: 'unknown' };
+}
+
+function googleAuthStageLabel(stage: GoogleAuthFailureStage) {
+  switch (stage) {
+    case 'oauth_flow':
+      return tx('بدء تدفق Google أو معالجة العودة إلى التطبيق');
+    case 'session_activation':
+      return tx('تفعيل جلسة الدخول بعد العودة من Google');
+    case 'account_requirements':
+      return tx('إكمال متطلبات حساب Google');
+  }
+}
+
+function googleAuthReasonLabel(code: string) {
+  if (code === 'network_error') {
+    return tx('تعذر الوصول إلى خدمة المصادقة. تحقق من الاتصال أو مسار الخدمة.');
+  }
+  if (/^http_4\d\d$/.test(code)) {
+    return tx('رفضت خدمة المصادقة الطلب (HTTP {0}).', code.slice(5));
+  }
+  if (/^http_5\d\d$/.test(code)) {
+    return tx('حدث خطأ في خدمة المصادقة (HTTP {0}).', code.slice(5));
+  }
+  if (code === 'oauth_provider_not_enabled') {
+    return tx('مزود Google غير مفعّل لهذا التطبيق.');
+  }
+  if (code === 'browser_cancelled') {
+    return tx('أُغلقت نافذة Google قبل اكتمال العودة إلى التطبيق.');
+  }
+  if (code === 'needs_second_factor' || code === 'needs_client_trust') {
+    return tx('الحساب يحتاج إلى خطوة تحقق إضافية.');
+  }
+  if (code === 'missing_requirements') {
+    return tx('الحساب يحتاج إلى بيانات أو تحقق إضافي.');
+  }
+  if (code === 'not_started') {
+    return tx('لم تبدأ جلسة المتصفح.');
+  }
+  return tx('لم يحدد التطبيق سببًا أدق من رمز التشخيص.');
+}
+
+/** Human-readable, stage-aware diagnostics that never expose raw SDK errors. */
+export function googleAuthDiagnosticMessage(stage: GoogleAuthFailureStage, code: string) {
+  return tx(
+    'تعذر إكمال Google في مرحلة {0}. السبب: {1} رمز التشخيص: {2}. أرسل الرمز لنا.',
+    googleAuthStageLabel(stage),
+    googleAuthReasonLabel(code),
+    code,
+  );
 }
 
 /** Arabic messages for the password recovery flow. Never surfaces raw English errors. */
