@@ -16,7 +16,8 @@
     "test:weekly-review": "node --test tests/weekly-review.test.mjs",
     "test:clerk-proxy-url": "node --test tests/clerk-proxy-url.test.mjs",
     "test:workout-rest-alerts": "node --test tests/workout-rest-alerts.test.mjs tests/workout-rest-clock.test.mjs",
-    "test:android-notification-settings": "node --test tests/android-notification-settings.test.mjs"
+    "test:android-notification-settings": "node --test tests/android-notification-settings.test.mjs",
+    "test:ota-safety": "node --test tests/prepare-ota-config.test.cjs tests/verify-ota-config.test.cjs tests/update-policy.test.mjs tests/clerk-proxy-url.test.mjs tests/validate-release.test.cjs tests/build-config.test.cjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

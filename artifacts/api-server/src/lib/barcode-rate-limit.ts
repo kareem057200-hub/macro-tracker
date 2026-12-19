@@ -2,19 +2,39 @@ import { createHmac } from "node:crypto";
 
 export const BARCODE_RATE_WINDOW_MS = 5 * 60 * 1000;
 export const BARCODE_RATE_LIMIT = 12;
-const RATE_LIMIT_RETENTION_MS = 24 * 60 * 60 * 1000;
-const PRUNE_INTERVAL_MS = 60 * 60 * 1000;
+export const RATE_LIMIT_RETENTION_MS = 24 * 60 * 60 * 1000;
+export const RATE_LIMIT_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
 export type BarcodeRateLimitStore = {
-  increment: (clientKey: string, windowStart: Date) => Promise<number>;
+  increment: (clientKey: string, windowStart: Date, maxHits: number) => Promise<number>;
   prune: (olderThan: Date) => Promise<void>;
 };
 
-let lastPrunedAt = 0;
+export function hashRateLimitKey(
+  value: string,
+  secret = process.env.SESSION_SECRET,
+  nodeEnv = process.env.NODE_ENV,
+): string {
+  if (!secret && nodeEnv !== "development" && nodeEnv !== "test") {
+    throw new Error("SESSION_SECRET is required for rate-limit hashing outside local development");
+  }
+  return createHmac("sha256", secret || "macro-rate-limit-development-only").update(value).digest("hex");
+}
 
 export function hashClientAddress(address: string): string {
-  const key = process.env.SESSION_SECRET || "macro-barcode-rate-limit";
-  return createHmac("sha256", key).update(address).digest("hex");
+  return hashRateLimitKey(`barcode-ip:${address}`);
+}
+
+export async function isPersistentRateLimited(
+  store: BarcodeRateLimitStore,
+  key: string,
+  windowMs: number,
+  limit: number,
+  nowMs = Date.now(),
+): Promise<boolean> {
+  const windowStartMs = Math.floor(nowMs / windowMs) * windowMs;
+  const count = await store.increment(key, new Date(windowStartMs), limit + 1);
+  return count > limit;
 }
 
 export async function isBarcodeRateLimited(
@@ -22,11 +42,12 @@ export async function isBarcodeRateLimited(
   address: string,
   nowMs = Date.now(),
 ): Promise<boolean> {
-  if (nowMs - lastPrunedAt >= PRUNE_INTERVAL_MS) {
-    await store.prune(new Date(nowMs - RATE_LIMIT_RETENTION_MS));
-    lastPrunedAt = nowMs;
-  }
-  const windowStartMs = Math.floor(nowMs / BARCODE_RATE_WINDOW_MS) * BARCODE_RATE_WINDOW_MS;
-  const count = await store.increment(hashClientAddress(address), new Date(windowStartMs));
-  return count > BARCODE_RATE_LIMIT;
+  return isPersistentRateLimited(store, hashClientAddress(address), BARCODE_RATE_WINDOW_MS, BARCODE_RATE_LIMIT, nowMs);
+}
+
+export async function pruneExpiredRateLimits(
+  store: BarcodeRateLimitStore,
+  nowMs = Date.now(),
+): Promise<void> {
+  await store.prune(new Date(nowMs - RATE_LIMIT_RETENTION_MS));
 }

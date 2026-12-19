@@ -48,6 +48,11 @@ router.post("/openai/body-progress", async (req, res): Promise<void> => {
     afterMeasurements: parsed.data.afterMeasurements ?? {},
   };
 
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  res.once("close", onClose);
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
@@ -76,7 +81,8 @@ router.post("/openai/body-progress", async (req, res): Promise<void> => {
           ],
         },
       ],
-    });
+    }, { signal: controller.signal, timeout: 60_000, maxRetries: 0 });
+    if (controller.signal.aborted || res.destroyed) return;
     await recordAiUsage(req, { feature: "body_progress", model: "gpt-5.6-terra", usage: completion.usage });
 
     const content = completion.choices[0]?.message?.content;
@@ -93,8 +99,11 @@ router.post("/openai/body-progress", async (req, res): Promise<void> => {
 
     res.json(output.data);
   } catch (error) {
+    if (controller.signal.aborted || res.destroyed) return;
     req.log.error({ err: error }, "AI body progress comparison failed");
     res.status(503).json({ error: "تحليل المقارنة غير متاح الآن. حاول لاحقًا." });
+  } finally {
+    res.off("close", onClose);
   }
 });
 

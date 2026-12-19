@@ -6,7 +6,6 @@ import { useUiLanguage, tx, logicalStyle } from '@/lib/i18n';
 import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
 import {
   cancelLocalReminder,
-  cancelAllPersonalReminderNotifications,
   createLocalReminderId,
   ensureLocalReminderPermission,
   getLocalReminderDiagnostics,
@@ -27,6 +26,7 @@ import {
   type ReminderInterval,
   type ReminderFrequency,
 } from '@/lib/local-reminders';
+import { intervalReminderTimes } from '@/lib/reminder-schedule';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -296,14 +296,16 @@ export default function RemindersScreen() {
     setBusyReminderId(item.id);
     try {
       if (enabled) {
-        const notificationId = await scheduleLocalReminder({ ...item, enabled: true, notificationId: null });
-        const next = reminders.map((reminder) => reminder.id === item.id
-          ? { ...reminder, enabled: true, notificationId }
+        const notificationIds = await scheduleLocalReminder({
+          ...item, enabled: true, notificationId: null, notificationIds: [], scheduleVersion: 2,
+        });
+        const next: LocalReminder[] = reminders.map((reminder) => reminder.id === item.id
+          ? { ...reminder, enabled: true, notificationId: notificationIds[0] ?? null, notificationIds, scheduleVersion: 2 as const }
           : reminder);
         try {
-          await saveLocalReminders(next);
+          await saveLocalReminders(next, storageKey);
         } catch (error) {
-          await cancelLocalReminder(notificationId).catch(() => {});
+          await cancelLocalReminder(notificationIds).catch(() => {});
           throw error;
         }
         setReminders(next);
@@ -311,17 +313,21 @@ export default function RemindersScreen() {
         return;
       }
 
-      await cancelLocalReminder(item.notificationId);
+      await cancelLocalReminder(localReminderNotificationIds(item));
       const next = reminders.map((reminder) => reminder.id === item.id
-        ? { ...reminder, enabled: false, notificationId: null }
+        ? { ...reminder, enabled: false, notificationId: null, notificationIds: [] }
         : reminder);
       try {
-        await saveLocalReminders(next);
+        await saveLocalReminders(next, storageKey);
       } catch (error) {
         let restored = { ...item };
         if (item.enabled) {
-          const restoredId = await scheduleLocalReminder({ ...item, enabled: true, notificationId: null }).catch(() => null);
-          if (restoredId) restored = { ...item, notificationId: restoredId };
+          const restoredIds = await scheduleLocalReminder({
+            ...item, enabled: true, notificationId: null, notificationIds: [], scheduleVersion: 2,
+          }).catch(() => []);
+          if (restoredIds.length) restored = {
+            ...item, notificationId: restoredIds[0], notificationIds: restoredIds, scheduleVersion: 2,
+          };
         }
         setReminders(reminders.map((reminder) => reminder.id === item.id ? restored : reminder));
         throw error;
@@ -340,16 +346,20 @@ export default function RemindersScreen() {
     setNotice('');
     setBusyReminderId(item.id);
     try {
-      await cancelLocalReminder(item.notificationId);
+      await cancelLocalReminder(localReminderNotificationIds(item));
       const next = reminders.filter((reminder) => reminder.id !== item.id);
       try {
-        await saveLocalReminders(next);
+        await saveLocalReminders(next, storageKey);
       } catch (error) {
         if (item.enabled) {
-          const restoredId = await scheduleLocalReminder({ ...item, enabled: true, notificationId: null }).catch(() => null);
-          if (restoredId) {
-            const restored = { ...item, notificationId: restoredId };
-            await saveLocalReminders([...next, restored]).catch(() => {});
+          const restoredIds = await scheduleLocalReminder({
+            ...item, enabled: true, notificationId: null, notificationIds: [], scheduleVersion: 2,
+          }).catch(() => []);
+          if (restoredIds.length) {
+            const restored = {
+              ...item, notificationId: restoredIds[0], notificationIds: restoredIds, scheduleVersion: 2 as const,
+            };
+            await saveLocalReminders([...next, restored], storageKey).catch(() => {});
             setReminders([...next, restored]);
           }
         }
@@ -400,7 +410,12 @@ export default function RemindersScreen() {
 
   const frequencyLabel = (item: LocalReminder) => item.frequency === 'daily'
     ? tx('كل يوم، الساعة {0}', formatLocalReminderTime(item.hour, item.minute))
-    : intervalLabel(item.intervalHours);
+    : tx(
+      '{0}، من {1} إلى {2}',
+      intervalLabel(item.intervalHours),
+      formatLocalReminderTime(item.hour, item.minute),
+      formatLocalReminderTime(item.endHour, item.endMinute),
+    );
 
   return (
     <Page keyboardAware>
@@ -600,6 +615,27 @@ export default function RemindersScreen() {
             testID="reminder-time"
           />
         ) : (
+          <>
+            <Field
+              label={tx('بداية نافذة التذكير')}
+              value={time}
+              onChangeText={setTime}
+              placeholder="09:00"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              hint={tx('صيغة 24 ساعة، مثل 08:30.')}
+              testID="reminder-window-start"
+            />
+            <Field
+              label={tx('نهاية نافذة التذكير')}
+              value={endTime}
+              onChangeText={setEndTime}
+              placeholder="22:00"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              hint={tx('يمكن أن تنتهي النافذة بعد منتصف الليل.')}
+              testID="reminder-window-end"
+            />
           <View style={styles.intervalWrap}>
             <View style={[styles.intervalOptions, { flexDirection: rowDirection }]}>
               {REMINDER_INTERVAL_HOURS.map((hours) => {
@@ -627,9 +663,10 @@ export default function RemindersScreen() {
               })}
             </View>
             <Text style={[styles.helper, textDirection, { color: colors.mutedForeground }]}>
-              {tx('يبدأ التكرار بعد المدة المحددة من وقت الحفظ.')}
+              {tx('تتكرر الإشعارات يوميًا داخل هذه النافذة فقط.')}
             </Text>
           </View>
+          </>
         )}
 
         {formError ? (

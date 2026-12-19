@@ -466,7 +466,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                         {consent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
                       </View>
                       <Text style={logicalStyle([styles.consentText, { color: colors.foreground }])}>
-                        {tx('عند الإرسال، تُحلل الصورة عبر Replit AI. تأكد أنها لا تعرض أشخاصًا آخرين أو معلومات خاصة. لا تُحفظ الصورة أو المحادثة في حسابك.')}</Text>
+                        {tx('عند الإرسال، تُحلل الصورة عبر OpenAI من خلال Replit. تأكد أنها لا تعرض أشخاصًا آخرين أو معلومات خاصة. لا تُحفظ الصورة أو المحادثة في حسابك.')}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={tx('إزالة الصورة')} onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={logicalStyle(styles.removeRow)}>
                       <Feather name="trash-2" size={13} color={colors.destructive} />

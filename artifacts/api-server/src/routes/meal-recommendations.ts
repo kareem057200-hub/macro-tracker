@@ -4,8 +4,10 @@ import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from "../lib/subscriptions";
 import { recordAiUsage } from "../lib/ai-usage";
 import { validateMealRecommendations } from "../lib/meal-recommendations";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router = Router();
+localizeJsonResponses(router);
 const INSTRUCTIONS = `You recommend one practical next meal using only the foods supplied by the user.
 
 Rules:
@@ -29,6 +31,11 @@ router.post("/openai/meal-recommendations", requirePaidAi, async (req, res): Pro
     return;
   }
 
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  res.once("close", onClose);
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
@@ -47,7 +54,8 @@ router.post("/openai/meal-recommendations", requirePaidAi, async (req, res): Pro
           }),
         },
       ],
-    }, { timeout: 45000, maxRetries: 0 });
+    }, { signal: controller.signal, timeout: 45000, maxRetries: 0 });
+    if (controller.signal.aborted || res.destroyed) return;
     await recordAiUsage(req, {
       feature: "meal_recommendations",
       model: "gpt-5.6-terra",
@@ -59,8 +67,11 @@ router.post("/openai/meal-recommendations", requirePaidAi, async (req, res): Pro
     res.setHeader("Cache-Control", "no-store");
     res.json({ suggestions });
   } catch (error) {
+    if (controller.signal.aborted || res.destroyed) return;
     req.log.warn({ errorType: error instanceof Error ? error.name : "unknown" }, "AI meal recommendations unavailable");
     res.status(502).json({ error: "تعذر إعداد اقتراح مناسب من الأطعمة المتاحة. أعد المحاولة لاحقًا." });
+  } finally {
+    res.off("close", onClose);
   }
 });
 

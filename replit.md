@@ -12,6 +12,7 @@ Arabic nutrition and macro tracker built with Expo, with a private web admin das
 - Service ports and base paths come from the existing artifact configuration.
 - For phone testing, open **Preview on your phone** and follow the Expo Go instructions.
 - `pnpm run typecheck` — full typecheck across all packages
+- `pnpm run test:ci` — shared library, API, admin, and mobile typechecks plus their tests with a dummy database URL; it does not connect to production data.
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
@@ -21,6 +22,7 @@ Arabic nutrition and macro tracker built with Expo, with a private web admin das
   - `SESSION_SECRET`, `ADMIN_DASHBOARD_PASSWORD` — private admin session signing and password. Store only in Secrets.
   - `AI_INTEGRATIONS_OPENAI_BASE_URL`, `AI_INTEGRATIONS_OPENAI_API_KEY` — provisioned Replit AI Integrations configuration. AI requests consume Replit credits.
 - Initialize an empty development database with `pnpm --filter @workspace/db run push`. Review schema changes before applying them to a database with existing data; never use `push-force` as a default.
+- Keep `lib/db/src/schema/` as the schema source of truth. Do not add custom production migration scripts or startup DDL for Replit-managed PostgreSQL; apply production schema changes through the supported Publish flow after review.
 - Restart the API after changing secrets. Restart Expo if its bundled public configuration changes.
 
 ## Stack

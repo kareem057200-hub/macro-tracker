@@ -5,7 +5,7 @@ import { clerkClient } from "@clerk/express";
 import { AdjustAdminUserAccessBody, AdjustAdminUserAccessParams, AdjustAdminUserAccessResponse } from "@workspace/api-zod";
 import { accessGrantsTable, db } from "@workspace/db";
 import { ADMIN_ADJUST_SOURCE, accessSnapshotMatches, adjustedAccessExpiry, manualAccessFallback } from "../lib/admin-access-policy";
-import { adminSubscriptionSummary } from "../lib/subscriptions";
+import { adminSubscriptionSummary, invalidateSubscriptionStatusCache } from "../lib/subscriptions";
 import { requireAdmin } from "./admin";
 
 const router = Router();
@@ -25,6 +25,20 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
   const input = body.data;
   try {
     await clerkClient.users.getUser(userId);
+    let providerCurrent: Awaited<ReturnType<typeof adminSubscriptionSummary>> | null = null;
+    let providerError: unknown;
+    try {
+      providerCurrent = await adminSubscriptionSummary(userId);
+    } catch (error) {
+      providerError = error;
+    }
+    if (!providerCurrent && !(input.action === "adjust" && input.deltaDays > 0)) {
+      throw providerError ?? new Error("RevenueCat subscription summary is unavailable");
+    }
+    const resetProvider = input.action === "reset"
+      ? await adminSubscriptionSummary(userId, true)
+      : null;
+
     const result = await db.transaction(async (tx) => {
       // Serialize administrative changes per account, including concurrent tabs.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admin-access:${userId}`}))`);
@@ -34,10 +48,10 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
       )).orderBy(desc(accessGrantsTable.id)).limit(1);
       let current: Awaited<ReturnType<typeof adminSubscriptionSummary>>;
       let additiveFallback = false;
-      try {
-        current = await adminSubscriptionSummary(userId);
-      } catch (error) {
-        if (input.action !== "adjust" || input.deltaDays <= 0) throw error;
+      if (providerCurrent) {
+        current = providerCurrent;
+        if (current.adjustmentRevision !== (policy?.id ?? 0)) throw new AdjustmentConflict();
+      } else {
         const fallback = manualAccessFallback(policy ?? null);
         current = fallback ? { ...fallback, providerUnavailable: true } : {
           active: false, expiresAt: null, adjusted: false,
@@ -56,8 +70,7 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
       if (input.action === "reset" && !current.adjusted) throw new AdjustmentConflict();
       let expiresAt: Date;
       if (input.action === "reset") {
-        const provider = await adminSubscriptionSummary(userId, true);
-        expiresAt = provider.expiresAt ? new Date(provider.expiresAt) : new Date();
+        expiresAt = resetProvider?.expiresAt ? new Date(resetProvider.expiresAt) : new Date();
       } else {
         if (input.deltaDays < 0 && !current.active) {
           res.status(400).json({ error: "لا توجد أيام فعالة لتقليلها." });
@@ -79,6 +92,7 @@ router.post("/admin/users/:userId/adjust", requireAdmin, async (req, res): Promi
       };
     });
     if (!result) return;
+    invalidateSubscriptionStatusCache(userId);
     req.log.info({ targetUserId: userId, action: input.action, deltaDays: input.deltaDays, revision: result.revision }, "Admin application access updated");
     res.json(AdjustAdminUserAccessResponse.parse(result));
   } catch (error) {

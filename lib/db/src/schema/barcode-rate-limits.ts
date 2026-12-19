@@ -1,4 +1,4 @@
-import { integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 export const barcodeRateLimitsTable = pgTable("macro_barcode_rate_limits", {
   clientKey: text("client_key").notNull(),
@@ -6,4 +6,5 @@ export const barcodeRateLimitsTable = pgTable("macro_barcode_rate_limits", {
   hits: integer("hits").notNull().default(0),
 }, (table) => [
   primaryKey({ columns: [table.clientKey, table.windowStart] }),
+  index("macro_barcode_rate_limits_window_idx").on(table.windowStart),
 ]);

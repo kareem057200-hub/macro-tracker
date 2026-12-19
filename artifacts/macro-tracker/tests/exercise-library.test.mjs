@@ -7,6 +7,11 @@ import {
 import { mediaRange } from '../../api-server/src/lib/media-range.ts';
 import { EXERCISE_MEDIA } from '../lib/exercise-media.ts';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const workspaceRoot = process.env.MACROS_WORKSPACE_ROOT
+  ?? fileURLToPath(new URL('../../../', import.meta.url));
 
 test('every exercise has a stable unique ID, complete guide and editable defaults', () => {
   assert.equal(new Set(EXERCISE_LIBRARY.map(e => e.id)).size, EXERCISE_LIBRARY.length);
@@ -42,7 +47,7 @@ test('cardio devices, Smith, new equipment and timed prescriptions are discovera
     assert.ok(e.durationSeconds > 0);
     assert.equal(e.defaults.reps, e.durationSeconds);
   }
-  const projection = JSON.parse(readFileSync(new URL('../../api-server/src/lib/workout-planner-catalog.json', import.meta.url), 'utf8'));
+  const projection = JSON.parse(readFileSync(join(workspaceRoot, 'artifacts/api-server/src/lib/workout-planner-catalog.json'), 'utf8'));
   assert.deepEqual(projection.exercises.map(e => e.id), EXERCISE_LIBRARY.map(e => e.id));
 });
 
@@ -86,7 +91,7 @@ test('media byte ranges support native seek, suffix, open end and invalid input'
 });
 
 test('uploaded media entries match the server allowlist and actual library IDs', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../../api-server/src/lib/exercise-media-manifest.json', import.meta.url), 'utf8'));
+  const manifest = JSON.parse(readFileSync(join(workspaceRoot, 'artifacts/api-server/src/lib/exercise-media-manifest.json'), 'utf8'));
   assert.equal(Object.keys(EXERCISE_MEDIA).length, EXERCISE_LIBRARY.length);
   assert.equal(Object.values(EXERCISE_MEDIA).filter(item => item.video).length, 1000);
   for (const [id, media] of Object.entries(EXERCISE_MEDIA)) {

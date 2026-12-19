@@ -7,7 +7,11 @@ import {
   localReminderNotificationIds,
   orphanLocalReminderNotificationIds,
 } from '@/lib/reminder-schedule';
-export { formatLocalReminderTime, parseLocalReminderTime } from '@/lib/reminder-schedule';
+export {
+  formatLocalReminderTime,
+  localReminderNotificationIds,
+  parseLocalReminderTime,
+} from '@/lib/reminder-schedule';
 
 export const LOCAL_REMINDERS_KEY = 'macro-local-reminders-v1';
 export const LOCAL_REMINDER_CHANNEL = 'personal-reminders';
@@ -146,7 +150,7 @@ export async function scheduleLocalReminder(reminder: LocalReminder): Promise<st
   }
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   if (scheduled.length + times.length > MAX_SCHEDULED_LOCAL_NOTIFICATIONS) {
-    throw new LocalReminderError('settings', tx('عدد الإشعارات المجدولة على الجهاز مرتفع. قلّل تكرار التنبيهات أو احذف تذكيرًا.'));
+    throw new LocalReminderError('invalid', tx('عدد الإشعارات المجدولة على الجهاز مرتفع. قلّل تكرار التنبيهات أو احذف تذكيرًا.'));
   }
   const channelId = Platform.OS === 'android' ? LOCAL_REMINDER_CHANNEL : undefined;
   const notificationIds: string[] = [];
@@ -281,13 +285,4 @@ export async function cancelAllPersonalReminderNotifications(): Promise<void> {
 
 export function createLocalReminderId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-export function parseLocalReminderTime(value: string): { hour: number; minute: number } | null {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
-  return match ? { hour: Number(match[1]), minute: Number(match[2]) } : null;
-}
-
-export function formatLocalReminderTime(hour: number, minute: number): string {
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }

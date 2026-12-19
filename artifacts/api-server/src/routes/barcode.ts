@@ -1,9 +1,8 @@
 import { DecodeBarcodeImageBody } from "@workspace/api-zod";
-import { lt, sql } from "drizzle-orm";
 import { readBarcodes } from "zxing-wasm/reader";
 import { Router, type IRouter } from "express";
-import { barcodeRateLimitsTable, db } from "@workspace/db";
-import { BARCODE_RATE_LIMIT, isBarcodeRateLimited } from "../lib/barcode-rate-limit";
+import { isBarcodeRateLimited } from "../lib/barcode-rate-limit";
+import { persistentRateLimitStore } from "../lib/persistent-rate-limit-store";
 
 const router: IRouter = Router();
 const maxImageBytes = 5 * 1024 * 1024;
@@ -37,23 +36,7 @@ router.post("/barcode/decode", async (req, res) => {
   const clientAddress = req.ip ?? req.socket.remoteAddress ?? "unknown";
   let rateLimited: boolean;
   try {
-    rateLimited = await isBarcodeRateLimited({
-      increment: async (clientKey, windowStart) => {
-        const [record] = await db.insert(barcodeRateLimitsTable)
-          .values({ clientKey, windowStart, hits: 1 })
-          .onConflictDoUpdate({
-            target: [barcodeRateLimitsTable.clientKey, barcodeRateLimitsTable.windowStart],
-            set: { hits: sql`LEAST(${barcodeRateLimitsTable.hits} + 1, ${BARCODE_RATE_LIMIT + 1})` },
-          })
-          .returning({ hits: barcodeRateLimitsTable.hits });
-        if (!record) throw new Error("Barcode rate-limit counter was not returned");
-        return record.hits;
-      },
-      prune: async (olderThan) => {
-        await db.delete(barcodeRateLimitsTable)
-          .where(lt(barcodeRateLimitsTable.windowStart, olderThan));
-      },
-    }, clientAddress);
+    rateLimited = await isBarcodeRateLimited(persistentRateLimitStore, clientAddress);
   } catch (error) {
     req.log.error({ err: error }, "Barcode rate-limit storage failed");
     res.status(503).json({ error: "تعذر التحقق من حد المحاولات. حاول مرة أخرى بعد قليل." });

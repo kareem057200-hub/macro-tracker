@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@/components/SafeFeather';
 import { Card } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
+import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { useI18n, logicalStyle, useUiLanguage } from '@/lib/i18n';
 import { parseDecimalInput } from '@/lib/number-input';
 import { Pedometer } from 'expo-sensors';
@@ -42,8 +43,14 @@ function localDayStart(now: Date) {
 }
 
 export function StepActivityProvider({ children }: { children: ReactNode }) {
+  const owner = usePrivateOwner();
+  const goalKey = owner.key(STEP_GOAL_KEY);
   const [steps, setSteps] = useState<number | null>(null);
-  const [goal, setGoal] = useState(DEFAULT_STEP_GOAL);
+  const [goalState, setGoalState] = useState<{ ownerKey: string; value: number }>({
+    ownerKey: goalKey,
+    value: DEFAULT_STEP_GOAL,
+  });
+  const goal = goalState.ownerKey === goalKey ? goalState.value : DEFAULT_STEP_GOAL;
   const [status, setStatus] = useState<StepStatus>(Platform.OS === 'ios' ? 'checking' : 'unavailable');
   const [canAskAgain, setCanAskAgain] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -99,27 +106,30 @@ export function StepActivityProvider({ children }: { children: ReactNode }) {
   const saveGoal = useCallback(async (nextGoal: number) => {
     if (!Number.isInteger(nextGoal) || nextGoal < 500 || nextGoal > 100000) return false;
     try {
-      await AsyncStorage.setItem(STEP_GOAL_KEY, String(nextGoal));
-      setGoal(nextGoal);
+      await AsyncStorage.setItem(goalKey, String(nextGoal));
+      setGoalState({ ownerKey: goalKey, value: nextGoal });
       return true;
     } catch {
       return false;
     }
-  }, []);
+  }, [goalKey]);
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STEP_GOAL_KEY)
+    AsyncStorage.getItem(goalKey)
       .then((value) => {
         const parsed = Number(value);
-        if (active && Number.isInteger(parsed) && parsed >= 500 && parsed <= 100000) setGoal(parsed);
+        if (active) setGoalState({
+          ownerKey: goalKey,
+          value: Number.isInteger(parsed) && parsed >= 500 && parsed <= 100000 ? parsed : DEFAULT_STEP_GOAL,
+        });
       })
       .catch(() => {});
     if (Platform.OS === 'ios') void refresh();
     return () => {
       active = false;
     };
-  }, [refresh]);
+  }, [goalKey, refresh]);
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;

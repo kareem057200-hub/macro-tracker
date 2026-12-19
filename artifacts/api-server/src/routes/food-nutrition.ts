@@ -58,6 +58,7 @@ async function searchProductNutritionFromWeb(
   productName: string,
   brand: string,
   language: 'ar' | 'en',
+  signal?: AbortSignal,
 ): Promise<{ sources: ProductWebSource[]; nutrition: ReturnType<typeof nutritionFromWebEvidence> }> {
   let sources: ProductWebSource[] = [];
   try {
@@ -77,7 +78,7 @@ async function searchProductNutritionFromWeb(
         { role: 'system', content: PRODUCT_WEB_EXTRACTION_INSTRUCTIONS + languageInstruction(req) },
         { role: 'user', content: JSON.stringify({ productName, brand, sources }) },
       ],
-    });
+    }, { ...(signal ? { signal } : {}), timeout: 20_000, maxRetries: 0 });
     await recordAiUsage(req, {
       feature: 'food_web_product_facts',
       model: 'gpt-5.6-terra',
@@ -214,12 +215,22 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
     if (!authorized) return;
 
     const language = requestLanguage(req);
-    const web = searchName
-      ? await searchProductNutritionFromWeb(req, searchName, searchBrand, language)
-      : { sources: [], nutrition: null };
-    res.json(AnalyzeFoodNutritionResponse.parse(
-      productWebAnalysisResponse(searchName, searchBrand, web, language),
-    ));
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!res.writableEnded) controller.abort();
+    };
+    res.once('close', onClose);
+    try {
+      const web = searchName
+        ? await searchProductNutritionFromWeb(req, searchName, searchBrand, language, controller.signal)
+        : { sources: [], nutrition: null };
+      if (controller.signal.aborted || res.destroyed) return;
+      res.json(AnalyzeFoodNutritionResponse.parse(
+        productWebAnalysisResponse(searchName, searchBrand, web, language),
+      ));
+    } finally {
+      res.off('close', onClose);
+    }
     return;
   }
 
@@ -319,6 +330,11 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
     details: details.trim(),
   };
 
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  res.once('close', onClose);
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
@@ -349,7 +365,8 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           ],
         },
       ],
-    });
+    }, { signal: controller.signal, timeout: 60_000, maxRetries: 0 });
+    if (controller.signal.aborted || res.destroyed) return;
     await recordAiUsage(req, { feature: "food_label", model: "gpt-5.6-terra", usage: completion.usage });
 
     const content = completion.choices[0]?.message?.content;
@@ -377,7 +394,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       const hasProductName = Boolean(searchName);
       const english = requestLanguage(req) === 'en';
       const web = hasProductName
-        ? await searchProductNutritionFromWeb(req, searchName, searchBrand, requestLanguage(req))
+        ? await searchProductNutritionFromWeb(req, searchName, searchBrand, requestLanguage(req), controller.signal)
         : { sources: [], nutrition: null };
       const response = productWebAnalysisResponse(searchName, searchBrand, web, requestLanguage(req));
       if (!hasProductName) {
@@ -408,7 +425,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
     const hasSearchName = Boolean(result.productName.trim() && hasProductPhoto);
     if (hasSearchName) {
       const english = requestLanguage(req) === 'en';
-      const web = await searchProductNutritionFromWeb(req, result.productName, result.brand, requestLanguage(req));
+      const web = await searchProductNutritionFromWeb(req, result.productName, result.brand, requestLanguage(req), controller.signal);
       if (result.sourceType === 'label') {
         res.json({
           ...result,
@@ -490,8 +507,11 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
 
     res.json(result);
   } catch (error) {
+    if (controller.signal.aborted || res.destroyed) return;
     req.log.error({ err: error }, "AI food nutrition analysis failed");
     res.status(503).json({ error: "تحليل المنتج غير متاح الآن. حاول لاحقًا." });
+  } finally {
+    res.off('close', onClose);
   }
 });
 

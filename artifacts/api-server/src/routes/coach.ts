@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { StreamOpenaiCoachReplyBody } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from '../lib/subscriptions';
-import { languageInstruction, localizeJsonResponses } from '../lib/request-language';
+import { languageInstruction, localizeJsonResponses, requestLanguage } from '../lib/request-language';
 import { recordAiUsage } from '../lib/ai-usage';
 
 const router: IRouter = Router();
@@ -36,6 +36,11 @@ router.post("/openai/coach", async (req, res) => {
   res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders();
 
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  res.once("close", onClose);
   try {
     const stream = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
@@ -46,27 +51,35 @@ router.post("/openai/coach", async (req, res) => {
       ],
       stream: true,
       stream_options: { include_usage: true },
-    });
+    }, { signal: controller.signal, timeout: 60_000, maxRetries: 0 });
 
     let usage: unknown = null;
     for await (const chunk of stream) {
+      if (controller.signal.aborted || res.destroyed) return;
       if (chunk.usage) usage = chunk.usage;
       const content = chunk.choices[0]?.delta?.content;
       if (typeof content === "string" && content.length > 0) {
         res.write(`data: ${JSON.stringify({ content })}\n\n`);
       }
     }
+    if (controller.signal.aborted || res.destroyed) return;
     await recordAiUsage(req, { feature: "coach", model: "gpt-5.6-terra", usage });
     res.write("data: [DONE]\n\n");
     res.end();
   } catch (error) {
+    if (controller.signal.aborted || res.destroyed) return;
     req.log.error({ err: error }, "AI coach response failed");
     if (res.headersSent) {
-      res.write(`data: ${JSON.stringify({ error: "تعذر إكمال الرد. حاول مرة أخرى." })}\n\n`);
+      const errorMessage = requestLanguage(req) === "en"
+        ? "The response could not be completed. Try again."
+        : "تعذر إكمال الرد. حاول مرة أخرى.";
+      res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
       res.end();
     } else {
       res.status(502).json({ error: "المستشار غير متاح الآن. حاول مرة أخرى." });
     }
+  } finally {
+    res.off("close", onClose);
   }
 });
 

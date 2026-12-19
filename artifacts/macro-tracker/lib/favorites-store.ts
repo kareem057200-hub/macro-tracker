@@ -19,6 +19,7 @@ export type FavoritesStatus = 'local' | 'syncing' | 'synced' | 'error';
 export class FavoritesStore {
   private document: Document = { version: 2, entries: [], pending: [], sequence: 0 };
   private favoritesCache: FoodSearchProduct[] = [];
+  private favoritesSignature = '[]';
   private writes: Promise<unknown> = Promise.resolve();
   private syncing = false;
   private lastEmptyPullAt = 0;
@@ -55,7 +56,12 @@ export class FavoritesStore {
   private refreshFavorites() {
     const entries = new Map(this.document.entries.map((entry) => [entry.key, entry.food]));
     for (const entry of this.document.pending) entries.set(entry.key, entry.food);
-    this.favoritesCache = [...entries.values()].filter((food) => food !== null) as FoodSearchProduct[];
+    const favorites = [...entries.values()].filter((food) => food !== null) as FoodSearchProduct[];
+    const signature = JSON.stringify(favorites);
+    if (signature !== this.favoritesSignature) {
+      this.favoritesCache = favorites;
+      this.favoritesSignature = signature;
+    }
   }
   private enqueue(action: () => Promise<void>): Promise<void> {
     const next = this.writes.catch(() => {}).then(action);

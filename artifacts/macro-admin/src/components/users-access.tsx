@@ -14,6 +14,15 @@ import { adminErrorMessage } from '@/lib/api-error';
 import { AdjustAccessDialog } from './adjust-access-dialog';
 
 const PAGE_SIZE = 20;
+const COUPON_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generateCouponCode(): string {
+  if (!globalThis.crypto?.getRandomValues) throw new Error('Secure random generation is unavailable');
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => COUPON_CODE_ALPHABET[value & 31]).join('');
+}
+
 type CouponDraft = Pick<AdminAccessCoupon, 'enabled' | 'code' | 'durationDays' | 'maxRedemptions' | 'expiresAt'>;
 const couponDraft = (coupon: AdminAccessCoupon): CouponDraft => ({
   enabled: coupon.enabled, code: coupon.code, durationDays: coupon.durationDays,
@@ -96,7 +105,9 @@ export function UsersAccessPage() {
     setDirty(true);
     setCouponSuccess('');
   };
-  const couponCodeValid = !!draft && /^[A-Z0-9-]{4,32}$/.test(draft.code.trim());
+  const couponCodeValid = !!draft
+    && /^[A-Z0-9-]{4,32}$/.test(draft.code.trim())
+    && (!draft.enabled || draft.code.trim().length >= 12);
   const couponChangedRemotely = !!serverCoupon && revision !== null && serverCoupon.revision !== revision && dirty;
   const saveCoupon = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -104,7 +115,9 @@ export function UsersAccessPage() {
     setCouponError('');
     setCouponSuccess('');
     if (!couponCodeValid) {
-      setCouponError('استخدم من ٤ إلى ٣٢ حرفًا إنجليزيًا كبيرًا أو رقمًا أو شرطة.');
+      setCouponError(draft.enabled && draft.code.trim().length < 12
+        ? 'عند تفعيل الرمز، استخدم 12 خانة على الأقل.'
+        : 'استخدم من ٤ إلى ٣٢ حرفًا إنجليزيًا كبيرًا أو رقمًا أو شرطة.');
       return;
     }
     updateCoupon.mutate({
@@ -211,8 +224,18 @@ export function UsersAccessPage() {
               <span className="coupon-live"><i className={draft.enabled ? 'is-live' : ''} />{draft.enabled ? 'متاح للمستخدمين' : 'غير متاح'}</span>
             </div>
             <label htmlFor="access-coupon-code">رمز المستخدمين</label>
-            <div className="coupon-code-input"><TicketPercent size={16} /><input id="access-coupon-code" dir="ltr" autoCapitalize="characters" maxLength={32} value={draft.code} onChange={(event) => changeCoupon({ code: event.target.value.toUpperCase().replace(/\s/g, '') })} placeholder="MAKROOZ-PRO" required /></div>
-            {!couponCodeValid && draft.code.length > 0 && <small className="field-hint error-hint">أحرف كبيرة وأرقام وشرطة فقط، من ٤ إلى ٣٢ خانة.</small>}
+            <div className="coupon-code-tools">
+              <div className="coupon-code-input"><TicketPercent size={16} /><input id="access-coupon-code" dir="ltr" autoCapitalize="characters" maxLength={32} value={draft.code} onChange={(event) => changeCoupon({ code: event.target.value.toUpperCase().replace(/\s/g, '') })} placeholder="MAKROOZ-PRO" required /></div>
+              <button className="button coupon-secondary" type="button" disabled={updateCoupon.isPending} onClick={() => {
+                try {
+                  changeCoupon({ code: generateCouponCode() });
+                  setCouponError('');
+                } catch {
+                  setCouponError('تعذر توليد رمز آمن في هذا المتصفح. أدخل رمزًا عشوائيًا يدويًا.');
+                }
+              }}><RefreshCw size={14} /> توليد رمز آمن</button>
+            </div>
+            {!couponCodeValid && draft.code.length > 0 && <small className="field-hint error-hint">{draft.enabled && draft.code.trim().length < 12 ? 'الرمز المفعّل يحتاج 12 خانة على الأقل.' : 'أحرف كبيرة وأرقام وشرطة فقط، من ٤ إلى ٣٢ خانة.'}</small>}
             <div className="field-pair">
               <div><label htmlFor="coupon-days">أيام برو المجانية</label><div className="number-field"><input id="coupon-days" type="number" min="1" max="365" value={draft.durationDays} onChange={(event) => changeCoupon({ durationDays: Number(event.target.value) })} required /><span>يوم</span></div></div>
               <div><label htmlFor="coupon-cap">حد الاسترداد</label><div className="number-field"><input id="coupon-cap" type="number" min="1" max="100000" value={draft.maxRedemptions} onChange={(event) => changeCoupon({ maxRedemptions: Number(event.target.value) })} required /><span>مستخدم</span></div></div>

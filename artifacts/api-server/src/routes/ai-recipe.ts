@@ -3,6 +3,7 @@ import { CreateAiRecipeBody, CreateAiRecipeResponse } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { requirePaidAi } from "../lib/subscriptions";
 import { recordAiUsage } from "../lib/ai-usage";
+import { localizeJsonResponses } from "../lib/request-language";
 import {
   aiRecipeFoodOptions,
   InvalidAiRecipeError,
@@ -11,6 +12,7 @@ import {
 } from "../lib/ai-recipe-generation";
 
 const router = Router();
+localizeJsonResponses(router);
 
 const instructions = `Create one practical recipe for ONE serving that fits within the remaining daily calories and macros.
 
@@ -42,6 +44,11 @@ router.post("/openai/ai-recipe", requirePaidAi, async (req, res): Promise<void> 
     return;
   }
 
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  res.once("close", onClose);
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
@@ -62,7 +69,8 @@ router.post("/openai/ai-recipe", requirePaidAi, async (req, res): Promise<void> 
           }),
         },
       ],
-    }, { timeout: 45000, maxRetries: 0 });
+    }, { signal: controller.signal, timeout: 45000, maxRetries: 0 });
+    if (controller.signal.aborted || res.destroyed) return;
     await recordAiUsage(req, {
       feature: "ai_recipe_suggestion",
       model: "gpt-5.6-terra",
@@ -74,12 +82,15 @@ router.post("/openai/ai-recipe", requirePaidAi, async (req, res): Promise<void> 
     res.setHeader("Cache-Control", "no-store");
     res.json(CreateAiRecipeResponse.parse(recipe));
   } catch (error) {
+    if (controller.signal.aborted || res.destroyed) return;
     if (error instanceof InvalidAiRecipeError) {
       res.status(422).json({ error: "لم أجد وصفة مناسبة ضمن المتبقي. جرّب مكوّنًا آخر أو أعد المحاولة." });
       return;
     }
     req.log.warn({ errorType: error instanceof Error ? error.name : "unknown" }, "AI recipe suggestion unavailable");
     res.status(502).json({ error: "تعذر إعداد الوصفة الآن. حاول مجددًا بعد قليل." });
+  } finally {
+    res.off("close", onClose);
   }
 });
 

@@ -50,6 +50,7 @@ import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import themePalettes, { accentSwatches } from '@/constants/colors';
 import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
 import { StepActivityCard } from '@/components/StepActivity';
+import { cancelAllPersonalReminderNotifications } from '@/lib/local-reminders';
 
 const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'navy', title: 'الكحلي والسماوي' },
@@ -490,6 +491,17 @@ export default function ProgressScreen() {
         : tx('البيانات على هذا الجهاز فقط وغير مزامنة');
 
   const confirmSignOut = () => {
+    const signOutSafely = async () => {
+      try {
+        await cancelAllPersonalReminderNotifications();
+        await signOut();
+      } catch {
+        Alert.alert(
+          tx('تعذر تسجيل الخروج'),
+          tx('تعذر إلغاء إشعارات التذكير قبل الخروج. أعد المحاولة حتى لا تبقى تذكيرات هذا الحساب على الجهاز.'),
+        );
+      }
+    };
     Alert.alert(
       tx('تسجيل الخروج'),
       syncStatus === 'synced'
@@ -497,7 +509,7 @@ export default function ProgressScreen() {
         : tx('لديك تعديلات لم تتم مزامنتها؛ تبقى على هذا الجهاز فقط وقد لا تظهر في حسابك. صور التقدم محلية على هذا الجهاز ولا تُرفع إلى الحساب.'),
       [
         { text: tx('إلغاء'), style: 'cancel' },
-        { text: tx('تسجيل الخروج'), style: 'destructive', onPress: () => { void signOut(); } },
+        { text: tx('تسجيل الخروج'), style: 'destructive', onPress: () => { void signOutSafely(); } },
       ],
     );
   };

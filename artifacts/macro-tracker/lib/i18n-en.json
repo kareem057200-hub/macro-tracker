@@ -68,6 +68,16 @@
  "وصلت إلى الحد الأقصى، وهو {0} تذكيرات.": "You have reached the maximum of {0} reminders.",
  "وقت الإشعار": "Notification time",
  "يبدأ التكرار بعد المدة المحددة من وقت الحفظ.": "The interval starts after the selected duration from when you save it.",
+ "أدخل وقت نهاية صالحًا بصيغة 24 ساعة مثل 22:00.": "Enter a valid end time in 24-hour format, such as 22:00.",
+ "حدد وقت بداية ونهاية مختلفين لنافذة التذكير.": "Choose different start and end times for the reminder window.",
+ "عدد الإشعارات المجدولة على الجهاز مرتفع. قلّل تكرار التنبيهات أو احذف تذكيرًا.": "Too many notifications are scheduled on this device. Reduce reminder frequency or remove a reminder.",
+ "تعذر إلغاء إشعارات التذكير قبل الخروج. أعد المحاولة حتى لا تبقى تذكيرات هذا الحساب على الجهاز.": "Could not cancel reminder notifications before signing out. Try again so this account's reminders do not remain on the device.",
+ "بداية نافذة التذكير": "Reminder window starts",
+ "نهاية نافذة التذكير": "Reminder window ends",
+ "صيغة 24 ساعة، مثل 08:30.": "24-hour format, such as 08:30.",
+ "يمكن أن تنتهي النافذة بعد منتصف الليل.": "The window may end after midnight.",
+ "تتكرر الإشعارات يوميًا داخل هذه النافذة فقط.": "Notifications repeat daily only within this window.",
+ "{0}، من {1} إلى {2}": "{0}, from {1} to {2}",
  "الماء": "Water",
  "تذكير شرب الماء": "Water reminder",
  "حان وقت شرب الماء. خذ استراحة واشرب حسب حاجتك.": "Time to drink water. Take a break and drink as needed.",
@@ -1987,5 +1997,9 @@
   "الراحة جزء من التقدم، لا تستعجل جسمك 🌿": "Rest is part of progress. Give your body time 🌿",
   "حركة بسيطة اليوم أحسن من انتظار الوقت المثالي ⚡": "A little movement today beats waiting for the perfect time ⚡",
   "نبض الحمضيات": "Citrus Pulse",
-  "ليموني حيوي مع درجات غابة عميقة": "Vibrant citrus with deep forest tones"
+  "ليموني حيوي مع درجات غابة عميقة": "Vibrant citrus with deep forest tones",
+  "يستخدم التطبيق لقطة ثابتة كل 8 ثوانٍ ويرسلها إلى OpenAI عبر Replit أثناء الجلسة. لا يُسجّل الصوت إلا عند ضغط زر التحدث. لا تُحفظ الصور أو التسجيلات؛ تبقى الملاحظات النصية حتى إغلاق التقرير. قد يستخدم التحليل رصيد Replit، والتقييم إرشادي ولا يضمن سلامة الحركة.": "The app sends a still image to OpenAI through Replit every 8 seconds during the session. Audio is recorded only when you press the talk button. Images and recordings are not saved; text notes remain until you close the report. Analysis may use Replit credits. Guidance is an estimate and cannot guarantee safe movement.",
+  "عند الإرسال، تُحلل الصورة عبر OpenAI من خلال Replit. تأكد أنها لا تعرض أشخاصًا آخرين أو معلومات خاصة. لا تُحفظ الصورة أو المحادثة في حسابك.": "When sent, the image is analyzed by OpenAI through Replit. Make sure it does not show other people or private information. The image and conversation are not saved to your account.",
+  "عند فتح شاشة التقدم بعد 7 أيام، تُرسل أحدث صورتين وأرقامهما إلى OpenAI عبر Replit تلقائيًا. للبالغين 18+ فقط؛ بالمتابعة تؤكد أن عمرك 18 سنة أو أكثر. لا تُحفظ الصور في قاعدة بيانات التطبيق، والنتيجة إرشادية وقد تستخدم رصيد Replit.": "After seven days, opening Progress automatically sends your two latest photos and measurements to OpenAI through Replit. Adults 18+ only; continuing confirms that you are at least 18. Photos are not stored in the app database. Results are informational and may use Replit credits.",
+  "مقارنة الصور للبالغين (18+) فقط؛ بالمتابعة تؤكد أن عمرك 18 سنة أو أكثر. تُحلل الصورتان عبر OpenAI من خلال Replit لمقارنة التغيّر. لا تُحفظ الصور في قاعدة بيانات التطبيق. النتيجة إرشادية وليست تشخيصًا، وقد تستخدم رصيد Replit.": "Photo comparison is for adults (18+) only; continuing confirms that you are at least 18. OpenAI through Replit analyzes both photos to compare changes. Photos are not stored in the app database. Results are informational, not a diagnosis, and may use Replit credits."
 }

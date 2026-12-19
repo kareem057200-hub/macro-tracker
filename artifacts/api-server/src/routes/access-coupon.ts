@@ -11,12 +11,15 @@ import {
 import { accessCouponSettingsTable, accessGrantsTable, db } from "@workspace/db";
 import { activeEntitlementExpiry, getRevenueCatAccessSnapshot, grantPromotionalEntitlement, RevenueCatHttpError } from "../lib/revenuecat-access";
 import { requireAdmin } from "./admin";
+import { hashRateLimitKey, isPersistentRateLimited } from "../lib/barcode-rate-limit";
+import { persistentRateLimitStore } from "../lib/persistent-rate-limit-store";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router = Router();
 const couponId = 1;
 const redeemWindowMs = 15 * 60 * 1000;
-const redeemAttemptLimit = 8;
-const redeemAttempts = new Map<string, { startedAt: number; count: number }>();
+const accountRedeemAttemptLimit = 8;
+const ipRedeemAttemptLimit = 30;
 
 const defaultCoupon = {
   id: couponId,
@@ -29,16 +32,7 @@ const defaultCoupon = {
   updatedAt: new Date(0),
 };
 
-function isRedeemRateLimited(userId: string): boolean {
-  const now = Date.now();
-  const bucket = redeemAttempts.get(userId);
-  if (!bucket || now - bucket.startedAt >= redeemWindowMs) {
-    redeemAttempts.set(userId, { startedAt: now, count: 1 });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > redeemAttemptLimit;
-}
+localizeJsonResponses(router);
 
 async function loadCoupon() {
   const [row] = await db.select().from(accessCouponSettingsTable).where(eq(accessCouponSettingsTable.id, couponId)).limit(1);
@@ -84,7 +78,11 @@ router.put("/admin/access-coupon", requireAdmin, async (req, res): Promise<void>
   const input = parsed.data;
   const code = input.code.trim().toUpperCase();
   const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
-  if (input.enabled && (!code || (expiresAt && expiresAt.getTime() <= Date.now()))) {
+  if (input.enabled && code.length < 12) {
+    res.status(400).json({ error: "يجب أن يتكون رمز القسيمة المفعّل من 12 حرفًا على الأقل." });
+    return;
+  }
+  if (input.enabled && expiresAt && expiresAt.getTime() <= Date.now()) {
     res.status(400).json({ error: "أدخل رمزًا صالحًا، واجعل تاريخ انتهاء القسيمة في المستقبل." });
     return;
   }
@@ -118,7 +116,30 @@ router.post("/access-coupon/redeem", async (req, res): Promise<void> => {
     res.status(401).json({ error: "سجّل الدخول أولًا لاستخدام القسيمة." });
     return;
   }
-  if (isRedeemRateLimited(userId)) {
+  const clientAddress = req.ip ?? req.socket.remoteAddress ?? "unknown";
+  let accountLimited: boolean;
+  let ipLimited: boolean;
+  try {
+    [accountLimited, ipLimited] = await Promise.all([
+      isPersistentRateLimited(
+        persistentRateLimitStore,
+        `coupon-account:${hashRateLimitKey(`account:${userId}`)}`,
+        redeemWindowMs,
+        accountRedeemAttemptLimit,
+      ),
+      isPersistentRateLimited(
+        persistentRateLimitStore,
+        `coupon-ip:${hashRateLimitKey(`ip:${clientAddress}`)}`,
+        redeemWindowMs,
+        ipRedeemAttemptLimit,
+      ),
+    ]);
+  } catch (error) {
+    req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Coupon rate-limit storage failed");
+    res.status(503).json({ error: "تعذر التحقق من حد محاولات القسائم. حاول بعد قليل." });
+    return;
+  }
+  if (accountLimited || ipLimited) {
     res.status(429).set("Retry-After", "900").json({ error: "محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا." });
     return;
   }

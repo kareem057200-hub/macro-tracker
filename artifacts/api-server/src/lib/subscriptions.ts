@@ -2,6 +2,7 @@ import { getAuth } from '@clerk/express';
 import type { Request, Response, NextFunction } from 'express';
 import { activeEntitlementExpiry, getRevenueCatAccessSnapshot } from './revenuecat-access';
 import { effectiveAdminAccess, getAdminAccessPolicy, manualAccessFallback } from './admin-access-policy';
+import { PositiveTtlCache } from './positive-ttl-cache';
 
 export function validSubscriptions(items: any[], entitlement: string, environment: string, now = Date.now()) {
   return items.filter(s => s.environment === environment && s.gives_access === true &&
@@ -24,8 +25,26 @@ export function isDevelopmentAiPreviewAllowed(allowPreview: boolean, nodeEnv = p
   return allowPreview && nodeEnv === 'development';
 }
 
+type ActiveSubscriptionStatus = {
+  configured: true;
+  mode: 'test' | 'live';
+  active: true;
+  expiresAt: string | null;
+  verificationIssue: 'none';
+};
+const activeSubscriptionStatusCache = new PositiveTtlCache<ActiveSubscriptionStatus>(60_000, 10_000);
+
+export function invalidateSubscriptionStatusCache(userId: string): void {
+  activeSubscriptionStatusCache.delete(userId);
+}
+
 export async function subscriptionStatus(userId: string) {
   const mode = process.env.EXPO_PUBLIC_REVENUECAT_MODE === 'live' ? 'live' : 'test';
+  const cached = activeSubscriptionStatusCache.get(userId);
+  if (cached?.mode === mode && (!cached.expiresAt || Date.parse(cached.expiresAt) > Date.now())) {
+    return cached;
+  }
+  if (cached) activeSubscriptionStatusCache.delete(userId);
   const project = process.env.REVENUECAT_PROJECT_ID;
   const entitlement = process.env.REVENUECAT_ENTITLEMENT_ID;
   const empty = { configured: Boolean(project && entitlement), mode, active: false, expiresAt: null } as {
@@ -67,7 +86,11 @@ export async function subscriptionStatus(userId: string) {
   const verificationIssue = subscriptionVerificationIssue({
     active: access.active, adjusted: access.adjusted, mode, sandboxPurchase, pendingPayment,
   });
-  return { ...empty, active: access.active, expiresAt: access.expiresAt, verificationIssue };
+  const result = { ...empty, active: access.active, expiresAt: access.expiresAt, verificationIssue };
+  if (result.active && result.configured) {
+    activeSubscriptionStatusCache.set(userId, result as ActiveSubscriptionStatus);
+  }
+  return result;
 }
 
 export async function adminSubscriptionSummary(userId: string, ignorePolicy = false) {

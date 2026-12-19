@@ -10,9 +10,9 @@ import {
 
 function makeStore(rows = new Map<string, number>()) {
   const store: BarcodeRateLimitStore = {
-    increment: async (clientKey, windowStart) => {
+    increment: async (clientKey, windowStart, maxHits) => {
       const key = `${clientKey}:${windowStart.getTime()}`;
-      const count = (rows.get(key) ?? 0) + 1;
+      const count = Math.min(maxHits, (rows.get(key) ?? 0) + 1);
       rows.set(key, count);
       return count;
     },
