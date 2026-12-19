@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
+import { MotivationBanner } from '@/components/MotivationBanner';
 import { useMacro, type DiaryEntry } from '@/context/MacroContext';
 import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
 import { groupEntriesByMeal, suggestedPortionGrams } from '@/lib/meal-suggestion-utils';
@@ -356,6 +357,7 @@ export default function MealSuggestionsScreen() {
           <Heading title={tx('نختار وجبتك الجاية ✨')} subtitle={tx('قارن وجباتك وخطط لما تبقّى من اليوم')} />
         </View>
       </View>
+      <MotivationBanner topic="food" compact />
 
       <Card style={logicalStyle(styles.mealCountCard)}>
         <View style={logicalStyle(styles.mealCountInfo)}>

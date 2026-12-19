@@ -2,6 +2,7 @@
 import { tx, useUiLanguage, mealLabel , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
+import { MotivationBanner } from '@/components/MotivationBanner';
 import { useAuth } from '@clerk/expo';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -569,6 +570,7 @@ export default function QuickFoodScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Heading title={tx('وش أكلت اليوم؟ 🍽️')} subtitle={tx('اكتب أو صوّر أو قل وجبتك. نقدّر الحصة بالغرام وتقدر تعدّلها قبل الإضافة.')} />
+        <MotivationBanner topic="food" compact />
 
         <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])} accessibilityRole="tablist">
           {MODES.map((m) => {

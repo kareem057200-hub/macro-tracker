@@ -745,6 +745,7 @@ export default function TodayScreen() {
           <Text style={logicalStyle([styles.streakDays, { color: colors.mutedForeground }])}>{tx('يوم')}</Text>
         </View>
       </Card>
+      <MotivationBanner />
 
       <Card style={logicalStyle([styles.heroCard, { borderColor: colors.accent }])}>
         <View style={logicalStyle(styles.heroTop)}>
@@ -1085,7 +1086,6 @@ export default function TodayScreen() {
           </Card>
         );
       })}
-      <MotivationBanner />
     </Page>
   );
 }

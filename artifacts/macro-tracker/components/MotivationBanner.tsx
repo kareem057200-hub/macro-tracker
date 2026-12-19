@@ -8,42 +8,57 @@ import { Card } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 
 const MESSAGE_INDEX_KEY = 'macro-motivation-index-v1';
-const messages = txArray([
-  'كل خطوة صغيرة تسجلها اليوم تقرّبك من عادة أثبت.',
-  'الاستمرار أهم من اليوم المثالي؛ ارجع لخطتك بهدوء.',
-  'تقدمك لا يُقاس برقم واحد. اهتم بعاداتك وستأتي النتائج.',
-  'وجبة متوازنة وماء كافٍ ونوم جيد: أساس قوي ليومك.',
-  'خذ وقتك. التغيير الصحي رحلة تبنيها يومًا بعد يوم.',
-  'احتفل بالتزامك اليوم، حتى لو كانت الخطوة بسيطة.',
-  'الراحة جزء من التمرين، والاستمرارية جزء من النجاح.',
-  'اختر اليوم خطوة واحدة تستطيع تكرارها غدًا.',
-  'جسمك يستحق رعاية هادئة، لا ضغطًا أو مقارنة.',
-  'التسجيل يساعدك على الفهم، وليس على الحكم على نفسك.',
-  'أنت تبني أسلوب حياة يناسبك، وليس سباقًا مع أحد.',
-  'ابدأ من حيث أنت، وبالوتيرة التي تستطيع الاستمرار عليها.',
-]);
+type MotivationTopic = 'daily' | 'food' | 'movement';
+const messages: Record<MotivationTopic, string[]> = {
+  daily: txArray([
+    'يومك ما يحتاج الكمال؛ خطوة صغيرة تكفي 🌱',
+    'كل رجعة بداية جديدة، خذها على راحتك ✨',
+    'اهتم بالعادات اللي تقدر تكررها 💛',
+    'تقدمك يبنى بهدوء، لا تقارنه بأحد 🌿',
+  ]),
+  food: txArray([
+    'وجبة متوازنة أهم من وجبة مثالية 🍽️',
+    'سجّل اللي تتذكره، وعدّل الكمية متى احتجت 🥗',
+    'كل وجبة فرصة تفهم عاداتك أكثر 💚',
+    'خذها خطوة خطوة؛ اختياراتك اليومية تصنع الفرق ✨',
+  ]),
+  movement: txArray([
+    'تمرينك على مقاس طاقتك اليوم 💪',
+    'خطوة ورا خطوة تصنع فرقًا؛ خلك فخورًا 🎯',
+    'الراحة جزء من التقدم، لا تستعجل جسمك 🌿',
+    'حركة بسيطة اليوم أحسن من انتظار الوقت المثالي ⚡',
+  ]),
+};
 
-export function MotivationBanner() {
+export function MotivationBanner({
+  topic = 'daily',
+  compact = false,
+}: {
+  topic?: MotivationTopic;
+  compact?: boolean;
+}) {
   useUiLanguage();
   const colors = useColors();
-  const [message, setMessage] = useState(messages[0]);
+  const topicMessages = messages[topic];
+  const [message, setMessage] = useState(topicMessages[0]);
   const busy = useRef(false);
 
   useEffect(() => {
     let active = true;
+    const storageKey = topic === 'daily' ? MESSAGE_INDEX_KEY : `${MESSAGE_INDEX_KEY}:${topic}`;
     const showNext = async () => {
       if (busy.current) return;
       busy.current = true;
       try {
-        const savedIndex = await AsyncStorage.getItem(MESSAGE_INDEX_KEY);
+        const savedIndex = await AsyncStorage.getItem(storageKey);
         const previousIndex = savedIndex === null ? -1 : Number(savedIndex);
         const nextIndex = Number.isInteger(previousIndex)
-          ? (previousIndex + 1) % messages.length
+          ? (previousIndex + 1) % topicMessages.length
           : 0;
-        await AsyncStorage.setItem(MESSAGE_INDEX_KEY, `${nextIndex}`);
-        if (active) setMessage(messages[nextIndex]);
+        await AsyncStorage.setItem(storageKey, `${nextIndex}`);
+        if (active) setMessage(topicMessages[nextIndex]);
       } catch {
-        if (active) setMessage(messages[Math.floor(Math.random() * messages.length)]);
+        if (active) setMessage(topicMessages[Math.floor(Math.random() * topicMessages.length)]);
       } finally {
         busy.current = false;
       }
@@ -58,16 +73,19 @@ export function MotivationBanner() {
       active = false;
       subscription.remove();
     };
-  }, []);
+  }, [topic, topicMessages]);
+
+  const icon = topic === 'food' ? 'coffee' : topic === 'movement' ? 'activity' : 'sun';
+  const iconColor = topic === 'food' ? colors.protein : topic === 'movement' ? colors.carbs : colors.accentForeground;
 
   return (
-    <Card style={logicalStyle([styles.card, { backgroundColor: colors.accent }])}>
-      <View style={logicalStyle([styles.icon, { backgroundColor: colors.card }])}>
-        <Feather name="sun" size={17} color={colors.accentForeground} />
+    <Card style={logicalStyle([styles.card, compact && styles.compactCard, { backgroundColor: colors.accent, borderColor: colors.border }])}>
+      <View style={logicalStyle([styles.icon, compact && styles.compactIcon, { backgroundColor: colors.card }])}>
+        <Feather name={icon} size={compact ? 15 : 17} color={iconColor} />
       </View>
       <View style={logicalStyle(styles.copy)}>
-        <Text style={logicalStyle([styles.eyebrow, { color: colors.accentForeground }])}>{tx('رسالة اليوم ✨')}</Text>
-        <Text style={logicalStyle([styles.message, { color: colors.foreground }])}>{message}</Text>
+        {!compact ? <Text style={logicalStyle([styles.eyebrow, { color: colors.accentForeground }])}>{tx('رسالة اليوم ✨')}</Text> : null}
+        <Text style={logicalStyle([styles.message, compact && styles.compactMessage, { color: colors.foreground }])}>{message}</Text>
       </View>
     </Card>
   );
@@ -79,6 +97,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 11,
     paddingVertical: 13,
+    borderWidth: 1,
+  },
+  compactCard: {
+    paddingVertical: 9,
+    paddingHorizontal: 12,
   },
   icon: {
     width: 36,
@@ -86,6 +109,11 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  compactIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 11,
   },
   copy: {
     flex: 1,
@@ -100,5 +128,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     textAlign: 'right',
+  },
+  compactMessage: {
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

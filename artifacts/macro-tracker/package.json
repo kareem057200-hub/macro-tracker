@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:manual-input": "node --test tests/manual-input.test.mjs",
     "test:bmi": "node --test tests/bmi-category.test.mjs",
+    "test:theme-palette": "node --test tests/theme-palette.test.mjs",
     "test:food-name-alias": "node --test tests/food-name-alias.test.mjs",
     "test:weekly-review": "node --test tests/weekly-review.test.mjs",
     "test:clerk-proxy-url": "node --test tests/clerk-proxy-url.test.mjs",

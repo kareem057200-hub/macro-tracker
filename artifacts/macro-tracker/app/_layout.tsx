@@ -88,20 +88,24 @@ function RootLayoutNav() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerBackTitle: t('common.back') }}>
+      <Stack screenOptions={{
+        headerBackTitle: t('common.back'),
+        animation: 'default',
+        contentStyle: { backgroundColor: colors.background },
+      }}>
         <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)/sign-up" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)/forgot-password" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="profile-setup" options={{ headerShown: false }} />
-        <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="quick-food" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="manual-food" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="quick-food" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="workouts" options={{ headerShown: false }} />
         <Stack.Screen name="recipes" options={{ headerShown: false }} />
         <Stack.Screen name="workout-session" options={{ headerShown: false }} />
         <Stack.Screen name="body-progress" options={{ headerShown: false }} />
-        <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
         <Stack.Screen name="reminders" options={{ headerShown: false }} />

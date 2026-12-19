@@ -12,14 +12,13 @@ import { useMacro } from '@/context/MacroContext';
 import { useThemePreference } from '@/context/ThemeContext';
 import { useI18n , logicalStyle} from '@/lib/i18n';
 
-// IMPORTANT: iOS 26 uses NativeTabs for native tabs with liquid glass support.
-// NativeTabs intentionally does NOT use custom design tokens — liquid glass
-// is a system-level appearance provided by iOS and cannot be overridden.
-// Custom brand colors are applied only on the ClassicTabLayout path (older iOS / Android / web).
+// iOS 26 keeps its native liquid-glass surface, while the selected tab tint
+// follows the active app theme. Classic tabs also theme their full surface.
 function NativeTabLayout() {
   const { t } = useI18n();
+  const colors = useColors();
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={colors.primary}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'house', selected: 'house.fill' }}

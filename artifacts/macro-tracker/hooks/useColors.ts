@@ -11,5 +11,6 @@ export function useColors() {
   const mode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
   const selected = colors.themes[theme][mode];
   const accentOverride = accentSwatches[accent]?.[mode] ?? {};
-  return { ...selected, ...accentOverride, radius: colors.radius };
+  const radius = theme === 'citrusPulse' ? 24 : colors.radius;
+  return { ...selected, ...accentOverride, radius };
 }

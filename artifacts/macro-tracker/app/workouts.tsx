@@ -18,6 +18,7 @@ import ExerciseLibraryModal from '@/components/ExerciseLibrary';
 import ExerciseAssistantModal, { ExerciseAssistantEntry } from '@/components/ExerciseAssistant';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import WorkoutPlannerModal, { WorkoutPlannerEntry } from '@/components/WorkoutPlanner';
+import { MotivationBanner } from '@/components/MotivationBanner';
 import {
   draftsFromPlanExercise, MAX_SETS, parseSetCount, resizeTargets, validateTarget, type TargetDraft,
 } from '@/lib/workout-set-targets';
@@ -539,6 +540,7 @@ export default function WorkoutsScreen() {
           <Heading title={tx('تماريني')} subtitle={tx('وش تمرينك اليوم؟ 💪 أنشئ جدولك أو سجّل كل مجموعة.')} />
         </View>
       </View>
+      <MotivationBanner topic="movement" compact />
 
       {activeWorkout ? (
         <Card style={logicalStyle([styles.activeCard, { borderColor: colors.primary }])}>
