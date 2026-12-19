@@ -4,8 +4,10 @@ import { eq } from 'drizzle-orm';
 import { db, recipeCollectionsTable } from '@workspace/db';
 import { PublishRecipeCollectionBody, GetRecipeCollectionResponse } from '@workspace/api-zod';
 import { sanitizeCollectionRecipes } from '../lib/shared-recipes';
+import { localizeJsonResponses } from '../lib/request-language';
 
 const router = Router();
+localizeJsonResponses(router);
 const publicSelect = {
   code: recipeCollectionsTable.code, title: recipeCollectionsTable.title,
   recipes: recipeCollectionsTable.recipes, updatedAt: recipeCollectionsTable.updatedAt,

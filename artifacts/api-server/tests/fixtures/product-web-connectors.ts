@@ -7,7 +7,8 @@ export function setProductWebSources(value: typeof sources) {
 }
 
 export class ReplitConnectors {
-  async proxy(_connector: string, path: string) {
+  async proxy(_connector: string, path: string, options?: { signal?: AbortSignal }) {
+    if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const url = new URL(path, 'https://api.search.brave.com');
     productWebSearchCalls.push({
       query: url.searchParams.get('q') ?? '',
@@ -17,5 +18,9 @@ export class ReplitConnectors {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
+  }
+
+  createProxyFetch(connector: string) {
+    return (path: string, options?: { signal?: AbortSignal }) => this.proxy(connector, path, options);
   }
 }

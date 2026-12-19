@@ -209,11 +209,11 @@ export const GUIDE: GuideGroup[] = [
       {
         id: 'steps', icon: 'activity', href: '/profile', keywords: 'steps pedometer iPhone motion عداد خطوات ايفون حركة',
         title: { ar: 'تابع خطواتك اليومية', en: 'Track daily steps' },
-        summary: { ar: 'على iPhone اقرأ خطوات اليوم من مستشعر الحركة وحدّد هدفك.', en: 'On iPhone, read today’s steps from the motion sensor and set a goal.' },
+        summary: { ar: 'اقرأ خطوات اليوم من iPhone أو Health Connect على Android وحدّد هدفك.', en: 'Read today’s steps from iPhone or Health Connect on Android, and set your goal.' },
         steps: [
-          { ar: 'افتح الملف الشخصي وفعّل إذن الحركة عند الطلب.', en: 'Open Profile and allow motion access when prompted.' },
-          { ar: 'عدّل هدف الخطوات؛ تُقرأ خطوات iPhone محليًا ولا يعني ذلك مزامنة مع Apple Health.', en: 'Adjust the step goal; iPhone steps are read locally and this is not Apple Health sync.' },
-          { ar: 'عداد الخطوات غير متاح حاليًا على Android.', en: 'Step counting is not currently available on Android.' },
+          { ar: 'افتح الملف الشخصي وفعّل قراءة الخطوات؛ على Android وافق على إذن Health Connect.', en: 'Open Profile and enable step access; on Android, grant Health Connect permission.' },
+          { ar: 'تُقرأ خطوات iPhone من مستشعر الحركة، وخطوات Android من Health Connect على الجهاز.', en: 'iPhone steps come from its motion sensor; Android steps come from Health Connect on the device.' },
+          { ar: 'تبقى بيانات الخطوات على جهازك ولا تُرفع إلى حساب ماكروز.', en: 'Step data stays on your device and is not uploaded to your Macros account.' },
         ],
       },
       {

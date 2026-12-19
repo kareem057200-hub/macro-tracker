@@ -4,6 +4,7 @@ import { Card } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { useI18n, logicalStyle, useUiLanguage } from '@/lib/i18n';
+import { installHealthConnect, readAndroidSteps, requestAndroidStepPermission } from '@/lib/health-connect';
 import { parseDecimalInput } from '@/lib/number-input';
 import { Pedometer } from 'expo-sensors';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -22,7 +23,7 @@ import {
 const STEP_GOAL_KEY = 'macro.steps.goal.v1';
 const DEFAULT_STEP_GOAL = 5000;
 
-type StepStatus = 'checking' | 'needsPermission' | 'granted' | 'denied' | 'unavailable' | 'error';
+type StepStatus = 'checking' | 'needsPermission' | 'granted' | 'denied' | 'unavailable' | 'providerMissing' | 'providerUpdateRequired' | 'unsupportedAndroidVersion' | 'error';
 type StepActivityValue = {
   steps: number | null;
   goal: number;
@@ -51,11 +52,32 @@ export function StepActivityProvider({ children }: { children: ReactNode }) {
     value: DEFAULT_STEP_GOAL,
   });
   const goal = goalState.ownerKey === goalKey ? goalState.value : DEFAULT_STEP_GOAL;
-  const [status, setStatus] = useState<StepStatus>(Platform.OS === 'ios' ? 'checking' : 'unavailable');
+  const [status, setStatus] = useState<StepStatus>(
+    Platform.OS === 'ios' || Platform.OS === 'android' ? 'checking' : 'unavailable',
+  );
   const [canAskAgain, setCanAskAgain] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {
+    if (Platform.OS === 'android') {
+      setRefreshing(true);
+      try {
+        const result = await readAndroidSteps();
+        setCanAskAgain(true);
+        if (result.status === 'granted') {
+          setSteps(result.steps);
+          setStatus('granted');
+        } else {
+          setSteps(null);
+          setStatus(result.status);
+        }
+      } catch {
+        setStatus('error');
+      } finally {
+        setRefreshing(false);
+      }
+      return;
+    }
     if (Platform.OS !== 'ios') {
       setStatus('unavailable');
       return;
@@ -88,6 +110,23 @@ export function StepActivityProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const requestPermission = useCallback(async () => {
+    if (Platform.OS === 'android') {
+      setStatus('checking');
+      try {
+        const result = await requestAndroidStepPermission();
+        setCanAskAgain(true);
+        if (result.status === 'granted') {
+          setSteps(result.steps);
+          setStatus('granted');
+        } else {
+          setSteps(null);
+          setStatus(result.status);
+        }
+      } catch {
+        setStatus('error');
+      }
+      return;
+    }
     if (Platform.OS !== 'ios') return;
     setStatus('checking');
     try {
@@ -125,14 +164,14 @@ export function StepActivityProvider({ children }: { children: ReactNode }) {
         });
       })
       .catch(() => {});
-    if (Platform.OS === 'ios') void refresh();
+    if (Platform.OS === 'ios' || Platform.OS === 'android') void refresh();
     return () => {
       active = false;
     };
   }, [goalKey, refresh]);
 
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
     const appStateSubscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') void refresh();
     });
@@ -168,7 +207,7 @@ export function StepActivityCard({ editableGoal = false }: { editableGoal?: bool
   const [goalMessage, setGoalMessage] = useState('');
   const progress = steps === null ? 0 : Math.min(steps / Math.max(goal, 1), 1);
 
-  if (Platform.OS !== 'ios') return null;
+  if (Platform.OS === 'web') return null;
 
   const saveStepGoal = async () => {
     const parsed = parseDecimalInput(goalDraft ?? String(goal));
@@ -183,6 +222,12 @@ export function StepActivityCard({ editableGoal = false }: { editableGoal?: bool
 
   const permissionMessage = status === 'checking'
     ? t('steps.loading')
+    : status === 'providerMissing'
+      ? t('steps.healthConnectMissing')
+      : status === 'providerUpdateRequired'
+        ? t('steps.healthConnectUpdateRequired')
+        : status === 'unsupportedAndroidVersion'
+          ? t('steps.healthConnectUnsupportedAndroid')
     : status === 'denied' && !canAskAgain
       ? t('steps.denied')
       : status === 'unavailable'
@@ -220,6 +265,18 @@ export function StepActivityCard({ editableGoal = false }: { editableGoal?: bool
     </>
   ) : null;
   const handlePermissionAction = async () => {
+    if (status === 'providerMissing' || status === 'providerUpdateRequired') {
+      try {
+        await installHealthConnect();
+      } catch {
+        Alert.alert(t('steps.settingsError'));
+      }
+      return;
+    }
+    if (Platform.OS === 'android') {
+      await requestPermission();
+      return;
+    }
     if (canAskAgain) {
       await requestPermission();
       return;
@@ -239,7 +296,9 @@ export function StepActivityCard({ editableGoal = false }: { editableGoal?: bool
         </View>
         <View style={logicalStyle(styles.headerCopy)}>
           <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{t('steps.title')}</Text>
-          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>{t('steps.source')}</Text>
+          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
+            {Platform.OS === 'android' ? t('steps.androidSource') : t('steps.source')}
+          </Text>
         </View>
         {status === 'granted' ? (
           <Pressable
@@ -268,12 +327,14 @@ export function StepActivityCard({ editableGoal = false }: { editableGoal?: bool
           <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: goal, now: Math.min(steps, goal) }} style={logicalStyle([styles.track, { backgroundColor: colors.muted }])}>
             <View style={logicalStyle([styles.progress, { width: `${progress * 100}%`, backgroundColor: colors.primary }])} />
           </View>
-          <Text style={logicalStyle([styles.caption, { color: colors.mutedForeground }])}>{t('steps.deviceOnly')}</Text>
+          <Text style={logicalStyle([styles.caption, { color: colors.mutedForeground }])}>
+            {Platform.OS === 'android' ? t('steps.deviceOnlyAndroid') : t('steps.deviceOnly')}
+          </Text>
         </>
       ) : (
         <>
           <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.caption, { color: colors.mutedForeground }])}>{permissionMessage}</Text>
-          {status !== 'unavailable' && status !== 'checking' ? (
+          {status !== 'unavailable' && status !== 'checking' && status !== 'unsupportedAndroidVersion' ? (
             <Pressable
               accessibilityRole="button"
               onPress={() => void handlePermissionAction()}
@@ -282,7 +343,15 @@ export function StepActivityCard({ editableGoal = false }: { editableGoal?: bool
             >
               <Feather name={canAskAgain ? 'activity' : 'settings'} size={15} color={colors.secondaryForeground} />
               <Text style={logicalStyle([styles.permissionText, { color: colors.secondaryForeground }])}>
-                {canAskAgain ? t('steps.enable') : t('steps.openSettings')}
+                {status === 'providerMissing'
+                  ? t('steps.installHealthConnect')
+                  : status === 'providerUpdateRequired'
+                    ? t('steps.updateHealthConnect')
+                    : Platform.OS === 'android'
+                      ? t('steps.enableHealthConnect')
+                      : canAskAgain
+                        ? t('steps.enable')
+                        : t('steps.openSettings')}
               </Text>
             </Pressable>
           ) : null}

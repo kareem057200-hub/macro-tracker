@@ -26,6 +26,7 @@ import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseDecimalInput } from '@/lib/number-input';
 import { createRequestGate } from '@/lib/manual-food-analysis';
+import { stableQuickFoodId } from '@/lib/quick-food-id';
 import { describeQuickError, portionAmountFrom, scalePer100, type QuickProblem } from '@/lib/quick-meal-estimate';
 import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
 
@@ -481,7 +482,13 @@ export default function QuickFoodScreen() {
       : analysis.status === 'needs_details' && analysis.sourceType !== 'unknown' ? 'low' : undefined;
     const portionNote = analysis.portionDescription && !amountEdited ? tx(' الحصة: {0}.', analysis.portionDescription) : '';
     const food: FoodProduct = {
-      id: `quick-ai-${Date.now()}`,
+      id: stableQuickFoodId(name, analysis.sourceId, {
+        calories: nutrientValues[0],
+        protein: nutrientValues[1],
+        carbs: nutrientValues[2],
+        fat: nutrientValues[3],
+        basis,
+      }),
       name: name.trim(),
       brand: '',
       calories: nutrientValues[0],
@@ -513,7 +520,13 @@ export default function QuickFoodScreen() {
     const items = countedMultiMeals.map(({ analysis: detectedMeal, grams }) => ({
       grams,
       food: {
-        id: `quick-ai-meal-${Date.now()}-${detectedMeal.id}`,
+        id: stableQuickFoodId(detectedMeal.productName, detectedMeal.sourceId, {
+          calories: detectedMeal.calories!,
+          protein: detectedMeal.protein!,
+          carbs: detectedMeal.carbs!,
+          fat: detectedMeal.fat!,
+          basis: '100g',
+        }),
         name: detectedMeal.productName,
         brand: '',
         calories: detectedMeal.calories!,

@@ -8,8 +8,10 @@ import {
   UnregisterPushDeviceResponse,
 } from "@workspace/api-zod";
 import { db, pushDevicesTable } from "@workspace/db";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 const pushTokenPattern = /^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]+\]$/;
 
 router.post("/push/register", async (req, res): Promise<void> => {

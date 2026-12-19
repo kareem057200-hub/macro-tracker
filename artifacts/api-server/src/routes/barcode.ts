@@ -3,8 +3,10 @@ import { readBarcodes } from "zxing-wasm/reader";
 import { Router, type IRouter } from "express";
 import { isBarcodeRateLimited } from "../lib/barcode-rate-limit";
 import { persistentRateLimitStore } from "../lib/persistent-rate-limit-store";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 const maxImageBytes = 5 * 1024 * 1024;
 const maxBase64Characters = 7_000_000;
 

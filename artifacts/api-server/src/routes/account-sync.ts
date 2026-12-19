@@ -12,8 +12,10 @@ import { db, accountSyncTable, accountFavoritesTable } from "@workspace/db";
 import { reconcileFavorites } from "../lib/favorites-sync";
 import { validDiary, retainDiaryDeletions } from "../lib/diary-validation";
 import { preventAccountSyncCaching } from "../lib/account-sync-cache";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 
 router.post("/account/favorites", async (req, res): Promise<void> => {
   const userId = authenticatedUserId(req);

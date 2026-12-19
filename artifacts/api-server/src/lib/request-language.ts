@@ -1,6 +1,7 @@
 import type { Request, Response, Router } from 'express';
 
 export type AppLanguage = 'ar' | 'en';
+const LOCALIZED_JSON_RESPONSE = Symbol('localizedJsonResponse');
 const API_TEXT: Record<string, string> = {
   'تحقق من الصورة وتفاصيل المنتج ثم حاول مرة أخرى.': 'Check the image and product details, then try again.',
   'وافق على إرسال البيانات للتحليل قبل المتابعة.': 'Consent to sending the information for analysis before continuing.',
@@ -156,8 +157,12 @@ export function requestLanguage(req: Pick<Request, 'get'>): AppLanguage {
 /** Localize known, authored API messages at the JSON boundary; never translate user data. */
 export function localizeJsonResponses(router: Router): void {
   router.use((req: Request, res: Response, next) => {
-    const originalJson = res.json.bind(res);
-    res.json = ((payload: unknown) => originalJson(localizeApiResponse(payload, requestLanguage(req)))) as Response['json'];
+    const localizedResponse = res as Response & { [LOCALIZED_JSON_RESPONSE]?: boolean };
+    if (!localizedResponse[LOCALIZED_JSON_RESPONSE]) {
+      const originalJson = res.json.bind(res);
+      res.json = ((payload: unknown) => originalJson(localizeApiResponse(payload, requestLanguage(req)))) as Response['json'];
+      localizedResponse[LOCALIZED_JSON_RESPONSE] = true;
+    }
     next();
   });
 }

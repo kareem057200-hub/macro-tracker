@@ -105,6 +105,11 @@ export default function ManualFoodScreen() {
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
   const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  // Web lookup of calories for a product photographed without a nutrition table.
+  const webLookupMutation = useAnalyzeFoodNutrition();
+  const [webLookup, setWebLookup] = useState<'idle' | 'searching' | 'found' | 'notFound' | 'error'>('idle');
+  const [webLookupMessage, setWebLookupMessage] = useState('');
+  const [refineText, setRefineText] = useState('');
   useUnsavedWork('manual-food', !!name.trim() || !!calories || !!productPhotoUri || !!analysis);
   const gateRef = useRef(createRequestGate());
   const savingRef = useRef(false);
@@ -119,6 +124,7 @@ export default function ManualFoodScreen() {
   const markNumbersEdited = () => {
     gateRef.current.invalidate();
     setAnalyzing(false);
+    setWebLookup('idle');
     clearCatalogSelection();
     if (analysis) setEditedAfterAnalysis(true);
   };
@@ -127,6 +133,7 @@ export default function ManualFoodScreen() {
     gateRef.current.invalidate();
     setAnalyzing(false);
     setCatalogSearching(false);
+    setWebLookup('idle');
   };
 
   const resetAfterPhotoChange = () => {
@@ -153,6 +160,9 @@ export default function ManualFoodScreen() {
     setSelectedCatalogFood(null);
     setExpandedWebSources(false);
     setExpandedCatalogMatches(false);
+    setWebLookup('idle');
+    setWebLookupMessage('');
+    setRefineText('');
   };
 
   const removePhoto = () => {
@@ -170,6 +180,7 @@ export default function ManualFoodScreen() {
   };
 
   const chooseCatalogFood = (food: FoodProduct) => {
+    cancelPendingAnalysis();
     setSaveError('');
     setEditedAfterAnalysis(false);
     setSelectedCatalogFood(food);
@@ -297,6 +308,8 @@ export default function ManualFoodScreen() {
     }
     const token = gateRef.current.next();
     setAnalyzing(true);
+    setWebLookup('idle');
+    setWebLookupMessage('');
     setCatalogSearching(false);
     try {
       setCatalogMatches([]);
@@ -332,7 +345,10 @@ export default function ManualFoodScreen() {
         && next.name.trim()
         && (result.status !== 'ready' || result.sourceType === 'unknown')
       ) {
-        await searchCatalogByName(next.name, next.brand, token);
+        await Promise.all([
+          searchCatalogByName(next.name, next.brand, token),
+          lookupProductOnWeb(next.name, next.brand, token),
+        ]);
       }
     } catch (error) {
       if (!gateRef.current.isCurrent(token)) return;
@@ -340,6 +356,57 @@ export default function ManualFoodScreen() {
       setCatalogSearching(false);
       Alert.alert(tx('تعذر التحليل'), readAiError(error));
     }
+  };
+
+  const lookupProductOnWeb = async (searchName: string, searchBrand: string, token: number) => {
+    setWebLookup('searching');
+    setWebLookupMessage('');
+    try {
+      const result = await webLookupMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          productName: searchName.slice(0, 120),
+          brand: searchBrand.slice(0, 120),
+          details: '',
+          identificationOnly: true,
+        },
+      });
+      if (!gateRef.current.isCurrent(token)) return;
+      if (result.status === 'ready' && result.sourceType === 'web') {
+        const values = fieldsFromAnalysis(result, { name: searchName, brand: searchBrand, calories: '', protein: '', carbs: '', fat: '', basis: '100g' });
+        setAnalysis(result);
+        setEditedAfterAnalysis(false);
+        setBasis(values.basis);
+        setReferenceAmount('100');
+        setCalories(values.calories);
+        setProtein(values.protein);
+        setCarbs(values.carbs);
+        setFat(values.fat);
+        setWebLookup('found');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        return;
+      }
+      // Not verified: say so plainly and keep the sources so the user can check them.
+      setAnalysis((previous) => previous
+        ? { ...previous, notes: result.notes, webSources: result.webSources, missingDetails: result.missingDetails }
+        : result);
+      setWebLookup('notFound');
+    } catch (error) {
+      if (!gateRef.current.isCurrent(token)) return;
+      setWebLookupMessage(readAiError(error));
+      setWebLookup('error');
+    }
+  };
+
+  const retryWebLookup = async () => {
+    const base = name.trim();
+    if (!base) {
+      Alert.alert(tx('اسم المنتج مطلوب'), tx('اكتب اسم المنتج أولًا.'));
+      return;
+    }
+    const token = gateRef.current.next();
+    setCatalogSearching(false);
+    await lookupProductOnWeb(`${base} ${refineText.trim()}`.trim(), brand.trim(), token);
   };
 
   const reportSaveError = (title: string, message: string) => {
@@ -607,6 +674,56 @@ export default function ManualFoodScreen() {
               <ActivityIndicator size="small" color={colors.primary} />
               <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
                 {tx('نبحث عن تطابق واضح في مصادر المنتجات…')}</Text>
+            </View>
+          ) : null}
+          {webLookup === 'searching' ? (
+            <View style={logicalStyle(styles.catalogStatus)} testID="web-lookup-searching">
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
+                {tx('نبحث عن سعراته في الإنترنت…')}</Text>
+            </View>
+          ) : null}
+          {webLookup === 'found' ? (
+            <Text style={logicalStyle([styles.analysisNote, { color: colors.foreground }])} testID="web-lookup-found">
+              {tx('وجدنا سعراته في الإنترنت؛ راجع المطابقة والمصدر قبل الحفظ.')}</Text>
+          ) : null}
+          {(webLookup === 'notFound' || webLookup === 'error') && !catalogSearching && catalogMatches.length === 0 ? (
+            <View style={logicalStyle([styles.analysisResult, { backgroundColor: colors.muted }])} testID="web-lookup-not-found">
+              <Text style={logicalStyle([styles.analysisNote, { color: colors.foreground }])}>
+                {webLookup === 'error'
+                  ? (webLookupMessage || tx('تعذر البحث في الإنترنت الآن. جرّب مرة ثانية.'))
+                  : tx('ما حصلنا سعرات موثوقة لهذا المنتج على الإنترنت.')}
+              </Text>
+              <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
+                {tx('لن نخمّن الأرقام. اكتب النكهة أو الحجم لنبحث بدقة أكثر، أو استخدم طريقة ثانية:')}</Text>
+              <Field
+                label={tx('النكهة أو الحجم (اختياري)')}
+                value={refineText}
+                onChangeText={setRefineText}
+                placeholder={tx('مثال: فانيلا 500 مل')}
+                testID="web-lookup-refine"
+              />
+              <ActionButton
+                title={tx('ابحث مرة ثانية')}
+                onPress={() => void retryWebLookup()}
+                disabled={!name.trim()}
+                icon={<Feather name="search" size={17} color={colors.primaryForeground} />}
+                testID="web-lookup-retry"
+              />
+              <ActionButton
+                title={tx('امسح الباركود')}
+                onPress={() => router.push('/scan')}
+                secondary
+                icon={<Feather name="maximize" size={17} color={colors.primary} />}
+                testID="web-lookup-scan"
+              />
+              <ActionButton
+                title={tx('صوّر ملصق التغذية')}
+                onPress={() => void choosePhoto('camera')}
+                secondary
+                icon={<Feather name="camera" size={17} color={colors.primary} />}
+                testID="web-lookup-label-photo"
+              />
             </View>
           ) : null}
           {catalogMessage ? (

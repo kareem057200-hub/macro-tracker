@@ -11,6 +11,14 @@ import {
   rankProductMatches,
 } from '../lib/manual-food-analysis.ts';
 import { authRequestErrorMessage, googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
+import { stableQuickFoodId } from '../lib/quick-food-id.ts';
+
+test('quick food IDs stay stable for identical nutrition and change when values change', () => {
+  const food = { calories: 200, protein: 10, carbs: 20, fat: 5, basis: '100g' };
+  assert.equal(stableQuickFoodId('وجبة', 'source-1', food), stableQuickFoodId('وجبة', 'source-1', food));
+  assert.notEqual(stableQuickFoodId('وجبة', 'source-1', food), stableQuickFoodId('وجبة', 'source-1', { ...food, calories: 201 }));
+  assert.notEqual(stableQuickFoodId('وجبة', 'source-1', food), stableQuickFoodId('وجبة أخرى', 'source-1', food));
+});
 
 test('parses western, Arabic-Indic and Persian digits', () => {
   assert.equal(parseDecimalInput('150'), 150);

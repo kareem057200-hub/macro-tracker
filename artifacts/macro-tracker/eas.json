@@ -12,6 +12,12 @@
         "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
       }
     },
+    "ios-production": {
+      "extends": "play-production",
+      "ios": {
+        "autoIncrement": true
+      }
+    },
     "play-internal": {
       "distribution": "store",
       "channel": "production",

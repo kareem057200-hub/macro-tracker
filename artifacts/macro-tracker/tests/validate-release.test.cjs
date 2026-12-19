@@ -18,6 +18,13 @@ test('Play release uses a remote, auto-incremented Android version code', () => 
   assert.ok(app.expo.extra.eas.projectId);
   assert.ok(app.expo.android.adaptiveIcon.foregroundImage);
   assert.ok(app.expo.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker'));
+  assert.ok(eas.build['ios-production']);
+  assert.equal(eas.build['ios-production'].extends, 'play-production');
+  assert.equal(eas.build['ios-production'].ios.autoIncrement, true);
+  assert.equal(app.expo.android.permissions.includes('android.permission.health.READ_STEPS'), true);
+  assert.ok(app.expo.plugins.includes('react-native-health-connect'));
+  const buildProperties = app.expo.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties');
+  assert.equal(buildProperties[1].android.minSdkVersion, 26);
 });
 
 const good = {
@@ -33,6 +40,19 @@ test('allows configured release and leaves preview untouched', () => {
   assert.doesNotThrow(() => validateRelease({ ...good, EAS_BUILD_PROFILE: 'device-test' }));
   assert.throws(() => validateRelease({ EAS_BUILD_PROFILE: 'device-test' }));
   assert.doesNotThrow(() => validateRelease({ EAS_BUILD_PROFILE: 'preview' }));
+});
+
+test('allows configured iOS production release and requires its Apple RevenueCat key', () => {
+  const ios = {
+    ...good,
+    EAS_BUILD_PROFILE: 'ios-production',
+    EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: 'appl_fixture',
+    EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING: 'false',
+    EXPO_PUBLIC_STARTUP_DIAGNOSTICS: 'false',
+  };
+  assert.doesNotThrow(() => validateRelease(ios));
+  assert.throws(() => validateRelease({ ...ios, EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: undefined }));
+  assert.throws(() => validateRelease({ ...ios, EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: 'goog_fixture' }));
 });
 
 test('rejects missing inputs, development hosts, test keys and wrong modes', () => {

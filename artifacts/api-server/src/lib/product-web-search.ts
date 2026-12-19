@@ -35,6 +35,7 @@ const ARABIC_NUTRITION_QUERY = 'القيم الغذائية السعرات ال�
 const ENGLISH_NUTRITION_QUERY = 'nutrition facts calories protein carbs fat';
 const MAX_PRODUCT_SEARCH_QUERIES = 3;
 const MAX_PRODUCT_SEARCH_SOURCES = 12;
+const BRAVE_QUERY_TIMEOUT_MS = 8_000;
 
 function cleanText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
@@ -329,6 +330,21 @@ export function nutritionFromWebEvidence(
   return Object.values(nutrition).some((item) => typeof item === 'number') ? nutrition : null;
 }
 
+function withTimeout<T>(
+  work: Promise<T>,
+  milliseconds: number,
+  controller?: AbortController,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('Brave product search timed out'));
+      controller?.abort();
+    }, milliseconds);
+  });
+  return Promise.race([work, timeout]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
 export async function searchProductWeb(
   productName: string,
   brand: string,
@@ -343,9 +359,12 @@ export async function searchProductWeb(
   if (cached && cached.expiresAt > now) return cached.sources;
 
   const connectors = new ReplitConnectors();
+  const proxyFetch = connectors.createProxyFetch('brave');
   let sources: ProductWebSource[] = [];
   let lastError: unknown;
-  for (const item of queries) {
+  const runQuery = (item: ProductWebQuery): Promise<ProductWebSource[]> => {
+    const controller = new AbortController();
+    return withTimeout((async () => {
     const params = new URLSearchParams({
       q: item.query,
       country: 'SA',
@@ -359,24 +378,36 @@ export async function searchProductWeb(
       context_threshold_mode: 'lenient',
       enable_source_metadata: 'true',
     });
-    try {
-      const response = await connectors.proxy(
-        'brave',
-        `/res/v1/llm/context?${params.toString()}`,
-        { method: 'GET', headers: { Accept: 'application/json' } },
-      );
-      if (!response.ok) {
-        lastError = new Error(`Brave product search failed with HTTP ${response.status}`);
-        break;
-      }
+    const response = await proxyFetch(
+      `/res/v1/llm/context?${params.toString()}`,
+      { method: 'GET', headers: { Accept: 'application/json' }, signal: controller.signal },
+    );
+    if (!response.ok) throw new Error(`Brave product search failed with HTTP ${response.status}`);
+    return normalizeProductWebSources(await response.json());
+    })(), BRAVE_QUERY_TIMEOUT_MS, controller);
+  };
+  const hasVerified = (list: ProductWebSource[]) => list.some((source) =>
+    exactProductMatch(source, productName, brand) && hasCompleteNutritionEvidence(source)
+  );
 
-      const nextSources = normalizeProductWebSources(await response.json());
-      sources = mergeProductWebSources(sources, nextSources, productName, brand);
-      if (sources.some((source) =>
-        exactProductMatch(source, productName, brand) && hasCompleteNutritionEvidence(source)
-      )) break;
-    } catch (error) {
-      lastError = error;
+  // Fast path: most products resolve from the first query. Only when it does not
+  // verify do we fan the remaining queries out in parallel (instead of one by one).
+  const [firstQuery, ...otherQueries] = queries;
+  let firstQueryFailed = false;
+  try {
+    sources = mergeProductWebSources(sources, await runQuery(firstQuery), productName, brand);
+  } catch (error) {
+    lastError = error;
+    firstQueryFailed = true; // do not hammer a failing or rate-limited provider
+  }
+  if (!firstQueryFailed && !hasVerified(sources) && otherQueries.length > 0) {
+    const settled = await Promise.allSettled(otherQueries.map(runQuery));
+    for (const outcome of settled) {
+      if (outcome.status === 'fulfilled') {
+        sources = mergeProductWebSources(sources, outcome.value, productName, brand);
+      } else {
+        lastError = outcome.reason;
+      }
     }
   }
 

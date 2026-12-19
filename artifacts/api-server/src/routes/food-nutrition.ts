@@ -145,11 +145,11 @@ function productWebAnalysisResponse(
           : 'استخرجنا هذه القيم من مصدر ويب مطابق. راجع اسم المنتج والنكهة وأساس الحصة والرابط قبل الحفظ.'
         : web.sources.length > 0
           ? english
-            ? 'We found web pages about this product, but none provided enough verified matching nutrition values. Review the links or add a clear nutrition-label photo.'
-            : 'وجدنا صفحات ويب عن المنتج، لكن لم نجد فيها قيمًا غذائية مطابقة وكافية للتحقق. راجع الروابط أو أضف صورة واضحة للملصق الغذائي.'
+            ? `We found web pages about "${productName}", but none had matching, verifiable calories. We will not guess the numbers: review the links, photograph the nutrition label, or scan the barcode.`
+            : `وجدنا صفحات عن «${productName}» لكن ما فيها سعرات مطابقة يمكن التحقق منها. لن نخمّن الأرقام: راجع الروابط، أو صوّر ملصق التغذية، أو امسح الباركود.`
           : english
-            ? 'Product name identified. No matching web nutrition data was verified; choose a matching catalog item or add the nutrition-label photo.'
-            : 'تعرّفنا على اسم المنتج، لكن لم نتحقق من قيم غذائية مطابقة على الويب. اختر منتجًا مطابقًا من المكتبة أو أضف صورة الملصق.',
+            ? `We searched the web for "${productName}" and could not find reliable calories for it. We will not guess the numbers: choose a matching product, photograph the nutrition label, or scan the barcode.`
+            : `بحثنا في الإنترنت عن «${productName}» وما حصلنا سعرات موثوقة له. لن نخمّن الأرقام: اختر منتجًا مطابقًا، أو صوّر ملصق التغذية، أو امسح الباركود.`,
     missingDetails: complete ? [] : missingCoreValues,
   };
 }
