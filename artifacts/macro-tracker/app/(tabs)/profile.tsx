@@ -2,6 +2,7 @@
 import { Feather } from '@/components/SafeFeather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  registerPushDevice,
   useUnregisterPushDevice,
 } from '@workspace/api-client-react';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
@@ -44,7 +45,7 @@ import { useI18n, tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { useColors } from '@/hooks/useColors';
 import { parseDecimalInput } from '@/lib/number-input';
-import { enableDevicePush, PUSH_TOKEN_KEY } from '@/lib/device-permissions';
+import { enableDevicePush, PUSH_TOKEN_KEY, PUSH_TOKEN_OWNER_KEY } from '@/lib/device-permissions';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import themePalettes, { accentSwatches } from '@/constants/colors';
 import { useThemePreference, type AccentChoice, type DashboardLayout, type ThemeChoice, type ThemeMode } from '@/context/ThemeContext';
@@ -209,6 +210,7 @@ export default function ProgressScreen() {
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushLoaded, setPushLoaded] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
   const currentWater = waterLogs[todayKey()] ?? 0;
   const scrollRef = useRef<any>(null);
   const sectionY = useRef<Record<'weight' | 'water' | 'goals', number>>({ weight: 0, water: 0, goals: 0 });
@@ -235,20 +237,48 @@ export default function ProgressScreen() {
   const latestBody = bodyLogs[0];
   useFocusEffect(useCallback(() => {
     let active = true;
-    AsyncStorage.getItem(PUSH_TOKEN_KEY)
-      .then(token => { if (active) setPushToken(token); })
-      .catch(() => { if (active) setPushToken(null); })
-      .finally(() => { if (active) setPushLoaded(true); });
+    void (async () => {
+      try {
+        const token = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
+        const ownerId = await AsyncStorage.getItem(PUSH_TOKEN_OWNER_KEY);
+        if (!active) return;
+        if (token && isSignedIn && user?.id && ownerId !== user.id) {
+          setPushBusy(true);
+          await registerPushDevice({ token, platform: Platform.OS === 'ios' ? 'ios' : 'android' });
+          await AsyncStorage.setItem(PUSH_TOKEN_OWNER_KEY, user.id);
+        }
+        if (active) {
+          setPushToken(token);
+          setPushMessage('');
+        }
+      } catch {
+        if (active) {
+          setPushToken(null);
+          setPushMessage(tx('تعذر ربط الإشعارات بحسابك. أعد تفعيلها بعد التحقق من الاتصال.'));
+        }
+      } finally {
+        if (active) {
+          setPushBusy(false);
+          setPushLoaded(true);
+        }
+      }
+    })();
     return () => { active = false; };
-  }, []));
+  }, [isSignedIn, user?.id]));
 
   const enablePushNotifications = async () => {
+    if (!isSignedIn || !user?.id) {
+      setPushMessage(tx('سجّل الدخول لتفعيل إشعارات هذا الجهاز.'));
+      return;
+    }
     setPushBusy(true);
     try {
-      const token = await enableDevicePush();
+      const token = await enableDevicePush(user.id);
       setPushToken(token);
+      setPushMessage('');
       Alert.alert(tx('تم تفعيل الإشعارات'), tx('سيصلك تنبيه عند إرسال رسالة جديدة لمستخدمي التطبيق.'));
     } catch (error) {
+      setPushMessage(error instanceof Error ? error.message : tx('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.'));
       Alert.alert(tx('تعذر تفعيل الإشعارات'), error instanceof Error ? error.message : tx('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.'));
     } finally {
       setPushBusy(false);
@@ -260,8 +290,10 @@ export default function ProgressScreen() {
     setPushBusy(true);
     try {
       await unregisterPushDevice.mutateAsync({ data: { token: pushToken } });
-      await AsyncStorage.removeItem('macro-opted-in-push-token-v1');
+      await AsyncStorage.removeItem(PUSH_TOKEN_KEY);
+      await AsyncStorage.removeItem(PUSH_TOKEN_OWNER_KEY);
       setPushToken(null);
+      setPushMessage('');
     } catch {
       Alert.alert(tx('تعذر إيقاف الإشعارات'), tx('لم يتم إلغاء تسجيل هذا الجهاز. تحقق من الاتصال وحاول مرة أخرى.'));
     } finally {
@@ -890,6 +922,11 @@ export default function ProgressScreen() {
             <Text style={logicalStyle([styles.cardSubtitle, { color: colors.foreground }])}>
               {tx('سجّلنا وزنك {0} كغ. هل تريد تحديث أهداف السعرات والماكروز؟', pendingWeightGoalUpdate.kilograms.toFixed(1))}
             </Text>
+            {pendingWeightGoalUpdate.estimate && pendingWeightGoalUpdate.estimate.goals.calories < 1200 ? (
+              <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.cardSubtitle, { color: colors.destructive }])}>
+                {tx('التقدير أقل من 1200 سعرة؛ راجعه مع مختص قبل اعتماده.')}
+              </Text>
+            ) : null}
             {pendingWeightGoalUpdate.estimate ? (
               <ActionButton title={tx('إعادة حساب الأهداف')} onPress={applyWeightBasedGoals} icon={<Feather name="refresh-cw" size={16} color={colors.primaryForeground} />} testID="recalculate-weight-goals" />
             ) : (
@@ -969,15 +1006,17 @@ export default function ProgressScreen() {
         </View>
         <Text style={logicalStyle([styles.emptyHint, { color: colors.mutedForeground }])}>
           {tx('فعّلها إذا رغبت برسائل تذكير الماء والتحفيز. يمكنك إيقافها في أي وقت.')}</Text>
+        {pushMessage ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="push-status-message">{pushMessage}</Text> : null}
+        {!isSignedIn ? <Text style={logicalStyle([styles.emptyHint, { color: colors.mutedForeground }])}>{tx('سجّل الدخول لإدارة إشعارات هذا الجهاز.')}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: !pushLoaded || pushBusy }}
-          disabled={!pushLoaded || pushBusy}
+          accessibilityState={{ disabled: !pushLoaded || pushBusy || !isSignedIn }}
+          disabled={!pushLoaded || pushBusy || !isSignedIn}
           onPress={() => void (pushToken ? disablePushNotifications() : enablePushNotifications())}
           style={logicalStyle([
             styles.pushButton,
             { backgroundColor: pushToken ? colors.secondary : colors.accent },
-            (!pushLoaded || pushBusy) && styles.pushButtonDisabled,
+            (!pushLoaded || pushBusy || !isSignedIn) && styles.pushButtonDisabled,
           ])}
           testID="toggle-push-notifications"
         >

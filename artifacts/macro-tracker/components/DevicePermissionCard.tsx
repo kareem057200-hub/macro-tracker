@@ -1,5 +1,6 @@
 'use no memo';
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
+import { useAuth } from '@clerk/expo';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,6 +17,7 @@ type Permission = { granted: boolean; canAskAgain: boolean };
 export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false }: { alwaysVisible?: boolean; cameraOnly?: boolean }) {
   useUiLanguage();
   const colors = useColors();
+  const { isSignedIn, userId } = useAuth();
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [camera, setCamera] = useState<Permission | null>(null);
@@ -55,7 +57,8 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
     running.current = true; setBusy(kind); setMessage('');
     try {
       if (kind === 'notifications') {
-        await enableDevicePush();
+        if (!isSignedIn || !userId) throw new Error(tx('سجّل الدخول لتفعيل إشعارات هذا الجهاز.'));
+        await enableDevicePush(userId);
         if (mounted.current) { setRegistered(true); setMessage(tx('تم تفعيل الإشعارات وتسجيل الجهاز لاستقبالها.')); }
       } else {
         const current = await Camera.getCameraPermissionsAsync();
@@ -95,8 +98,8 @@ export function DevicePermissionCard({ alwaysVisible = false, cameraOnly = false
       </Text>
       {Platform.OS === 'web' ? <Text style={logicalStyle([s.body, { color: colors.mutedForeground }])}>{tx('طلبات السماح تظهر في نسخة الهاتف المثبتة. معاينة الويب لا تفعّل إشعارات الهاتف.')}</Text> : (
         <View style={logicalStyle(s.actions)}>
-          {!cameraOnly ? <ActionButton title={notifications?.granted && registered ? tx('الإشعارات مفعّلة') : tx('السماح بالإشعارات')}
-            onPress={() => void request('notifications')} disabled={!!busy || !!(notifications?.granted && registered)}
+          {!cameraOnly ? <ActionButton title={!isSignedIn ? tx('سجّل الدخول لتفعيل الإشعارات') : notifications?.granted && registered ? tx('الإشعارات مفعّلة') : tx('السماح بالإشعارات')}
+            onPress={() => void request('notifications')} disabled={!!busy || !isSignedIn || !!(notifications?.granted && registered)}
             loading={busy === 'notifications'} testID="allow-notifications" /> : null}
           <ActionButton title={camera?.granted ? tx('الكاميرا مسموحة') : tx('السماح بالكاميرا')}
             onPress={() => void request('camera')} disabled={!!busy || camera?.granted}

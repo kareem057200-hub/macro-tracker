@@ -16,7 +16,8 @@ function setup(options = {}) {
   const allowed = options.response ?? { granted: true, canAskAgain: true };
   const mocks = {
     '@react-native-async-storage/async-storage': {
-      setItem: async (key, value) => { calls.push('save'); if (options.storageFails) throw new Error('disk'); saved.set(key, value); },
+      setItem: async (key, value) => { calls.push(`save:${key}`); if (options.storageFails) throw new Error('disk'); saved.set(key, value); },
+      removeItem: async key => { calls.push(`remove:${key}`); saved.delete(key); },
     },
     'expo-constants': { default: constants, ExecutionEnvironment: { StoreClient: 'storeClient' }, __esModule: true },
     'react-native': { Platform: { OS: options.platform ?? 'android' } },
@@ -37,13 +38,13 @@ function setup(options = {}) {
     if (!mocks[name]) throw new Error(`Unexpected import: ${name}`);
     return mocks[name];
   } });
-  return { run: module.exports.enableDevicePush, calls, saved };
+  return { run: () => module.exports.enableDevicePush('test-user'), calls, saved };
 }
 test('Android channel precedes OS permission; registration precedes saved enabled state', async () => {
   const s = setup();
   assert.equal(await s.run(), 'ExpoPushToken[testfixture]');
-  assert.deepEqual(s.calls, ['channel', 'request', 'token', 'register', 'save']);
-  assert.equal(s.saved.size, 1);
+  assert.deepEqual(s.calls, ['channel', 'request', 'token', 'register', 'save:macro-opted-in-push-owner-v1', 'save:macro-opted-in-push-token-v1']);
+  assert.equal(s.saved.size, 2);
 });
 test('web, Expo Go and missing project do not prompt or register', async () => {
   for (const o of [{ platform: 'web' }, { go: true }, { projectMissing: true }]) {
@@ -62,7 +63,7 @@ test('permanent rejection is not repeatedly prompted; fresh rejection never regi
 });
 test('already granted permission is not asked again; iOS does not create Android channel', async () => {
   const s = setup({ platform: 'ios', permission: { granted: true, canAskAgain: true } });
-  await s.run(); assert.deepEqual(s.calls, ['token', 'register', 'save']);
+  await s.run(); assert.deepEqual(s.calls, ['token', 'register', 'save:macro-opted-in-push-owner-v1', 'save:macro-opted-in-push-token-v1']);
 });
 test('token and API failures do not persist a false enabled state', async () => {
   for (const o of [{ tokenFails: true }, { registerFails: true }]) {

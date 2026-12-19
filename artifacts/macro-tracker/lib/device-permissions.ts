@@ -10,9 +10,11 @@ const tx = (source: string, ...values: unknown[]): string => {
 };
 
 export const PUSH_TOKEN_KEY = 'macro-opted-in-push-token-v1';
+export const PUSH_TOKEN_OWNER_KEY = 'macro-opted-in-push-owner-v1';
 
 /** OS permission and server registration are separate; only persist success. */
-export async function enableDevicePush(): Promise<string> {
+export async function enableDevicePush(userId: string): Promise<string> {
+  if (!userId) throw new Error(tx('سجّل الدخول لتفعيل إشعارات هذا الجهاز.'));
   if (Platform.OS === 'web' || Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
     throw new Error(tx('فعّل الإشعارات من نسخة التطبيق المثبتة، وليس معاينة الويب أو Expo Go.'));
   }
@@ -39,9 +41,12 @@ export async function enableDevicePush(): Promise<string> {
     throw new Error(tx('سُمِح بالإشعارات، لكن تعذر تسجيل الجهاز لاستقبالها. تحقق من الإنترنت ثم أعد المحاولة.'));
   }
   try {
+    await AsyncStorage.setItem(PUSH_TOKEN_OWNER_KEY, userId);
     await AsyncStorage.setItem(PUSH_TOKEN_KEY, token);
   } catch {
     // Do not knowingly leave a newly registered device without an opt-out handle.
+    await AsyncStorage.removeItem(PUSH_TOKEN_OWNER_KEY).catch(() => {});
+    await AsyncStorage.removeItem(PUSH_TOKEN_KEY).catch(() => {});
     await unregisterPushDevice({ token }).catch(() => {});
     throw new Error(tx('تعذر حفظ إعداد الإشعارات على هذا الهاتف. أعد المحاولة بعد التحقق من مساحة التخزين والاتصال.'));
   }

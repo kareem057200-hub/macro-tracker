@@ -35,3 +35,4 @@
 - [Mobile test runtime](mobile-test-runtime.md) — Node's strip-only TypeScript cannot run parameter-property modules; keep direct Node tests dependency-free or use a supported TS runner.
 - [Expo OTA delivery](expo-ota-delivery.md) — Check out source in custom workflows and match published runtime versions to the active store build.
 - [Browser video capture](browser-video-capture.md) — Playwright recording also needs its cached FFmpeg; system FFmpeg alone is insufficient.
+- [Calorie goal update policy](calorie-goal-update-policy.md) — No fixed calorie minimum; ask before recalculating goals after a weight change.

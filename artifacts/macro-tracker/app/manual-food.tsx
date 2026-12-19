@@ -103,6 +103,7 @@ export default function ManualFoodScreen() {
   const [catalogMatches, setCatalogMatches] = useState<FoodProduct[]>([]);
   const [catalogSearching, setCatalogSearching] = useState(false);
   const [catalogMessage, setCatalogMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
   const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -136,6 +137,7 @@ export default function ManualFoodScreen() {
   };
 
   const resetAfterPhotoChange = () => {
+    setSaveError('');
     const analyzedProduct = analysis && !editedAfterAnalysis ? analysis : null;
     const selectedProduct = selectedCatalogFood;
     if (analyzedProduct || selectedProduct) {
@@ -172,11 +174,13 @@ export default function ManualFoodScreen() {
 
   const chooseBasis = (next: '100g' | '100ml') => {
     if (next === basis) return;
+    setSaveError('');
     markNumbersEdited();
     setBasis(next);
   };
 
   const chooseCatalogFood = (food: FoodProduct) => {
+    setSaveError('');
     setEditedAfterAnalysis(false);
     setSelectedCatalogFood(food);
     setAnalysis(null);
@@ -407,23 +411,29 @@ export default function ManualFoodScreen() {
     }
   };
 
+  const reportSaveError = (title: string, message: string) => {
+    setSaveError(message);
+    if (Platform.OS !== 'web') Alert.alert(title, message);
+  };
+
   const save = () => {
     if (savingRef.current) return;
+    setSaveError('');
     if (analyzing || analyzeMutation.isPending) {
-      return Alert.alert(tx('التحليل جارٍ'), tx('انتظر حتى ينتهي التحليل وراجع القيم قبل الحفظ.'));
+      return reportSaveError(tx('التحليل جارٍ'), tx('انتظر حتى ينتهي التحليل وراجع القيم قبل الحفظ.'));
     }
     if ([calories, protein, carbs, fat].some((value) => !value.trim())) {
-      return Alert.alert(tx('الماكروز ناقصة'), tx('أدخل السعرات والبروتين والكربوهيدرات والدهون، ثم راجعها قبل الحفظ.'));
+      return reportSaveError(tx('الماكروز ناقصة'), tx('أدخل السعرات والبروتين والكربوهيدرات والدهون، ثم راجعها قبل الحفظ.'));
     }
     const values = [calories, protein, carbs, fat, amount].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
     let per100 = { calories: values[0], protein: values[1], carbs: values[2], fat: values[3] };
-    if (!name.trim()) return Alert.alert(tx('اسم المنتج مطلوب'), tx('اكتب اسم المنتج أولًا.'));
-    if (!meal.trim()) return Alert.alert(tx('اسم الوجبة مطلوب'), tx('اكتب اسمًا للوجبة أو اختر أحد الخيارات.'));
+    if (!name.trim()) return reportSaveError(tx('اسم المنتج مطلوب'), tx('اكتب اسم المنتج أولًا.'));
+    if (!meal.trim()) return reportSaveError(tx('اسم الوجبة مطلوب'), tx('اكتب اسمًا للوجبة أو اختر أحد الخيارات.'));
     if (values.some((value) => !Number.isFinite(value) || value < 0) || values[4] <= 0 || values[4] > MAX_DIARY_AMOUNT) {
-      return Alert.alert(tx('تحقق من القيم'), tx('أدخل أرقامًا صحيحة، والكمية يجب أن تكون من 1 إلى 10000 غ أو مل.'));
+      return reportSaveError(tx('تحقق من القيم'), tx('أدخل أرقامًا صحيحة، والكمية يجب أن تكون من 1 إلى 10000 غ أو مل.'));
     }
     if (!selectedCatalogFood) {
-      if (!labelPreview.ok) return Alert.alert(tx('تحقق من قيم الملصق'), labelPreview.error || tx('راجع القيم والكمية المحددة.'));
+      if (!labelPreview.ok) return reportSaveError(tx('تحقق من قيم الملصق'), labelPreview.error || tx('راجع القيم والكمية المحددة.'));
       per100 = labelPreview.values;
     }
     const meta = nutritionMetaForSave(analysis, editedAfterAnalysis);
@@ -798,7 +808,7 @@ export default function ManualFoodScreen() {
           ) : null}
         </Card>
         <Card style={logicalStyle(styles.form)}>
-          <Field label={tx('اسم المنتج')} value={name} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setName(value); }} placeholder={tx('مثال: زبادي يوناني')} maxLength={120} testID="manual-name" />
+          <Field label={tx('اسم المنتج')} value={name} onChangeText={(value) => { setSaveError(''); cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setName(value); }} placeholder={tx('مثال: زبادي يوناني')} maxLength={120} testID="manual-name" />
           <Field label={tx('العلامة التجارية (اختياري)')} value={brand} onChangeText={(value) => { cancelPendingAnalysis(); clearCatalogSelection(); setEditedAfterAnalysis(true); setBrand(value); }} placeholder={tx('اسم الشركة')} maxLength={120} testID="manual-brand" />
           <View style={logicalStyle(styles.basisRow)}>
             <Text style={logicalStyle([styles.basisLabel, { color: colors.foreground }])}>{tx('وحدة القياس')}</Text>
@@ -821,7 +831,7 @@ export default function ManualFoodScreen() {
           <Field
             label={tx('هذه القيم تخص كمية ({0})', unit)}
             value={referenceAmount}
-            onChangeText={(value) => { markNumbersEdited(); setReferenceAmount(value); }}
+            onChangeText={(value) => { setSaveError(''); markNumbersEdited(); setReferenceAmount(value); }}
             editable={!isAnalyzing}
             keyboardType="decimal-pad"
             placeholder="100"
@@ -830,10 +840,10 @@ export default function ManualFoodScreen() {
           />
           <Text style={logicalStyle([styles.basisLabel, { color: colors.foreground }])}>{tx('القيم للكمية المحددة')}</Text>
           <View style={logicalStyle(styles.nutrients)}>
-            <Field label={tx('السعرات')} value={calories} onChangeText={(value) => { markNumbersEdited(); setCalories(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
-            <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => { markNumbersEdited(); setProtein(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
-            <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => { markNumbersEdited(); setCarbs(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
-            <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => { markNumbersEdited(); setFat(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
+            <Field label={tx('السعرات')} value={calories} onChangeText={(value) => { setSaveError(''); markNumbersEdited(); setCalories(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-calories" />
+            <Field label={tx('البروتين (غ)')} value={protein} onChangeText={(value) => { setSaveError(''); markNumbersEdited(); setProtein(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-protein" />
+            <Field label={tx('الكربوهيدرات (غ)')} value={carbs} onChangeText={(value) => { setSaveError(''); markNumbersEdited(); setCarbs(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-carbs" />
+            <Field label={tx('الدهون (غ)')} value={fat} onChangeText={(value) => { setSaveError(''); markNumbersEdited(); setFat(value); }} editable={!isAnalyzing} keyboardType="decimal-pad" placeholder="0" testID="manual-fat" />
           </View>
           <View style={logicalStyle([styles.analysisResult, { backgroundColor: colors.muted }])} testID="manual-normalized-preview">
             {labelPreview.ok ? (
@@ -854,7 +864,7 @@ export default function ManualFoodScreen() {
           <Field
             label={tx('الكمية التي أكلتها ({0})', unit)}
             value={amount}
-            onChangeText={setAmount}
+            onChangeText={(value) => { setSaveError(''); setAmount(value); }}
             keyboardType="decimal-pad"
             placeholder={selectedCatalogFood ? tx('أدخل الوزن') : '100'}
             hint={selectedCatalogFood && !amount
@@ -865,18 +875,19 @@ export default function ManualFoodScreen() {
           <Field
             label={tx('اسم الوجبة')}
             value={meal}
-            onChangeText={setMeal}
+            onChangeText={(value) => { setSaveError(''); setMeal(value); }}
             placeholder={tx('مثال: وجبة قبل التمرين')}
             maxLength={32}
             testID="manual-meal-name"
           />
           <View style={logicalStyle(styles.mealPicker)}>
             {MEALS.map((option) => (
-              <Pressable key={option} onPress={() => setMeal(option)} testID={`manual-meal-${option}`}>
+              <Pressable key={option} onPress={() => { setSaveError(''); setMeal(option); }} testID={`manual-meal-${option}`}>
                 <SmallTag label={mealLabel(option)} active={meal === option} />
               </Pressable>
             ))}
           </View>
+          {saveError ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.saveError, { color: colors.destructive }])} testID="manual-save-error">{saveError}</Text> : null}
           <ActionButton title={isAnalyzing ? tx('انتظر انتهاء التحليل') : tx('احفظ وأضف إلى يومي')} onPress={save} disabled={isAnalyzing} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
         </Card>
           <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>{tx('راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من الكمية التي تخصها القيم ووحدتها (غ أو مل) قبل الحفظ.')}</Text>
@@ -942,4 +953,5 @@ const styles = StyleSheet.create({
   basisOptions: { flexDirection: 'row-reverse', gap: 8 },
   mealPicker: { flexDirection: 'row-reverse', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   hint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  saveError: { fontSize: 12, lineHeight: 18, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
 });
