@@ -3,6 +3,7 @@ import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { useAuth, useSignIn } from '@clerk/expo';
 import { Link, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -57,6 +58,9 @@ export default function ForgotPasswordScreen() {
     try {
       await task();
     } catch (error) {
+      if (Platform.OS !== 'web') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      }
       setMessage(passwordResetErrorMessage(error));
     } finally {
       setBusy(false);
@@ -139,6 +143,9 @@ export default function ForgotPasswordScreen() {
           if (session?.currentTask) {
             setMessage(tx('تم تغيير كلمة المرور. أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.'));
             return;
+          }
+          if (Platform.OS !== 'web') {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
           }
           router.replace('/(tabs)');
         },

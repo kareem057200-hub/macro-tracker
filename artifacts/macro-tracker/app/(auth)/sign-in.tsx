@@ -104,6 +104,9 @@ export default function SignInScreen() {
   };
 
   const awaitingCode = signIn.status === 'needs_client_trust';
+  const submitDisabled = anyBusy
+    || (!awaitingCode && (!emailAddress.trim() || !password))
+    || (awaitingCode && !verificationCode.trim());
 
   return (
     <KeyboardAvoidingView
@@ -144,7 +147,6 @@ export default function SignInScreen() {
                 autoComplete="email"
                 keyboardType="email-address"
                 textContentType="emailAddress"
-                writingDirection="ltr"
                 placeholder="name@example.com"
                 placeholderTextColor={colors.mutedForeground}
               />
@@ -182,15 +184,15 @@ export default function SignInScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={awaitingCode ? verifyEmailCode : submitPassword}
-          disabled={anyBusy || (!awaitingCode && (!emailAddress.trim() || !password)) || (awaitingCode && !verificationCode.trim())}
+          disabled={submitDisabled}
           style={logicalStyle(({ pressed }) => [
             auth.button,
-            (anyBusy || (!awaitingCode && (!emailAddress.trim() || !password)) || (awaitingCode && !verificationCode.trim())) && auth.disabledButton,
+            submitDisabled && auth.disabledButton,
             pressed && styles.pressed,
           ])}
         >
           {busy ? <ActivityIndicator color={colors.primaryForeground} /> : (
-            <Text style={logicalStyle([auth.buttonText, anyBusy && auth.disabledButtonText])}>{awaitingCode ? tx('تأكيد الرمز') : tx('تسجيل الدخول')}</Text>
+            <Text style={logicalStyle([auth.buttonText, submitDisabled && auth.disabledButtonText])}>{awaitingCode ? tx('تأكيد الرمز') : tx('تسجيل الدخول')}</Text>
           )}
         </Pressable>
 

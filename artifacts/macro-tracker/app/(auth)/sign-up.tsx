@@ -119,6 +119,8 @@ export default function SignUpScreen() {
     if (signUp.status === 'complete') await finalizeSignUp();
   };
 
+  const submitDisabled = anyBusy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password));
+
   return (
     <KeyboardAvoidingView
       style={logicalStyle(styles.flex)}
@@ -158,7 +160,6 @@ export default function SignUpScreen() {
                 autoComplete="email"
                 keyboardType="email-address"
                 textContentType="emailAddress"
-                writingDirection="ltr"
                 placeholder="name@example.com"
                 placeholderTextColor={colors.mutedForeground}
               />
@@ -195,15 +196,15 @@ export default function SignUpScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={verificationSent ? verifyEmail : submitSignUp}
-          disabled={anyBusy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password))}
+          disabled={submitDisabled}
           style={logicalStyle(({ pressed }) => [
             auth.button,
-            (anyBusy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password))) && auth.disabledButton,
+            submitDisabled && auth.disabledButton,
             pressed && styles.pressed,
           ])}
         >
           {busy ? <ActivityIndicator color={colors.primaryForeground} /> : (
-            <Text style={logicalStyle([auth.buttonText, anyBusy && auth.disabledButtonText])}>{verificationSent ? tx('تأكيد وإنشاء الحساب') : tx('إنشاء الحساب')}</Text>
+            <Text style={logicalStyle([auth.buttonText, submitDisabled && auth.disabledButtonText])}>{verificationSent ? tx('تأكيد وإنشاء الحساب') : tx('إنشاء الحساب')}</Text>
           )}
         </Pressable>
 

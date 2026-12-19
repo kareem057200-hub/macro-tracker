@@ -228,6 +228,16 @@ test('Google auth diagnostics expose only an error code or HTTP status', () => {
   assert.equal(googleAuthDiagnosticCode({ code: 'private detail with spaces', message: 'secret' }), 'unknown');
 });
 
+test('production Google auth messages hide technical diagnostics but explain common failures', () => {
+  const redirectFailure = googleAuthDiagnosticMessage('oauth_flow', 'resource_missmatch', false);
+  assert.match(redirectFailure, /إعدادات الربط/);
+  assert.doesNotMatch(redirectFailure, /resource_missmatch|مرحلة|رمز التشخيص/);
+
+  const networkFailure = googleAuthDiagnosticMessage('oauth_flow', 'network_error', false);
+  assert.match(networkFailure, /تحقق من الإنترنت/);
+  assert.doesNotMatch(networkFailure, /network_error|رمز التشخيص/);
+});
+
 test('Google auth diagnostics show the observed stage and a safe reason', () => {
   const responseFailure = googleAuthDiagnosticMessage('oauth_flow', 'http_403');
   assert.match(responseFailure, /في مرحلة/);
