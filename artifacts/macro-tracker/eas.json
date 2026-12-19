@@ -6,6 +6,7 @@
     "play-production": {
       "extends": "play-internal",
       "env": {
+        "EXPO_PUBLIC_DOMAIN": "macro-tracker-kareem057200.replit.app",
         "EXPO_PUBLIC_REVENUECAT_MODE": "live",
         "EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING": "false",
         "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
@@ -23,6 +24,7 @@
         "buildType": "app-bundle"
       },
       "env": {
+        "EXPO_PUBLIC_DOMAIN": "macro-tracker-kareem057200.replit.app",
         "EXPO_PUBLIC_REVENUECAT_MODE": "live",
         "EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING": "true",
         "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"

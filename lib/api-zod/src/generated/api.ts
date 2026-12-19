@@ -486,6 +486,7 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * Remains available to guest users and uses a persistent, address-hashed rate limit.
  * @summary Find a retail barcode in an uploaded image
  */
 export const decodeBarcodeImageBodyImageBase64Min = 32;
@@ -1018,7 +1019,7 @@ export const AnalyzeWorkoutFrameResponse = zod.object({
 export const sendWorkoutVoiceTurnBodyAudioBase64Min = 32;
 export const sendWorkoutVoiceTurnBodyAudioBase64Max = 8000000;
 
-export const sendWorkoutVoiceTurnBodyExerciseNameMax = 120;
+export const sendWorkoutVoiceTurnBodyExerciseNameMax = 60;
 
 export const sendWorkoutVoiceTurnBodySetNumberMax = 100;
 
@@ -1028,7 +1029,7 @@ export const sendWorkoutVoiceTurnBodyRepsMax = 500;
 export const sendWorkoutVoiceTurnBodyWeightKgMin = 0;
 export const sendWorkoutVoiceTurnBodyWeightKgMax = 500;
 
-export const sendWorkoutVoiceTurnBodyLastTechniqueCueMax = 240;
+export const sendWorkoutVoiceTurnBodyLastTechniqueCueMax = 160;
 
 
 

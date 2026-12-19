@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
-import { googleAuthDiagnosticCode } from '@/lib/auth-errors';
+import { authRequestErrorMessage, googleAuthDiagnosticCode } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 import { useMacro } from '@/context/MacroContext';
 import { ONBOARDING_PROFILE_DRAFT_KEY, type OnboardingProfileDraft } from '@/lib/onboarding-profile-transfer';
@@ -87,7 +87,7 @@ export default function SignUpScreen() {
       password,
     });
     if (error) {
-      setMessage(error.message || tx('تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.'));
+      setMessage(authRequestErrorMessage(error));
       return;
     }
     try {
@@ -98,7 +98,7 @@ export default function SignUpScreen() {
     }
     const { error: verificationError } = await signUp.verifications.sendEmailCode();
     if (verificationError) {
-      setMessage(verificationError.message || tx('تعذر إرسال رمز التحقق إلى بريدك.'));
+      setMessage(authRequestErrorMessage(verificationError));
       return;
     }
     setVerificationSent(true);
@@ -109,7 +109,7 @@ export default function SignUpScreen() {
       code: verificationCode.trim(),
     });
     if (error) {
-      setMessage(error.message || tx('رمز التحقق غير صحيح.'));
+      setMessage(authRequestErrorMessage(error));
       return;
     }
     if (signUp.status === 'complete') await finalizeSignUp();
@@ -214,13 +214,13 @@ export default function SignUpScreen() {
 
         {message ? <Text style={logicalStyle(auth.error)}>{message}</Text> : null}
         {!verificationSent && errors.fields.emailAddress?.message ? (
-          <Text style={logicalStyle(auth.error)}>{errors.fields.emailAddress.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.emailAddress)}</Text>
         ) : null}
         {!verificationSent && errors.fields.password?.message ? (
-          <Text style={logicalStyle(auth.error)}>{errors.fields.password.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.password)}</Text>
         ) : null}
         {verificationSent && errors.fields.code?.message ? (
-          <Text style={logicalStyle(auth.error)}>{errors.fields.code.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.code)}</Text>
         ) : null}
 
         <Pressable

@@ -1213,7 +1213,7 @@ export interface WorkoutVoiceInput {
   audioBase64: string;
   /**
      * @minLength 1
-     * @maxLength 120
+     * @maxLength 60
      */
   exerciseName: string;
   /**
@@ -1231,7 +1231,7 @@ export interface WorkoutVoiceInput {
      * @maximum 500
      */
   weightKg?: number;
-  /** @maxLength 240 */
+  /** @maxLength 160 */
   lastTechniqueCue?: string;
 }
 

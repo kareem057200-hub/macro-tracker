@@ -1,5 +1,5 @@
 // Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
-import { parseDecimalInput } from './number-input';
+import { parseDecimalInput } from './number-input.ts';
 
 const tx = (source: string, ...values: unknown[]): string => {
   const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;

@@ -6,7 +6,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState,
 import { useSession } from '@clerk/expo';
 import { syncAccountFavorites } from '@workspace/api-client-react';
 import type { FoodSearchProduct } from '@/lib/foods';
-import { FavoritesStore, favoriteKey, type FavoritesStatus } from '@/lib/favorites-store';
+import { canSyncFavorites, FavoritesStore, favoriteKey, type FavoritesStatus } from '@/lib/favorites-store';
 export { favoriteKey } from '@/lib/favorites-store';
 
 type FavoritesValue = {
@@ -19,14 +19,15 @@ type FavoritesValue = {
 };
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
-export function FavoritesProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
+export function FavoritesProvider({ children, userId, offlineMode = false }: { children: ReactNode; userId: string | null; offlineMode?: boolean }) {
   useUiLanguage();
   // Remount on ownership changes; an old request can never touch the new store.
-  return <AccountFavorites key={userId ?? 'guest'} userId={userId}>{children}</AccountFavorites>;
+  return <AccountFavorites key={`${userId ?? 'guest'}:${offlineMode ? 'offline' : 'online'}`} userId={userId} offlineMode={offlineMode}>{children}</AccountFavorites>;
 }
 
-function AccountFavorites({ children, userId }: { children: ReactNode; userId: string | null }) {
+function AccountFavorites({ children, userId, offlineMode }: { children: ReactNode; userId: string | null; offlineMode: boolean }) {
   const uiLang = useUiLanguage();
+  const canSync = canSyncFavorites(userId, offlineMode);
   const { session } = useSession();
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -38,10 +39,10 @@ function AccountFavorites({ children, userId }: { children: ReactNode; userId: s
     const token = await ownerSession.getToken();
     if (!token) throw new Error('Sign-in required');
     return syncAccountFavorites({ entries }, { headers: { Authorization: `Bearer ${token}` } });
-  }, () => render((value) => value + 1)));
+  }, () => render((value) => value + 1), canSync));
   const retry = () => {
-    if (store.ready) void store.sync();
-    else void store.load().then(() => store.sync()).catch(() => {
+    if (store.ready) void store.sync(true);
+    else void store.load().then(() => store.sync(true)).catch(() => {
       Alert.alert(tx('تعذّر تحميل المفضلة'), tx('لم نغيّر محفوظاتك. أعد المحاولة.'), [
         { text: tx('لاحقًا'), style: 'cancel' }, { text: tx('إعادة المحاولة'), onPress: retry },
       ]);
@@ -50,6 +51,7 @@ function AccountFavorites({ children, userId }: { children: ReactNode; userId: s
   useEffect(() => {
     store.start();
     retry();
+    if (!canSync) return () => store.stop();
     const timer = setInterval(() => { void store.sync(); }, 15000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void store.sync();
@@ -62,7 +64,7 @@ function AccountFavorites({ children, userId }: { children: ReactNode; userId: s
       subscription.remove();
       if (Platform.OS === 'web') window.removeEventListener('online', online);
     };
-  }, [store]);
+  }, [canSync, store]);
   const favorites = store.favorites;
   const value = useMemo<FavoritesValue>(() => ({
     favorites, favoritesReady: store.ready, favoritesSyncStatus: store.status,

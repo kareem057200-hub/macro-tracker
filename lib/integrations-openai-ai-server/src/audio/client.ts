@@ -114,7 +114,8 @@ export async function voiceChat(
   voice: "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer" = "alloy",
   inputFormat: "wav" | "mp3" = "wav",
   outputFormat: "wav" | "mp3" = "mp3",
-  instructions?: string
+  instructions?: string,
+  userContext?: string,
 ): Promise<{ transcript: string; audioResponse: Buffer; usage: unknown }> {
   const audioBase64 = audioBuffer.toString("base64");
   const response = await openai.chat.completions.create({
@@ -126,6 +127,7 @@ export async function voiceChat(
       {
         role: "user",
         content: [
+          ...(userContext ? [{ type: "text" as const, text: userContext }] : []),
           { type: "input_audio", input_audio: { data: audioBase64, format: inputFormat } },
         ],
       },

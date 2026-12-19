@@ -9,6 +9,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
 import { useMacro, type DiaryEntry } from '@/context/MacroContext';
 import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
+import { groupEntriesByMeal, suggestedPortionGrams } from '@/lib/meal-suggestion-utils';
 import { useColors } from '@/hooks/useColors';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
@@ -212,15 +213,8 @@ export default function MealSuggestionsScreen() {
     const cutoffDate = new Date(`${currentDate}T12:00:00`);
     cutoffDate.setDate(cutoffDate.getDate() - 30);
     const cutoffKey = localDateKey(cutoffDate);
-    const groups = new Map<string, DiaryEntry[]>();
-    for (const entry of entries) {
-      if (entry.date < cutoffKey || entry.date > currentDate || !entry.meal.trim()) continue;
-      const key = `${entry.date}::${entry.meal.trim()}`;
-      groups.set(key, [...(groups.get(key) ?? []), entry]);
-    }
-    return [...groups.entries()]
-      .map(([id, items]) => {
-        const [date, name] = id.split('::');
+    return groupEntriesByMeal(entries, cutoffKey, currentDate)
+      .map(({ id, date, name, entries: items }) => {
         const totals = sumEntries(items);
         return {
           id,
@@ -249,6 +243,7 @@ export default function MealSuggestionsScreen() {
     for (const food of customFoods) uniqueFoods.set(food.id, food);
     for (const entry of entries) uniqueFoods.set(entry.food.id, entry.food);
 
+    if (mealBudget.calories <= 0) return [];
     return [...uniqueFoods.values()]
       .filter((food) => (
         food.nutritionBasis !== '100ml' &&
@@ -256,8 +251,8 @@ export default function MealSuggestionsScreen() {
         !(food.source === 'Open Food Facts' && food.nutritionConfidence === 'low')
       ))
       .map((food) => {
-        const estimatedGrams = Math.round((mealBudget.calories / food.calories * 100) / 5) * 5;
-        const grams = Math.max(30, Math.min(250, estimatedGrams || 100));
+        const grams = suggestedPortionGrams(food.calories, food.fat, food.carbs, mealBudget.calories);
+        if (grams === null) return null;
         const scale = grams / 100;
         const totals = {
           calories: Math.round(food.calories * scale),
@@ -274,6 +269,7 @@ export default function MealSuggestionsScreen() {
           score: fitScore(totals, mealBudget),
         };
       })
+      .filter((option): option is FoodOption => option !== null)
       .sort((left, right) => left.score - right.score)
       .slice(0, 4);
   }, [customFoods, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
@@ -665,13 +661,17 @@ export default function MealSuggestionsScreen() {
         }) : (
           <Card style={logicalStyle(styles.emptyCard)}>
             <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
-              {tx('أضف منتجات ببيانات مكتملة إلى سجلّك لتظهر هنا اقتراحات محسوبة من قيمها.')}</Text>
-            <ActionButton
-              title={tx('افتح مكتبة المنتجات')}
-              onPress={() => router.push('/(tabs)/search')}
-              secondary
-              icon={<Feather name="search" size={16} color={colors.secondaryForeground} />}
-            />
+              {mealBudget.calories <= 0
+                ? tx('لا توجد سعرات متبقية لاقتراح كمية مناسبة.')
+                : tx('لا توجد كمية مناسبة من الأطعمة المسجلة ضمن السعرات المتبقية.')}</Text>
+            {mealBudget.calories > 0 ? (
+              <ActionButton
+                title={tx('افتح مكتبة المنتجات')}
+                onPress={() => router.push('/(tabs)/search')}
+                secondary
+                icon={<Feather name="search" size={16} color={colors.secondaryForeground} />}
+              />
+            ) : null}
           </Card>
         )}
       </View>

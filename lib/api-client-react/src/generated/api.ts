@@ -984,6 +984,7 @@ export const getDecodeBarcodeImageUrl = () => {
 }
 
 /**
+ * Remains available to guest users and uses a persistent, address-hashed rate limit.
  * @summary Find a retail barcode in an uploaded image
  */
 export const decodeBarcodeImage = async (barcodeImageInput: BarcodeImageInput, options?: Parameters<typeof customFetch>[1]): Promise<BarcodeImageResult> => {
@@ -1719,7 +1720,7 @@ return customFetch<PushDeviceStatus>(getUnregisterPushDeviceUrl(),
 
 export const getUnregisterPushDeviceMutationKey = () => ['unregisterPushDevice'] as const;
 
-export const getUnregisterPushDeviceMutationOptions = <TError = ErrorType<unknown>,
+export const getUnregisterPushDeviceMutationOptions = <TError = ErrorType<OpenaiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unregisterPushDevice>>, TError,UnregisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof unregisterPushDevice>>, TError,UnregisterPushDeviceMutationVariables, TContext> => {
 
@@ -1748,13 +1749,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UnregisterPushDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof unregisterPushDevice>>>
     export type UnregisterPushDeviceMutationBody = BodyType<PushDeviceRemovalInput>
-    export type UnregisterPushDeviceMutationError = ErrorType<unknown>
+    export type UnregisterPushDeviceMutationError = ErrorType<OpenaiError>
     export type UnregisterPushDeviceMutationVariables = {data: BodyType<PushDeviceRemovalInput>}
 
     /**
  * @summary Remove this device from broadcast notifications
  */
-export const useUnregisterPushDevice = <TError = ErrorType<unknown>,
+export const useUnregisterPushDevice = <TError = ErrorType<OpenaiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unregisterPushDevice>>, TError,UnregisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof unregisterPushDevice>>,

@@ -27,6 +27,7 @@ import { ActionButton, Card, Heading, Page, SectionTitle } from '@/components/Ma
 import { todayKey, useMacro, type BodyMeasurements } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
+import { orphanedProgressPhotoUris } from '@/lib/progress-photo-retention';
 
 type ProgressPhoto = {
   id: string;
@@ -47,6 +48,22 @@ const PHOTOS_KEY = 'macro-body-progress-photos-v1';
 const REPORT_KEY = 'macro-body-progress-report-v1';
 const AI_CONSENT_KEY = 'macro-body-progress-ai-consent-v1';
 const AUTO_WEEKLY_KEY = 'macro-body-progress-auto-weekly-v1';
+
+async function cleanupOrphanedProgressPhotos() {
+  const documentDirectory = FileSystem.documentDirectory;
+  if (!documentDirectory) return;
+  const folder = `${documentDirectory}body-progress/`;
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const photoKeys = keys.filter((key) => key.startsWith('macro-body-progress-photos-v1:owner:'));
+    const values = await AsyncStorage.multiGet(photoKeys);
+    const fileNames = await FileSystem.readDirectoryAsync(folder);
+    const orphaned = orphanedProgressPhotoUris(folder, fileNames, values.map(([, value]) => value));
+    await Promise.allSettled(orphaned.map((uri) => FileSystem.deleteAsync(uri, { idempotent: true })));
+  } catch {
+    // Cleanup is best-effort; malformed or unreadable metadata never deletes files.
+  }
+}
 
 function formatDate(date: string): string {
   return new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), {
@@ -101,7 +118,7 @@ export default function BodyProgressScreen() {
   useEffect(() => {
     let active = true;
     AsyncStorage.multiGet([PHOTOS_KEY, REPORT_KEY, AI_CONSENT_KEY, AUTO_WEEKLY_KEY])
-      .then(([savedPhotos, savedReport, savedConsent, savedAutoWeekly]) => {
+      .then(async ([savedPhotos, savedReport, savedConsent, savedAutoWeekly]) => {
         if (!active) return;
         if (savedPhotos[1]) {
           const parsed = JSON.parse(savedPhotos[1]) as ProgressPhoto[];
@@ -110,6 +127,7 @@ export default function BodyProgressScreen() {
         if (savedReport[1]) setReport(JSON.parse(savedReport[1]) as SavedReport);
         setHasConsent(savedConsent[1] === 'accepted');
         setAutoWeekly(savedAutoWeekly[1] === 'enabled');
+        await cleanupOrphanedProgressPhotos();
       })
       .catch(() => {
         if (active) Alert.alert(tx('تعذر فتح السجل'), tx('أعد فتح الصفحة وحاول مرة أخرى.'));
@@ -182,10 +200,17 @@ export default function BodyProgressScreen() {
         weightKg: weightLogs.find((entry) => entry.date === today)?.kilograms ?? null,
         measurements: bodyLogs.find((entry) => entry.date === today)?.measurements ?? {},
       };
-      const next = [photo, ...photos].slice(0, 60);
+      const retained = [photo, ...photos];
+      const next = retained.slice(0, 60);
+      const evicted = retained.slice(60);
       if (!owner.active()) return;
       await AsyncStorage.setItem(PHOTOS_KEY, JSON.stringify(next));
       setPhotos(next);
+      if (report && evicted.some((item) => item.id === report.beforeId || item.id === report.afterId)) {
+        setReport(null);
+        void AsyncStorage.removeItem(REPORT_KEY).catch(() => {});
+      }
+      await Promise.allSettled(evicted.map((item) => FileSystem.deleteAsync(item.uri, { idempotent: true })));
     } catch {
       Alert.alert(tx('تعذر حفظ الصورة'), tx('تحقق من مساحة الجهاز والصلاحيات ثم حاول مرة أخرى.'));
     } finally {
@@ -397,7 +422,7 @@ export default function BodyProgressScreen() {
       <Card style={logicalStyle([styles.privacyCard, { backgroundColor: colors.accent }])}>
         <Feather name="lock" size={18} color={colors.accentForeground} />
         <Text style={logicalStyle([styles.privacyText, { color: colors.foreground }])}>
-          {tx('الصور محفوظة على جهازك. لا تُرسل إلى الذكاء الاصطناعي إلا عندما تختار المقارنة وتوافق عليها.')}</Text>
+          {tx('الصور محفوظة على جهازك. لا تُرسل إلى الذكاء الاصطناعي إلا عندما تختار المقارنة وتوافق عليها. قد تشملها النسخ الاحتياطية للجهاز مثل iCloud حسب إعداداتك.')}</Text>
       </Card>
 
       <Card style={logicalStyle(styles.addCard)}>

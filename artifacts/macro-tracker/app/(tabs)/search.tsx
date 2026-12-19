@@ -14,8 +14,9 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { useFavorites } from '@/context/FavoritesContext';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
-import { getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { foodAmountUnit, getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { withSavedFoodName } from '@/lib/food-name-alias';
+import { isBarcodeSearchQuery, matchesLocalFoodSearch, normalizeBarcodeDigits } from '@/lib/food-search-normalization';
 import { draftId, formatDateKey, isValidDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
 
 const OPEN_FOOD_FACTS_URL = 'https://sa-en.openfoodfacts.org/data';
@@ -139,13 +140,13 @@ export default function CatalogScreen() {
     setPage(1);
     setPageCount(0);
     setTotal(0);
-    const needle = cleaned.toLocaleLowerCase();
-    const localMatches = library.filter((food) =>
-      `${food.name} ${food.brand} ${food.barcode ?? ''}`.toLocaleLowerCase().includes(needle));
+    const barcodeSearch = isBarcodeSearchQuery(cleaned);
+    const normalizedBarcode = normalizeBarcodeDigits(cleaned);
+    const localMatches = library.filter((food) => matchesLocalFoodSearch(cleaned, food));
     setResults(localMatches);
     try {
-      if (/^\d{8,14}$/.test(cleaned)) {
-        const found = await getFoodByBarcode(cleaned);
+      if (barcodeSearch) {
+        const found = await getFoodByBarcode(normalizedBarcode);
         if (requestId !== requestIdRef.current) return;
         if (found) cacheProductResults([found]);
         const combined = uniqueByKey(found ? [withSavedFoodName(found, customFoods), ...localMatches] : localMatches);
@@ -261,7 +262,11 @@ export default function CatalogScreen() {
     view === 'favorites'
       ? favorites.map((food) => ({ food: withSavedFoodName(food, customFoods) }))
       : view === 'recent'
-        ? recent.map((item) => ({ food: withSavedFoodName(item.food, customFoods), grams: item.lastGrams, caption: tx('آخر مرة {0} · {1}', formatDateKey(item.lastUsed), item.lastGrams) }))
+        ? recent.map((item) => ({
+          food: withSavedFoodName(item.food, customFoods),
+          grams: item.lastGrams,
+          caption: tx('آخر مرة {0} · {1} {2}', formatDateKey(item.lastUsed), item.lastGrams, foodAmountUnit(item.food)),
+        }))
         : showCatalogHome
           ? library.slice(0, 12).map((food) => ({ food }))
           : results.map((food) => ({ food }));

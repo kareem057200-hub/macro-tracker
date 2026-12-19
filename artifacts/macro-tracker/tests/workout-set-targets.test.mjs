@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resizeTargets, validateTarget, draftsFromPlanExercise, parseSetCount, plansFromProposal, validateSessionField, buildWorkoutSets, weeklyDaysFromMessage } from '../lib/workout-set-targets.ts';
+import { resizeTargets, validateTarget, draftsFromPlanExercise, parseSetCount, plansFromProposal, validateSessionField, buildWorkoutSets, weeklyDaysFromMessage, MAX_SETS } from '../lib/workout-set-targets.ts';
 
 const row = (r, w, m) => ({ reps: r, weightKg: w, restMinutes: m });
 test('natural-language day requests update schedules from Arabic words and numerals', () => {
@@ -39,7 +39,8 @@ test('validates Arabic/Persian digits and rejects bad input', () => {
 });
 test('timed cardio targets support a full hour without treating seconds as strength reps', () => {
   assert.equal(validateTarget(row('١٢٠٠', '0', '1'), true).value.reps, 1200);
-  assert.equal(validateTarget(row('1200', '0', '1'), false).value, null);
+  assert.equal(validateTarget(row('100', '0', '1'), false).value.reps, 100);
+  assert.equal(validateTarget(row('101', '0', '1'), false).value, null);
   assert.equal(validateTarget(row('3601', '0', '1'), true).value, null);
 });
 
@@ -60,7 +61,24 @@ test('set count bounds', () => {
 test('session field validation', () => {
   assert.equal(validateSessionField('reps', '١٠').value, 10);
   assert.ok(validateSessionField('reps', '10.5').error);
+  assert.equal(validateSessionField('reps', '101').value, null);
+  assert.equal(validateSessionField('reps', '١٢٠٠', true).value, 1200);
   assert.ok(validateSessionField('weightKg', 'abc').error);
+});
+
+test('legacy or malformed workout plans cannot create unbounded sets', () => {
+  let n = 0;
+  const huge = { sets: 99_999_999, reps: 10, weightKg: 0, restSeconds: 60 };
+  assert.equal(draftsFromPlanExercise(huge).length, MAX_SETS);
+  assert.equal(buildWorkoutSets(huge, () => String(++n)).length, MAX_SETS);
+  const plans = plansFromProposal(
+    { title: 'x', days: [{ dayNumber: 1, title: 'اليوم', exercises: [{ libraryId: 'a', sets: 99_999_999, reps: 999_999, restSeconds: 60, note: '' }] }] },
+    () => ({ id: 'a', name: 'تمرين' }),
+    () => String(++n), '2025-01-01T00:00:00.000Z',
+  );
+  assert.equal(plans[0].exercises[0].sets, MAX_SETS);
+  assert.equal(plans[0].exercises[0].setTargets.length, MAX_SETS);
+  assert.equal(plans[0].exercises[0].reps, 100);
 });
 
 test('proposal to plans skips unknown ids and names days', () => {

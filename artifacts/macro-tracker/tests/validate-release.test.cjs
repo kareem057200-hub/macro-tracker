@@ -10,7 +10,14 @@ test('Play release uses a remote, auto-incremented Android version code', () => 
   const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
   assert.equal(eas.cli.appVersionSource, 'remote');
   assert.equal(eas.build['play-internal'].autoIncrement, true);
+  assert.equal(eas.build['play-internal'].env.EXPO_PUBLIC_DOMAIN, 'macro-tracker-kareem057200.replit.app');
+  assert.equal(eas.build['play-production'].env.EXPO_PUBLIC_DOMAIN, 'macro-tracker-kareem057200.replit.app');
   assert.ok(Number.isInteger(app.expo.android.versionCode) && app.expo.android.versionCode > 0);
+  assert.ok(app.expo.ios.bundleIdentifier);
+  assert.ok(app.expo.android.package);
+  assert.ok(app.expo.extra.eas.projectId);
+  assert.ok(app.expo.android.adaptiveIcon.foregroundImage);
+  assert.ok(app.expo.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker'));
 });
 
 const good = {

@@ -242,7 +242,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       setCameraStatus(tx('يتم تحليل لقطة الكاميرا…'));
       let pictureUri: string | null = null;
       try {
-        const picture = await camera.takePictureAsync({ quality: 0.42, base64: true, exif: false });
+        const picture = await camera.takePictureAsync({ quality: 0.42, base64: true, exif: false, shutterSound: false });
         pictureUri = picture.uri;
         if (!active || !liveRef.current) return;
         if (!picture.base64) throw new Error('Camera frame did not include base64 data');

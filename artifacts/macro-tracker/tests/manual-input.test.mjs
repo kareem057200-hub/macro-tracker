@@ -10,7 +10,7 @@ import {
   productPhotoAnalysisPayload,
   rankProductMatches,
 } from '../lib/manual-food-analysis.ts';
-import { googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
+import { authRequestErrorMessage, googleAuthDiagnosticCode, passwordResetErrorMessage } from '../lib/auth-errors.ts';
 
 test('parses western, Arabic-Indic and Persian digits', () => {
   assert.equal(parseDecimalInput('150'), 150);
@@ -39,6 +39,12 @@ test('range check', () => {
   assert.equal(parseDecimalInRange('٧٥', 20, 500), 75);
   assert.equal(parseDecimalInRange('١٠', 20, 500), null);
   assert.equal(parseDecimalInRange('', 20, 500), null);
+});
+
+test('sign-in and sign-up errors never expose raw Clerk messages', () => {
+  assert.match(authRequestErrorMessage({ code: 'form_identifier_exists', message: 'English raw details' }), /مسجل/);
+  assert.match(authRequestErrorMessage({ code: 'form_password_incorrect', message: 'English raw details' }), /غير صحيحة/);
+  assert.equal(authRequestErrorMessage({ code: 'form_code_incorrect', message: 'English raw details' }), 'الرمز غير صحيح. تحقق منه وحاول مجددًا.');
 });
 
 test('diary food snapshots retain nutrition provenance but omit product-only details', () => {

@@ -29,7 +29,11 @@
     "android": {
       "package": "com.macros.nutritiontracker",
       "versionCode": 14,
-      "permissions": ["SCHEDULE_EXACT_ALARM"]
+      "permissions": ["SCHEDULE_EXACT_ALARM"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#f8f7f2"
+      }
     },
     "web": {
       "favicon": "./assets/images/icon.png"

@@ -10,16 +10,10 @@ import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMacro } from '@/context/MacroContext';
 import { getFoodByBarcode } from '@/lib/foods';
+import { normalizeBarcodeDigits } from '@/lib/food-search-normalization';
 import { useColors } from '@/hooks/useColors';
 
 const barcodeTypes = ['ean13', 'ean8', 'upc_a', 'upc_e'] as const;
-
-function normalizeBarcode(value: string) {
-  return value
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/\D/g, '');
-}
 
 function BarcodeTools({
   value,
@@ -138,7 +132,7 @@ export default function ScanScreen() {
 
   const lookupBarcode = async (value: string) => {
     if (busy || scanned) return;
-    const barcode = normalizeBarcode(value);
+    const barcode = normalizeBarcodeDigits(value);
     if (!/^(?:\d{8}|\d{12,14})$/.test(barcode)) {
       setMessage(tx('أدخل رقمًا صحيحًا من 8 أو 12 أو 13 أو 14 رقمًا.'));
       return;
@@ -168,7 +162,8 @@ export default function ScanScreen() {
     } catch {
       setMessage(tx('تعذر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.'));
       setBusy(false);
-      setScanned(false);
+      // Keep the camera paused until the user taps Retry; otherwise the same
+      // visible barcode immediately launches another request in a loop.
     }
   };
 
@@ -204,9 +199,14 @@ export default function ScanScreen() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64 }),
       });
-      const data = await response.json() as { barcode?: string; error?: string };
-      if (!response.ok || !data.barcode) {
-        setMessage(data.error ?? tx('لم نعثر على باركود واضح في الصورة.'));
+      let data: { barcode?: string; error?: string } | null = null;
+      try {
+        data = JSON.parse(await response.text()) as { barcode?: string; error?: string };
+      } catch {
+        data = null;
+      }
+      if (!response.ok || !data?.barcode) {
+        setMessage(data?.error ?? tx('لم نعثر على باركود واضح في الصورة. أدخل الرقم يدويًا أو أعد المحاولة.'));
         setBusy(false);
         return;
       }
@@ -215,8 +215,8 @@ export default function ScanScreen() {
       setBusy(false);
       setScanned(false);
       await lookupBarcode(data.barcode);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : tx('تعذر قراءة الصورة. أدخل رقم الباركود يدويًا.'));
+    } catch {
+      setMessage(tx('تعذر قراءة الصورة. تحقق من الاتصال أو أدخل رقم الباركود يدويًا.'));
       setBusy(false);
     }
   };

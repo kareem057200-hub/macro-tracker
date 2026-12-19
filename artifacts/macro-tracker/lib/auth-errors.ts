@@ -77,3 +77,23 @@ export function passwordResetErrorMessage(error: unknown): string {
   if (text.includes('expired')) return tx('انتهت صلاحية الرمز. اطلب رمزًا جديدًا.');
   return tx('تعذر إكمال الطلب الآن. حاول مرة أخرى.');
 }
+
+/** Localized sign-in, sign-up and verification errors; never returns Clerk's raw message. */
+export function authRequestErrorMessage(error: unknown): string {
+  switch (authErrorCode(error)) {
+    case 'form_identifier_exists':
+      return tx('هذا البريد مسجل بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.');
+    case 'form_password_incorrect':
+    case 'form_identifier_not_found':
+      return tx('البريد أو كلمة المرور غير صحيحة.');
+    case 'form_param_format_invalid':
+    case 'form_param_nil':
+      return tx('اكتب بريدًا إلكترونيًا صحيحًا.');
+    case 'form_code_incorrect':
+      return tx('الرمز غير صحيح. تحقق منه وحاول مجددًا.');
+    case 'verification_expired':
+      return tx('انتهت صلاحية الرمز. اطلب رمزًا جديدًا.');
+    default:
+      return passwordResetErrorMessage(error);
+  }
+}

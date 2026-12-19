@@ -7,6 +7,9 @@ const tx = (source: string, ...values: unknown[]): string => {
 };
 
 export const favoriteKey = (food: { id: string; barcode?: string }) => food.barcode || food.id;
+export function canSyncFavorites(userId: string | null, offlineMode: boolean): boolean {
+  return Boolean(userId) && !offlineMode;
+}
 type Pending = FavoriteEntry & { operation: number };
 type Document = { version: 2; entries: FavoriteEntry[]; pending: Pending[]; sequence: number };
 type Storage = { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
@@ -15,28 +18,42 @@ export type FavoritesStatus = 'local' | 'syncing' | 'synced' | 'error';
 /** One instance per account mount; all disk writes are serialized. */
 export class FavoritesStore {
   private document: Document = { version: 2, entries: [], pending: [], sequence: 0 };
+  private favoritesCache: FoodSearchProduct[] = [];
   private writes: Promise<unknown> = Promise.resolve();
   private syncing = false;
   private blockedOperations = new Set<number>();
+  private userId: string | null;
+  private storage: Storage;
+  private send: (entries: FavoriteEntry[]) => Promise<FavoritesSyncResponse>;
+  private changed: () => void;
+  private syncEnabled: boolean;
   ready = false;
   status: FavoritesStatus = 'local';
   private stopped = false;
   readonly key: string;
   constructor(
-    private userId: string | null,
-    private storage: Storage,
-    private send: (entries: FavoriteEntry[]) => Promise<FavoritesSyncResponse>,
-    private changed: () => void,
-    private syncEnabled = true,
+    userId: string | null,
+    storage: Storage,
+    send: (entries: FavoriteEntry[]) => Promise<FavoritesSyncResponse>,
+    changed: () => void,
+    syncEnabled = true,
   ) {
+    this.userId = userId;
+    this.storage = storage;
+    this.send = send;
+    this.changed = changed;
+    this.syncEnabled = syncEnabled;
     this.key = `macro-tracker-favorites-v2:${userId ? `user:${userId}` : 'guest'}`;
   }
   stop() { this.stopped = true; }
   start() { this.stopped = false; }
   get favorites(): FoodSearchProduct[] {
+    return this.favoritesCache;
+  }
+  private refreshFavorites() {
     const entries = new Map(this.document.entries.map((entry) => [entry.key, entry.food]));
     for (const entry of this.document.pending) entries.set(entry.key, entry.food);
-    return [...entries.values()].filter((food) => food !== null) as FoodSearchProduct[];
+    this.favoritesCache = [...entries.values()].filter((food) => food !== null) as FoodSearchProduct[];
   }
   private enqueue(action: () => Promise<void>): Promise<void> {
     const next = this.writes.catch(() => {}).then(action);
@@ -46,6 +63,7 @@ export class FavoritesStore {
   private async persist(next: Document) {
     await this.storage.setItem(this.key, JSON.stringify(next));
     this.document = next;
+    this.refreshFavorites();
     if (!this.stopped) this.changed();
   }
   async load() {
@@ -61,6 +79,7 @@ export class FavoritesStore {
           throw new Error('Invalid saved favorites');
         }
         this.document = parsed;
+        this.refreshFavorites();
       } else {
         // Explicit, one-time migration from ONLY the same owner's v1 key.
         // Keep v1 untouched as a recovery copy; existence of v2 is the marker.
@@ -154,6 +173,7 @@ export class FavoritesStore {
         if (this.stopped) return;
         const batch = pending.slice(offset, offset + 300);
         const result = await this.sendBatch(batch);
+        if (this.stopped) return;
         for (const operation of result.rejected) this.blockedOperations.add(operation);
         if (result.entries) await this.applyResponse(
           batch.filter((entry) => result.accepted.includes(entry.operation)),
@@ -161,7 +181,9 @@ export class FavoritesStore {
         );
       }
       pending = this.document.pending;
-      this.status = pending.length ? 'error' : 'synced';
+      this.status = pending.some((entry) => this.blockedOperations.has(entry.operation))
+        ? 'error'
+        : pending.length ? 'syncing' : 'synced';
     } catch {
       if (!this.stopped) this.status = 'error';
     } finally {

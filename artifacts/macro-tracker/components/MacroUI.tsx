@@ -1,5 +1,5 @@
 import type React from 'react';
-import { type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -216,14 +216,16 @@ export function Field({
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const colors = useColors();
   const d = useI18n();
+  const labelId = useId();
   const dir = { textAlign: d.textAlign, writingDirection: d.writingDirection } as const;
   return (
     <View style={logicalStyle(styles.fieldWrap)}>
-      <Text style={logicalStyle([styles.fieldLabel, dir, { color: colors.foreground }])}>{label}</Text>
+      <Text nativeID={labelId} style={logicalStyle([styles.fieldLabel, dir, { color: colors.foreground }])}>{label}</Text>
       <TextInput
         {...props}
         placeholderTextColor={props.placeholderTextColor ?? colors.mutedForeground}
         accessibilityLabel={props.accessibilityLabel ?? label}
+        accessibilityLabelledBy={labelId}
         accessibilityHint={props.accessibilityHint ?? error ?? hint}
         style={logicalStyle([
           styles.input,

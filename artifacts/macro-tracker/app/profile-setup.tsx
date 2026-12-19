@@ -130,10 +130,12 @@ export default function ProfileSetupScreen() {
     Boolean(personalProfile) || goals.calories !== 2000 || goals.protein !== 130 || goals.carbs !== 220 || goals.fat !== 65,
   );
 
-  const numericAge = Number(age);
-  const numericHeight = Number(heightCm);
-  const numericWeight = Number(currentWeightKg);
-  const numericTargetWeight = targetWeightKg.trim() ? Number(targetWeightKg) : undefined;
+  const numericAge = parseDecimalInput(age) ?? Number.NaN;
+  const numericHeight = parseDecimalInput(heightCm) ?? Number.NaN;
+  const numericWeight = parseDecimalInput(currentWeightKg) ?? Number.NaN;
+  const numericTargetWeight = targetWeightKg.trim()
+    ? parseDecimalInput(targetWeightKg) ?? Number.NaN
+    : undefined;
 
   const bmi = useMemo(() => {
     if (!Number.isFinite(numericHeight) || !Number.isFinite(numericWeight) || numericHeight < 100 || numericHeight > 240 || numericWeight < 25 || numericWeight > 350) return null;

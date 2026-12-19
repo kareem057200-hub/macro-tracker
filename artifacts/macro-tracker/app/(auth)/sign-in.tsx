@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
-import { googleAuthDiagnosticCode } from '@/lib/auth-errors';
+import { authRequestErrorMessage, googleAuthDiagnosticCode } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -68,7 +68,7 @@ export default function SignInScreen() {
       password,
     });
     if (error) {
-      setMessage(error.message || tx('تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.'));
+      setMessage(authRequestErrorMessage(error));
       return;
     }
     if (signIn.status === 'complete') {
@@ -79,7 +79,10 @@ export default function SignInScreen() {
       const emailCodeFactor = signIn.supportedSecondFactors.find(
         (factor) => factor.strategy === 'email_code',
       );
-      if (emailCodeFactor) await signIn.mfa.sendEmailCode();
+      if (emailCodeFactor) {
+        const { error: codeError } = await signIn.mfa.sendEmailCode();
+        if (codeError) setMessage(authRequestErrorMessage(codeError));
+      }
       return;
     }
     if (signIn.status === 'needs_second_factor') {
@@ -90,7 +93,7 @@ export default function SignInScreen() {
   const verifyEmailCode = async () => {
     const { error } = await signIn.mfa.verifyEmailCode({ code: verificationCode.trim() });
     if (error) {
-      setMessage(error.message || tx('رمز التحقق غير صحيح.'));
+      setMessage(authRequestErrorMessage(error));
       return;
     }
     if (signIn.status === 'complete') await finishSignIn();
@@ -201,10 +204,10 @@ export default function SignInScreen() {
 
         {message ? <Text style={logicalStyle(auth.error)}>{message}</Text> : null}
         {!awaitingCode && errors.fields.identifier?.message ? (
-          <Text style={logicalStyle(auth.error)}>{errors.fields.identifier.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.identifier)}</Text>
         ) : null}
         {!awaitingCode && errors.fields.password?.message ? (
-          <Text style={logicalStyle(auth.error)}>{errors.fields.password.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.password)}</Text>
         ) : null}
 
         <Pressable

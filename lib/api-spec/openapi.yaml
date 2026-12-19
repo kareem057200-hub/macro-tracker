@@ -1885,7 +1885,7 @@ components:
         exerciseName:
           type: string
           minLength: 1
-          maxLength: 120
+          maxLength: 60
         setNumber:
           type: integer
           minimum: 1
@@ -1900,7 +1900,7 @@ components:
           maximum: 500
         lastTechniqueCue:
           type: string
-          maxLength: 240
+          maxLength: 160
       required:
         - sessionConsent
         - audioBase64

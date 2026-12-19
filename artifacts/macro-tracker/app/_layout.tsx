@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { reloadAppAsync } from 'expo';
-import { Alert, AppState, Platform, useColorScheme } from 'react-native';
+import { Alert, AppState, Platform, Text, View, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -19,7 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import * as Notifications from 'expo-notifications';
 import { ClerkProvider, useAuth } from '@clerk/expo';
-import { StartupGate } from '@/components/StartupGate';
+import { StartupGate, useStartupOfflineIdentity } from '@/components/StartupGate';
 import { startupMark } from '@/lib/startup-metrics';
 import { tokenCache } from '@clerk/expo/token-cache';
 import Constants from 'expo-constants';
@@ -28,7 +28,7 @@ import { MacroProvider } from '@/context/MacroContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { SubscriptionProvider } from '@/lib/subscriptions';
 import { setAuthTokenGetter, setBaseUrl, setRequestLanguageGetter } from '@workspace/api-client-react';
-import { LanguageProvider, getCurrentLanguage, translate, useI18n , logicalStyle} from '@/lib/i18n';
+import { LanguageProvider, getCurrentLanguage, translate, useI18n, useUiLanguage, tx, logicalStyle } from '@/lib/i18n';
 import { resolveClerkProxyUrl } from '@/lib/clerk-proxy-url';
 import { AppUpdateProvider } from '@/lib/app-updates';
 import { ThemeProvider, useThemePreference } from '@/context/ThemeContext';
@@ -113,22 +113,36 @@ function RootLayoutNav() {
 
 function AuthenticatedApp() {
   const { getToken, isSignedIn, userId } = useAuth();
+  useUiLanguage();
+  const colors = useColors();
+  const offlineIdentity = useStartupOfflineIdentity();
+  const offlineMode = offlineIdentity !== null;
+  const storeUserId = offlineIdentity?.kind === 'account'
+    ? offlineIdentity.userId
+    : isSignedIn ? userId ?? null : null;
 
   useEffect(() => {
-    setAuthTokenGetter(isSignedIn ? () => getToken() : null);
+    setAuthTokenGetter(!offlineMode && isSignedIn ? () => getToken() : null);
     return () => setAuthTokenGetter(null);
-  }, [getToken, isSignedIn]);
+  }, [getToken, isSignedIn, offlineMode]);
 
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <MacroProvider key={userId ?? 'guest'} userId={isSignedIn ? userId ?? null : null}>
-            <FavoritesProvider userId={isSignedIn ? userId ?? null : null}>
+          <MacroProvider key={`${storeUserId ?? 'guest'}:${offlineMode ? 'offline' : 'online'}`} userId={storeUserId} offlineMode={offlineMode}>
+            <FavoritesProvider userId={storeUserId} offlineMode={offlineMode}>
               <StepActivityProvider>
                 <GestureHandlerRootView>
                   <KeyboardProvider>
                     <SubscriptionProvider>
+                      {offlineMode ? <View testID="offline-mode-banner" style={logicalStyle({
+                        paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.secondary,
+                      })}>
+                        <Text style={logicalStyle({ color: colors.secondaryForeground, textAlign: 'center', fontSize: 12 })}>
+                          {tx('وضع عدم الاتصال: سجلات هذا الجهاز متاحة. ستتوقف المزامنة والخدمات المتصلة حتى يعود الإنترنت.')}
+                        </Text>
+                      </View> : null}
                       <RootLayoutNav />
                       <WelcomeIntro />
                     </SubscriptionProvider>

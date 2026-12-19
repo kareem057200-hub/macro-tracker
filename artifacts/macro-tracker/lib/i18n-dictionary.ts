@@ -76,7 +76,7 @@ export const DICTIONARY = {
   'guide.results': { ar: '{count} نتيجة', en: '{count} results' },
   'guide.steps': { ar: 'الخطوات', en: 'Steps' },
   'guide.updatesSection': { ar: 'تحديثات التطبيق', en: 'App updates' },
-  'guide.privacyNote': { ar: 'بياناتك (الوجبات، الوزن، الملاحظات) تبقى خاصة بحسابك. لا يتغير شيء منها عند تغيير اللغة أو تثبيت تحديث.', en: 'Your data (meals, weight, notes) stays private to your account. Switching language or installing an update never changes it.' },
+  'guide.privacyNote': { ar: 'بياناتك (الوجبات، الوزن، الملاحظات) تبقى خاصة بحسابك. صور التقدم تبقى على الجهاز، وقد تشملها النسخ الاحتياطية مثل iCloud حسب إعداداتك. لا يتغير شيء منها عند تغيير اللغة أو تثبيت تحديث.', en: 'Your data (meals, weight, notes) stays private to your account. Progress photos stay on the device and may be included in backups such as iCloud, depending on your settings. Switching language or installing an update never changes it.' },
 
   // updates
   'upd.idle': { ar: 'التطبيق محدّث حسب آخر فحص.', en: 'The app was up to date at the last check.' },

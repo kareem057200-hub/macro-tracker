@@ -14,7 +14,7 @@ import { useColors } from '@/hooks/useColors';
 import ExerciseGuideModal, { isHoldExercise } from '@/components/ExerciseGuide';
 import { getLibraryExercise } from '@/lib/exercise-library';
 import { useWorkoutConfirmation } from '@/components/WorkoutConfirmation';
-import { validateSessionField } from '@/lib/workout-set-targets';
+import { MAX_SETS, validateSessionField } from '@/lib/workout-set-targets';
 import { findRecentExercisePerformances } from '@/lib/workout-comparison';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { cancelWorkoutRestAlert, findScheduledWorkoutRestAlert, scheduleWorkoutRestAlert } from '@/lib/workout-rest-alerts';
@@ -333,7 +333,8 @@ function WorkoutSessionContent() {
     const key = `${setId}:${field}`;
     setInputDrafts((current) => ({ ...current, [key]: text }));
     const normalized = text.trim();
-    const { error, value } = validateSessionField(field, normalized);
+    const hold = isHoldExercise(activeWorkout?.exercises.find((exercise) => exercise.id === exerciseId)?.libraryId);
+    const { error, value } = validateSessionField(field, normalized, hold);
     setFieldErrors((current) => {
       const next = { ...current };
       if (error) next[key] = error; else delete next[key];
@@ -353,7 +354,8 @@ function WorkoutSessionContent() {
     const key = `${setId}:${field}`;
     const draft = inputDrafts[key];
     if (draft !== undefined) {
-      const { error } = validateSessionField(field, draft.trim());
+      const hold = isHoldExercise(activeWorkout?.exercises.find((exercise) => exercise.sets.some((set) => set.id === setId))?.libraryId);
+      const { error } = validateSessionField(field, draft.trim(), hold);
       if (error) {
         // Keep the typed text visible with an actionable error instead of silently reverting.
         setFieldErrors((current) => ({ ...current, [key]: draft.trim() ? error : tx('الحقل فارغ · اكتب رقمًا') }));
@@ -775,6 +777,7 @@ function WorkoutSessionContent() {
           title={tx('أضف مجموعة')}
           secondary
           onPress={() => addWorkoutSet(exercise.id)}
+          disabled={exercise.sets.length >= MAX_SETS}
           icon={<Feather name="plus" size={17} color={colors.secondaryForeground} />}
           testID={`add-set-${exerciseIndex + 1}`}
         />
