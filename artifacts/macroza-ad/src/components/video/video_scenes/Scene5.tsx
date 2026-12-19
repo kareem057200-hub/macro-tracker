@@ -1,17 +1,44 @@
 import { motion } from 'framer-motion';
-import { useSceneTimer } from '@/lib/video';
-import { useState } from 'react';
+import { VideoPausedContext, useSceneTimer } from '@/lib/video';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { AppShot } from '../AppShot';
+
+const PUSH_UP_VIDEO = `${import.meta.env.BASE_URL}videos/push-up-tutorial.webm`;
+const PUSH_UP_POSTER = `${import.meta.env.BASE_URL}videos/push-up-poster.jpg`;
 
 export function Scene5() {
   const [focus, setFocus] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
   const [leave, setLeave] = useState(false);
+  const tutorialRef = useRef<HTMLVideoElement | null>(null);
+  const paused = useContext(VideoPausedContext);
+
+  useEffect(() => {
+    const video = tutorialRef.current as unknown as {
+      currentTime: number;
+      pause: () => void;
+      play: () => Promise<void>;
+    } | null;
+    if (!video) return;
+    if (paused || video.currentTime >= 5.5) {
+      video.pause();
+      return;
+    }
+    video.play().catch(() => {});
+  }, [paused]);
+
   useSceneTimer([
     { time: 950, callback: () => setFocus(1) },
     { time: 1850, callback: () => setFocus(2) },
     { time: 3100, callback: () => setShowSummary(true) },
     { time: 4900, callback: () => setLeave(true) },
+    {
+      time: 5500,
+      callback: () => {
+        const video = tutorialRef.current as unknown as { pause: () => void } | null;
+        video?.pause();
+      },
+    },
   ]);
   const cues = ['التكرارات', 'الوزن', 'الراحة'];
 
@@ -49,6 +76,60 @@ export function Scene5() {
         </motion.div>
       </div>
       <motion.div className="absolute arabic-display" style={{ right: '7%', bottom: '7%', fontSize: '1.75vmin', color: '#69777d' }} animate={leave ? { opacity: 0, scale: .7 } : { opacity: 1 }}>المجموعات · التكرارات · الأوزان · الراحة</motion.div>
+      <motion.aside
+        className="absolute"
+        style={{ right: '7%', bottom: '10%', width: '25%', zIndex: 4 }}
+        initial={{ opacity: 0, y: 14, scale: .97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ delay: .45, duration: .5, ease: [.22, 1, .36, 1] }}
+        aria-label="مقتطف تعليمي صامت: رسم حركي مبسط وليس تصوير مدرب"
+      >
+        <div
+          className="arabic-display"
+          style={{
+            display: 'inline-block',
+            marginBottom: '.8vmin',
+            padding: '.55vmin 1vmin',
+            borderRadius: '99px',
+            color: 'var(--macroza-paper)',
+            background: '#183242',
+            fontSize: '1.65vmin',
+            lineHeight: 1.45,
+          }}
+        >
+          رسم حركي مبسّط · ليس تصوير مدرّب
+        </div>
+        <div
+          style={{
+            width: '100%',
+            aspectRatio: '16 / 9',
+            overflow: 'hidden',
+            border: '.4vmin solid rgba(24,33,41,.86)',
+            borderRadius: '2.4vmin',
+            background: 'var(--macroza-paper)',
+            boxShadow: '0 1.4vmin 4vmin rgba(24,33,41,.2)',
+          }}
+        >
+          <video
+            ref={tutorialRef}
+            src={PUSH_UP_VIDEO}
+            poster={PUSH_UP_POSTER}
+            muted
+            autoPlay
+            playsInline
+            preload="auto"
+            aria-label="رسم حركي مبسّط لحركة تمرين الضغط"
+            style={{
+              display: 'block',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: 'scale(1.8)',
+              transformOrigin: '47% 90%',
+            }}
+          />
+        </div>
+      </motion.aside>
     </motion.section>
   );
 }

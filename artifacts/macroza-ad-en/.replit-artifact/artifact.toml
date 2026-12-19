@@ -1,0 +1,30 @@
+kind = "video"
+previewPath = "/macroza-ad-en/"
+title = "Macroza — English Overview"
+description = "An English narrated product film for Macroza, showing authentic app screens and a clear overview of food tracking, workouts, saved recipes, and daily progress."
+version = "1.0.0"
+id = "artifacts/macroza-ad-en"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/macroza-ad-en/" ]
+localPort = 19403
+
+[services.development]
+run = "pnpm --filter @workspace/macroza-ad-en run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/macroza-ad-en", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/macroza-ad-en/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19403"
+BASE_PATH = "/macroza-ad-en/"
+
+videoAspectRatio = "16:9"

@@ -71,7 +71,7 @@ export default function VideoTemplate({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = 0.42;
+    audio.volume = 0.85;
     if (paused) {
       audio.pause();
       return;
@@ -98,7 +98,7 @@ export default function VideoTemplate({
         </AnimatePresence>
         <audio
           ref={audioRef}
-          src={`${import.meta.env.BASE_URL}audio/bg_music_60s.mp3`}
+          src={`${import.meta.env.BASE_URL}audio/composite_audio.mp3`}
           preload="auto"
           autoPlay
           muted={muted}
