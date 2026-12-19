@@ -63,7 +63,13 @@ if (Platform.OS !== 'web') {
   });
 }
 
-if (process.env.EXPO_PUBLIC_DOMAIN) {
+if (
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  window.location?.origin?.startsWith('https://')
+) {
+  setBaseUrl(window.location.origin);
+} else if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 }
 

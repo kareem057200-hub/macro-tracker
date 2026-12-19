@@ -37,11 +37,17 @@ export function describeQuickError(error: unknown, fallback: string): QuickProbl
   const status = statusOf(error);
   if (status === 401) return { message: tx('انتهت جلستك. سجّل الدخول لاستخدام التحليل الذكي.'), action: 'signin' };
   if (status === 402) return { message: tx('التحليل بالصورة والصوت والتقدير الذكي متاح للمشتركين. المراجع الغذائية الثابتة تبقى مجانية.'), action: 'subscribe' };
+  if (status === 403) return { message: tx('لا تملك صلاحية استخدام هذه الميزة. سجّل الدخول وتحقق من باقتك.') };
   if (status === 429) return { message: tx('هناك طلب آخر قيد المعالجة على حسابك. انتظر قليلًا ثم أعد المحاولة.') };
   if (status === 413) return { message: tx('الملف كبير جدًا. اختر صورة أصغر أو سجّل مقطعًا أقصر.') };
+  if (status === 503) return { message: tx('خدمة التحليل مشغولة مؤقتًا. جرّب مرة أخرى بعد قليل.') };
   if (error && typeof error === 'object' && 'data' in error) {
     const data = (error as { data?: { error?: unknown } }).data;
     if (typeof data?.error === 'string' && data.error.trim()) return { message: data.error };
+  }
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  if (/network|offline|timed? ?out|unreachable|internet|connection|failed to fetch|network request failed/i.test(message)) {
+    return { message: tx('يبدو أن الاتصال ضعيف حاليًا. تحقق من الإنترنت وحاول مرة أخرى.') };
   }
   return { message: fallback };
 }

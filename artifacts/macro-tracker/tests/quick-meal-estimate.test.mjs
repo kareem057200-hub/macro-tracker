@@ -22,3 +22,13 @@ test('maps paid gate errors to subscribe path', () => {
   assert.equal(describeQuickError({ status: 500, data: { error: 'خطأ' } }, 'x').message, 'خطأ');
   assert.equal(describeQuickError(null, 'fallback').message, 'fallback');
 });
+
+test('distinguishes network failures from API errors', () => {
+  assert.equal(describeQuickError(new TypeError('Network request failed'), 'fallback').message,
+    'يبدو أن الاتصال ضعيف حاليًا. تحقق من الإنترنت وحاول مرة أخرى.');
+  assert.equal(describeQuickError({ status: 503 }, 'fallback').message,
+    'خدمة التحليل مشغولة مؤقتًا. جرّب مرة أخرى بعد قليل.');
+  assert.equal(describeQuickError({ status: 403 }, 'fallback').message,
+    'لا تملك صلاحية استخدام هذه الميزة. سجّل الدخول وتحقق من باقتك.');
+  assert.equal(describeQuickError(new Error('invalid response shape'), 'fallback').message, 'fallback');
+});
