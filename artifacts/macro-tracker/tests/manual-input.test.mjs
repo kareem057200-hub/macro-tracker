@@ -88,23 +88,15 @@ test('quick AI meals are not persisted as reusable custom foods', () => {
   assert.equal(shouldSaveAsCustomFood({ ...quickFood, source: 'Open Food Facts' }), false);
 });
 
-test('product photo payload keeps front and label photos separate', () => {
-  const frontOnly = productPhotoAnalysisPayload('front-photo', '');
-  assert.equal(frontOnly.identificationOnly, true);
-  assert.equal(frontOnly.frontImageBase64, 'front-photo');
-  assert.equal(frontOnly.nutritionLabelImageBase64, undefined);
-
-  const labelOnly = productPhotoAnalysisPayload('', 'label-photo');
-  assert.equal(labelOnly.identificationOnly, false);
-  assert.equal(labelOnly.frontImageBase64, undefined);
-  assert.equal(labelOnly.nutritionLabelImageBase64, 'label-photo');
-
-  const both = productPhotoAnalysisPayload('front-photo', 'label-photo');
-  assert.equal(both.identificationOnly, false);
-  assert.equal(both.frontImageBase64, 'front-photo');
-  assert.equal(both.nutritionLabelImageBase64, 'label-photo');
-  assert.equal(both.frontImageMimeType, 'image/jpeg');
-  assert.equal(both.nutritionLabelImageMimeType, 'image/jpeg');
+test('product photo payload lets the server identify a single photo automatically', () => {
+  assert.deepEqual(productPhotoAnalysisPayload('product-or-label-photo'), {
+    imageBase64: 'product-or-label-photo',
+    imageMimeType: 'image/jpeg',
+  });
+  assert.deepEqual(productPhotoAnalysisPayload(''), {
+    imageBase64: undefined,
+    imageMimeType: undefined,
+  });
 });
 
 const productA = { name: 'A', brand: 'BrandA', calories: '120', protein: '9', carbs: '14', fat: '3', basis: '100g' };
@@ -182,7 +174,7 @@ test('product photo lookup searches shorter brand and product phrases too', () =
   ]);
 });
 
-test('product catalog matches are deduplicated and ranked by name and brand', () => {
+test('product catalog matches hide unrelated names and brands', () => {
   const products = [
     { id: 'unrelated', name: 'Applied Nutrition Sweet Chili', brand: 'Applied Nutrition' },
     { id: 'flatbread', name: 'Protein Flatbread', brand: 'Deli Kitchen' },
@@ -190,7 +182,15 @@ test('product catalog matches are deduplicated and ranked by name and brand', ()
     { id: 'beef-xp-copy', barcode: 'beef-xp', name: 'Beef XP', brand: 'Applied nutrition' },
   ];
   const ranked = rankProductMatches(products, 'BEEF-XP Protein Flatbreads', 'Applied Nutrition');
-  assert.deepEqual(ranked.map((product) => product.id), ['beef-xp', 'flatbread', 'unrelated']);
+  assert.deepEqual(ranked.map((product) => product.id), ['beef-xp']);
+});
+
+test('Arabic product matching ignores diacritics, hamza forms and ta marbuta', () => {
+  const ranked = rankProductMatches([
+    { id: 'match', name: 'زبادي المراعي اليوناني', brand: 'المراعي' },
+    { id: 'wrong-brand', name: 'زبادي يوناني', brand: 'كويست' },
+  ], 'زبادي المراعي اليوناني', 'المراعي');
+  assert.deepEqual(ranked.map((product) => product.id), ['match']);
 });
 
 test('password reset errors are Arabic and specific', () => {

@@ -24,13 +24,10 @@ export interface ManualFields {
   basis: NutritionBasis;
 }
 
-export function productPhotoAnalysisPayload(frontPhotoBase64: string, labelPhotoBase64: string) {
+export function productPhotoAnalysisPayload(photoBase64: string) {
   return {
-    identificationOnly: Boolean(frontPhotoBase64 && !labelPhotoBase64),
-    frontImageBase64: frontPhotoBase64 || undefined,
-    frontImageMimeType: frontPhotoBase64 ? 'image/jpeg' as const : undefined,
-    nutritionLabelImageBase64: labelPhotoBase64 || undefined,
-    nutritionLabelImageMimeType: labelPhotoBase64 ? 'image/jpeg' as const : undefined,
+    imageBase64: photoBase64 || undefined,
+    imageMimeType: photoBase64 ? 'image/jpeg' as const : undefined,
   };
 }
 
@@ -53,9 +50,31 @@ export function buildProductSearchQueries(productName: string, brand: string): s
   ].map((query) => query.trim().replace(/\s+/g, ' ').slice(0, 160)).filter(Boolean))].slice(0, 5);
 }
 
+const GENERIC_PRODUCT_TOKENS = new Set([
+  'food', 'product', 'nutrition', 'protein', 'milk', 'drink', 'shake', 'powder',
+  'plain', 'original', 'classic', 'vanilla', 'chocolate', 'low', 'fat',
+  'منتج', 'غذاء', 'تغذيه', 'تغذية', 'بروتين', 'حليب', 'مشروب', 'مسحوق',
+  'ساده', 'اصلي', 'كلاسيك', 'فانيلا', 'شوكولاته', 'قليل', 'الدسم',
+]);
+
+function normalizeSearchToken(token: string): string {
+  const normalized = token
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[أإآٱ]/gu, 'ا')
+    .replace(/ى/gu, 'ي')
+    .replace(/ة/gu, 'ه')
+    .replace(/\u0640/gu, '')
+    .toLocaleLowerCase();
+  if (normalized === 'loaves') return 'loaf';
+  if (normalized.length > 4 && normalized.endsWith('ies')) return `${normalized.slice(0, -3)}y`;
+  return normalized.length > 4 && normalized.endsWith('s') ? normalized.slice(0, -1) : normalized;
+}
+
 function searchTokens(value: string): Set<string> {
-  return new Set((value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
-    .map((token) => token.length > 4 && token.endsWith('s') ? token.slice(0, -1) : token));
+  return new Set((value.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map(normalizeSearchToken)
+    .filter(Boolean));
 }
 
 export function rankProductMatches<T extends { id: string; barcode?: string; name: string; brand: string }>(
@@ -65,12 +84,16 @@ export function rankProductMatches<T extends { id: string; barcode?: string; nam
 ): T[] {
   const expectedName = searchTokens(productName);
   const expectedBrand = searchTokens(brand);
+  const distinctNameTokens = new Set([...expectedName].filter((token) => !GENERIC_PRODUCT_TOKENS.has(token)));
+  const identityNameTokens = distinctNameTokens.size > 0 ? distinctNameTokens : expectedName;
+  const minimumNameMatches = Math.min(2, identityNameTokens.size);
   const score = (product: T) => {
-    const nameTokens = searchTokens(product.name);
+    const nameTokens = searchTokens(`${product.name} ${product.brand}`);
     const brandTokens = searchTokens(product.brand);
-    const nameOverlap = [...expectedName].filter((token) => nameTokens.has(token)).length;
-    const brandOverlap = [...expectedBrand].filter((token) => brandTokens.has(token)).length;
-    return nameOverlap * 3 + brandOverlap * 2;
+    const nameOverlap = [...identityNameTokens].filter((token) => nameTokens.has(token)).length;
+    const brandOverlap = [...expectedBrand].filter((token) => nameTokens.has(token)).length;
+    const relevant = nameOverlap >= minimumNameMatches && (expectedBrand.size === 0 || brandOverlap > 0);
+    return relevant ? nameOverlap * 4 + brandOverlap * 3 + [...expectedBrand].filter((token) => brandTokens.has(token)).length : -1;
   };
   const seen = new Set<string>();
   return products
@@ -80,6 +103,7 @@ export function rankProductMatches<T extends { id: string; barcode?: string; nam
       seen.add(key);
       return true;
     })
+    .filter((product) => score(product) >= 0)
     .sort((a, b) => score(b) - score(a));
 }
 

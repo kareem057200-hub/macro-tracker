@@ -92,22 +92,20 @@ export default function ManualFoodScreen() {
   const [referenceAmount, setReferenceAmount] = useState('100');
   const [basis, setBasis] = useState<'100g' | '100ml'>('100g');
   const [meal, setMeal] = useState<MealName>('الغداء');
-  const [details, setDetails] = useState('');
-  const [frontPhotoUri, setFrontPhotoUri] = useState('');
-  const [frontPhotoBase64, setFrontPhotoBase64] = useState('');
-  const [labelPhotoUri, setLabelPhotoUri] = useState('');
-  const [labelPhotoBase64, setLabelPhotoBase64] = useState('');
-  const [photoPurpose, setPhotoPurpose] = useState<'front' | 'label'>('front');
+  const [productPhotoUri, setProductPhotoUri] = useState('');
+  const [productPhotoBase64, setProductPhotoBase64] = useState('');
   const [aiConsent, setAiConsent] = useState(false);
   const [analysis, setAnalysis] = useState<FoodNutritionAnalysis | null>(null);
   const [catalogMatches, setCatalogMatches] = useState<FoodProduct[]>([]);
   const [catalogSearching, setCatalogSearching] = useState(false);
   const [catalogMessage, setCatalogMessage] = useState('');
+  const [expandedWebSources, setExpandedWebSources] = useState(false);
+  const [expandedCatalogMatches, setExpandedCatalogMatches] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
   const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  useUnsavedWork('manual-food', !!name.trim() || !!calories || !!details.trim() || !!frontPhotoUri || !!labelPhotoUri || !!analysis);
+  useUnsavedWork('manual-food', !!name.trim() || !!calories || !!productPhotoUri || !!analysis);
   const gateRef = useRef(createRequestGate());
   const savingRef = useRef(false);
 
@@ -129,11 +127,6 @@ export default function ManualFoodScreen() {
     gateRef.current.invalidate();
     setAnalyzing(false);
     setCatalogSearching(false);
-  };
-
-  const selectPhotoPurpose = (next: 'front' | 'label') => {
-    if (next === photoPurpose) return;
-    setPhotoPurpose(next);
   };
 
   const resetAfterPhotoChange = () => {
@@ -158,17 +151,14 @@ export default function ManualFoodScreen() {
     setCatalogMatches([]);
     setCatalogMessage('');
     setSelectedCatalogFood(null);
+    setExpandedWebSources(false);
+    setExpandedCatalogMatches(false);
   };
 
-  const removePhoto = (purpose: 'front' | 'label') => {
+  const removePhoto = () => {
     cancelPendingAnalysis();
-    if (purpose === 'front') {
-      setFrontPhotoUri('');
-      setFrontPhotoBase64('');
-    } else {
-      setLabelPhotoUri('');
-      setLabelPhotoBase64('');
-    }
+    setProductPhotoUri('');
+    setProductPhotoBase64('');
     resetAfterPhotoChange();
   };
 
@@ -205,12 +195,8 @@ export default function ManualFoodScreen() {
           Alert.alert(
             tx('نحتاج إذنك'),
             source === 'camera'
-              ? photoPurpose === 'front'
-                ? tx('اسمح باستخدام الكاميرا لتصوير واجهة المنتج.')
-                : tx('اسمح باستخدام الكاميرا لتصوير ملصق التغذية.')
-              : photoPurpose === 'front'
-                ? tx('اسمح باختيار صورة واجهة المنتج من مكتبة الصور.')
-                : tx('اسمح باختيار صورة الملصق من مكتبة الصور.'),
+              ? tx('اسمح باستخدام الكاميرا لتصوير المنتج أو الملصق.')
+              : tx('اسمح باختيار صورة المنتج أو الملصق من مكتبة الصور.'),
           );
           return;
         }
@@ -222,41 +208,35 @@ export default function ManualFoodScreen() {
       const asset = result.assets?.[0];
       if (result.canceled || !asset) return;
 
-      const isLabelPhoto = photoPurpose === 'label';
-      const firstWidth = isLabelPhoto ? 1800 : 1400;
+      const firstWidth = 1800;
       let optimized = await ImageManipulator.manipulateAsync(
         asset.uri,
         [{ resize: { width: Math.min(asset.width || firstWidth, firstWidth) } }],
-        { compress: isLabelPhoto ? 0.72 : 0.62, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true },
       );
       if (!optimized.base64) throw new Error('Image processing did not return image data');
       if (optimized.base64.length > 4_000_000) {
         optimized = await ImageManipulator.manipulateAsync(
           asset.uri,
-          [{ resize: { width: Math.min(asset.width || 1400, isLabelPhoto ? 1400 : 900) } }],
-          { compress: isLabelPhoto ? 0.55 : 0.45, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+          [{ resize: { width: Math.min(asset.width || 1400, 1400) } }],
+          { compress: 0.58, format: ImageManipulator.SaveFormat.JPEG, base64: true },
         );
       }
       if (optimized.base64 && optimized.base64.length > 4_000_000) {
         optimized = await ImageManipulator.manipulateAsync(
           asset.uri,
-          [{ resize: { width: Math.min(asset.width || 1000, isLabelPhoto ? 1000 : 700) } }],
-          { compress: 0.4, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+          [{ resize: { width: Math.min(asset.width || 1000, 1000) } }],
+          { compress: 0.42, format: ImageManipulator.SaveFormat.JPEG, base64: true },
         );
       }
       if (!optimized.base64 || optimized.base64.length > 4_000_000) {
-        Alert.alert(tx('الصورة كبيرة'), tx('اختر صورة أصغر أو صوّر الملصق عن قرب.'));
+        Alert.alert(tx('الصورة كبيرة'), tx('اختر صورة أصغر أو صوّر اسم المنتج والملصق بوضوح.'));
         return;
       }
 
       cancelPendingAnalysis();
-      if (photoPurpose === 'front') {
-        setFrontPhotoUri(optimized.uri);
-        setFrontPhotoBase64(optimized.base64);
-      } else {
-        setLabelPhotoUri(optimized.uri);
-        setLabelPhotoBase64(optimized.base64);
-      }
+      setProductPhotoUri(optimized.uri);
+      setProductPhotoBase64(optimized.base64);
       resetAfterPhotoChange();
     } catch {
       Alert.alert(tx('تعذر فتح الصورة'), tx('تحقق من أذونات الكاميرا والصور ثم حاول مرة أخرى.'));
@@ -291,72 +271,18 @@ export default function ManualFoodScreen() {
         searchBrand,
       ).slice(0, 6);
       setCatalogMatches(completeProducts);
+      setExpandedCatalogMatches(false);
       cacheProductResults(completeProducts);
       setCatalogMessage(successfulSearches.length === 0
-        ? tx('تعذر الاتصال بمكتبة المنتجات. تحقق من الإنترنت وحاول البحث مرة أخرى.')
+        ? tx('تعذر الاتصال بمصادر المنتجات. تحقق من الإنترنت وحاول مرة أخرى.')
         : completeProducts.length > 0
-          ? tx('هذه نتائج محتملة من مكتبة المنتجات؛ طابق الاسم والعلامة والحجم قبل اختيارها.')
-          : tx('لم نجد منتجًا ببيانات غذائية مكتملة. جرّب الاسم المختصر أو امسح الباركود.'));
+          ? tx('وجدنا منتجات قريبة؛ طابق الاسم والعلامة والحجم قبل اختيارها.')
+          : tx('لم نجد تطابقًا موثوقًا. أعد تصوير الاسم أو الملصق بوضوح.'));
     } catch {
       if (!gateRef.current.isCurrent(token)) return;
-      setCatalogMessage(tx('تعذر الاتصال بمكتبة المنتجات. تحقق من الإنترنت وحاول البحث مرة أخرى.'));
+      setCatalogMessage(tx('تعذر الاتصال بمصادر المنتجات. تحقق من الإنترنت وحاول مرة أخرى.'));
     } finally {
       if (gateRef.current.isCurrent(token)) setCatalogSearching(false);
-    }
-  };
-
-  const retryProductSearch = async () => {
-    const searchName = name.trim();
-    if (!searchName) {
-      setCatalogMessage(tx('اكتب اسم المنتج لإعادة البحث في الويب والمكتبة.'));
-      return;
-    }
-    if (!aiConsent) {
-      Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
-      return;
-    }
-
-    const token = gateRef.current.next();
-    setAnalyzing(true);
-    setCatalogSearching(false);
-    setCatalogMatches([]);
-    setCatalogMessage('');
-    setSelectedCatalogFood(null);
-    setAnalysis(null);
-    setEditedAfterAnalysis(false);
-    setCalories('');
-    setProtein('');
-    setCarbs('');
-    setFat('');
-    try {
-      const result = await analyzeMutation.mutateAsync({
-        data: {
-          sessionConsent: true,
-          identificationOnly: true,
-          productName: searchName,
-          brand: brand.trim(),
-          details: '',
-        },
-      });
-      if (!gateRef.current.isCurrent(token)) return;
-      const next = fieldsFromAnalysis(result, { name: searchName, brand, calories: '', protein: '', carbs: '', fat: '', basis });
-      setAnalysis(result);
-      setName(next.name);
-      setBrand(next.brand);
-      setBasis(next.basis);
-      setReferenceAmount('100');
-      setCalories(next.calories);
-      setProtein(next.protein);
-      setCarbs(next.carbs);
-      setFat(next.fat);
-      setAnalyzing(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await searchCatalogByName(next.name, next.brand, token);
-    } catch (error) {
-      if (!gateRef.current.isCurrent(token)) return;
-      setAnalyzing(false);
-      setCatalogSearching(false);
-      Alert.alert(tx('تعذر البحث'), readAiError(error));
     }
   };
 
@@ -365,8 +291,8 @@ export default function ManualFoodScreen() {
       Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
       return;
     }
-    if (!frontPhotoBase64 && !labelPhotoBase64 && !details.trim()) {
-      Alert.alert(tx('أضف معلومات للتحليل'), tx('صوّر ملصق التغذية أو اكتب تفاصيل المنتج ومكوناته والكمية.'));
+    if (!productPhotoBase64) {
+      Alert.alert(tx('أضف صورة للمنتج'), tx('صوّر الواجهة أو ملصق التغذية؛ سنحدد نوع الصورة تلقائيًا.'));
       return;
     }
     const token = gateRef.current.next();
@@ -376,13 +302,14 @@ export default function ManualFoodScreen() {
       setCatalogMatches([]);
       setCatalogMessage('');
       setSelectedCatalogFood(null);
+      setExpandedWebSources(false);
+      setExpandedCatalogMatches(false);
       const result = await analyzeMutation.mutateAsync({
         data: {
           sessionConsent: true,
           productName: name.trim(),
           brand: brand.trim(),
-          details: details.trim(),
-          ...productPhotoAnalysisPayload(frontPhotoBase64, labelPhotoBase64),
+          ...productPhotoAnalysisPayload(productPhotoBase64),
         },
       });
       if (!gateRef.current.isCurrent(token)) return;
@@ -400,7 +327,11 @@ export default function ManualFoodScreen() {
       setAnalyzing(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      if (frontPhotoBase64 && next.name.trim()) {
+      if (
+        productPhotoBase64
+        && next.name.trim()
+        && (result.status !== 'ready' || result.sourceType === 'unknown')
+      ) {
         await searchCatalogByName(next.name, next.brand, token);
       }
     } catch (error) {
@@ -479,6 +410,8 @@ export default function ManualFoodScreen() {
 
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const visibleWebSources = (analysis?.webSources ?? []).slice(0, expandedWebSources ? undefined : 2);
+  const visibleCatalogMatches = catalogMatches.slice(0, expandedCatalogMatches ? undefined : 2);
   return (
     <View style={logicalStyle([styles.screen, { backgroundColor: colors.background }])}>
       <View style={logicalStyle([styles.modalHeader, { paddingTop: topInset + 8 }])}>
@@ -497,7 +430,7 @@ export default function ManualFoodScreen() {
           title={params.name ? tx('أكمل بيانات المنتج') : tx('أضف بيانات المنتج')}
           subtitle={params.name
             ? tx('بيانات الماكروز ناقصة؛ انقلها من الملصق لأي كمية مكتوبة عليه.')
-            : tx('انقل القيم كما في الملصق لأي كمية (30 غ، حصة 200 مل...) أو استخدم المساعدة الذكية.')}
+            : tx('صوّر المنتج أو الملصق؛ سنبحث عن الماكروز ونملأها للمراجعة.')}
         />
         {params.barcode ? (
           <Card style={logicalStyle(styles.barcodeCard)}>
@@ -512,80 +445,37 @@ export default function ManualFoodScreen() {
               <Feather name="zap" size={17} color={colors.primary} />
             </View>
             <View style={logicalStyle(styles.aiHeadingText)}>
-              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{tx('تعرّف على المنتج أو اقرأ الملصق')}</Text>
+              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{tx('صوّر المنتج أو الملصق')}</Text>
               <Text style={logicalStyle([styles.aiHint, { color: colors.mutedForeground }])}>
-                {tx('أضف صورة الواجهة والملصق معًا لتحليل أدق. نقرأ الملصق أولًا، ونبحث عن المنتج في المكتبة والويب عند الحاجة؛ راجع الحجم والقيم والمصدر قبل الحفظ.')}</Text>
+                {tx('صورة واحدة تكفي. نقرأ القيم إذا ظهر الملصق، أو نتعرّف على المنتج ونبحث عنه تلقائيًا.')}</Text>
             </View>
           </View>
-          <View style={logicalStyle(styles.photoSlots)}>
-            {([
-              { purpose: 'front', uri: frontPhotoUri, label: tx('واجهة المنتج') },
-              { purpose: 'label', uri: labelPhotoUri, label: tx('ملصق التغذية') },
-            ] as const).map((slot) => (
-              <Pressable
-                key={slot.purpose}
-                accessibilityRole="button"
-                accessibilityLabel={slot.label}
-                onPress={() => selectPhotoPurpose(slot.purpose)}
-                style={logicalStyle([
-                  styles.photoSlot,
-                  {
-                    borderColor: photoPurpose === slot.purpose ? colors.primary : colors.border,
-                    backgroundColor: colors.muted,
-                  },
-                ])}
-                testID={`food-photo-slot-${slot.purpose}`}
-              >
-                {slot.uri ? (
-                  <View style={logicalStyle(styles.photoPreviewWrap)}>
-                    <Image source={{ uri: slot.uri }} style={logicalStyle(styles.photoPreview)} contentFit="cover" />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={slot.purpose === 'front' ? tx('إزالة صورة الواجهة') : tx('إزالة صورة الملصق')}
-                      onPress={() => removePhoto(slot.purpose)}
-                      style={logicalStyle([styles.removePhoto, { backgroundColor: colors.card }])}
-                    >
-                      <Feather name="x" size={17} color={colors.destructive} />
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View style={logicalStyle([styles.photoPlaceholder, { backgroundColor: colors.card }])}>
-                    <Feather name={slot.purpose === 'front' ? 'package' : 'list'} size={20} color={colors.primary} />
-                    <Text style={logicalStyle([styles.photoPlaceholderText, { color: colors.mutedForeground }])}>
-                      {tx('أضف صورة')}
-                    </Text>
-                  </View>
-                )}
-                <Text style={logicalStyle([styles.photoSlotLabel, { color: colors.foreground }])}>{slot.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={logicalStyle(styles.photoModes)} accessibilityRole="radiogroup">
-            {([
-              { value: 'front', label: tx('واجهة المنتج') },
-              { value: 'label', label: tx('ملصق التغذية') },
-            ] as const).map((option) => {
-              const active = photoPurpose === option.value;
-              return (
+          {productPhotoUri ? (
+            <View style={logicalStyle(styles.selectedProductPhoto)}>
+              <View style={logicalStyle(styles.photoPreviewWrap)}>
+                <Image source={{ uri: productPhotoUri }} style={logicalStyle(styles.productPhotoPreview)} contentFit="cover" />
                 <Pressable
-                  key={option.value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  onPress={() => selectPhotoPurpose(option.value)}
-                  style={logicalStyle([
-                    styles.photoModeButton,
-                    { backgroundColor: active ? colors.primary : colors.muted },
-                  ])}
-                  testID={`food-photo-purpose-${option.value}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={tx('إزالة الصورة')}
+                  onPress={removePhoto}
+                  style={logicalStyle([styles.removePhoto, { backgroundColor: colors.card }])}
+                  testID="food-photo-remove"
                 >
-                  <Text style={logicalStyle([
-                    styles.photoModeText,
-                    { color: active ? colors.primaryForeground : colors.foreground },
-                  ])}>{option.label}</Text>
+                  <Feather name="x" size={17} color={colors.destructive} />
                 </Pressable>
-              );
-            })}
-          </View>
+              </View>
+              <Text style={logicalStyle([styles.photoSlotLabel, { color: colors.mutedForeground }])}>
+                {tx('سنحدّد تلقائيًا إن كانت الصورة للواجهة أو للملصق')}
+              </Text>
+            </View>
+          ) : (
+            <View style={logicalStyle([styles.photoPlaceholderWide, { backgroundColor: colors.muted, borderColor: colors.border }])}>
+              <Feather name="camera" size={25} color={colors.primary} />
+              <Text style={logicalStyle([styles.photoPlaceholderText, { color: colors.mutedForeground }])}>
+                {tx('واجهة المنتج أو جدول التغذية')}
+              </Text>
+            </View>
+          )}
           <View style={logicalStyle(styles.photoActions)}>
             <Pressable
               accessibilityRole="button"
@@ -595,7 +485,7 @@ export default function ManualFoodScreen() {
             >
               <Feather name="camera" size={16} color={colors.primary} />
               <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
-                {photoPurpose === 'front' ? tx('صوّر واجهة المنتج') : tx('صوّر جدول التغذية')}
+                {tx('صوّر الآن')}
               </Text>
             </Pressable>
             <Pressable
@@ -606,19 +496,10 @@ export default function ManualFoodScreen() {
             >
               <Feather name="image" size={16} color={colors.primary} />
               <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
-                {photoPurpose === 'front' ? tx('اختر صورة الواجهة') : tx('أرفق صورة الملصق')}
+                {tx('اختر من الصور')}
               </Text>
             </Pressable>
           </View>
-          <Field
-            label={tx('تفاصيل إضافية (اختياري مع الصورة)')}
-            value={details}
-            onChangeText={value => { cancelPendingAnalysis(); setDetails(value); setAnalysis(null); }}
-            placeholder={tx('مثال: الحصة 170 غ، أو مكونات الوجبة وكمياتها')}
-            multiline
-            maxLength={1200}
-            testID="food-ai-details"
-          />
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: aiConsent }}
@@ -633,17 +514,13 @@ export default function ManualFoodScreen() {
               {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
             </View>
             <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-              {tx('أسمح بتحليل الصور أو التفاصيل لهذه الجلسة عبر OpenAI من خلال Replit. عند الحاجة يُرسل اسم المنتج وعلامته فقط إلى Brave للبحث على الويب؛ لا تُحفظ الصور في حسابك، وقد يستخدم التحليل والبحث رصيد Replit.')}</Text>
+              {tx('أسمح بتحليل الصورة مؤقتًا عبر OpenAI من خلال Replit. عند البحث يُرسل اسم المنتج فقط إلى Brave. لا تُحفظ الصورة في حسابي، وقد يستخدم التحليل رصيد AI.')}</Text>
           </Pressable>
           <ActionButton
-            title={frontPhotoBase64 && labelPhotoBase64
-              ? tx('حلّل الصورتين واستخرج الماكروز')
-              : frontPhotoBase64 && !labelPhotoBase64
-                ? tx('ابحث عن المنتج')
-                : tx('حلّل الصورة واستخرج الماكروز')}
+            title={tx('حلّل الصورة وأظهر القيم')}
             onPress={() => void analyzeNutrition()}
             loading={isAnalyzing}
-            disabled={isAnalyzing || !aiConsent || (!frontPhotoBase64 && !labelPhotoBase64 && !details.trim())}
+            disabled={isAnalyzing || !aiConsent || !productPhotoBase64}
             icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
             testID="analyze-food-nutrition"
           />
@@ -676,8 +553,10 @@ export default function ManualFoodScreen() {
               ) : null}
               {analysis.webSources?.length ? (
                 <View style={logicalStyle(styles.webSources)}>
-                  <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>{tx('مصادر ويب للمنتج')}</Text>
-                  {analysis.webSources.map((source) => (
+                  <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>
+                    {tx('مصادر للتحقق ({0})', analysis.webSources.length)}
+                  </Text>
+                  {visibleWebSources.map((source) => (
                     <Pressable
                       key={source.url}
                       accessibilityRole="link"
@@ -690,11 +569,27 @@ export default function ManualFoodScreen() {
                     >
                       <View style={logicalStyle(styles.webSourceTitleRow)}>
                         <Feather name="external-link" size={13} color={colors.primary} />
-                        <Text style={logicalStyle([styles.webSourceTitle, { color: colors.primary }])}>{source.title}</Text>
+                        <Text numberOfLines={2} style={logicalStyle([styles.webSourceTitle, { color: colors.primary }])}>{source.title}</Text>
                       </View>
-                      <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{source.snippet}</Text>
+                      <Text numberOfLines={2} style={logicalStyle([styles.webSourceSnippet, { color: colors.mutedForeground }])}>{source.snippet}</Text>
                     </Pressable>
                   ))}
+                  {analysis.webSources.length > 2 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: expandedWebSources }}
+                      onPress={() => setExpandedWebSources((value) => !value)}
+                      style={logicalStyle(styles.expandSources)}
+                      testID="toggle-web-sources"
+                    >
+                      <Text style={logicalStyle([styles.expandSourcesText, { color: colors.primary }])}>
+                        {expandedWebSources
+                          ? tx('إخفاء المراجع')
+                          : tx('عرض كل المراجع ({0})', analysis.webSources.length)}
+                      </Text>
+                      <Feather name={expandedWebSources ? 'chevron-up' : 'chevron-down'} size={15} color={colors.primary} />
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : null}
               {analysis.status !== 'unreadable' && editedAfterAnalysis && !selectedCatalogFood ? (
@@ -711,38 +606,20 @@ export default function ManualFoodScreen() {
             <View style={logicalStyle(styles.catalogStatus)}>
               <ActivityIndicator size="small" color={colors.primary} />
               <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>
-                {tx('نبحث عن المنتج في المكتبتين السعودية والعالمية…')}</Text>
+                {tx('نبحث عن تطابق واضح في مصادر المنتجات…')}</Text>
             </View>
           ) : null}
           {catalogMessage ? (
             <Text style={logicalStyle([styles.analysisNote, { color: colors.mutedForeground }])}>{catalogMessage}</Text>
           ) : null}
-          {frontPhotoBase64 && name.trim() ? (
-            <Pressable
-              accessibilityRole="button"
-              disabled={catalogSearching || isAnalyzing}
-              onPress={() => void retryProductSearch()}
-              style={logicalStyle([
-                styles.photoButton,
-                styles.catalogRetry,
-                { backgroundColor: colors.muted, opacity: catalogSearching || isAnalyzing ? 0.6 : 1 },
-              ])}
-              testID="retry-product-search"
-            >
-              <Feather name="search" size={16} color={colors.primary} />
-              <Text style={logicalStyle([styles.photoButtonText, { color: colors.foreground }])}>
-                {tx('أعد البحث في الويب والمكتبة')}
-              </Text>
-            </Pressable>
-          ) : null}
           {catalogMatches.length > 0 ? (
             <View style={logicalStyle(styles.catalogMatches)}>
-              <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>{tx('مطابقات محتملة من Open Food Facts')}</Text>
+              <Text style={logicalStyle([styles.catalogHeading, { color: colors.foreground }])}>{tx('نتائج قريبة · طابق الاسم قبل الاختيار')}</Text>
               {hasDifferentPackageSizes ? (
                 <Text style={logicalStyle([styles.analysisNote, { color: colors.primary }])}>
                   {tx('وجدنا أحجام عبوات مختلفة. اختر الحجم المطابق لمنتجك؛ ستُجهّز كمية العبوة تلقائيًا إذا كان وزنها واضحًا.')}</Text>
               ) : null}
-              {catalogMatches.map((food, index) => {
+              {visibleCatalogMatches.map((food, index) => {
                 const isSelected = selectedCatalogFood?.id === food.id;
                 const confidenceLabel = food.nutritionConfidence === 'high'
                   ? tx('موثوق')
@@ -798,6 +675,22 @@ export default function ManualFoodScreen() {
                   </Pressable>
                 );
               })}
+              {catalogMatches.length > 2 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: expandedCatalogMatches }}
+                  onPress={() => setExpandedCatalogMatches((value) => !value)}
+                  style={logicalStyle(styles.expandSources)}
+                  testID="toggle-catalog-matches"
+                >
+                  <Text style={logicalStyle([styles.expandSourcesText, { color: colors.primary }])}>
+                    {expandedCatalogMatches
+                      ? tx('إخفاء النتائج')
+                      : tx('عرض كل النتائج ({0})', catalogMatches.length)}
+                  </Text>
+                  <Feather name={expandedCatalogMatches ? 'chevron-up' : 'chevron-down'} size={15} color={colors.primary} />
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           {selectedCatalogFood ? (
@@ -910,18 +803,13 @@ const styles = StyleSheet.create({
   aiHeadingText: { flex: 1, alignItems: 'flex-end', gap: 4 },
   aiTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   aiHint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  selectedProductPhoto: { alignItems: 'center', gap: 5 },
   photoActions: { flexDirection: 'row-reverse', gap: 9 },
-  photoModes: { flexDirection: 'row-reverse', gap: 8 },
-  photoModeButton: { flex: 1, minHeight: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  photoModeText: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   photoButton: { flex: 1, minHeight: 42, borderRadius: 13, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
-  catalogRetry: { alignSelf: 'stretch', flex: 0 },
   photoButtonText: { fontSize: 11, fontWeight: '700' },
-  photoSlots: { flexDirection: 'row-reverse', gap: 8 },
-  photoSlot: { flex: 1, minWidth: 0, alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 14, padding: 8 },
   photoPreviewWrap: { position: 'relative' },
-  photoPreview: { width: 118, height: 118, borderRadius: 12 },
-  photoPlaceholder: { width: 118, height: 118, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 7 },
+  productPhotoPreview: { width: 126, height: 126, borderRadius: 12 },
+  photoPlaceholderWide: { minHeight: 90, borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 },
   photoPlaceholderText: { fontSize: 10, fontWeight: '700' },
   photoSlotLabel: { fontSize: 11, fontWeight: '800', textAlign: 'center' },
   removePhoto: { position: 'absolute', top: 5, left: 5, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -933,19 +821,22 @@ const styles = StyleSheet.create({
   analysisBasis: { fontSize: 10, fontWeight: '700' },
   analysisNote: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl', lineHeight: 17 },
   webSources: { gap: 8 },
-  webSource: { borderRadius: 11, padding: 9, gap: 6 },
+  webSource: { borderRadius: 10, padding: 8, gap: 4 },
   webSourceTitleRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   webSourceTitle: { flex: 1, fontSize: 11, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },
+  webSourceSnippet: { fontSize: 10, textAlign: 'right', writingDirection: 'rtl', lineHeight: 14 },
+  expandSources: { minHeight: 34, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  expandSourcesText: { fontSize: 10, fontWeight: '800' },
   catalogStatus: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   catalogMatches: { gap: 8 },
   catalogHeading: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
-  catalogMatch: { borderWidth: 1, borderRadius: 13, padding: 10, gap: 7 },
+  catalogMatch: { borderWidth: 1, borderRadius: 11, padding: 8, gap: 4 },
   catalogMatchTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   catalogMatchName: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  catalogProductName: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
-  catalogMacros: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
-  catalogConfidence: { flexDirection: 'row-reverse', alignItems: 'center', alignSelf: 'flex-end', gap: 5, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 5 },
-  catalogConfidenceText: { fontSize: 10, fontWeight: '800' },
+  catalogProductName: { fontSize: 11, fontWeight: '800', textAlign: 'right' },
+  catalogMacros: { fontSize: 9, lineHeight: 13, textAlign: 'right', writingDirection: 'rtl' },
+  catalogConfidence: { flexDirection: 'row-reverse', alignItems: 'center', alignSelf: 'flex-end', gap: 5, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3 },
+  catalogConfidenceText: { fontSize: 9, fontWeight: '800' },
   form: { gap: 14 },
   nutrients: { gap: 12 },
   basisRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },

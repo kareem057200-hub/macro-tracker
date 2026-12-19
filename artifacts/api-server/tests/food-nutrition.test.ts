@@ -61,8 +61,21 @@ async function analyze(output: unknown) {
     // Provider and entitlement middleware are replaced only in this test bundle.
     body: JSON.stringify({
       sessionConsent: true, details: "اقرأ جدول التغذية",
-      imageBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=",
-      imageMimeType: "image/png",
+      nutritionLabelImageBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=",
+      nutritionLabelImageMimeType: "image/png",
+    }),
+  });
+}
+
+async function analyzeAutoPhoto(output: unknown) {
+  setResponse(output);
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `192.0.2.${++requestId}` },
+    body: JSON.stringify({
+      sessionConsent: true,
+      imageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
+      imageMimeType: 'image/png',
     }),
   });
 }
@@ -133,6 +146,29 @@ test("front-only product photos return identity but never AI-generated nutrition
   for (const key of ["calories", "protein", "carbs", "fat", "fiber", "sugar", "sodium", "potassium"]) {
     assert.equal(body[key], null, key);
   }
+});
+
+test('one automatic product photo never accepts AI-only macros before web verification', async () => {
+  setProductWebSources([]);
+  const response = await analyzeAutoPhoto({
+    ...valid,
+    productName: 'U Pro protein milk',
+    brand: 'U Pro',
+    calories: 210,
+    protein: 30,
+    carbs: 8,
+    fat: 2,
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, 'needs_details');
+  assert.equal(body.productName, 'U Pro protein milk');
+  assert.equal(body.sourceType, 'unknown');
+  for (const key of ['calories', 'protein', 'carbs', 'fat']) assert.equal(body[key], null);
+  assert(productWebSearchCalls.length > 0);
+  const request = lastRequest as { messages: Array<{ role: string; content: unknown }> };
+  assert.match(String(request.messages[0]?.content), /اقرأ العلامة التجارية من الشعار أو النص الظاهر/);
+  assert.match(String(request.messages[0]?.content), /لا تستنتج الشركة من فئة المنتج/);
 });
 
 test('front and nutrition-label photos pass through together and label values take priority', async () => {
