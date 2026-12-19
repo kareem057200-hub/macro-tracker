@@ -5,9 +5,11 @@ import { normalizeFoodText } from './reference-nutrition';
 import {
   calculateMeal,
   explicitMealMass,
+  dropNamesCoveredByReferences,
   incompatibleMealReferenceIds,
   mealReferences,
   parseMealRecipe,
+  referenceForMealFoodName,
   sanitizeMealFoodNames,
   unsupportedRequestedFoodName,
 } from './meal-estimation';
@@ -454,15 +456,14 @@ async function evaluateParsedMeal(
   const matchedReferenceIds = new Set(items.map(item => item.id));
   const inferredOmitted = identifiedFoods.filter(name => {
     if (matchedReferenceIds.size && /^(?:وجبة|طبق|صحن|سلطة|سلطه|ساندويتش|سندويتش|meal|dish|salad)\b/i.test(name)) return false;
-    const key = normalizeMealFoodName(name).replace(/^ال/, '');
-    const reference = mealReferences.find(food => food.mealAliases.includes(key));
+    const reference = referenceForMealFoodName(name);
     return !reference || !matchedReferenceIds.has(reference.id);
   });
-  const omittedComponents = sanitizeMealFoodNames([
+  const omittedComponents = dropNamesCoveredByReferences(sanitizeMealFoodNames([
     ...sanitizeMealFoodNames(parsed.omittedComponents),
     ...rejectedNames,
     ...inferredOmitted,
-  ]).slice(0, 4);
+  ]), matchedReferenceIds).slice(0, 4);
   if (!omittedComponents.length && !items.length) omittedComponents.push(...identifiedFoods.slice(0, 4));
   let verifiedFallback: UnverifiedFoodEstimate[] = [];
   let fallbackVerificationFailed = false;

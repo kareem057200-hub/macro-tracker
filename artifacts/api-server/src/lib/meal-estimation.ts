@@ -88,6 +88,39 @@ export const mealReferences = referenceFoods.map(food => ({
   mealAliases: [...food.aliases, food.name, ...(assumptions[food.id]?.aliases ?? [])].map(normal),
 }));
 
+// Descriptors that qualify the same raw food instead of naming another ingredient.
+// Keep this limited to raw references so "red rice" cannot resolve to white rice.
+const rawFoodDescriptors = new Set([
+  'اخضر', 'خضراء', 'خضرا', 'احمر', 'حمراء', 'حمرا', 'اصفر', 'صفراء', 'صفرا',
+  'كبير', 'كبيره', 'صغير', 'صغيره', 'متوسط', 'متوسطه', 'طازج', 'طازجه', 'ناضج', 'ناضجه', 'حلو', 'حلوه',
+  'green', 'red', 'yellow', 'large', 'big', 'small', 'medium', 'fresh', 'ripe', 'sweet',
+]);
+
+/** Resolve an exact alias or a raw-food alias qualified only by variety descriptors. */
+export function referenceForMealFoodName(name: string) {
+  const text = normal(name);
+  const key = text.replace(/^ال/, '');
+  const exact = mealReferences.find(food => food.mealAliases.includes(key));
+  if (exact) return exact;
+
+  const tokens = text.split(' ').map(token => token.replace(/^ال/, '')).filter(Boolean);
+  if (tokens.length < 2) return null;
+  return mealReferences.find(food => food.raw === true && food.mealAliases.some(alias => {
+    const aliasTokens = alias.split(' ').map(token => token.replace(/^ال/, ''));
+    if (!aliasTokens.every(token => tokens.includes(token))) return false;
+    const remainder = tokens.filter(token => !aliasTokens.includes(token));
+    return remainder.length > 0 && remainder.every(token => rawFoodDescriptors.has(token));
+  })) ?? null;
+}
+
+/** Remove a described variant only when its reference is already counted. */
+export function dropNamesCoveredByReferences(names: string[], matchedReferenceIds: Set<string>): string[] {
+  return names.filter(name => {
+    const reference = referenceForMealFoodName(name);
+    return !(reference && matchedReferenceIds.has(reference.id));
+  });
+}
+
 const massPattern = /(\d+(?:\.\d+)?)\s*(كيلوغرام|كيلو|كغ|kg|جرام|غرام|غ|grams?|g)(?=$|\s)/gi;
 export function explicitMealMass(text: string): number | null {
   const matches = [...normal(text).matchAll(massPattern)];
@@ -247,7 +280,17 @@ export function calculateMeal(
     return Math.round(partsWithValues.reduce((sum, part) => sum + (part.value ?? 0) * part.grams, 0) / grams * 10000) / 10000;
   };
   const label = resolved.map(({ food, grams }) => `${referenceFoodDisplayName(food, language)}: ${Math.round(grams * 10) / 10} ${language === 'en' ? 'g' : 'غ'}`).join(' + ');
-  const componentNames = [...new Set(resolved.map(({ food }) => referenceFoodDisplayName(food, language)))];
+  const namedReferenceIds = new Set(identifiedFoods.flatMap(name => {
+    const id = referenceForMealFoodName(name)?.id;
+    return id ? [id] : [];
+  }));
+  const componentNames = [...new Set(resolved
+    .filter(({ food }) => !identifiedFoods.length
+      || !namedReferenceIds.has(food.id)
+      || identifiedFoods.some(name =>
+        normal(name).replace(/^ال/, '') === normal(referenceFoodDisplayName(food, language)).replace(/^ال/, ''),
+      ))
+    .map(({ food }) => referenceFoodDisplayName(food, language)))];
   const canonicalizeKnownFoods = (names: string[]) => names.map(name => {
     const key = normal(name).replace(/^ال/, '');
     const match = mealReferences.find(food => food.mealAliases.includes(key));

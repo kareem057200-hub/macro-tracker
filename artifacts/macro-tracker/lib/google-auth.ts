@@ -20,6 +20,7 @@ export function googleRedirectUri() {
     return AuthSession.makeRedirectUri();
   }
 
+  // Keep this exact scheme/path in the Production Clerk mobile SSO allowlist.
   return AuthSession.makeRedirectUri({
     scheme: GOOGLE_OAUTH_SCHEME,
     path: GOOGLE_OAUTH_CALLBACK_PATH,

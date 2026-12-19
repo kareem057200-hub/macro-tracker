@@ -830,6 +830,37 @@ test('unrecognized dishes ask for identity, not invented calories; unsafe IDs fa
   assert.equal((await meal('', true)).status, 503);
 });
 
+test('a described variety of a matched raw fruit is not estimated or counted twice', async () => {
+  setResponse({
+    items: [{ id: '171688', quantity: 1, unit: 'portion' }],
+    identifiedFoods: ['تفاح أخضر'],
+    omittedComponents: [],
+  });
+  const before = callCount;
+  const body = await (await meal('تفاحة خضراء 163 جرام')).json();
+  assert.equal(callCount - before, 1, 'the matched apple must not trigger a second AI estimate');
+  assert.equal(body.status, 'ready');
+  assert.equal(body.portionGrams, 163);
+  assert.equal(body.portionDescription.split('+').length, 1);
+  assert.match(body.identifiedFoods.join(' '), /تفاح أخضر/);
+  assert.equal(AnalyzeFoodNutritionResponse.safeParse(body).success, true);
+});
+
+test('a distinct food sharing a word with a matched reference remains separate', async () => {
+  setResponses([
+    {
+      items: [{ id: '171688', quantity: 1, unit: 'portion' }],
+      identifiedFoods: ['تفاح', 'عصير تفاح'],
+      omittedComponents: [],
+    },
+    { estimates: [{ name: 'عصير تفاح', grams: 100, calories: 46, protein: 0.1, carbs: 11.3, fat: 0.13 }] },
+    { estimates: [{ name: 'عصير تفاح', grams: 110, calories: 46, protein: 0.1, carbs: 11.3, fat: 0.13 }] },
+  ]);
+  const body = await (await meal('تفاحة مع عصير تفاح')).json();
+  assert.equal(body.status, 'ready');
+  assert.match(JSON.stringify(body.notes) + JSON.stringify(body.missingDetails) + JSON.stringify(body.identifiedFoods), /عصير تفاح/);
+});
+
 for (const brand of [null, undefined, "", "علامة معروفة"]) {
   test(`accepts brand ${String(brand)} without changing nutrition or confidence`, async () => {
     const response = await analyze({ ...valid, brand });
