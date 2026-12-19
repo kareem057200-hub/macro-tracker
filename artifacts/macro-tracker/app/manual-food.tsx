@@ -3,11 +3,11 @@ import { tx, useUiLanguage, mealLabel , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
+import { useAuth } from '@clerk/expo';
 import {
   useAnalyzeFoodNutrition,
   type FoodNutritionAnalysis,
 } from '@workspace/api-client-react';
-import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -35,6 +35,7 @@ import {
   rankProductMatches,
 } from '@/lib/manual-food-analysis';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { compressImageForUpload } from '@/lib/image-compress';
 
 const RAW_MAX = { calories: 1_200_000, macro: 100_000 };
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
@@ -80,6 +81,7 @@ export default function ManualFoodScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string }>();
+  const { isSignedIn } = useAuth();
   const { addFood, cacheProductResults } = useMacro();
   const analyzeMutation = useAnalyzeFoodNutrition();
   const [name, setName] = useState(typeof params.name === 'string' ? params.name : '');
@@ -105,6 +107,7 @@ export default function ManualFoodScreen() {
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
   const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [accountRequired, setAccountRequired] = useState(false);
   // Web lookup of calories for a product photographed without a nutrition table.
   const webLookupMutation = useAnalyzeFoodNutrition();
   const [webLookup, setWebLookup] = useState<'idle' | 'searching' | 'found' | 'notFound' | 'error'>('idle');
@@ -220,24 +223,21 @@ export default function ManualFoodScreen() {
       if (result.canceled || !asset) return;
 
       const firstWidth = 1800;
-      let optimized = await ImageManipulator.manipulateAsync(
+      let optimized = await compressImageForUpload(
         asset.uri,
-        [{ resize: { width: Math.min(asset.width || firstWidth, firstWidth) } }],
-        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+        { maxWidth: firstWidth, sourceWidth: asset.width, compress: 0.72 },
       );
       if (!optimized.base64) throw new Error('Image processing did not return image data');
       if (optimized.base64.length > 4_000_000) {
-        optimized = await ImageManipulator.manipulateAsync(
+        optimized = await compressImageForUpload(
           asset.uri,
-          [{ resize: { width: Math.min(asset.width || 1400, 1400) } }],
-          { compress: 0.58, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+          { maxWidth: 1400, sourceWidth: asset.width, compress: 0.58 },
         );
       }
       if (optimized.base64 && optimized.base64.length > 4_000_000) {
-        optimized = await ImageManipulator.manipulateAsync(
+        optimized = await compressImageForUpload(
           asset.uri,
-          [{ resize: { width: Math.min(asset.width || 1000, 1000) } }],
-          { compress: 0.42, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+          { maxWidth: 1000, sourceWidth: asset.width, compress: 0.42 },
         );
       }
       if (!optimized.base64 || optimized.base64.length > 4_000_000) {
@@ -302,6 +302,11 @@ export default function ManualFoodScreen() {
       Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
       return;
     }
+    if (isSignedIn !== true) {
+      setAccountRequired(true);
+      return;
+    }
+    setAccountRequired(false);
     if (!productPhotoBase64) {
       Alert.alert(tx('أضف صورة للمنتج'), tx('صوّر الواجهة أو ملصق التغذية؛ سنحدد نوع الصورة تلقائيًا.'));
       return;
@@ -591,6 +596,22 @@ export default function ManualFoodScreen() {
             icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
             testID="analyze-food-nutrition"
           />
+          {accountRequired ? (
+            <View style={logicalStyle([styles.accountRequired, { backgroundColor: colors.secondary }])}>
+              <Text style={logicalStyle([styles.accountRequiredText, { color: colors.foreground }])}>
+                {tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.')}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/sign-up')}
+                testID="food-ai-create-account"
+              >
+                <Text style={logicalStyle([styles.accountRequiredLink, { color: colors.primary }])}>
+                  {tx('إنشاء حساب مجاني')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
           {analysis ? (
             <View style={logicalStyle([styles.analysisResult, { backgroundColor: colors.muted }])}>
               <View style={logicalStyle(styles.analysisStatusRow)}>
@@ -934,6 +955,9 @@ const styles = StyleSheet.create({
   checkbox: { width: 19, height: 19, borderWidth: 1.5, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
   consentText: { flex: 1, fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
   analysisResult: { gap: 8, borderRadius: 14, padding: 12 },
+  accountRequired: { gap: 8, borderRadius: 14, padding: 12 },
+  accountRequiredText: { fontSize: 12, lineHeight: 18, textAlign: 'right' },
+  accountRequiredLink: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   analysisStatusRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   analysisBasis: { fontSize: 10, fontWeight: '700' },
   analysisNote: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl', lineHeight: 17 },

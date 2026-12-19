@@ -22,6 +22,7 @@ import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { NutritionTipPreview } from '@/components/NutritionTipPreview';
+import { GuestBanner } from '@/components/GuestBanner';
 import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { useThemePreference } from '@/context/ThemeContext';
@@ -732,6 +733,7 @@ export default function TodayScreen() {
         </Pressable>
       </View>
       <UpdateBanner />
+      <GuestBanner />
       <DevicePermissionCard />
       <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />

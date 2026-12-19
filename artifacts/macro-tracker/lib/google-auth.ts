@@ -9,10 +9,16 @@ const tx = (source: string, ...values: unknown[]): string => {
   return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
 };
 
+export const GOOGLE_OAUTH_SCHEME = 'macro-tracker';
+export const GOOGLE_OAUTH_CALLBACK_PATH = 'oauth-native-callback';
+
 export function googleRedirectUri() {
-  // Use one scheme-only callback for both flows. Production Clerk must allow
-  // the app scheme; route-specific paths create distinct redirect resources.
-  return AuthSession.makeRedirectUri({ scheme: 'macro-tracker' });
+  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  if (domain) return `https://${domain}/api/auth/oauth-callback`;
+  return AuthSession.makeRedirectUri({
+    scheme: GOOGLE_OAUTH_SCHEME,
+    path: GOOGLE_OAUTH_CALLBACK_PATH,
+  });
 }
 
 type GoogleResult = {
@@ -21,9 +27,9 @@ type GoogleResult = {
   signUp?: { status: string | null; missingFields: string[]; unverifiedFields: string[] };
 };
 
-export function googleAuthFeedback(result: GoogleResult): string {
+export function googleAuthFeedback(result: GoogleResult, showDiagnostic = true): string {
   const diagnostic = googleAuthResultDiagnostic(result);
-  const message = googleAuthDiagnosticMessage(diagnostic.stage, diagnostic.code);
+  const message = googleAuthDiagnosticMessage(diagnostic.stage, diagnostic.code, showDiagnostic);
   if (result.signIn?.status === 'needs_second_factor' || result.signIn?.status === 'needs_client_trust') {
     return `${message} ${tx('استخدم تسجيل الدخول بالبريد لإكمال التحقق.')}`;
   }

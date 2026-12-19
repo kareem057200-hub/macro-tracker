@@ -34,7 +34,20 @@ app.use(
   }),
 );
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
-app.use(cors());
+const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
+  logger.warn("ALLOWED_ORIGINS is empty in production; API CORS is open to all origins.");
+}
+app.use(
+  cors(
+    process.env.NODE_ENV === "production" && allowedOrigins.length > 0
+      ? { origin: allowedOrigins, credentials: true }
+      : undefined,
+  ),
+);
 app.use("/api/barcode/decode", express.json({ limit: "8mb" }));
 app.use("/api/openai/body-progress", express.json({ limit: "10mb" }));
 app.use("/api/openai/food-nutrition", express.json({ limit: "12mb" }));

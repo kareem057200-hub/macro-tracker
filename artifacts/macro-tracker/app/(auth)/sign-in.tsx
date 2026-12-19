@@ -2,9 +2,9 @@
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
-import { useAuth, useSignIn, useSSO } from '@clerk/expo';
-import * as WebBrowser from 'expo-web-browser';
+import { useAuth, useSignIn } from '@clerk/expo';
 import { Link, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,43 +16,29 @@ import {
   View,
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
-import {
-  authRequestErrorMessage,
-  googleAuthDiagnosticCode,
-  googleAuthDiagnosticMessage,
-  googleAuthResultDiagnostic,
-  type GoogleAuthFailureStage,
-} from '@/lib/auth-errors';
-import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
+import { authRequestErrorMessage } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
-
-WebBrowser.maybeCompleteAuthSession();
-
-function useWarmUpBrowser() {
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    void WebBrowser.warmUpAsync().catch(() => undefined);
-    return () => {
-      void WebBrowser.coolDownAsync().catch(() => undefined);
-    };
-  }, []);
-}
+import { PasswordInput } from '@/components/PasswordInput';
+import { useGoogleSSO } from '@/hooks/useGoogleSSO';
 
 export default function SignInScreen() {
-  useWarmUpBrowser();
   useUiLanguage();
   const colors = useColors();
   const auth = authStyles(colors);
   const router = useRouter();
   const { signIn, errors, fetchStatus } = useSignIn();
   const { isSignedIn } = useAuth();
-  const { startSSOFlow } = useSSO();
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const busy = fetchStatus === 'fetching' || googleBusy;
+  const { googleBusy, startGoogleAuth: signInWithGoogle } = useGoogleSSO({
+    flowName: 'sign-in',
+    onMessage: setMessage,
+    incompleteTaskMessage: 'أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.',
+  });
+  const busy = fetchStatus === 'fetching';
+  const anyBusy = busy || googleBusy;
 
   useEffect(() => {
     if (isSignedIn) router.replace('/(tabs)');
@@ -64,6 +50,9 @@ export default function SignInScreen() {
         if (session?.currentTask) {
           setMessage(tx('أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.'));
           return;
+        }
+        if (Platform.OS !== 'web') {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
         }
         router.replace('/(tabs)');
       },
@@ -77,6 +66,9 @@ export default function SignInScreen() {
       password,
     });
     if (error) {
+      if (Platform.OS !== 'web') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      }
       setMessage(authRequestErrorMessage(error));
       return;
     }
@@ -102,52 +94,13 @@ export default function SignInScreen() {
   const verifyEmailCode = async () => {
     const { error } = await signIn.mfa.verifyEmailCode({ code: verificationCode.trim() });
     if (error) {
+      if (Platform.OS !== 'web') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      }
       setMessage(authRequestErrorMessage(error));
       return;
     }
     if (signIn.status === 'complete') await finishSignIn();
-  };
-
-  const signInWithGoogle = async () => {
-    setGoogleBusy(true);
-    setMessage('');
-    let failureStage: GoogleAuthFailureStage = 'oauth_flow';
-    try {
-      const result = await startSSOFlow({
-        strategy: 'oauth_google',
-        redirectUrl: googleRedirectUri(),
-      });
-      const { createdSessionId, setActive } = result;
-      if (createdSessionId && setActive) {
-        failureStage = 'session_activation';
-        await setActive({
-          session: createdSessionId,
-          navigate: async ({ session }) => {
-            if (session?.currentTask) {
-              setMessage(tx('أكمل خطوة التحقق المطلوبة ثم حاول تسجيل الدخول مجددًا.'));
-              return;
-            }
-            router.replace('/(tabs)');
-          },
-        });
-      } else {
-        const diagnostic = googleAuthResultDiagnostic(result);
-        console.info('[Google auth]', {
-          stage: diagnostic.stage,
-          diagnosticCode: diagnostic.code,
-          browserResult: result.authSessionResult?.type ?? 'not_started',
-          signInStatus: result.signIn?.status,
-          signUpStatus: result.signUp?.status,
-        });
-        setMessage(googleAuthFeedback(result));
-      }
-    } catch (error) {
-      const diagnosticCode = googleAuthDiagnosticCode(error);
-      console.info('[Google auth] sign-in flow failed', { stage: failureStage, diagnosticCode });
-      setMessage(googleAuthDiagnosticMessage(failureStage, diagnosticCode));
-    } finally {
-      setGoogleBusy(false);
-    }
   };
 
   const awaitingCode = signIn.status === 'needs_client_trust';
@@ -172,6 +125,8 @@ export default function SignInScreen() {
               value={verificationCode}
               onChangeText={setVerificationCode}
               keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
               textAlign="center"
               maxLength={8}
             />
@@ -189,20 +144,20 @@ export default function SignInScreen() {
                 autoComplete="email"
                 keyboardType="email-address"
                 textContentType="emailAddress"
+                writingDirection="ltr"
                 placeholder="name@example.com"
                 placeholderTextColor={colors.mutedForeground}
               />
             </View>
             <View style={logicalStyle(auth.fieldGroup)}>
               <Text style={logicalStyle(auth.label)}>{tx('كلمة المرور')}</Text>
-              <TextInput
+              <PasswordInput
                 accessibilityLabel={tx('كلمة المرور')}
                 style={logicalStyle(auth.input)}
                 value={password}
                 onChangeText={setPassword}
                 autoCapitalize="none"
                 autoComplete="password"
-                secureTextEntry
                 textContentType="password"
                 placeholder={tx('أدخل كلمة المرور')}
                 placeholderTextColor={colors.mutedForeground}
@@ -227,15 +182,15 @@ export default function SignInScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={awaitingCode ? verifyEmailCode : submitPassword}
-          disabled={busy || (!awaitingCode && (!emailAddress.trim() || !password)) || (awaitingCode && !verificationCode.trim())}
+          disabled={anyBusy || (!awaitingCode && (!emailAddress.trim() || !password)) || (awaitingCode && !verificationCode.trim())}
           style={logicalStyle(({ pressed }) => [
             auth.button,
-            (busy || (!awaitingCode && (!emailAddress.trim() || !password)) || (awaitingCode && !verificationCode.trim())) && styles.disabled,
+            (anyBusy || (!awaitingCode && (!emailAddress.trim() || !password)) || (awaitingCode && !verificationCode.trim())) && auth.disabledButton,
             pressed && styles.pressed,
           ])}
         >
           {busy ? <ActivityIndicator color={colors.primaryForeground} /> : (
-            <Text style={logicalStyle(auth.buttonText)}>{awaitingCode ? tx('تأكيد الرمز') : tx('تسجيل الدخول')}</Text>
+            <Text style={logicalStyle([auth.buttonText, anyBusy && auth.disabledButtonText])}>{awaitingCode ? tx('تأكيد الرمز') : tx('تسجيل الدخول')}</Text>
           )}
         </Pressable>
 
@@ -245,11 +200,20 @@ export default function SignInScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={signInWithGoogle}
-              disabled={busy}
+              disabled={anyBusy}
               style={logicalStyle(({ pressed }) => [auth.secondaryButton, pressed && styles.pressed])}
             >
               {googleBusy ? <ActivityIndicator color={colors.foreground} /> : <Feather name="globe" size={17} color={colors.foreground} />}
               <Text style={logicalStyle(auth.secondaryButtonText)}>{tx('المتابعة باستخدام Google')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              testID="continue-as-guest-button"
+              onPress={() => router.replace('/(tabs)')}
+              disabled={anyBusy}
+              style={logicalStyle(({ pressed }) => [auth.guestButton, pressed && styles.pressed])}
+            >
+              <Text style={logicalStyle(auth.guestButtonText)}>{tx('جرّب التطبيق مجانًا بدون حساب')}</Text>
             </Pressable>
           </>
         ) : (
@@ -277,9 +241,8 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  emailInput: { textAlign: 'left' },
+  emailInput: { textAlign: 'left', writingDirection: 'ltr' },
   codeInput: { letterSpacing: 5, fontSize: 20, fontWeight: '800' },
-  disabled: { opacity: 0.45 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
   resend: { alignSelf: 'center', paddingVertical: 5 },
   forgot: { alignSelf: 'flex-end', paddingVertical: 2 },

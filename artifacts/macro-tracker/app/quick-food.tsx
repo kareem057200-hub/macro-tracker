@@ -6,7 +6,6 @@ import { MotivationBanner } from '@/components/MotivationBanner';
 import { useAuth } from '@clerk/expo';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import {
@@ -27,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseDecimalInput } from '@/lib/number-input';
 import { createRequestGate } from '@/lib/manual-food-analysis';
 import { stableQuickFoodId } from '@/lib/quick-food-id';
+import { compressImageForUpload } from '@/lib/image-compress';
 import { describeQuickError, portionAmountFrom, scalePer100, type QuickProblem } from '@/lib/quick-meal-estimate';
 import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
 
@@ -57,7 +57,7 @@ export default function QuickFoodScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ meal?: string }>();
   const { addFood, addFoods, selectedDiaryDate } = useMacro();
-  const { userId } = useAuth();
+  const { userId, isSignedIn } = useAuth();
   const analyzeMutation = useAnalyzeFoodNutrition();
   const transcribeMutation = useTranscribeFood();
   const analyzeRef = useRef(analyzeMutation.mutateAsync);
@@ -228,6 +228,13 @@ export default function QuickFoodScreen() {
   const runAnalysis = async () => {
     if (busyRef.current || voice.isRecording()) return;
     if (!aiConsent) { setProblem({ message: tx('وافق على الإرسال للتحليل أولًا.') }); return; }
+    if (isSignedIn !== true) {
+      setProblem({
+        message: tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.'),
+        action: 'signin',
+      });
+      return;
+    }
     const input = analysisInput();
     if (!input) {
       setProblem({ message: mode === 'photo' ? tx('أضف صورة للوجبة أولًا.') : mode === 'voice' ? tx('سجّل وصفك أولًا وراجع النص.') : tx('اكتب ما أكلت، مثال: صحن كبسة دجاج مع سلطة.') });
@@ -292,6 +299,13 @@ export default function QuickFoodScreen() {
     pendingAudio.current = result;
     setHasLocalAudio(true);
     if (!consentRef.current) return;
+    if (isSignedIn !== true) {
+      setProblem({
+        message: tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.'),
+        action: 'signin',
+      });
+      return;
+    }
     if (busyRef.current) return;
     const requestId = gate.current.next();
     busyRef.current = true;
@@ -364,18 +378,16 @@ export default function QuickFoodScreen() {
       if (!live()) return;
       const asset = result.assets?.[0];
       if (result.canceled || !asset) return;
-      let optimized = await ImageManipulator.manipulateAsync(
+      let optimized = await compressImageForUpload(
         asset.uri,
-        [{ resize: { width: Math.min(asset.width || 1400, 1400) } }],
-        { compress: 0.62, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+        { maxWidth: 1400, sourceWidth: asset.width, compress: 0.62 },
       );
       made.push(optimized.uri);
       if (!live()) return;
       if (!optimized.base64 || optimized.base64.length > 4_000_000) {
-        optimized = await ImageManipulator.manipulateAsync(
+        optimized = await compressImageForUpload(
           asset.uri,
-          [{ resize: { width: 900 } }],
-          { compress: 0.45, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+          { maxWidth: 900, sourceWidth: asset.width, compress: 0.45 },
         );
         made.push(optimized.uri);
       }
@@ -801,11 +813,13 @@ export default function QuickFoodScreen() {
                 {problem.action ? (
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => router.push(problem.action === 'subscribe' ? '/subscription' : '/sign-in')}
+                    onPress={() => router.push(problem.action === 'subscribe' ? '/subscription' : isSignedIn === true ? '/sign-in' : '/sign-up')}
                     testID="quick-food-problem-action"
                   >
                     <Text style={logicalStyle([styles.problemLink, { color: colors.primary }])}>
-                      {problem.action === 'subscribe' ? tx('اطّلع على الاشتراك') : tx('تسجيل الدخول')}
+                      {problem.action === 'subscribe'
+                        ? tx('اطّلع على الاشتراك')
+                        : isSignedIn === true ? tx('تسجيل الدخول') : tx('إنشاء حساب مجاني')}
                     </Text>
                   </Pressable>
                 ) : null}

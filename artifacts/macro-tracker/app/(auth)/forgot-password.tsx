@@ -16,6 +16,7 @@ import {
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
 import { authErrorCode, passwordResetErrorMessage } from '@/lib/auth-errors';
 import { useColors } from '@/hooks/useColors';
+import { PasswordInput } from '@/components/PasswordInput';
 
 type Step = 'email' | 'code' | 'password';
 const RESEND_SECONDS = 30;
@@ -223,14 +224,13 @@ export default function ForgotPasswordScreen() {
           <>
             <View style={logicalStyle(auth.fieldGroup)}>
               <Text style={logicalStyle(auth.label)}>{tx('كلمة المرور الجديدة')}</Text>
-              <TextInput
+              <PasswordInput
                 accessibilityLabel={tx('كلمة المرور الجديدة')}
                 style={logicalStyle(auth.input)}
                 value={password}
                 onChangeText={setPassword}
                 autoCapitalize="none"
                 autoComplete="new-password"
-                secureTextEntry
                 textContentType="newPassword"
                 placeholderTextColor={colors.mutedForeground}
                 testID="reset-password"
@@ -238,14 +238,13 @@ export default function ForgotPasswordScreen() {
             </View>
             <View style={logicalStyle(auth.fieldGroup)}>
               <Text style={logicalStyle(auth.label)}>{tx('تأكيد كلمة المرور')}</Text>
-              <TextInput
+              <PasswordInput
                 accessibilityLabel={tx('تأكيد كلمة المرور')}
                 style={logicalStyle(auth.input)}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 autoCapitalize="none"
                 autoComplete="new-password"
-                secureTextEntry
                 textContentType="newPassword"
                 placeholderTextColor={colors.mutedForeground}
                 testID="reset-password-confirm"
@@ -301,7 +300,7 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  ltr: { textAlign: 'left' },
+  ltr: { textAlign: 'left', writingDirection: 'ltr' },
   codeInput: { letterSpacing: 5, fontSize: 20, fontWeight: '800' },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },

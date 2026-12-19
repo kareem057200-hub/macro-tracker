@@ -12,6 +12,7 @@ import accessCouponRouter from "./access-coupon";
 import exerciseMediaRouter from "./exercise-media";
 import recipeCollectionsRouter from "./recipe-collections";
 import { localizeJsonResponses, requestLanguage } from "../lib/request-language";
+import oauthCallbackRouter from "./oauth-callback";
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -81,6 +82,7 @@ router.use((req, res, next) => {
 });
 
 router.use(healthRouter);
+router.use(oauthCallbackRouter);
 router.use(exerciseMediaRouter);
 router.use(subscriptionRouter);
 router.use(adminAccessAdjustmentsRouter);

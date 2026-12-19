@@ -147,9 +147,13 @@ export function AccessGate({ onClose }: { onClose: () => void }) {
   let action: { label: string; onPress: () => void; testID: string } | null = null;
   const loading = server.kind === 'loading' || server.kind === 'idle';
 
-  if (!isSignedIn || server.kind === 'signedOut') {
-    title = tx('سجّل الدخول أولًا');
-    body = tx('المساعد مرتبط بحسابك واشتراكك. سجّل الدخول ثم افتحه من جديد.');
+  if (!isSignedIn) {
+    title = tx('جرّب التطبيق مجانًا');
+    body = tx('المساعد يحتاج حسابًا. أنشئ حسابًا مجانيًا للمزامنة واستخدام ميزات الذكاء الاصطناعي.');
+    action = { label: tx('إنشاء حساب مجاني'), testID: 'assistant-signup', onPress: () => { onClose(); router.push('/sign-up'); } };
+  } else if (server.kind === 'signedOut') {
+    title = tx('انتهت جلستك');
+    body = tx('سجّل الدخول مجددًا ثم افتح المساعد.');
     action = { label: tx('تسجيل الدخول'), testID: 'assistant-signin', onPress: () => { onClose(); router.push('/sign-in'); } };
   } else if (loading) {
     icon = 'loader';

@@ -76,6 +76,9 @@ function googleAuthStageLabel(stage: GoogleAuthFailureStage) {
 }
 
 function googleAuthReasonLabel(code: string) {
+  if (code === 'resource_missmatch' || code === 'resource_mismatch' || code === 'redirect_url_mismatch') {
+    return tx('رابط العودة من Google غير مطابق لإعدادات التطبيق في الإنتاج.');
+  }
   if (code === 'network_error') {
     return tx('تعذر الوصول إلى خدمة المصادقة. تحقق من الاتصال أو مسار الخدمة.');
   }
@@ -104,7 +107,24 @@ function googleAuthReasonLabel(code: string) {
 }
 
 /** Human-readable, stage-aware diagnostics that never expose raw SDK errors. */
-export function googleAuthDiagnosticMessage(stage: GoogleAuthFailureStage, code: string) {
+export function googleAuthDiagnosticMessage(
+  stage: GoogleAuthFailureStage,
+  code: string,
+  showDiagnostic = true,
+) {
+  if (!showDiagnostic) {
+    if (code === 'browser_cancelled') {
+      return tx('تم إلغاء تسجيل الدخول عبر Google. يمكنك المحاولة مرة أخرى أو استخدام البريد الإلكتروني.');
+    }
+    if (code === 'network_error') {
+      return tx('تعذّر الاتصال بخدمة المصادقة. تحقق من الإنترنت وحاول مجددًا.');
+    }
+    if (code === 'resource_missmatch' || code === 'resource_mismatch' || code === 'redirect_url_mismatch') {
+      return tx('تسجيل الدخول عبر Google غير متاح مؤقتًا بسبب إعدادات الربط. يمكنك الدخول بالبريد الإلكتروني أو التجربة بدون حساب.');
+    }
+    return tx('تعذّر تسجيل الدخول عبر Google حاليًا. حاول مرة أخرى أو استخدم البريد الإلكتروني.');
+  }
+
   return tx(
     'تعذر إكمال Google في مرحلة {0}. السبب: {1} رمز التشخيص: {2}. أرسل الرمز لنا.',
     googleAuthStageLabel(stage),

@@ -2,6 +2,7 @@
 import { tx, useUiLanguage, uiLocale , logicalStyle} from '@/lib/i18n';
 import { useUnsavedWork } from '@/lib/app-updates';
 import { Feather } from '@/components/SafeFeather';
+import { useAuth } from '@clerk/expo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   useAnalyzeBodyProgress,
@@ -28,6 +29,7 @@ import { todayKey, useMacro, type BodyMeasurements } from '@/context/MacroContex
 import { useColors } from '@/hooks/useColors';
 import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { orphanedProgressPhotoUris } from '@/lib/progress-photo-retention';
+import { compressImageForUpload } from '@/lib/image-compress';
 
 type ProgressPhoto = {
   id: string;
@@ -104,6 +106,7 @@ export default function BodyProgressScreen() {
   const AI_CONSENT_KEY = owner.key('macro-body-progress-ai-consent-v1');
   const AUTO_WEEKLY_KEY = owner.key('macro-body-progress-auto-weekly-v1');
   const colors = useColors();
+  const { isSignedIn } = useAuth();
   const { weightLogs, bodyLogs } = useMacro();
   const compareMutation = useAnalyzeBodyProgress({ request: { signal: owner.signal } });
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
@@ -112,6 +115,7 @@ export default function BodyProgressScreen() {
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [hasConsent, setHasConsent] = useState(false);
   const [autoWeekly, setAutoWeekly] = useState(false);
+  const [accountRequired, setAccountRequired] = useState(false);
   useUnsavedWork('body-progress', savingPhoto);
   const autoAttemptedPair = useRef('');
 
@@ -243,11 +247,19 @@ export default function BodyProgressScreen() {
 
   const comparePhotoPair = async (olderPhoto: ProgressPhoto, newerPhoto: ProgressPhoto) => {
     if (!owner.active()) return;
+    if (isSignedIn !== true) {
+      setAccountRequired(true);
+      return;
+    }
+    setAccountRequired(false);
     try {
-      const [beforePhotoBase64, afterPhotoBase64] = await Promise.all([
-        FileSystem.readAsStringAsync(olderPhoto.uri, { encoding: 'base64' }),
-        FileSystem.readAsStringAsync(newerPhoto.uri, { encoding: 'base64' }),
+      const [beforeImage, afterImage] = await Promise.all([
+        compressImageForUpload(olderPhoto.uri, { maxWidth: 1200, compress: 0.64 }),
+        compressImageForUpload(newerPhoto.uri, { maxWidth: 1200, compress: 0.64 }),
       ]);
+      const beforePhotoBase64 = beforeImage.base64;
+      const afterPhotoBase64 = afterImage.base64;
+      if (!beforePhotoBase64 || !afterPhotoBase64) throw new Error('Image processing did not return image data');
       if (!owner.active()) return;
       const result = await compareMutation.mutateAsync({
         data: {
@@ -292,6 +304,11 @@ export default function BodyProgressScreen() {
           setAutoWeekly(false);
         })
         .catch(() => Alert.alert(tx('تعذر حفظ الإعداد'), tx('حاول مرة أخرى.')));
+      return;
+    }
+
+    if (isSignedIn !== true) {
+      setAccountRequired(true);
       return;
     }
 
@@ -346,6 +363,11 @@ export default function BodyProgressScreen() {
   };
 
   const requestCompare = () => {
+    if (isSignedIn !== true) {
+      setAccountRequired(true);
+      return;
+    }
+    setAccountRequired(false);
     if (!hasConsent) {
       Alert.alert(
         tx('موافقة تحليل الصور'),
@@ -499,6 +521,19 @@ export default function BodyProgressScreen() {
           <SectionTitle>{tx('مراجعة الأسبوع')}</SectionTitle>
           <Feather name="activity" size={18} color={colors.primary} />
         </View>
+        {accountRequired ? (
+          <View style={logicalStyle([styles.accountRequired, { backgroundColor: colors.secondary }])}>
+            <Text style={logicalStyle([styles.helperText, { color: colors.foreground }])}>
+              {tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.')}
+            </Text>
+            <ActionButton
+              title={tx('إنشاء حساب مجاني')}
+              onPress={() => router.push('/sign-up')}
+              secondary
+              testID="progress-create-account"
+            />
+          </View>
+        ) : null}
         <View style={logicalStyle([styles.autoWeeklyRow, { borderColor: colors.border }])}>
           <View style={logicalStyle(styles.autoWeeklyCopy)}>
             <Text style={logicalStyle([styles.autoWeeklyTitle, { color: colors.foreground }])}>{tx('تحليل تلقائي أسبوعي')}</Text>
@@ -702,6 +737,7 @@ const styles = StyleSheet.create({
   photoDate: { fontSize: 14, fontWeight: '700', textAlign: 'right' },
   deleteButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   compareCard: { gap: 14 },
+  accountRequired: { gap: 10, borderRadius: 14, padding: 12 },
   autoWeeklyRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   autoWeeklyCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
   autoWeeklyTitle: { textAlign: 'right', fontSize: 12, fontWeight: '800' },

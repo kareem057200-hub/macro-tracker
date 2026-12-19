@@ -166,11 +166,11 @@ export default function SubscriptionScreen() {
     return (
       <Page>
         {back}
-        <Heading title={tx('ماكروز برو')} subtitle={tx('سجّل الدخول للاشتراك أو استعادة مشترياتك')} />
+        <Heading title={tx('ماكروز برو')} subtitle={tx('أنشئ حسابًا للاشتراك أو استعادة مشترياتك')} />
         <Card style={logicalStyle(styles.gap)}>
           <Feather name="lock" size={22} color={colors.primary} />
-          <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{tx('يرتبط الاشتراك بحسابك حتى يبقى معك على أي جهاز. لا يمكن الشراء دون تسجيل الدخول.')}</Text>
-          <ActionButton title={tx('تسجيل الدخول')} onPress={() => router.push('/sign-in')} testID="subscription-sign-in" />
+          <Text style={logicalStyle([styles.body, { color: colors.foreground }])}>{tx('يرتبط الاشتراك بحسابك حتى يبقى معك على أي جهاز. أنشئ حسابًا مجانيًا قبل الشراء.')}</Text>
+          <ActionButton title={tx('إنشاء حساب مجاني')} onPress={() => router.push('/sign-up')} testID="subscription-sign-up" />
         </Card>
       </Page>
     );

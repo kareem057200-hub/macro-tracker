@@ -5,6 +5,7 @@ import { Feather } from '@/components/SafeFeather';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
+import { appFont } from '@/lib/typography';
 
 export function AccountAuthShell({
   title,
@@ -47,7 +48,7 @@ export function AccountAuthShell({
 export function authStyles(colors: ReturnType<typeof useColors>) {
   return StyleSheet.create({
   fieldGroup: { gap: 7 },
-  label: { color: colors.foreground, fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  label: { color: colors.foreground, fontFamily: appFont('bold'), fontSize: 13, textAlign: 'right' },
   input: {
     minHeight: 50,
     borderWidth: 1,
@@ -56,6 +57,7 @@ export function authStyles(colors: ReturnType<typeof useColors>) {
     backgroundColor: colors.card,
     color: colors.foreground,
     paddingHorizontal: 15,
+    fontFamily: appFont('regular'),
     fontSize: 15,
   },
   button: {
@@ -66,7 +68,24 @@ export function authStyles(colors: ReturnType<typeof useColors>) {
     backgroundColor: colors.primary,
     paddingHorizontal: 16,
   },
-  buttonText: { color: colors.primaryForeground, fontSize: 15, fontWeight: '800' },
+  buttonText: { color: colors.primaryForeground, fontFamily: appFont('bold'), fontSize: 15 },
+  disabledButton: {
+    backgroundColor: colors.muted,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  disabledButtonText: { color: colors.mutedForeground },
+  guestButton: {
+    minHeight: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  guestButtonText: { color: colors.foreground, fontFamily: appFont('bold'), fontSize: 13 },
   secondaryButton: {
     minHeight: 50,
     borderRadius: 15,
@@ -79,7 +98,7 @@ export function authStyles(colors: ReturnType<typeof useColors>) {
     gap: 9,
     paddingHorizontal: 16,
   },
-  secondaryButtonText: { color: colors.foreground, fontSize: 14, fontWeight: '700' },
+  secondaryButtonText: { color: colors.foreground, fontFamily: appFont('bold'), fontSize: 14 },
   error: {
     color: colors.destructive,
     backgroundColor: colors.muted,
@@ -88,12 +107,13 @@ export function authStyles(colors: ReturnType<typeof useColors>) {
     fontSize: 12,
     textAlign: 'right',
     lineHeight: 19,
+    fontFamily: appFont('regular'),
   },
-  helper: { color: colors.mutedForeground, fontSize: 12, textAlign: 'right', lineHeight: 18 },
-  separator: { color: colors.mutedForeground, textAlign: 'center', fontSize: 12 },
+  helper: { color: colors.mutedForeground, fontFamily: appFont('regular'), fontSize: 12, textAlign: 'right', lineHeight: 18 },
+  separator: { color: colors.mutedForeground, fontFamily: appFont('regular'), textAlign: 'center', fontSize: 12 },
   linkRow: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 5, marginTop: 4 },
-  linkText: { color: colors.mutedForeground, fontSize: 13 },
-  linkAction: { color: colors.primary, fontSize: 13, fontWeight: '800' },
+  linkText: { color: colors.mutedForeground, fontFamily: appFont('regular'), fontSize: 13 },
+  linkAction: { color: colors.primary, fontFamily: appFont('bold'), fontSize: 13 },
   });
 }
 
@@ -115,8 +135,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 3,
   },
-  brandName: { fontSize: 22, fontWeight: '900' },
-  brandTag: { fontSize: 12 },
+  brandName: { fontFamily: appFont('bold'), fontSize: 22 },
+  brandTag: { fontFamily: appFont('regular'), fontSize: 12 },
   card: {
     borderRadius: 24,
     padding: 22,
@@ -129,7 +149,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 9 },
     elevation: 2,
   },
-  title: { fontSize: 22, fontWeight: '900', textAlign: 'right' },
-  subtitle: { fontSize: 13, textAlign: 'right', lineHeight: 20 },
-  privacy: { fontSize: 11, textAlign: 'center', lineHeight: 17 },
+  title: { fontFamily: appFont('bold'), fontSize: 22, textAlign: 'right' },
+  subtitle: { fontFamily: appFont('regular'), fontSize: 13, textAlign: 'right', lineHeight: 20 },
+  privacy: { fontFamily: appFont('regular'), fontSize: 11, textAlign: 'center', lineHeight: 17 },
 });

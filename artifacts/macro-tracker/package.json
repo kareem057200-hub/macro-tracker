@@ -68,6 +68,7 @@
   },
   "dependencies": {
     "@clerk/expo": "^4.17.8",
+    "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
     "expo-asset": "~57.0.22",
     "expo-audio": "~57.0.5",
     "expo-auth-session": "~57.0.17",
