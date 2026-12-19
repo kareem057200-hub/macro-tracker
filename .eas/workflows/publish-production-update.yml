@@ -28,10 +28,10 @@ jobs:
       - name: Prepare static config for installed Android build
         run: node scripts/prepare-ota-config.cjs
         env:
-          EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "2c0935cc14f350dde4e044016d583eee5cc08c10"
+          EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "715f2597dccead786449735f29525894ed710a9c"
       - name: Verify resolved Android OTA runtime and proxy
         run: node scripts/verify-ota-config.cjs
         env:
-          EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "2c0935cc14f350dde4e044016d583eee5cc08c10"
+          EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "715f2597dccead786449735f29525894ed710a9c"
       - name: Publish Android OTA update
         run: npx -y eas-cli@27.7.2 update --non-interactive --json --auto --message="Reviewed production OTA update" --channel="production" --platform="android"

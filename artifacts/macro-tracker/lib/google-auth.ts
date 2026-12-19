@@ -1,4 +1,5 @@
 import * as AuthSession from 'expo-auth-session';
+import { Platform } from 'react-native';
 import {
   googleAuthDiagnosticMessage,
   googleAuthResultDiagnostic,
@@ -13,8 +14,12 @@ export const GOOGLE_OAUTH_SCHEME = 'macro-tracker';
 export const GOOGLE_OAUTH_CALLBACK_PATH = 'oauth-native-callback';
 
 export function googleRedirectUri() {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-  if (domain) return `https://${domain}/api/auth/oauth-callback`;
+  if (Platform.OS === 'web') {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    if (domain) return `https://${domain}/api/auth/oauth-callback`;
+    return AuthSession.makeRedirectUri();
+  }
+
   return AuthSession.makeRedirectUri({
     scheme: GOOGLE_OAUTH_SCHEME,
     path: GOOGLE_OAUTH_CALLBACK_PATH,
