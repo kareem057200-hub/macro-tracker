@@ -18,8 +18,20 @@ import { MAX_SETS, validateSessionField } from '@/lib/workout-set-targets';
 import { findRecentExercisePerformances } from '@/lib/workout-comparison';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { cancelWorkoutRestAlert, findScheduledWorkoutRestAlert, scheduleWorkoutRestAlert } from '@/lib/workout-rest-alerts';
-import { clearRestClock, loadRestClock, saveRestClock } from '@/lib/workout-rest-clock';
+import {
+  clearRestClock,
+  loadRestClock,
+  loadRestClockDetails,
+  saveRestClock,
+  type RestClockDetails,
+} from '@/lib/workout-rest-clock';
 import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
+import {
+  endWorkoutRestLiveActivities,
+  showWorkoutRestLiveActivity,
+  type WorkoutRestActivityContent,
+} from '@/lib/widgets/ios-widgets';
+import { clearAndroidRestCountdown, showAndroidRestCountdown } from '@macroza/rest-timer';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 type CompletedWorkoutSummary = { planName: string; completedSets: number; totalSets: number; exerciseCount: number };
@@ -135,6 +147,7 @@ function WorkoutSessionContent() {
   const restNotificationIdRef = useRef<string | null>(null);
   const restNotificationGenerationRef = useRef(0);
   const restPermissionNoticeShownRef = useRef(false);
+  const restPresentationRef = useRef<WorkoutRestActivityContent | null>(null);
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [guide, setGuide] = useState<{ id: string; seatNote?: string } | null>(null);
@@ -152,6 +165,33 @@ function WorkoutSessionContent() {
     restClockWorkoutIdRef.current = null;
     if (workoutId) enqueueRestClockWrite(() => clearRestClock(AsyncStorage, workoutId));
   }, [enqueueRestClockWrite]);
+
+  const clearRestLockScreen = useCallback(() => {
+    restPresentationRef.current = null;
+    if (Platform.OS === 'ios') void endWorkoutRestLiveActivities();
+    if (Platform.OS === 'android') void clearAndroidRestCountdown();
+  }, []);
+
+  const showRestLockScreen = useCallback((
+    endsAt: number,
+    details: RestClockDetails,
+  ) => {
+    const exerciseName = details.exerciseName?.trim() || tx('راحة بين مجموعات التمرين');
+    const content: WorkoutRestActivityContent = {
+      title: tx('وقت الراحة'),
+      exerciseName,
+      nextSetLabel: details.nextSetNumber
+        ? tx('المجموعة التالية: {0}', details.nextSetNumber.toLocaleString(uiLocale()))
+        : tx('تابع راحتك قبل المجموعة التالية'),
+      startedAt: details.startedAt,
+      endsAt,
+    };
+    restPresentationRef.current = content;
+    if (Platform.OS === 'ios') void showWorkoutRestLiveActivity(content);
+    if (Platform.OS === 'android') {
+      void showAndroidRestCountdown(endsAt, content.title, `${content.exerciseName} · ${content.nextSetLabel}`);
+    }
+  }, []);
 
   useEffect(() => {
     if (!activeWorkout) return undefined;
@@ -188,6 +228,7 @@ function WorkoutSessionContent() {
         }
         restEndRef.current = null;
         clearStoredRestClock();
+        clearRestLockScreen();
         const notificationId = restNotificationIdRef.current;
         restNotificationIdRef.current = null;
         restNotificationGenerationRef.current += 1;
@@ -196,7 +237,7 @@ function WorkoutSessionContent() {
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [restEndsAt, clearStoredRestClock]);
+  }, [restEndsAt, clearStoredRestClock, clearRestLockScreen]);
 
   const cancelRestNotification = useCallback(() => {
     restNotificationGenerationRef.current += 1;
@@ -264,10 +305,16 @@ function WorkoutSessionContent() {
         }
         return;
       }
+      const details = await loadRestClockDetails(AsyncStorage, workoutId, endsAt).catch(() => null);
+      if (cancelled || generation !== restClockRestoreGenerationRef.current) return;
       restClockWorkoutIdRef.current = workoutId;
       restEndRef.current = endsAt;
       setNow(Date.now());
       setRestEndsAt(endsAt);
+      showRestLockScreen(endsAt, details ?? {
+        startedAt: Date.now(),
+        exerciseName: tx('راحة بين مجموعات التمرين'),
+      });
       const notificationId = await findScheduledWorkoutRestAlert(workoutId).catch(() => null);
       if (cancelled || generation !== restClockRestoreGenerationRef.current) return;
       if (notificationId) {
@@ -280,7 +327,7 @@ function WorkoutSessionContent() {
       cancelled = true;
       if (restClockRestoreGenerationRef.current === generation) restClockRestoreGenerationRef.current += 1;
     };
-  }, [ready, activeWorkout?.id, scheduleRestNotification]);
+  }, [ready, activeWorkout?.id, scheduleRestNotification, showRestLockScreen]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -297,23 +344,31 @@ function WorkoutSessionContent() {
     restClockRestoreGenerationRef.current += 1;
     restEndRef.current = null;
     clearStoredRestClock();
+    clearRestLockScreen();
     cancelRestNotification();
     setRestEndsAt(null);
     setNow(Date.now());
   };
 
-  const startRestTimer = (seconds: number) => {
+  const startRestTimer = (seconds: number, exerciseName?: string, nextSetNumber?: number) => {
     const endsAt = Date.now() + seconds * 1000;
+    const startedAt = Date.now();
+    const details: RestClockDetails = {
+      startedAt,
+      ...(exerciseName ? { exerciseName } : {}),
+      ...(nextSetNumber ? { nextSetNumber } : {}),
+    };
     restClockRestoreGenerationRef.current += 1;
     if (activeWorkoutIdRef.current) {
       restClockWorkoutIdRef.current = activeWorkoutIdRef.current;
       const workoutId = activeWorkoutIdRef.current;
-      enqueueRestClockWrite(() => saveRestClock(AsyncStorage, workoutId, endsAt));
+      enqueueRestClockWrite(() => saveRestClock(AsyncStorage, workoutId, endsAt, startedAt, details));
     }
     restEndRef.current = endsAt;
-    setNow(Date.now());
+    setNow(startedAt);
     restHapticEndRef.current = null;
     setRestEndsAt(endsAt);
+    showRestLockScreen(endsAt, details);
     scheduleRestNotification(endsAt);
   };
 
@@ -396,7 +451,18 @@ function WorkoutSessionContent() {
     }
     updateWorkoutSet(exerciseId, set.id, { completed: true });
     if (set.restSeconds > 0) {
-      startRestTimer(set.restSeconds);
+      const exerciseIndex = activeWorkout?.exercises.findIndex((exercise) => exercise.id === exerciseId) ?? -1;
+      const exercise = exerciseIndex >= 0 ? activeWorkout?.exercises[exerciseIndex] : undefined;
+      const setIndex = exercise?.sets.findIndex((candidate) => candidate.id === set.id) ?? -1;
+      const nextSet = exercise && setIndex >= 0 ? exercise.sets[setIndex + 1] : undefined;
+      const nextExercise = !nextSet && exerciseIndex >= 0
+        ? activeWorkout?.exercises.slice(exerciseIndex + 1).find((candidate) => candidate.sets.length > 0)
+        : undefined;
+      startRestTimer(
+        set.restSeconds,
+        nextSet ? exercise?.name : nextExercise?.name ?? exercise?.name,
+        nextSet ? setIndex + 2 : nextExercise ? 1 : undefined,
+      );
     }
   };
 

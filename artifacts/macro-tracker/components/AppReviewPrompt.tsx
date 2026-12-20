@@ -10,6 +10,7 @@ import { Card } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
 import { tx, useUiLanguage, logicalStyle } from '@/lib/i18n';
 import {
+  appleAppStoreUrl,
   finishAppReviewPrompt,
   postponeAppReviewPrompt,
   shouldShowAppReviewPrompt,
@@ -87,13 +88,15 @@ export function AppReviewPrompt({ entries, ready }: {
 
   const requestReview = async () => {
     try {
-      const url = StoreReview.storeUrl();
+      const url = Platform.OS === 'ios'
+        ? appleAppStoreUrl(process.env.EXPO_PUBLIC_APP_STORE_URL)
+        : StoreReview.storeUrl();
       if (url) {
         await Linking.openURL(url);
-      } else if (Platform.OS === 'ios' && await StoreReview.isAvailableAsync()) {
-        await StoreReview.requestReview();
       } else {
-        setMessage(tx('صفحة التطبيق في المتجر غير متاحة في هذه النسخة.'));
+        setMessage(Platform.OS === 'ios'
+          ? tx('رابط تقييم التطبيق في Apple App Store غير مهيأ لهذه النسخة.')
+          : tx('صفحة التطبيق في المتجر غير متاحة في هذه النسخة.'));
         return;
       }
       await saveState(finishAppReviewPrompt(state));
@@ -116,7 +119,7 @@ export function AppReviewPrompt({ entries, ready }: {
         void saveState(finishAppReviewPrompt(state));
         setFeedback('');
         setFeedbackOpen(false);
-        setMessage(tx('تم إرسال ملاحظتك إلى فريق ماكروز.'));
+            setMessage(tx('حُفظت ملاحظتك في قاعدة البيانات لمراجعتها.'));
       },
       onError: () => setMessage(tx('تعذر إرسال الملاحظة الآن. احتفظ بنصها وحاول مرة أخرى.')),
     });
@@ -137,7 +140,7 @@ export function AppReviewPrompt({ entries, ready }: {
       <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('هل أعجبك تطبيق ماكروز؟')}</Text>
       <Text style={logicalStyle([styles.body, { color: colors.mutedForeground }])}>
         {feedbackOpen
-          ? tx('جهّز رسالة للدعم في تطبيق البريد؛ لن تُرسل دون موافقتك.')
+          ? tx('تُحفظ ملاحظتك مباشرة في قاعدة البيانات لمراجعتها، ولا تُرسل عبر البريد.')
           : tx('يسعدنا تقييمك أو ملاحظتك، وخذ راحتك في الاختيار.')}
       </Text>
       {feedbackOpen ? (

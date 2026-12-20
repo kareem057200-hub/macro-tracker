@@ -61,7 +61,7 @@ export default function QuickFoodScreen() {
   const mealOptions = useMemo(() => orderedMealNames(ramadanMode) as MealName[], [ramadanMode]);
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ meal?: string; mode?: string }>();
-  const { addFood, addFoods, selectedDiaryDate } = useMacro();
+  const { addFood, addFoods, selectedDiaryDate, setSelectedDiaryDate } = useMacro();
   const { userId, isSignedIn } = useAuth();
   const analyzeMutation = useAnalyzeFoodNutrition();
   const transcribeMutation = useTranscribeFood();
@@ -74,7 +74,10 @@ export default function QuickFoodScreen() {
   const diaryDateRef = useRef(selectedDiaryDate);
   const initialMeal = mealOptions.find((m) => m === params.meal) ?? 'وجبة خفيفة';
 
-  const [mode, setMode] = useState<Mode | null>(params.mode === 'voice' ? 'voice' : null);
+  const initialMode = params.mode === 'text' || params.mode === 'photo' || params.mode === 'voice'
+    ? params.mode
+    : null;
+  const [mode, setMode] = useState<Mode | null>(initialMode);
   const [description, setDescription] = useState('');
   const [photoNote, setPhotoNote] = useState('');
   const [photoContext, setPhotoContext] = useState<QuickMealContext>({});
@@ -86,6 +89,7 @@ export default function QuickFoodScreen() {
   const [multiMealAmounts, setMultiMealAmounts] = useState<Record<string, string>>({});
   const [selectedMultiMealIds, setSelectedMultiMealIds] = useState<string[]>([]);
   const [savedMessage, setSavedMessage] = useState('');
+  const [savedMeal, setSavedMeal] = useState<{ date: string; meal: string } | null>(null);
   const [editMode, setEditMode] = useState(false);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
@@ -127,15 +131,6 @@ export default function QuickFoodScreen() {
   const handleVoiceResultRef = useRef<(r: VoiceResult) => void>(() => undefined);
   const voice = useFoodVoiceRecorder((r) => handleVoiceResultRef.current(r));
   useUnsavedWork('quick-food', !savedMessage && (!!voice.recording || !!photoUri || !!description.trim() || !!transcript.trim() || !!analysis));
-
-  useEffect(() => {
-    if (!savedMessage) return undefined;
-    const timer = setTimeout(() => {
-      if (router.canGoBack()) router.back();
-      else router.replace('/(tabs)');
-    }, 1300);
-    return () => clearTimeout(timer);
-  }, [router, savedMessage]);
 
   const resetAnalysis = useCallback(() => {
     gate.current.invalidate();
@@ -550,6 +545,7 @@ export default function QuickFoodScreen() {
       source: 'manual',
     };
     addFood(food, meal, amountValue, diaryDateRef.current, { saveAsCustom: false });
+    setSavedMeal({ date: diaryDateRef.current, meal });
     // Drop media before leaving; nothing about the photo or audio is stored.
     setOwnPhoto('', '');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -591,6 +587,7 @@ export default function QuickFoodScreen() {
     if (!items.length) return;
     savingRef.current = true;
     addFoods(items, meal, diaryDateRef.current, { saveAsCustom: false });
+    setSavedMeal({ date: diaryDateRef.current, meal });
     setOwnPhoto('', '');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     setSavedMessage(reviewingSeparateMeals
@@ -607,6 +604,22 @@ export default function QuickFoodScreen() {
       : analysis?.sourceType === 'estimate' ? tx('تقدير تقريبي · ثقة منخفضة')
         : analysis?.sourceType === 'label' ? tx('قراءة بمساعدة AI · راجع الملصق')
           : analysis?.status === 'ready' ? tx('قراءة بمساعدة AI · راجع القيم') : tx('يحتاج تفاصيل إضافية');
+
+  const openLighterSuggestions = () => {
+    if (!savedMeal) return;
+    setSelectedDiaryDate(savedMeal.date);
+    router.push({
+      pathname: '/meal-suggestions',
+      params: { focusDate: savedMeal.date, focusMeal: savedMeal.meal },
+    });
+  };
+
+  const closeSavedPrompt = () => {
+    setSavedMessage('');
+    setSavedMeal(null);
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)');
+  };
 
   const mealPicker = (
     <View style={logicalStyle(styles.mealPicker)}>
@@ -1300,7 +1313,7 @@ export default function QuickFoodScreen() {
       </KeyboardAwareScrollViewCompat>
       {savedMessage ? (
         <View
-          pointerEvents="none"
+          pointerEvents="auto"
           accessibilityLiveRegion="polite"
           testID="quick-food-saved-message"
           style={logicalStyle([
@@ -1308,8 +1321,27 @@ export default function QuickFoodScreen() {
             { top: topInset + 58, backgroundColor: colors.secondary, borderColor: colors.primary },
           ])}
         >
-          <Feather name="check-circle" size={19} color={colors.primary} />
-          <Text style={logicalStyle([styles.savedToastText, { color: colors.secondaryForeground }])}>{savedMessage}</Text>
+          <View style={logicalStyle(styles.savedToastHeader)}>
+            <Feather name="check-circle" size={19} color={colors.primary} />
+            <Text style={logicalStyle([styles.savedToastText, { color: colors.secondaryForeground }])}>{savedMessage}</Text>
+          </View>
+          {savedMeal ? (
+            <ActionButton
+              title={tx('اقترح بديلًا أخف')}
+              secondary
+              onPress={openLighterSuggestions}
+              icon={<Feather name="shuffle" size={16} color={colors.secondaryForeground} />}
+              testID="quick-food-lighter-alternative"
+            />
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={closeSavedPrompt}
+            style={logicalStyle({ alignSelf: 'flex-end', paddingHorizontal: 10, paddingVertical: 4 })}
+            testID="quick-food-saved-done"
+          >
+            <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, fontWeight: '700' })}>{tx('تم')}</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -1379,7 +1411,8 @@ const styles = StyleSheet.create({
   portionLabel: { fontSize: 10, textAlign: 'center' },
   resultActions: { gap: 9 },
   componentCheckbox: { width: 28, height: 28, borderWidth: 1.5, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  savedToast: { position: 'absolute', left: 18, right: 18, zIndex: 20, elevation: 10, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  savedToast: { position: 'absolute', left: 18, right: 18, zIndex: 20, elevation: 10, borderWidth: 1, borderRadius: 16, padding: 14, gap: 9, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  savedToastHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9 },
   savedToastText: { flex: 1, textAlign: 'right', fontSize: 14, fontWeight: '800', lineHeight: 20 },
   editCard: { gap: 14 },
   mealCard: { gap: 11 },

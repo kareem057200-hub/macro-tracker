@@ -45,6 +45,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-app-shortcuts",
       [
         "expo-build-properties",
         {

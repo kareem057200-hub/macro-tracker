@@ -1,6 +1,7 @@
 import { Text, VStack, ProgressView, Link } from '@expo/ui/swift-ui';
 import { font, foregroundStyle } from '@expo/ui/swift-ui/modifiers';
-import { createWidget, type WidgetEnvironment } from 'expo-widgets';
+import { Platform } from 'react-native';
+import { createLiveActivity, createWidget, type LiveActivityFactory, type WidgetEnvironment } from 'expo-widgets';
 import { tx } from '@/lib/i18n';
 import type { WidgetSummary } from './widget-summary';
 
@@ -57,6 +58,86 @@ const DailyStepsWidget = (props: WidgetSummary, _environment: WidgetEnvironment)
 
 const nutritionWidget = createWidget<WidgetSummary>('NutritionProgressWidget', NutritionProgressWidget);
 const stepsWidget = createWidget<WidgetSummary>('DailyStepsWidget', DailyStepsWidget);
+
+export type WorkoutRestActivityContent = {
+  title: string;
+  exerciseName: string;
+  nextSetLabel: string;
+  startedAt: number;
+  endsAt: number;
+};
+
+const WorkoutRestActivity = (props: WorkoutRestActivityContent) => {
+  'widget';
+  const interval = { lower: new Date(props.startedAt), upper: new Date(props.endsAt) };
+  const timer = (
+    <Text
+      timerInterval={interval}
+      countsDown
+      modifiers={[font({ weight: 'bold', size: 26 }), foregroundStyle('#FFD84D')]}
+    />
+  );
+  const details = (
+    <VStack alignment="trailing" spacing={5}>
+      <Text modifiers={[font({ weight: 'bold', size: 15 }), foregroundStyle('#FFFFFF')]}>{props.title}</Text>
+      <Text modifiers={[font({ weight: 'semibold', size: 13 }), foregroundStyle('#E6E6E8')]}>{props.exerciseName}</Text>
+      <Text modifiers={[font({ size: 12 }), foregroundStyle('#C9C9CF')]}>{props.nextSetLabel}</Text>
+      {timer}
+    </VStack>
+  );
+  return {
+    banner: details,
+    bannerSmall: timer,
+    compactLeading: <Text modifiers={[font({ weight: 'bold', size: 12 }), foregroundStyle('#FFD84D')]}>راحة</Text>,
+    compactTrailing: timer,
+    minimal: timer,
+    expandedCenter: details,
+    expandedLeading: <Text modifiers={[font({ weight: 'semibold', size: 12 }), foregroundStyle('#FFFFFF')]}>{props.exerciseName}</Text>,
+    expandedTrailing: timer,
+    expandedBottom: <Text modifiers={[font({ size: 12 }), foregroundStyle('#C9C9CF')]}>{props.nextSetLabel}</Text>,
+  };
+};
+
+let workoutRestActivityFactory: LiveActivityFactory<WorkoutRestActivityContent> | null = null;
+
+function getWorkoutRestActivityFactory() {
+  if (workoutRestActivityFactory) return workoutRestActivityFactory;
+  try {
+    workoutRestActivityFactory = createLiveActivity('WorkoutRestTimer', WorkoutRestActivity);
+    return workoutRestActivityFactory;
+  } catch {
+    return null;
+  }
+}
+
+export async function showWorkoutRestLiveActivity(content: WorkoutRestActivityContent): Promise<boolean> {
+  if (Platform.OS !== 'ios' || content.endsAt <= Date.now() || content.startedAt >= content.endsAt) return false;
+  try {
+    const factory = getWorkoutRestActivityFactory();
+    if (!factory) return false;
+    const staleDate = new Date(content.endsAt + 60_000);
+    const [existing, ...duplicates] = factory.getInstances();
+    if (existing) {
+      await existing.update(content, staleDate);
+      await Promise.all(duplicates.map((activity) => activity.end('immediate')));
+    } else {
+      factory.start(content, 'macro-tracker://workout-session', staleDate);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function endWorkoutRestLiveActivities(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const factory = getWorkoutRestActivityFactory();
+    if (factory) await Promise.all(factory.getInstances().map((activity) => activity.end('immediate')));
+  } catch {
+    // Lock-screen presentation is optional; the in-app timer and scheduled alert remain authoritative.
+  }
+}
 
 export function updateIosWidgets(summary: WidgetSummary) {
   const tomorrow = new Date();

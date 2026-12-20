@@ -5,6 +5,19 @@ export type AppReviewState = {
   snoozedOnce: boolean;
 };
 
+export function appleAppStoreUrl(value: string | undefined): string | null {
+  if (!value?.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'https:' || url.hostname !== 'apps.apple.com' || !/\/id\d+(?:\/|$)/i.test(url.pathname)) {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 

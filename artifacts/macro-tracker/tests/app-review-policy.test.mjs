@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  appleAppStoreUrl,
   finishAppReviewPrompt,
   postponeAppReviewPrompt,
   shouldShowAppReviewPrompt,
@@ -8,6 +9,16 @@ import {
 
 const DAY = 24 * 60 * 60 * 1000;
 const initial = { firstSeenAt: 1000, status: 'pending', remindAt: null, snoozedOnce: false };
+
+test('Apple review redirects accept only HTTPS App Store listing URLs', () => {
+  assert.equal(
+    appleAppStoreUrl('https://apps.apple.com/sa/app/macros/id1234567890'),
+    'https://apps.apple.com/sa/app/macros/id1234567890',
+  );
+  assert.equal(appleAppStoreUrl('http://apps.apple.com/sa/app/macros/id1234567890'), null);
+  assert.equal(appleAppStoreUrl('https://example.com/id1234567890'), null);
+  assert.equal(appleAppStoreUrl(undefined), null);
+});
 
 test('review prompt waits two days and three distinct logged meals', () => {
   assert.equal(shouldShowAppReviewPrompt(initial, 3, initial.firstSeenAt + 2 * DAY - 1), false);

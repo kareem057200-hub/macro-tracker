@@ -234,8 +234,13 @@ export default function RecipesScreen() {
       setImportError(tx('أدخل عدد حصص صحيحًا من 1 إلى 12.'));
       return;
     }
-    if (importText.trim().length < 20) {
-      setImportError(tx('ألصق نص الوصفة ومكوناتها؛ لا نفتح الروابط الخارجية.'));
+    const recipeSource = importText.trim();
+    if (/^http:\/\//i.test(recipeSource)) {
+      setImportError(tx('استخدم رابط HTTPS عامًا، أو ألصق نص الوصفة يدويًا.'));
+      return;
+    }
+    if (!/^https:\/\//i.test(recipeSource) && recipeSource.length < 20) {
+      setImportError(tx('ألصق نص الوصفة أو أدخل رابط HTTPS عامًا مدعومًا.'));
       return;
     }
     setImportError('');
@@ -244,7 +249,7 @@ export default function RecipesScreen() {
         data: {
           sessionConsent: true,
           language,
-          recipeText: importText.trim(),
+          recipeText: recipeSource,
           servings,
           preferences: importPreferences,
           freeRequest: importFreeRequest.trim() || undefined,
@@ -266,7 +271,7 @@ export default function RecipesScreen() {
         : status === 402
           ? tx('استيراد الوصفات بالذكاء الاصطناعي متاح للمشتركين.')
           : status === 422
-            ? tx('تعذر مطابقة المكونات أو بدائلها بمراجع موثوقة. جرّب نصًا أبسط.')
+            ? tx('تعذر جلب الرابط بأمان أو مطابقة مكوناته. ألصق نص الوصفة يدويًا إذا كان الإدخال رابطًا، أو جرّب نصًا أبسط.')
             : status === 429
               ? tx('هناك طلب ذكاء اصطناعي آخر قيد المعالجة. انتظر قليلًا ثم أعد المحاولة.')
               : tx('تعذر استيراد الوصفة. تحقق من الإنترنت ثم أعد المحاولة.'));
@@ -377,14 +382,14 @@ export default function RecipesScreen() {
                   </Text>
                 ) : null}
                 <Text style={logicalStyle([styles.body, { color: colors.foreground, textAlign: 'right' }])}>
-                  {tx('ألصق نص المكونات أو الوصفة. لا نفتح الرابط ولا نرسل إلا النص الذي وافقت على مشاركته لهذه الجلسة.')}
+                  {tx('ألصق نص المكونات أو الوصفة، أو أدخل رابط HTTPS عامًا. إذا تعذر جلب الصفحة بأمان، سنطلب لصق النص.')}
                 </Text>
                 <TextInput
                   value={importText}
                   onChangeText={setImportText}
                   multiline
                   maxLength={5000}
-                  placeholder={tx('ألصق نص الوصفة هنا')}
+                  placeholder={tx('ألصق نص الوصفة هنا أو أدخل رابط HTTPS عامًا')}
                   placeholderTextColor={colors.mutedForeground}
                   testID="recipe-import-text"
                   style={logicalStyle({ minHeight: 110, borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, color: colors.foreground, padding: 12, textAlign: 'right', textAlignVertical: 'top' })}
@@ -434,7 +439,7 @@ export default function RecipesScreen() {
                 >
                   <Feather name={importConsent ? 'check-square' : 'square'} size={19} color={colors.primary} />
                   <Text style={logicalStyle({ flex: 1, color: colors.mutedForeground, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
-                    {tx('أوافق على إرسال نص الوصفة وطلب التعديل إلى الذكاء الاصطناعي لهذه الجلسة.')}
+                    {tx('أوافق على إرسال نص الوصفة أو النص المستخرج من الرابط مع طلب التعديل إلى الذكاء الاصطناعي لهذه الجلسة.')}
                   </Text>
                 </Pressable>
                 {personalProfile?.allergies?.length ? (

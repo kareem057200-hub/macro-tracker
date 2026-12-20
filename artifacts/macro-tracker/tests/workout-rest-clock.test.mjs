@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   clearRestClock,
   loadRestClock,
+  loadRestClockDetails,
   parseRestClockEnd,
   saveRestClock,
   workoutRestClockKey,
+  workoutRestClockDetailsKey,
 } from '../lib/workout-rest-clock.ts';
 
 function storageWith(seed = {}) {
@@ -28,10 +30,19 @@ test('stores rest clock per workout and restores the same remaining end time', a
   const now = 1_800_000_000_000;
   const storage = storageWith();
   const endsAt = now + 90_000;
-  await saveRestClock(storage, 'session/1', endsAt, now);
+  await saveRestClock(storage, 'session/1', endsAt, now, {
+    startedAt: now,
+    exerciseName: 'Bench press',
+    nextSetNumber: 3,
+  });
 
   assert.equal(storage.values.get(workoutRestClockKey('session/1')), String(endsAt));
   assert.equal(await loadRestClock(storage, 'session/1', now), endsAt);
+  assert.deepEqual(await loadRestClockDetails(storage, 'session/1', endsAt), {
+    startedAt: now,
+    exerciseName: 'Bench press',
+    nextSetNumber: 3,
+  });
   assert.equal(await loadRestClock(storage, 'session/2', now), null);
 });
 
@@ -56,4 +67,5 @@ test('clears a rest clock when the timer is stopped', async () => {
   await saveRestClock(storage, 'session-3', Date.now() + 60_000);
   await clearRestClock(storage, 'session-3');
   assert.equal(await loadRestClock(storage, 'session-3'), null);
+  assert.equal(storage.values.has(workoutRestClockDetailsKey('session-3')), false);
 });

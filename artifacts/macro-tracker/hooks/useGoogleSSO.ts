@@ -22,7 +22,7 @@ export { GOOGLE_OAUTH_CALLBACK_PATH, GOOGLE_OAUTH_SCHEME };
 
 // These messages expose only a sanitized stage, stable error code, or HTTP status.
 // Keep them visible in store builds so production OAuth configuration failures are actionable.
-const SHOW_AUTH_DIAGNOSTICS = true;
+const SHOW_AUTH_DIAGNOSTICS = process.env.EXPO_PUBLIC_STARTUP_DIAGNOSTICS === 'true';
 
 WebBrowser.maybeCompleteAuthSession();
 

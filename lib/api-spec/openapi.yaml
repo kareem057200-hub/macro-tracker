@@ -1278,9 +1278,9 @@ components:
         language: { type: string, enum: [ar, en] }
         recipeText:
           type: string
-          minLength: 20
+          minLength: 1
           maxLength: 5000
-          description: Pasted recipe text only; the server never fetches a supplied URL.
+          description: Pasted recipe text or a public HTTPS recipe URL. The server fetches only public HTML with strict SSRF and size limits; if unsupported, users paste the text.
         servings: { type: integer, minimum: 1, maximum: 12 }
         preferences:
           type: array

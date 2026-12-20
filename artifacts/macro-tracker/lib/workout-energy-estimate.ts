@@ -43,12 +43,22 @@ export function estimateWorkoutEnergy(
   });
   if (durationMinutes < 2 || exercises.length === 0) return null;
   const met = exercises.reduce((sum, exercise) => sum + exercise.met, 0) / exercises.length;
-  const repetitions = exercises.reduce((sum, exercise) => sum + exercise.set.reps, 0);
-  const volumeKg = exercises.reduce(
-    (sum, exercise) => sum + exercise.set.reps * exercise.set.weightKg,
+  const repetitions = exercises.reduce(
+    (sum, exercise) => sum + (Number.isFinite(exercise.set.reps) ? Math.max(0, exercise.set.reps) : 0),
     0,
   );
-  const calories = Math.round(met * 3.5 * bodyWeightKg * durationMinutes / 200);
+  const volumeKg = exercises.reduce(
+    (sum, exercise) => {
+      const reps = Number.isFinite(exercise.set.reps) ? Math.max(0, exercise.set.reps) : 0;
+      const weightKg = Number.isFinite(exercise.set.weightKg) ? Math.max(0, exercise.set.weightKg) : 0;
+      const setVolume = reps * weightKg;
+      return sum + (Number.isFinite(setVolume) ? setVolume : 0);
+    },
+    0,
+  );
+  // Lifting volume contributes modestly; it cannot inflate the MET/time estimate by more than 10%.
+  const volumeBonus = Math.min(0.1, volumeKg / (bodyWeightKg * 300) * 0.1);
+  const calories = Math.round(met * 3.5 * bodyWeightKg * durationMinutes / 200 * (1 + volumeBonus));
   if (!Number.isFinite(calories) || calories <= 0) return null;
   return {
     calories,

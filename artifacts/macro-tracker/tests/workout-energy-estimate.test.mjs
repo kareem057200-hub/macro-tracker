@@ -30,3 +30,19 @@ test('does not estimate without a plausible body weight, duration, or completed 
     exercises: [{ ...completed.exercises[0], sets: [{ reps: 10, weightKg: 50, completed: false }] }],
   }, 70), null);
 });
+
+test('lifting volume adds a small capped adjustment to the MET and duration estimate', () => {
+  const lowVolume = estimateWorkoutEnergy({
+    ...completed,
+    exercises: [{ name: 'Bench press', sets: [{ reps: 10, weightKg: 5, completed: true }] }],
+  }, 70);
+  const highVolume = estimateWorkoutEnergy({
+    ...completed,
+    exercises: [{ name: 'Bench press', sets: [{ reps: 600, weightKg: 50, completed: true }] }],
+  }, 70);
+
+  assert.ok(lowVolume && highVolume);
+  assert.ok(highVolume.calories > lowVolume.calories);
+  assert.ok(highVolume.calories <= Math.round(lowVolume.calories * 1.1) + 1);
+  assert.equal(highVolume.volumeKg, 30_000);
+});

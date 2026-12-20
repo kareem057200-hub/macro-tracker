@@ -8,8 +8,8 @@ import {
   type AiRecipeReply,
   type AiRecipeImportReply,
 } from '@workspace/api-client-react';
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/AppTypography';
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
@@ -191,7 +191,15 @@ export default function MealSuggestionsScreen() {
     addFoods,
     removeEntry,
     selectedDiaryDate,
+    setSelectedDiaryDate,
   } = useMacro();
+  const { focusDate: rawFocusDate, focusMeal: rawFocusMeal } = useLocalSearchParams<{
+    focusDate?: string | string[];
+    focusMeal?: string | string[];
+  }>();
+  const focusDate = Array.isArray(rawFocusDate) ? rawFocusDate[0] : rawFocusDate;
+  const focusMeal = Array.isArray(rawFocusMeal) ? rawFocusMeal[0] : rawFocusMeal;
+  const handledQuickMealRef = useRef('');
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
   const [addedMessage, setAddedMessage] = useState('');
   const [recipeConsent, setRecipeConsent] = useState(false);
@@ -261,7 +269,32 @@ export default function MealSuggestionsScreen() {
       .sort((left, right) => right.date.localeCompare(left.date));
   }, [currentDate, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
 
-  const selectedDateMealGroups = mealGroups.filter((meal) => meal.date === currentDate);
+  const selectedDateMealGroups = useMemo(
+    () => mealGroups.filter((meal) => meal.date === currentDate),
+    [currentDate, mealGroups],
+  );
+  useEffect(() => {
+    if (!focusDate || !focusMeal) return;
+    const focusKey = `${focusDate}:${focusMeal}`;
+    if (handledQuickMealRef.current === focusKey) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(focusDate)) {
+      handledQuickMealRef.current = focusKey;
+      return;
+    }
+    if (currentDate !== focusDate) {
+      setSelectedDiaryDate(focusDate);
+      return;
+    }
+    const meal = selectedDateMealGroups.find((item) => item.name === focusMeal);
+    if (!meal) return;
+    handledQuickMealRef.current = focusKey;
+    if (meal.quality !== 'low') {
+      setLighterMeal(meal);
+      setLighterConsent(false);
+      setLighterResult(null);
+      setLighterError('');
+    }
+  }, [currentDate, focusDate, focusMeal, selectedDateMealGroups, setSelectedDiaryDate]);
   const historicalMeals = mealGroups.filter((meal) => meal.date !== currentDate);
   const mealSuggestionPool = historicalMeals.length > 0 ? historicalMeals : selectedDateMealGroups;
   const mealSuggestions = [...mealSuggestionPool]
