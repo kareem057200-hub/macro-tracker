@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton, Card, Page } from '@/components/MacroUI';
-import { ProductTile, TileSkeleton } from '@/components/FoodCatalogUI';
+import { isConfirmedFood, ProductTile, TileSkeleton } from '@/components/FoodCatalogUI';
 import { ProductDetailSheet } from '@/components/ProductDetailSheet';
 import { MealDraftEditor } from '@/components/MealDraftEditor';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
@@ -48,6 +48,13 @@ function uniqueByKey(foods: FoodSearchProduct[]): FoodSearchProduct[] {
     seen.add(key);
     return true;
   });
+}
+
+function confirmedFirst(foods: FoodSearchProduct[]) {
+  return foods
+    .map((food, index) => ({ food, index }))
+    .sort((a, b) => Number(isConfirmedFood(b.food)) - Number(isConfirmedFood(a.food)) || a.index - b.index)
+    .map(({ food }) => food);
 }
 
 export default function CatalogScreen() {
@@ -158,7 +165,7 @@ export default function CatalogScreen() {
       const found = await searchFoods(cleaned, 1, catalog);
       if (requestId !== requestIdRef.current) return;
       cacheProductResults(found.foods);
-      setResults(uniqueByKey([...localMatches, ...found.foods.map((food) => withSavedFoodName(food, customFoods))]));
+      setResults(confirmedFirst(uniqueByKey([...localMatches, ...found.foods.map((food) => withSavedFoodName(food, customFoods))])));
       setPage(found.page);
       setPageCount(found.pageCount);
       setTotal(found.total);
@@ -185,7 +192,7 @@ export default function CatalogScreen() {
       const next = await searchFoods(searchedTerm, page + 1, scope);
       if (requestId !== requestIdRef.current) return;
       cacheProductResults(next.foods);
-      setResults((current) => uniqueByKey([...current, ...next.foods.map((food) => withSavedFoodName(food, customFoods))]));
+      setResults((current) => confirmedFirst(uniqueByKey([...current, ...next.foods.map((food) => withSavedFoodName(food, customFoods))])));
       setPage(next.page);
       setPageCount(next.pageCount);
       setTotal(next.total);

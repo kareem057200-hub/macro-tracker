@@ -647,6 +647,9 @@ export const analyzeFoodNutritionBodyProductNameMax = 120;
 
 export const analyzeFoodNutritionBodyBrandMax = 120;
 
+export const analyzeFoodNutritionBodyBarcodeRegExp = new RegExp('^(?:[0-9]{8}|[0-9]{12,14})$');
+export const analyzeFoodNutritionBodyPackageSizeMax = 80;
+
 export const analyzeFoodNutritionBodyDetailsMax = 1200;
 
 
@@ -662,6 +665,8 @@ export const AnalyzeFoodNutritionBody = zod.object({
   "identificationOnly": zod.boolean().optional().describe('Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source.'),
   "productName": zod.string().max(analyzeFoodNutritionBodyProductNameMax).optional(),
   "brand": zod.string().max(analyzeFoodNutritionBodyBrandMax).optional(),
+  "barcode": zod.string().regex(analyzeFoodNutritionBodyBarcodeRegExp).optional(),
+  "packageSize": zod.string().max(analyzeFoodNutritionBodyPackageSizeMax).optional(),
   "details": zod.string().max(analyzeFoodNutritionBodyDetailsMax),
   "mealEstimate": zod.boolean().optional().describe('Resolve a meal using reference portions; label-reading clients omit this.')
 })
@@ -673,6 +678,8 @@ export const analyzeFoodNutritionResponseIdentifiedFoodsItemMax = 60;
 export const analyzeFoodNutritionResponseIdentifiedFoodsMax = 12;
 
 export const analyzeFoodNutritionResponseBrandMax = 120;
+
+export const analyzeFoodNutritionResponsePackageSizeMax = 80;
 
 export const analyzeFoodNutritionResponseCaloriesMin = 0;
 export const analyzeFoodNutritionResponseCaloriesMax = 1200;
@@ -699,6 +706,9 @@ export const analyzeFoodNutritionResponsePotassiumMin = 0;
 export const analyzeFoodNutritionResponsePotassiumMax = 100000;
 
 export const analyzeFoodNutritionResponseSourceUrlMax = 2000;
+
+export const analyzeFoodNutritionResponseConfirmationTokenMin = 20;
+export const analyzeFoodNutritionResponseConfirmationTokenMax = 6000;
 
 export const analyzeFoodNutritionResponseWebSourcesItemTitleMax = 240;
 
@@ -873,6 +883,7 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "productName": zod.string().max(analyzeFoodNutritionResponseProductNameMax),
   "identifiedFoods": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseIdentifiedFoodsItemMax)).max(analyzeFoodNutritionResponseIdentifiedFoodsMax).optional().describe('Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.'),
   "brand": zod.string().max(analyzeFoodNutritionResponseBrandMax),
+  "packageSize": zod.string().max(analyzeFoodNutritionResponsePackageSizeMax).optional(),
   "calories": zod.number().min(analyzeFoodNutritionResponseCaloriesMin).max(analyzeFoodNutritionResponseCaloriesMax).nullable(),
   "protein": zod.number().min(analyzeFoodNutritionResponseProteinMin).max(analyzeFoodNutritionResponseProteinMax).nullable(),
   "carbs": zod.number().min(analyzeFoodNutritionResponseCarbsMin).max(analyzeFoodNutritionResponseCarbsMax).nullable(),
@@ -886,6 +897,7 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "sourceType": zod.enum(['label', 'estimate', 'unknown', 'catalog', 'web']),
   "sourceId": zod.string().optional(),
   "sourceUrl": zod.string().url().max(analyzeFoodNutritionResponseSourceUrlMax).optional(),
+  "confirmationToken": zod.string().min(analyzeFoodNutritionResponseConfirmationTokenMin).max(analyzeFoodNutritionResponseConfirmationTokenMax).optional(),
   "webSources": zod.array(zod.object({
   "title": zod.string().max(analyzeFoodNutritionResponseWebSourcesItemTitleMax),
   "url": zod.string().url().max(analyzeFoodNutritionResponseWebSourcesItemUrlMax),
@@ -964,6 +976,80 @@ export const AnalyzeFoodNutritionResponse = zod.object({
   "notes": zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemNotesMax),
   "missingDetails": zod.array(zod.string().min(1).max(analyzeFoodNutritionResponseMealsItemMissingDetailsItemMax)).max(analyzeFoodNutritionResponseMealsItemMissingDetailsMax)
 })).max(analyzeFoodNutritionResponseMealsMax).optional().describe('Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.')
+})
+
+
+/**
+ * Stores public product nutrition only; requests must not include account identifiers or personal data.
+ * @summary Save a product after the user confirms its nutrition values
+ */
+export const confirmVerifiedFoodProductBodyProductNameMax = 120;
+
+export const confirmVerifiedFoodProductBodyBrandMax = 120;
+
+export const confirmVerifiedFoodProductBodyBarcodeRegExp = new RegExp('^(?:[0-9]{8}|[0-9]{12,14})$');
+export const confirmVerifiedFoodProductBodyPackageSizeMax = 80;
+
+export const confirmVerifiedFoodProductBodyCaloriesMin = 0;
+export const confirmVerifiedFoodProductBodyCaloriesMax = 1200;
+
+export const confirmVerifiedFoodProductBodyProteinMin = 0;
+export const confirmVerifiedFoodProductBodyProteinMax = 100;
+
+export const confirmVerifiedFoodProductBodyCarbsMin = 0;
+export const confirmVerifiedFoodProductBodyCarbsMax = 100;
+
+export const confirmVerifiedFoodProductBodyFatMin = 0;
+export const confirmVerifiedFoodProductBodyFatMax = 100;
+
+export const confirmVerifiedFoodProductBodyFiberMin = 0;
+export const confirmVerifiedFoodProductBodyFiberMax = 100;
+
+export const confirmVerifiedFoodProductBodySugarMin = 0;
+export const confirmVerifiedFoodProductBodySugarMax = 100;
+
+export const confirmVerifiedFoodProductBodySodiumMin = 0;
+export const confirmVerifiedFoodProductBodySodiumMax = 100000;
+
+export const confirmVerifiedFoodProductBodyPotassiumMin = 0;
+export const confirmVerifiedFoodProductBodyPotassiumMax = 100000;
+
+export const confirmVerifiedFoodProductBodySourceIdMax = 300;
+
+export const confirmVerifiedFoodProductBodySourceUrlMax = 2000;
+
+export const confirmVerifiedFoodProductBodyConfirmationTokenMin = 20;
+export const confirmVerifiedFoodProductBodyConfirmationTokenMax = 6000;
+
+
+
+export const ConfirmVerifiedFoodProductBody = zod.object({
+  "productName": zod.string().min(1).max(confirmVerifiedFoodProductBodyProductNameMax),
+  "brand": zod.string().max(confirmVerifiedFoodProductBodyBrandMax),
+  "barcode": zod.string().regex(confirmVerifiedFoodProductBodyBarcodeRegExp).optional(),
+  "packageSize": zod.string().max(confirmVerifiedFoodProductBodyPackageSizeMax).optional(),
+  "basis": zod.enum(['100g', '100ml']),
+  "calories": zod.number().min(confirmVerifiedFoodProductBodyCaloriesMin).max(confirmVerifiedFoodProductBodyCaloriesMax),
+  "protein": zod.number().min(confirmVerifiedFoodProductBodyProteinMin).max(confirmVerifiedFoodProductBodyProteinMax),
+  "carbs": zod.number().min(confirmVerifiedFoodProductBodyCarbsMin).max(confirmVerifiedFoodProductBodyCarbsMax),
+  "fat": zod.number().min(confirmVerifiedFoodProductBodyFatMin).max(confirmVerifiedFoodProductBodyFatMax),
+  "fiber": zod.number().min(confirmVerifiedFoodProductBodyFiberMin).max(confirmVerifiedFoodProductBodyFiberMax).optional(),
+  "sugar": zod.number().min(confirmVerifiedFoodProductBodySugarMin).max(confirmVerifiedFoodProductBodySugarMax).optional(),
+  "sodium": zod.number().min(confirmVerifiedFoodProductBodySodiumMin).max(confirmVerifiedFoodProductBodySodiumMax).optional(),
+  "potassium": zod.number().min(confirmVerifiedFoodProductBodyPotassiumMin).max(confirmVerifiedFoodProductBodyPotassiumMax).optional(),
+  "sourceType": zod.enum(['label', 'web']),
+  "sourceId": zod.string().max(confirmVerifiedFoodProductBodySourceIdMax).optional(),
+  "sourceUrl": zod.string().url().max(confirmVerifiedFoodProductBodySourceUrlMax).optional(),
+  "confirmationToken": zod.string().min(confirmVerifiedFoodProductBodyConfirmationTokenMin).max(confirmVerifiedFoodProductBodyConfirmationTokenMax)
+})
+
+export const confirmVerifiedFoodProductResponseProductNameMax = 120;
+
+
+
+export const ConfirmVerifiedFoodProductResponse = zod.object({
+  "saved": zod.boolean(),
+  "productName": zod.string().max(confirmVerifiedFoodProductResponseProductNameMax)
 })
 
 
@@ -1406,6 +1492,40 @@ export const GetAdminOverviewResponse = zod.object({
   "createdAt": zod.coerce.date()
 })).max(getAdminOverviewResponseRecentCampaignsMax)
 })
+
+
+/**
+ * @summary Save anonymous app feedback
+ */
+export const createAppFeedbackBodyMessageMax = 1200;
+
+export const createAppFeedbackBodyAppVersionMax = 40;
+
+
+
+export const CreateAppFeedbackBody = zod.object({
+  "message": zod.string().min(1).max(createAppFeedbackBodyMessageMax),
+  "platform": zod.enum(['android', 'ios']),
+  "appVersion": zod.string().min(1).max(createAppFeedbackBodyAppVersionMax)
+})
+
+export const CreateAppFeedbackResponse = zod.object({
+  "id": zod.number().int(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List recent app feedback for the owner
+ */
+export const GetAdminAppFeedbackResponseItem = zod.object({
+  "id": zod.number().int(),
+  "message": zod.string(),
+  "platform": zod.enum(['android', 'ios']),
+  "appVersion": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const GetAdminAppFeedbackResponse = zod.array(GetAdminAppFeedbackResponseItem)
 
 
 /**

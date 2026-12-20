@@ -5,6 +5,7 @@ import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '@clerk/expo';
 import {
+  useConfirmVerifiedFoodProduct,
   useAnalyzeFoodNutrition,
   type FoodNutritionAnalysis,
 } from '@workspace/api-client-react';
@@ -82,10 +83,11 @@ export default function ManualFoodScreen() {
   const { enabled: ramadanMode } = useRamadanMode();
   const mealOptions = orderedMealNames(ramadanMode) as MealName[];
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string }>();
+  const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string; packageSize?: string }>();
   const { isSignedIn } = useAuth();
   const { addFood, cacheProductResults } = useMacro();
   const analyzeMutation = useAnalyzeFoodNutrition();
+  const confirmProductMutation = useConfirmVerifiedFoodProduct();
   const [name, setName] = useState(typeof params.name === 'string' ? params.name : '');
   const [brand, setBrand] = useState(typeof params.brand === 'string' ? params.brand : '');
   const [calories, setCalories] = useState('');
@@ -329,6 +331,8 @@ export default function ManualFoodScreen() {
           sessionConsent: true,
           productName: name.trim(),
           brand: brand.trim(),
+          barcode: typeof params.barcode === 'string' ? params.barcode : undefined,
+          packageSize: typeof params.packageSize === 'string' ? params.packageSize : undefined,
           ...productPhotoAnalysisPayload(productPhotoBase64),
         },
       });
@@ -374,12 +378,14 @@ export default function ManualFoodScreen() {
           sessionConsent: true,
           productName: searchName.slice(0, 120),
           brand: searchBrand.slice(0, 120),
+          barcode: typeof params.barcode === 'string' ? params.barcode : undefined,
+          packageSize: typeof params.packageSize === 'string' ? params.packageSize : undefined,
           details: '',
           identificationOnly: true,
         },
       });
       if (!gateRef.current.isCurrent(token)) return;
-      if (result.status === 'ready' && result.sourceType === 'web') {
+      if (result.status === 'ready' && (result.sourceType === 'web' || result.sourceType === 'label')) {
         const values = fieldsFromAnalysis(result, { name: searchName, brand: searchBrand, calories: '', protein: '', carbs: '', fat: '', basis: '100g' });
         setAnalysis(result);
         setEditedAfterAnalysis(false);
@@ -466,6 +472,40 @@ export default function ManualFoodScreen() {
       };
     savingRef.current = true;
     addFood(food, meal, values[4]);
+    const confirmedAnalysis = analysis;
+    const barcode = typeof params.barcode === 'string' ? params.barcode : undefined;
+    const sameIdentity = confirmedAnalysis
+      && name.trim() === confirmedAnalysis.productName.trim()
+      && brand.trim() === confirmedAnalysis.brand.trim();
+    if (
+      !selectedCatalogFood
+      && !editedAfterAnalysis
+      && sameIdentity
+      && confirmedAnalysis?.confirmationToken
+      && (confirmedAnalysis.sourceType === 'label' || confirmedAnalysis.sourceType === 'web')
+    ) {
+      void confirmProductMutation.mutateAsync({
+        data: {
+          productName: confirmedAnalysis.productName,
+          brand: confirmedAnalysis.brand,
+          barcode,
+          packageSize: confirmedAnalysis.packageSize || (typeof params.packageSize === 'string' ? params.packageSize : undefined),
+          basis: confirmedAnalysis.basis,
+          calories: per100.calories,
+          protein: per100.protein,
+          carbs: per100.carbs,
+          fat: per100.fat,
+          fiber: typeof confirmedAnalysis.fiber === 'number' ? confirmedAnalysis.fiber : undefined,
+          sugar: typeof confirmedAnalysis.sugar === 'number' ? confirmedAnalysis.sugar : undefined,
+          sodium: typeof confirmedAnalysis.sodium === 'number' ? confirmedAnalysis.sodium : undefined,
+          potassium: typeof confirmedAnalysis.potassium === 'number' ? confirmedAnalysis.potassium : undefined,
+          sourceType: confirmedAnalysis.sourceType,
+          sourceId: confirmedAnalysis.sourceId,
+          sourceUrl: confirmedAnalysis.sourceUrl,
+          confirmationToken: confirmedAnalysis.confirmationToken,
+        },
+      }).catch(() => undefined);
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };

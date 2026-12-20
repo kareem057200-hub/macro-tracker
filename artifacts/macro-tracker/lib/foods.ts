@@ -17,10 +17,17 @@ export type FoodProduct = {
   fiber?: number;
   /** Total sugars, not added sugars, per 100 g/ml. */
   sugar?: number;
+  /** Saturated fat per 100 g/ml from the product source. */
+  saturatedFat?: number;
   /** Milligrams per 100 g/ml. */
   sodium?: number;
   /** Milligrams per 100 g/ml. */
   potassium?: number;
+  iron?: number;
+  calcium?: number;
+  /** Micrograms per 100 g/ml. */
+  vitaminB12?: number;
+  vitaminD?: number;
   barcode?: string;
   image?: string;
   serving?: string;
@@ -114,16 +121,24 @@ function nutrientValue(value: number | string | undefined): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function milligramsPer100g(nutrients: Nutriments, nutrient: 'sodium' | 'potassium'): number | null {
+function normalizedNutrientPer100(nutrients: Nutriments, nutrient: string, target: 'mg' | 'mcg'): number | null {
   const value = nutrientValue(nutrients[`${nutrient}_100g`]);
   const unit = nutrients[`${nutrient}_unit`];
   if (value === null || typeof unit !== 'string') return null;
-  switch (unit.trim().toLowerCase()) {
-    case 'mg': return value;
-    case 'g': return value * 1000;
+  const normalizedUnit = unit.trim().toLowerCase();
+  const microgramUnits = ['µg', 'μg', 'mcg'];
+  if (target === 'mg') {
+    if (normalizedUnit === 'mg') return value;
+    if (normalizedUnit === 'g') return value * 1000;
+    if (microgramUnits.includes(normalizedUnit)) return value / 1000;
+    return null;
+  }
+  switch (normalizedUnit) {
+    case 'mcg':
     case 'µg':
-    case 'μg':
-    case 'mcg': return value / 1000;
+    case 'μg': return value;
+    case 'mg': return value * 1000;
+    case 'g': return value * 1_000_000;
     default: return null;
   }
 }
@@ -188,10 +203,15 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
   const fat = nutrientValue(nutrients['fat_100g']);
   const fiber = nutrientValue(nutrients['fiber_100g']);
   const sugar = nutrientValue(nutrients['sugars_100g']);
+  const saturatedFat = nutrientValue(nutrients['saturated-fat_100g']);
   // Normalize only when Open Food Facts provides the nutrient's unit. Unknown
   // units remain unavailable instead of being guessed or mislabeled.
-  const sodium = milligramsPer100g(nutrients, 'sodium');
-  const potassium = milligramsPer100g(nutrients, 'potassium');
+  const sodium = normalizedNutrientPer100(nutrients, 'sodium', 'mg');
+  const potassium = normalizedNutrientPer100(nutrients, 'potassium', 'mg');
+  const iron = normalizedNutrientPer100(nutrients, 'iron', 'mg');
+  const calcium = normalizedNutrientPer100(nutrients, 'calcium', 'mg');
+  const vitaminB12 = normalizedNutrientPer100(nutrients, 'vitamin-b12', 'mcg');
+  const vitaminD = normalizedNutrientPer100(nutrients, 'vitamin-d', 'mcg');
   const calories = kcal ?? (energyKj === null ? null : Math.round(energyKj / 4.184));
 
   // Missing nutrients are unknown, not zero. Do not turn incomplete product
@@ -253,8 +273,13 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
     fat,
     ...(fiber === null ? {} : { fiber }),
     ...(sugar === null ? {} : { sugar }),
+    ...(saturatedFat === null ? {} : { saturatedFat }),
     ...(sodium === null ? {} : { sodium }),
     ...(potassium === null ? {} : { potassium }),
+    ...(iron === null ? {} : { iron }),
+    ...(calcium === null ? {} : { calcium }),
+    ...(vitaminB12 === null ? {} : { vitaminB12 }),
+    ...(vitaminD === null ? {} : { vitaminD }),
     barcode: product.code,
     image: product.image_front_url,
     serving: product.serving_size?.trim() || product.quantity?.trim() || undefined,

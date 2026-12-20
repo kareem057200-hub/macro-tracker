@@ -445,10 +445,12 @@ paths:
           description: Invalid or incomplete product confirmation
         "401":
           description: Sign-in required
-        "403":
+        "402":
           description: Premium AI access required
         "429":
           description: Too many product confirmations
+        "503":
+          description: Product catalog storage is unavailable
   /openai/workout-frame:
     post:
       operationId: analyzeWorkoutFrame
@@ -771,6 +773,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminOverview"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /app-feedback:
+    post:
+      operationId: createAppFeedback
+      tags: [admin]
+      summary: Save anonymous app feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppFeedbackInput"
+      responses:
+        "201":
+          description: Feedback saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppFeedbackCreated"
+        "400":
+          description: Feedback input is invalid
+        "429":
+          description: Feedback submission rate limit reached
+  /admin/app-feedback:
+    get:
+      operationId: getAdminAppFeedback
+      tags: [admin]
+      summary: List recent app feedback for the owner
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Recent feedback, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppFeedback"
         "401":
           description: Admin session required
           content:
@@ -1634,6 +1680,10 @@ components:
           type: string
           format: uri
           maxLength: 2000
+        confirmationToken:
+          type: string
+          minLength: 20
+          maxLength: 6000
         webSources:
           type: array
           maxItems: 6
@@ -1756,6 +1806,10 @@ components:
           type: string
           format: uri
           maxLength: 2000
+        confirmationToken:
+          type: string
+          minLength: 20
+          maxLength: 6000
       required:
         - productName
         - brand
@@ -1765,6 +1819,7 @@ components:
         - carbs
         - fat
         - sourceType
+        - confirmationToken
     VerifiedFoodProductConfirmation:
       type: object
       properties:
@@ -2259,6 +2314,46 @@ components:
           type: boolean
       required:
         - authenticated
+    AppFeedbackInput:
+      type: object
+      required: [message, platform, appVersion]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1200
+        platform:
+          type: string
+          enum: [android, ios]
+        appVersion:
+          type: string
+          minLength: 1
+          maxLength: 40
+    AppFeedbackCreated:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AppFeedback:
+      type: object
+      required: [id, message, platform, appVersion, createdAt]
+      properties:
+        id:
+          type: integer
+        message:
+          type: string
+        platform:
+          type: string
+          enum: [android, ios]
+        appVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
     NotificationBroadcastInput:
       type: object
       properties:

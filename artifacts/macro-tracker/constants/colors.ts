@@ -259,6 +259,60 @@ const colors = {
         protein: '#8ed0ad', carbs: '#edbd6c', fat: '#f08eaa',
       },
     },
+    emeraldCalm: {
+      light: {
+        text: '#19362b', tint: '#2d7a57', background: '#f2f7f3', foreground: '#19362b',
+        card: '#ffffff', cardForeground: '#19362b', primary: '#286b4c', primaryForeground: '#ffffff',
+        secondary: '#e2efe6', secondaryForeground: '#284b35', muted: '#eaf1ec', mutedForeground: '#52665a',
+        accent: '#d8ebdd', accentForeground: '#225339', destructive: '#b33a42',
+        destructiveForeground: '#ffffff', border: '#d1e0d5', input: '#b8d1c0',
+        protein: '#33745b', carbs: '#94631e', fat: '#a6524d',
+      },
+      dark: {
+        text: '#eaf5ed', tint: '#8bd3a7', background: '#101c16', foreground: '#eaf5ed',
+        card: '#1b2a21', cardForeground: '#eaf5ed', primary: '#8bd3a7', primaryForeground: '#123323',
+        secondary: '#2a3d31', secondaryForeground: '#eaf5ed', muted: '#26372d', mutedForeground: '#bdcbbf',
+        accent: '#33513d', accentForeground: '#eaf7ec', destructive: '#f08080',
+        destructiveForeground: '#321314', border: '#435749', input: '#5b7461',
+        protein: '#80d0b1', carbs: '#f1c57a', fat: '#f49a91',
+      },
+    },
+    midnightOcean: {
+      light: {
+        text: '#1b3147', tint: '#087a9e', background: '#eef4f8', foreground: '#1b3147',
+        card: '#ffffff', cardForeground: '#1b3147', primary: '#075b7c', primaryForeground: '#ffffff',
+        secondary: '#dceaf1', secondaryForeground: '#164358', muted: '#e7eef2', mutedForeground: '#526979',
+        accent: '#d7ecf5', accentForeground: '#154b66', destructive: '#b83b4a',
+        destructiveForeground: '#ffffff', border: '#cfdee7', input: '#bdd1dc',
+        protein: '#28756c', carbs: '#8c5f1b', fat: '#a64f5c',
+      },
+      dark: {
+        text: '#ebf4fa', tint: '#78c8e7', background: '#0b1b2b', foreground: '#ebf4fa',
+        card: '#142a3e', cardForeground: '#ebf4fa', primary: '#78c8e7', primaryForeground: '#0a2436',
+        secondary: '#1d3a50', secondaryForeground: '#e5f2f9', muted: '#1a3348', mutedForeground: '#bdd0dd',
+        accent: '#244c65', accentForeground: '#e7f6fc', destructive: '#ff8a91',
+        destructiveForeground: '#351316', border: '#375164', input: '#4b687d',
+        protein: '#79d3c3', carbs: '#e8be76', fat: '#f39aa0',
+      },
+    },
+    desertSand: {
+      light: {
+        text: '#352a1d', tint: '#986326', background: '#faf5eb', foreground: '#352a1d',
+        card: '#fffefb', cardForeground: '#352a1d', primary: '#80551c', primaryForeground: '#ffffff',
+        secondary: '#efe3cf', secondaryForeground: '#59401e', muted: '#f2ebdd', mutedForeground: '#625642',
+        accent: '#f1e1c3', accentForeground: '#634515', destructive: '#b63f43',
+        destructiveForeground: '#ffffff', border: '#e1d3b9', input: '#d0be9c',
+        protein: '#4e7560', carbs: '#986019', fat: '#a44f44',
+      },
+      dark: {
+        text: '#f6eddc', tint: '#e0b86e', background: '#211a12', foreground: '#f6eddc',
+        card: '#2f251a', cardForeground: '#f6eddc', primary: '#e0b86e', primaryForeground: '#31220c',
+        secondary: '#433423', secondaryForeground: '#f8ecd5', muted: '#382d20', mutedForeground: '#cdbda3',
+        accent: '#594522', accentForeground: '#fff0cd', destructive: '#f28a82',
+        destructiveForeground: '#3a1713', border: '#5c4a32', input: '#705c3f',
+        protein: '#9ccbaa', carbs: '#eac77d', fat: '#eda091',
+      },
+    },
   },
 
   // Border radius (in px). Sync from the sibling web artifact's --radius

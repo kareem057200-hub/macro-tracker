@@ -33,7 +33,7 @@ test('new palettes have complete, readable light and dark semantic tokens', () =
     'destructiveForeground', 'border', 'input', 'protein', 'carbs', 'fat',
   ];
 
-  for (const themeId of ['obsidian', 'rosewood']) {
+  for (const themeId of ['obsidian', 'rosewood', 'emeraldCalm', 'midnightOcean', 'desertSand']) {
     const palette = colors.themes[themeId];
     assert.ok(palette, `Missing selectable theme ${themeId}`);
     for (const mode of ['light', 'dark']) {
@@ -60,6 +60,9 @@ test('new themes are selectable and localized, and the default palette is unchan
   for (const [id, labels] of Object.entries({
     obsidian: ['أسود سبج', 'أسود حقيقي بلمسات فضية هادئة'],
     rosewood: ['خشب الورد', 'وردي توتي عميق ولمسات دافئة'],
+    emeraldCalm: ['أخضر زمردي هادئ', 'أخضر طبيعي ودرجات مريحة للعين'],
+    midnightOcean: ['أزرق ليلي', 'أزرق بحري هادئ وواضح'],
+    desertSand: ['رملي دافئ', 'درجات رملية عربية هادئة'],
   })) {
     assert.match(profileScreen, new RegExp(`id: '${id}'`), `${id} must appear in the profile theme picker`);
     for (const label of labels) {

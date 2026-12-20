@@ -307,7 +307,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  pageContent: { paddingHorizontal: 20, gap: 16 },
+  pageContent: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: 20, gap: 16 },
   heading: { alignItems: 'flex-end', gap: 6, marginBottom: 3 },
   title: { fontSize: 29, fontWeight: '800', letterSpacing: -0.5, textAlign: 'right', writingDirection: 'rtl' },
   subtitle: { fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },

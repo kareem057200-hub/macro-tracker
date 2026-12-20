@@ -38,6 +38,12 @@ function normalizeIdentityPart(value: string) {
     .replace(/\s+/g, ' ');
 }
 
+function normalizePackageSize(value: string) {
+  return normalizeIdentityPart(value)
+    .replace(/(\d)\s+(?=(?:kg|g|ml|l|oz|lb)\b)/g, '$1')
+    .replace(/\s*[x×]\s*/g, 'x');
+}
+
 export function normalizeProductBarcode(value: unknown) {
   if (typeof value !== 'string') return undefined;
   const digits = value.replace(/\D/g, '');
@@ -46,11 +52,15 @@ export function normalizeProductBarcode(value: unknown) {
 
 export function makeVerifiedProductKey(input: VerifiedFoodProductInput) {
   const barcode = normalizeProductBarcode(input.barcode);
+  if (barcode) return `barcode:${barcode}`;
+  return makeVerifiedProductFallbackKey(input);
+}
+
+export function makeVerifiedProductFallbackKey(input: VerifiedFoodProductInput) {
   const name = normalizeIdentityPart(input.productName);
   const brand = normalizeIdentityPart(input.brand);
-  const packageSize = normalizeIdentityPart(input.packageSize ?? '');
+  const packageSize = normalizePackageSize(input.packageSize ?? '');
   if (name && brand && packageSize) return `product:${name}|${brand}|${packageSize}`;
-  if (barcode) return `barcode:${barcode}`;
   return null;
 }
 
@@ -66,6 +76,8 @@ export async function findVerifiedFoodProduct(
   if (barcode) clauses.push(eq(verifiedFoodProductsTable.barcode, barcode));
   const key = makeVerifiedProductKey(input);
   if (key) clauses.push(eq(verifiedFoodProductsTable.normalizedKey, key));
+  const fallbackKey = makeVerifiedProductFallbackKey(input);
+  if (fallbackKey) clauses.push(eq(verifiedFoodProductsTable.fallbackKey, fallbackKey));
   if (clauses.length === 0) return null;
 
   const matches = await db.select().from(verifiedFoodProductsTable)
@@ -77,10 +89,10 @@ export async function findVerifiedFoodProduct(
 
   const expectedName = normalizeIdentityPart(input.productName);
   const expectedBrand = normalizeIdentityPart(input.brand);
-  const expectedPackage = normalizeIdentityPart(input.packageSize ?? '');
-  const exactName = normalizeIdentityPart(row.productName) === expectedName;
-  const exactBrand = normalizeIdentityPart(row.brand) === expectedBrand;
-  const exactPackage = !expectedPackage || normalizeIdentityPart(row.packageSize ?? '') === expectedPackage;
+  const expectedPackage = normalizePackageSize(input.packageSize ?? '');
+  const exactName = !expectedName || normalizeIdentityPart(row.productName) === expectedName;
+  const exactBrand = !expectedBrand || normalizeIdentityPart(row.brand) === expectedBrand;
+  const exactPackage = !expectedPackage || normalizePackageSize(row.packageSize ?? '') === expectedPackage;
   if (barcode && row.barcode === barcode) {
     if (!exactName || !exactBrand || (expectedPackage && !exactPackage)) return null;
   } else if (!key || row.normalizedKey !== key) {
@@ -100,6 +112,7 @@ export async function saveVerifiedFoodProduct(
     id: rowId(normalizedKey),
     barcode,
     normalizedKey,
+    fallbackKey: makeVerifiedProductFallbackKey(input),
     productName: input.productName.trim().slice(0, 120),
     brand: input.brand.trim().slice(0, 120),
     packageSize: input.packageSize?.trim().slice(0, 80) || null,
@@ -121,6 +134,7 @@ export async function saveVerifiedFoodProduct(
   const [saved] = await db.insert(verifiedFoodProductsTable)
     .values(values)
     .onConflictDoUpdate({
+      target: verifiedFoodProductsTable.normalizedKey,
       set: values,
     })
     .returning();

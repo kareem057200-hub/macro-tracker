@@ -31,6 +31,7 @@ import { usePrivateOwner } from '@/hooks/usePrivateOwner';
 import { orphanedProgressPhotoUris } from '@/lib/progress-photo-retention';
 import { compressImageForUpload } from '@/lib/image-compress';
 import { estimateWeightGoalEta } from '@/lib/weight-goal-eta';
+import { findStableWeightMeasurementProgress } from '@/lib/body-measurement-trend';
 
 type ProgressPhoto = {
   id: string;
@@ -115,6 +116,7 @@ export default function BodyProgressScreen() {
     personalProfile?.goal ?? 'maintain',
     todayKey(),
   );
+  const measurementProgress = findStableWeightMeasurementProgress(weightLogs, bodyLogs, todayKey());
   const compareMutation = useAnalyzeBodyProgress({ request: { signal: owner.signal } });
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [report, setReport] = useState<SavedReport | null>(null);
@@ -464,6 +466,23 @@ export default function BodyProgressScreen() {
           </View>
           <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground }])}>
             {tx('تقدير تقريبي من قياسات الوزن المسجلة، وليس موعدًا مضمونًا.')}
+          </Text>
+        </Card>
+      ) : null}
+      {measurementProgress ? (
+        <Card style={logicalStyle([styles.addCard, { backgroundColor: colors.secondary }])}>
+          <View style={logicalStyle(styles.sectionHeading)}>
+            <Feather name="trending-down" size={18} color={colors.protein} />
+            <Text style={logicalStyle([styles.helperText, { color: colors.secondaryForeground }])}>
+              {tx(
+                'الميزان شبه ثابت في قراءاتك، لكن قياس {0} انخفض {1} سم. هذا تقدم يستحق ملاحظته.',
+                tx(measurementProgress.measurements[0].labelAr),
+                measurementProgress.measurements[0].centimeters,
+              )}
+            </Text>
+          </View>
+          <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground }])}>
+            {tx('استندت المقارنة إلى 3 قراءات وزن أو أكثر وقياسين يفصل بينهما أسبوع على الأقل.')}
           </Text>
         </Card>
       ) : null}

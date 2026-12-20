@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppText as Text } from '@/components/AppTypography';
 import {
   Alert,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -41,6 +42,7 @@ import {
   isPersonalProfile,
   type NutritionEstimate,
 } from '@/lib/nutrition-calculations';
+import { allergyLabel, type FoodAllergyKey } from '@/lib/allergy-filter';
 import { RemoteContentCard } from '@/components/RemoteContentCard';
 import { MeasurementGuide } from '@/components/MeasurementGuide';
 import { BmiInterpretation } from '@/components/BmiInterpretation';
@@ -69,17 +71,37 @@ const THEME_OPTIONS: { id: ThemeChoice; title: string; note?: string }[] = [
   { id: 'citrusPulse', title: 'نبض الحمضيات', note: 'ليموني حيوي مع درجات غابة عميقة' },
   { id: 'obsidian', title: 'أسود سبج', note: 'أسود حقيقي بلمسات فضية هادئة' },
   { id: 'rosewood', title: 'خشب الورد', note: 'وردي توتي عميق ولمسات دافئة' },
+  { id: 'emeraldCalm', title: 'أخضر زمردي هادئ', note: 'أخضر طبيعي ودرجات مريحة للعين' },
+  { id: 'midnightOcean', title: 'أزرق ليلي', note: 'أزرق بحري هادئ وواضح' },
+  { id: 'desertSand', title: 'رملي دافئ', note: 'درجات رملية عربية هادئة' },
 ];
+
+const FLEXIBLE_DAY_OPTIONS = [
+  { day: 6, label: 'السبت' },
+  { day: 0, label: 'الأحد' },
+  { day: 1, label: 'الاثنين' },
+  { day: 2, label: 'الثلاثاء' },
+  { day: 3, label: 'الأربعاء' },
+  { day: 4, label: 'الخميس' },
+  { day: 5, label: 'الجمعة' },
+];
+const ALLERGY_OPTIONS: FoodAllergyKey[] = ['gluten', 'wheat', 'dairy', 'nuts'];
 
 function translatedThemeTitle(option: (typeof THEME_OPTIONS)[number]) {
   if (option.id === 'obsidian') return tx('أسود سبج');
   if (option.id === 'rosewood') return tx('خشب الورد');
+  if (option.id === 'emeraldCalm') return tx('أخضر زمردي هادئ');
+  if (option.id === 'midnightOcean') return tx('أزرق ليلي');
+  if (option.id === 'desertSand') return tx('رملي دافئ');
   return tx(option.title);
 }
 
 function translatedThemeNote(option: (typeof THEME_OPTIONS)[number]) {
   if (option.id === 'obsidian') return tx('أسود حقيقي بلمسات فضية هادئة');
   if (option.id === 'rosewood') return tx('وردي توتي عميق ولمسات دافئة');
+  if (option.id === 'emeraldCalm') return tx('أخضر طبيعي ودرجات مريحة للعين');
+  if (option.id === 'midnightOcean') return tx('أزرق بحري هادئ وواضح');
+  if (option.id === 'desertSand') return tx('درجات رملية عربية هادئة');
   return option.note ? tx(option.note) : '';
 }
 
@@ -204,6 +226,7 @@ export default function ProgressScreen() {
     addWater,
     setWaterGoal,
     personalProfile,
+    updatePersonalProfile,
     syncStatus,
     syncFailureStage,
     retrySync,
@@ -211,7 +234,7 @@ export default function ProgressScreen() {
   const { isSignedIn, userId } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
-  const [calories, setCalories] = useState(`${calculateMacroCalories(goals)}`);
+  const [calories, setCalories] = useState(`${goals.calories}`);
   const [proteinGoal, setProteinGoal] = useState(`${goals.protein}`);
   const [carbsGoal, setCarbsGoal] = useState(`${goals.carbs}`);
   const [fatGoal, setFatGoal] = useState(`${goals.fat}`);
@@ -239,6 +262,41 @@ export default function ProgressScreen() {
   const [accountDeleteBusy, setAccountDeleteBusy] = useState(false);
   const [accountDeleteError, setAccountDeleteError] = useState('');
   const currentWater = waterLogs[todayKey()] ?? 0;
+  const flexibleCalories = personalProfile?.flexibleCalories ?? { days: [], extraCalories: 200 as const };
+  const allergies = personalProfile?.allergies ?? [];
+  const toggleAllergy = (allergy: FoodAllergyKey) => {
+    if (!personalProfile) {
+      router.push('/profile-setup');
+      return;
+    }
+    const next = allergies.includes(allergy)
+      ? allergies.filter((value) => value !== allergy)
+      : [...allergies, allergy];
+    updatePersonalProfile({ ...personalProfile, allergies: next });
+  };
+  const saveFlexibleCalories = (next: { days: number[]; extraCalories: 100 | 200 | 300 }) => {
+    if (!personalProfile) {
+      router.push('/profile-setup');
+      return;
+    }
+    updatePersonalProfile({ ...personalProfile, flexibleCalories: next });
+  };
+  const toggleFlexibleDay = (day: number) => {
+    if (!personalProfile) {
+      router.push('/profile-setup');
+      return;
+    }
+    const selected = flexibleCalories.days.includes(day);
+    if (!selected && flexibleCalories.days.length >= 3) {
+      setSavedNotice(tx('يمكن اختيار 3 أيام مرنة كحد أقصى.'));
+      return;
+    }
+    const days = selected
+      ? flexibleCalories.days.filter((value) => value !== day)
+      : [...flexibleCalories.days, day].sort((a, b) => a - b);
+    saveFlexibleCalories({ ...flexibleCalories, days });
+    setSavedNotice(tx('تم حفظ توزيع السعرات المرن.'));
+  };
   const scrollRef = useRef<any>(null);
   const sectionY = useRef<Record<'weight' | 'water' | 'goals', number>>({ weight: 0, water: 0, goals: 0 });
   const accountDeleteBusyRef = useRef(false);
@@ -376,7 +434,7 @@ export default function ProgressScreen() {
 
   useEffect(() => {
     if (!ready) return;
-    setCalories(`${calculateMacroCalories(goals)}`);
+    setCalories(`${goals.calories}`);
     setProteinGoal(`${goals.protein}`);
     setCarbsGoal(`${goals.carbs}`);
     setFatGoal(`${goals.fat}`);
@@ -469,33 +527,19 @@ export default function ProgressScreen() {
   };
 
   const updateGoalMacro = (key: 'protein' | 'carbs' | 'fat', value: string) => {
-    const next = { protein: proteinGoal, carbs: carbsGoal, fat: fatGoal, [key]: value };
     if (key === 'protein') setProteinGoal(value);
     if (key === 'carbs') setCarbsGoal(value);
     if (key === 'fat') setFatGoal(value);
-    const values = [next.protein, next.carbs, next.fat].map(parseDecimalInput);
-    if (values.some((item) => item === null || item < 0)) {
-      setCalories('');
-      return;
-    }
-    setCalories(String(calculateMacroCalories({
-      protein: values[0]!,
-      carbs: values[1]!,
-      fat: values[2]!,
-    })));
   };
 
   const saveNutritionGoals = () => {
     const values = [proteinGoal, carbsGoal, fatGoal].map((raw) => parseDecimalInput(raw) ?? Number.NaN);
-    if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000)) {
+    const calorieGoal = parseDecimalInput(calories) ?? Number.NaN;
+    if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 10000) ||
+      !Number.isFinite(calorieGoal) || calorieGoal <= 0 || calorieGoal > 10000) {
       reportInvalid('goals', tx('تحقق من الأرقام'), tx('أدخل أهدافًا أكبر من صفر وأقل من 10000.'));
       return;
     }
-    const calorieGoal = calculateMacroCalories({
-      protein: values[0],
-      carbs: values[1],
-      fat: values[2],
-    });
     setInputError(null);
     updateGoals({
       calories: calorieGoal,
@@ -513,6 +557,17 @@ export default function ProgressScreen() {
   };
 
   const waterProgress = Math.min(currentWater / Math.max(waterGoal, 1), 1);
+  const macroValues = [proteinGoal, carbsGoal, fatGoal].map((value) => parseDecimalInput(value));
+  const macroEnergy = macroValues.every((value) => value !== null && Number.isFinite(value) && value > 0)
+    ? calculateMacroCalories({ protein: macroValues[0]!, carbs: macroValues[1]!, fat: macroValues[2]! })
+    : 0;
+  const macroPercentages = macroEnergy > 0
+    ? {
+        protein: Math.round((macroValues[0]! * 4 / macroEnergy) * 100),
+        carbs: Math.round((macroValues[1]! * 4 / macroEnergy) * 100),
+        fat: Math.round((macroValues[2]! * 9 / macroEnergy) * 100),
+      }
+    : null;
   const bodyFields = [
     { label: tx('محيط الخصر (سم)'), value: waist, change: setWaist },
     { label: tx('محيط الورك (سم)'), value: hips, change: setHips },
@@ -597,6 +652,46 @@ export default function ProgressScreen() {
         <Feather name={i18n.forwardIcon} size={18} color={colors.mutedForeground} />
       </Pressable>
       <UpdateBanner />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tx('تصدير تقرير التقدم PDF')}
+        onPress={() => router.push('/progress-report')}
+        testID="open-progress-report"
+        style={logicalStyle(({ pressed }) => [
+          styles.reportShortcut,
+          { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.78 : 1 },
+        ])}
+      >
+        <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.accent }])}>
+          <Feather name="file-text" size={18} color={colors.accentForeground} />
+        </View>
+        <View style={logicalStyle(styles.headerCopy)}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('تقرير التقدم PDF')}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('شارك ملخص وجباتك وتمارينك ووزنك دون بيانات حسابك.')}</Text>
+        </View>
+        <Feather name="chevron-left" size={18} color={colors.mutedForeground} />
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tx('النسخة الاحتياطية لبياناتي')}
+        onPress={() => router.push('/data-backup')}
+        testID="open-data-backup"
+        style={logicalStyle(({ pressed }) => [
+          styles.reportShortcut,
+          { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.78 : 1 },
+        ])}
+      >
+        <View style={logicalStyle([styles.headerIcon, { backgroundColor: colors.secondary }])}>
+          <Feather name="archive" size={18} color={colors.secondaryForeground} />
+        </View>
+        <View style={logicalStyle(styles.headerCopy)}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('النسخة الاحتياطية لبياناتي')}</Text>
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('احفظ ملفًا أو استعد نسخة سابقة بعد مراجعتها.')}</Text>
+        </View>
+        <Feather name="chevron-left" size={18} color={colors.mutedForeground} />
+      </Pressable>
 
       <Card style={logicalStyle({ gap: 13 })}>
         <View style={logicalStyle(styles.cardHeader)}>
@@ -1303,19 +1398,178 @@ export default function ProgressScreen() {
           <Field
             label={tx('السعرات')}
             value={calories}
-            editable={false}
-            hint={tx('تُحسب تلقائيًا من البروتين والكربوهيدرات والدهون.')}
+            onChangeText={setCalories}
+            keyboardType="number-pad"
+            hint={tx('أدخل هدف السعرات بنفسك.')}
             testID="goal-calories"
           />
           <Field label={tx('البروتين (غ)')} value={proteinGoal} onChangeText={(value) => updateGoalMacro('protein', value)} keyboardType="number-pad" testID="goal-protein" />
           <Field label={tx('الكربوهيدرات (غ)')} value={carbsGoal} onChangeText={(value) => updateGoalMacro('carbs', value)} keyboardType="number-pad" testID="goal-carbs" />
           <Field label={tx('الدهون (غ)')} value={fatGoal} onChangeText={(value) => updateGoalMacro('fat', value)} keyboardType="number-pad" testID="goal-fat" />
         </View>
+        {macroPercentages ? (
+          <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+            {tx('توزيع طاقة الماكروز: بروتين {0}% · كربوهيدرات {1}% · دهون {2}%.', macroPercentages.protein, macroPercentages.carbs, macroPercentages.fat)}
+          </Text>
+        ) : null}
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('السعرات والماكروز أهداف مستقلة؛ قد يختلف مجموع طاقة الماكروز عن هدف السعرات الذي أدخلته.')}
+        </Text>
         <ActionButton title={tx('حفظ الأهداف')} onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
         {inputError?.section === 'goals' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="goals-input-error">{inputError.message}</Text> : null}
         {savedNotice ? <Text style={logicalStyle([styles.notice, { color: colors.accentForeground }])}>{savedNotice}</Text> : null}
       </Card>
       </View>
+
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <SectionTitle>{tx('توزيع مرن للسعرات')}</SectionTitle>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('اختر حتى 3 أيام بميزانية أعلى. يعيد التطبيق توزيع السعرات على بقية الأسبوع ليبقى مجموع الأسبوع كما هو.')}
+        </Text>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 })}>
+          {FLEXIBLE_DAY_OPTIONS.map(({ day, label }) => {
+            const selected = flexibleCalories.days.includes(day);
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => toggleFlexibleDay(day)}
+                style={logicalStyle({
+                  borderWidth: 1,
+                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.primary : colors.card,
+                  borderRadius: 12,
+                  paddingHorizontal: 11,
+                  paddingVertical: 9,
+                })}
+                testID={`flexible-calorie-day-${day}`}
+              >
+                <Text style={logicalStyle({ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 12, fontWeight: '700' })}>
+                  {tx(label)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.foreground, textAlign: 'right' }])}>
+          {tx('الزيادة في اليوم المرن')}
+        </Text>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', gap: 8 })}>
+          {([100, 200, 300] as const).map((amount) => {
+            const selected = flexibleCalories.extraCalories === amount;
+            return (
+              <Pressable
+                key={amount}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => saveFlexibleCalories({ ...flexibleCalories, extraCalories: amount })}
+                style={logicalStyle({
+                  borderWidth: 1,
+                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.secondary : colors.card,
+                  borderRadius: 12,
+                  paddingHorizontal: 13,
+                  paddingVertical: 9,
+                })}
+                testID={`flexible-calorie-amount-${amount}`}
+              >
+                <Text style={logicalStyle({ color: selected ? colors.primary : colors.foreground, fontSize: 12, fontWeight: '700' })}>
+                  +{amount} {tx('سعرة')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {flexibleCalories.days.length
+            ? tx('تم حفظ اختيارك. هذه الميزة تغيّر التوزيع اليومي فقط ولا تغيّر أهداف المغذيات أو مجموع السعرات الأسبوعي.')
+            : tx('لا توجد أيام مرنة محددة؛ سيبقى هدفك اليومي متساويًا طوال الأسبوع.')}
+        </Text>
+      </Card>
+
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <SectionTitle>{tx('الفيتامينات والمعادن')}</SectionTitle>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('اختياري ومقفول افتراضيًا. يعرض القيم المتوفرة فقط، ولا يحوّل البيانات الناقصة إلى صفر. المراجع عامة للبالغين وليست توصية شخصية.')}
+        </Text>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 })}>
+          <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '700', textAlign: 'right', flex: 1 })}>
+            {tx('إظهار الفيتامينات والمعادن')}
+          </Text>
+          <Switch
+            accessibilityLabel={tx('إظهار الفيتامينات والمعادن')}
+            value={personalProfile?.showVitaminsAndMinerals === true}
+            onValueChange={(enabled) => {
+              if (!personalProfile) {
+                router.push('/profile-setup');
+                return;
+              }
+              updatePersonalProfile({ ...personalProfile, showVitaminsAndMinerals: enabled });
+            }}
+            trackColor={{ false: colors.muted, true: colors.primary }}
+            thumbColor={colors.card}
+            testID="toggle-vitamins-and-minerals"
+          />
+        </View>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL('https://www.fda.gov/media/135621/download').catch(() => {})}
+          style={logicalStyle({ alignSelf: 'flex-end', paddingVertical: 5 })}
+          testID="vitamin-daily-values-source"
+        >
+          <Text style={logicalStyle({ color: colors.primary, fontSize: 12, fontWeight: '700', textAlign: 'right' })}>
+            {tx('مصدر القيم المرجعية: FDA')}
+          </Text>
+        </Pressable>
+      </Card>
+
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <SectionTitle>{tx('استبعاد مسببات الحساسية')}</SectionTitle>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('تُستبعد الاقتراحات التي يظهر اسم مكوّنها بوضوح ضمن اختيارك. هذا الفلتر لا يضمن السلامة ولا يكشف التلوث العرضي؛ راجع الملصق دائمًا.')}
+        </Text>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 })}>
+          {ALLERGY_OPTIONS.map((allergy) => {
+            const selected = allergies.includes(allergy);
+            return (
+              <Pressable
+                key={allergy}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => toggleAllergy(allergy)}
+                style={logicalStyle({
+                  borderWidth: 1,
+                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.secondary : colors.card,
+                  borderRadius: 12,
+                  paddingHorizontal: 11,
+                  paddingVertical: 9,
+                })}
+                testID={`allergy-filter-${allergy}`}
+              >
+                <Text style={logicalStyle({ color: selected ? colors.primary : colors.foreground, fontSize: 12, fontWeight: '700' })}>
+                  {tx(allergyLabel(allergy))}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
+
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <SectionTitle>{tx('مؤقّت الصيام المتقطع')}</SectionTitle>
+        <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
+          {tx('ابدأ مؤقّتًا اختياريًا من 12/12 أو 14/10 أو 16/8، مع إمكانية تخصيص الساعات.')}
+        </Text>
+        <ActionButton
+          title={tx('فتح مؤقّت الصيام')}
+          secondary
+          onPress={() => router.push('/fasting')}
+          icon={<Feather name="clock" size={17} color={colors.secondaryForeground} />}
+          testID="open-fasting-timer"
+        />
+      </Card>
 
       <Card style={logicalStyle(styles.photoProgressCard)}>
         <View style={logicalStyle(styles.cardHeader)}>
@@ -1388,6 +1642,7 @@ const styles = StyleSheet.create({
   summaryEdit: { flexDirection: 'row-reverse', alignItems: 'center', gap: 3 },
   summaryEditText: { fontSize: 10.5, fontWeight: '800' },
   cardHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11 },
+  reportShortcut: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, borderWidth: 1, borderRadius: 18, padding: 13 },
   headerIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   headerCopy: { alignItems: 'flex-end', gap: 3, flex: 1 },
   cardTitle: { fontSize: 16, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' },

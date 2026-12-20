@@ -4,10 +4,11 @@ import { Feather } from '@/components/SafeFeather';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Keyboard, Platform, Pressable, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Keyboard, Platform, Pressable, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMacro, type Goals } from '@/context/MacroContext';
+import { AppText as Text, AppTextInput } from '@/components/AppTypography';
 import {
   bmiCategory,
   bmiExplanation,
@@ -89,7 +90,7 @@ function FormField({
   return (
     <View style={logicalStyle(styles.fieldWrap)}>
       <Text style={logicalStyle(styles.fieldLabel)}>{label}</Text>
-      <TextInput
+      <AppTextInput
         value={value}
         onChangeText={onChangeText}
         editable={editable}
@@ -126,9 +127,36 @@ export default function ProfileSetupScreen() {
   const [protein, setProtein] = useState(String(goals.protein));
   const [carbs, setCarbs] = useState(String(goals.carbs));
   const [fat, setFat] = useState(String(goals.fat));
+  const [planStage, setPlanStage] = useState<'editing' | 'calculating' | 'ready'>('editing');
+  const [planMessageIndex, setPlanMessageIndex] = useState(0);
+  const [readyGoals, setReadyGoals] = useState<Goals | null>(null);
+  const messageOpacity = useRef(new Animated.Value(1)).current;
+  const planMessages = [
+    tx('جارٍ تحليل بياناتك…'),
+    tx('نحسب لك سعراتك والماكروز المناسبة لهدفك…'),
+    tx('خطتك الشخصية جاهزة!'),
+  ];
   const [targetsEdited, setTargetsEdited] = useState(
     Boolean(personalProfile) || goals.calories !== 2000 || goals.protein !== 130 || goals.carbs !== 220 || goals.fat !== 65,
   );
+
+  useEffect(() => {
+    if (planStage !== 'calculating') return;
+    messageOpacity.setValue(0);
+    Animated.timing(messageOpacity, {
+      toValue: 1,
+      duration: 280,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+    const timer = setTimeout(() => {
+      if (planMessageIndex >= planMessages.length - 1) {
+        setPlanStage('ready');
+      } else {
+        setPlanMessageIndex((index) => index + 1);
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [messageOpacity, planMessageIndex, planMessages.length, planStage]);
 
   const numericAge = parseDecimalInput(age) ?? Number.NaN;
   const numericHeight = parseDecimalInput(heightCm) ?? Number.NaN;
@@ -217,6 +245,12 @@ export default function ProfileSetupScreen() {
     };
     savePersonalProfile(draftProfile, nextGoals);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!personalProfile && params.returnTo !== 'profile') {
+      setReadyGoals(nextGoals);
+      setPlanMessageIndex(0);
+      setPlanStage('calculating');
+      return;
+    }
     router.replace(params.returnTo === 'profile' ? '/(tabs)/profile' : '/(tabs)');
   };
 
@@ -252,6 +286,56 @@ export default function ProfileSetupScreen() {
   const topInset = Platform.OS === 'web' ? 20 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 24 : insets.bottom;
   const title = personalProfile ? tx('ملفك الصحي') : tx('خلّنا نضبط أهدافك');
+  const destination = params.returnTo === 'profile' ? '/(tabs)/profile' : '/(tabs)';
+
+  if (planStage !== 'editing') {
+    const shownGoals = readyGoals ?? goals;
+    return (
+      <View style={logicalStyle([styles.screen, { backgroundColor: C.background, paddingTop: topInset, paddingBottom: bottomInset }])}>
+        <StatusBar barStyle="dark-content" backgroundColor={C.background} />
+        <View style={logicalStyle(styles.planReveal)}>
+          {planStage === 'calculating' ? (
+            <>
+              <ActivityIndicator color={C.green} size="large" />
+              <Animated.View style={logicalStyle({ opacity: messageOpacity })}>
+                <Text accessibilityLiveRegion="polite" style={logicalStyle(styles.planMessage)}>
+                  {planMessages[planMessageIndex]}
+                </Text>
+              </Animated.View>
+            </>
+          ) : (
+            <View style={logicalStyle(styles.planReadyCard)} testID="profile-plan-ready">
+              <Text accessibilityRole="header" style={logicalStyle(styles.planReadyTitle)}>{tx('خطتك الشخصية جاهزة!')}</Text>
+              <Text style={logicalStyle(styles.planReadyIntro)}>{tx('هذه أهداف يومية أولية يمكنك تعديلها لاحقًا.')}</Text>
+              <View style={logicalStyle(styles.planGoals)}>
+                {([
+                  [tx('السعرات'), `${shownGoals.calories.toLocaleString(uiLocale())} ${tx('سعرة')}`],
+                  [tx('البروتين'), `${shownGoals.protein} ${tx('غ')}`],
+                  [tx('الكربوهيدرات'), `${shownGoals.carbs} ${tx('غ')}`],
+                  [tx('الدهون'), `${shownGoals.fat} ${tx('غ')}`],
+                ] as const).map(([label, value]) => (
+                  <View key={label} style={logicalStyle(styles.planGoalRow)}>
+                    <Text style={logicalStyle(styles.planGoalValue)}>{value}</Text>
+                    <Text style={logicalStyle(styles.planGoalLabel)}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={logicalStyle(styles.planDisclaimer)}>{tx('التقدير إرشادي وليس تشخيصًا طبيًا؛ عدّل الأهداف حسب ما يناسبك.')}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.replace(destination)}
+                style={logicalStyle(styles.planStartButton)}
+                testID="start-first-day"
+              >
+                <Text style={logicalStyle(styles.planStartText)}>{tx('ابدأ يومك الأول')}</Text>
+                <Feather name="arrow-left" size={19} color={C.paper} />
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={logicalStyle([styles.screen, { backgroundColor: C.background, paddingTop: topInset }])}>
@@ -509,6 +593,18 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  planReveal: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, gap: 24 },
+  planMessage: { color: C.ink, fontSize: 20, lineHeight: 30, fontWeight: '800', textAlign: 'center', writingDirection: 'rtl' },
+  planReadyCard: { width: '100%', borderRadius: 24, borderWidth: 1, borderColor: C.border, backgroundColor: C.paper, padding: 18, gap: 14 },
+  planReadyTitle: { color: C.ink, fontSize: 22, fontWeight: '900', textAlign: 'right', writingDirection: 'rtl' },
+  planReadyIntro: { color: C.secondary, fontSize: 12, lineHeight: 19, textAlign: 'right', writingDirection: 'rtl' },
+  planGoals: { gap: 8 },
+  planGoalRow: { minHeight: 42, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 3 },
+  planGoalLabel: { color: C.secondary, fontSize: 12, textAlign: 'right', writingDirection: 'rtl' },
+  planGoalValue: { color: C.ink, fontSize: 15, fontWeight: '800', textAlign: 'left' },
+  planDisclaimer: { color: C.secondary, fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
+  planStartButton: { minHeight: 52, borderRadius: 16, backgroundColor: C.green, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  planStartText: { color: C.paper, fontSize: 14, fontWeight: '900', textAlign: 'center' },
   topbar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 7 },
   iconButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21 },
   brand: { color: C.green, fontSize: 18, fontWeight: '900', letterSpacing: 0.2 },

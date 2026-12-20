@@ -1,17 +1,107 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import type { Server } from "node:http";
 import express from "express";
 import { AnalyzeFoodNutritionResponse } from "@workspace/api-zod";
 import router from "../src/routes/food-nutrition";
 import { setResponse, setResponses, callCount, lastRequest } from "./fixtures/food-nutrition-ai";
-import { productWebSearchCalls, setProductWebSources } from "./fixtures/product-web-connectors";
 import {
   buildProductWebQueries,
   normalizeProductWebSources,
   nutritionFromWebEvidence,
-  searchProductWeb,
+  searchProductWithGemini,
+  setProductSearchFetcherForTests,
 } from "../src/lib/product-web-search";
+import {
+  makeVerifiedProductKey,
+  normalizeProductBarcode,
+  type VerifiedFoodProductConfirmation,
+} from "../src/lib/verified-food-products";
+import {
+  createFoodConfirmationToken,
+  verifyFoodConfirmationToken,
+} from "../src/lib/verified-food-confirmation-token";
+
+type GeminiNutrition = {
+  productMatch: 'exact' | 'uncertain' | 'no_match';
+  productName: string;
+  brand: string;
+  packageSize: string;
+  barcode: string;
+  sourceUrl: string;
+  basisAmount: number | null;
+  basisUnit: 'g' | 'ml';
+  calories: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  fiber: number | null;
+  sugar: number | null;
+  sodium: number | null;
+  potassium: number | null;
+};
+
+let productSearchCalls: Array<{ url: string; headers: HeadersInit; body: Record<string, unknown> }> = [];
+
+function setGeminiProductResponse(
+  nutrition: GeminiNutrition,
+  title = nutrition.productName || 'Product source',
+  url = nutrition.sourceUrl || 'https://foods.example.test/product',
+) {
+  productSearchCalls = [];
+  setProductSearchFetcherForTests(async (input, init) => {
+    let body: Record<string, unknown> = {};
+    try {
+      body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+    } catch {}
+    productSearchCalls.push({
+      url: String(input),
+      headers: init?.headers as HeadersInit,
+      body,
+    });
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: { parts: [{ text: JSON.stringify(nutrition) }] },
+        groundingMetadata: {
+          groundingChunks: url ? [{ web: { title, uri: url } }] : [],
+        },
+      }],
+      usageMetadata: { promptTokenCount: 25, candidatesTokenCount: 36 },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+}
+
+const noMatchNutrition: GeminiNutrition = {
+  productMatch: 'uncertain',
+  productName: '',
+  brand: '',
+  packageSize: '',
+  barcode: '',
+  sourceUrl: '',
+  basisAmount: null,
+  basisUnit: 'g',
+  calories: null,
+  protein: null,
+  carbs: null,
+  fat: null,
+  fiber: null,
+  sugar: null,
+  sodium: null,
+  potassium: null,
+};
+
+function exactNutrition(input: Partial<GeminiNutrition> & Pick<GeminiNutrition, 'productName' | 'brand' | 'packageSize' | 'sourceUrl' | 'basisAmount' | 'basisUnit' | 'calories' | 'protein' | 'carbs' | 'fat'>): GeminiNutrition {
+  return {
+    ...noMatchNutrition,
+    ...input,
+    productMatch: 'exact',
+    barcode: input.barcode ?? '',
+    fiber: input.fiber ?? null,
+    sugar: input.sugar ?? null,
+    sodium: input.sodium ?? null,
+    potassium: input.potassium ?? null,
+  };
+}
 
 const valid = {
   status: "ready",
@@ -32,6 +122,8 @@ let url: string;
 let requestId = 0;
 
 before(async () => {
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+  process.env.SESSION_SECRET = 'test-only-food-confirmation-secret';
   const app = express();
   // Test-only proxy setting gives each case its own rate-limit bucket.
   app.set("trust proxy", true);
@@ -47,6 +139,10 @@ before(async () => {
   const address = server.address();
   assert(address && typeof address === "object");
   url = `http://127.0.0.1:${address.port}/openai/food-nutrition`;
+});
+
+beforeEach(() => {
+  setGeminiProductResponse(noMatchNutrition, '', '');
 });
 after(() => new Promise<void>((resolve, reject) => {
   server.close((error) => error ? reject(error) : resolve());
@@ -150,7 +246,6 @@ test("front-only product photos return identity but never AI-generated nutrition
 });
 
 test('one automatic product photo never accepts AI-only macros before web verification', async () => {
-  setProductWebSources([]);
   const response = await analyzeAutoPhoto({
     ...valid,
     productName: 'U Pro protein milk',
@@ -166,7 +261,7 @@ test('one automatic product photo never accepts AI-only macros before web verifi
   assert.equal(body.productName, 'U Pro protein milk');
   assert.equal(body.sourceType, 'unknown');
   for (const key of ['calories', 'protein', 'carbs', 'fat']) assert.equal(body[key], null);
-  assert(productWebSearchCalls.length > 0);
+  assert(productSearchCalls.length > 0);
   const request = lastRequest as { messages: Array<{ role: string; content: unknown }> };
   assert.match(String(request.messages[0]?.content), /اقرأ العلامة التجارية حرفيًا من الشعار أو النص الظاهر/);
   assert.match(String(request.messages[0]?.content), /لا تستنتج الشركة من فئة المنتج/);
@@ -274,11 +369,7 @@ test('product web facts require exact matching source and verbatim evidence', ()
 });
 
 test('product web search uses independent queries and the package language', async () => {
-  setProductWebSources([{
-    title: 'Unrelated Flatbread',
-    url: 'https://foods.example.test/unrelated-flatbread',
-    snippets: ['Calories 210 kcal. Protein 7 g. Carbohydrates 41 g. Fat 2 g. Serving size 100 g.'],
-  }]);
+  setGeminiProductResponse(noMatchNutrition);
   const queries = buildProductWebQueries('Protein Flatbreads Plain Multiseed', 'beFIT', 'ar');
   assert.equal(queries.length, 3);
   assert.equal(queries[0].searchLanguage, 'en');
@@ -287,12 +378,14 @@ test('product web search uses independent queries and the package language', asy
   assert.equal(queries[2].searchLanguage, 'ar');
   assert.match(queries[2].query, /القيم الغذائية/);
 
-  await searchProductWeb('Protein Flatbreads Plain Multiseed', 'beFIT', 'ar');
-  assert.equal(productWebSearchCalls.length, 3);
-  assert.deepEqual(productWebSearchCalls.map((call) => call.searchLanguage), ['en', 'en', 'ar']);
-  assert.match(productWebSearchCalls[0].query, /nutrition facts/i);
-  assert.match(productWebSearchCalls[2].query, /القيم الغذائية/);
-  setProductWebSources([]);
+  const result = await searchProductWithGemini('Protein Flatbreads Plain Multiseed', 'beFIT', 'ar');
+  assert.equal(result.nutrition, null);
+  assert.equal(productSearchCalls.length, 1);
+  assert.match(productSearchCalls[0].url, /gemini-4-hydrogen:generateContent/);
+  assert.deepEqual(productSearchCalls[0].body.tools, [{ google_search: {} }]);
+  const headers = new Headers(productSearchCalls[0].headers);
+  assert.equal(headers.get('x-goog-api-key'), 'test-gemini-key');
+  assert.match(JSON.stringify(productSearchCalls[0].body), /القيم الغذائية/);
 });
 
 test('web evidence matches singular product terms but rejects a different flavor', () => {
@@ -329,14 +422,15 @@ test('web evidence matches singular product terms but rejects a different flavor
   );
 });
 
-test('corrected product names can run a web search without sending the photos again', async () => {
+test('grounded nutrition requires the exact package, cited page, and requested barcode', async () => {
   const productName = 'NorthStar Clear Protein Cocoa Drink';
   const brand = 'NorthStar';
   const sourceUrl = 'https://foods.example.test/northstar-clear-cocoa';
-  const snippet = 'Serving size 250 ml. Calories 120 kcal. Protein 20 g. Carbohydrates 5 g. Total Fat 2 g.';
-  setProductWebSources([{ title: productName, url: sourceUrl, snippets: [snippet] }]);
-  setResponse({
-    productMatch: 'exact',
+  const response = exactNutrition({
+    productName,
+    brand,
+    packageSize: '250 ml',
+    barcode: '12345678',
     sourceUrl,
     basisAmount: 250,
     basisUnit: 'ml',
@@ -344,14 +438,83 @@ test('corrected product names can run a web search without sending the photos ag
     protein: 20,
     carbs: 5,
     fat: 2,
-    evidence: {
-      basis: 'Serving size 250 ml',
-      calories: 'Calories 120 kcal',
-      protein: 'Protein 20 g',
-      carbs: 'Carbohydrates 5 g',
-      fat: 'Total Fat 2 g',
-    },
   });
+  setGeminiProductResponse(response, productName, sourceUrl);
+  const exactMatch = await searchProductWithGemini(productName, brand, 'en', {
+    packageSize: '250ml',
+    barcode: '12345678',
+  });
+  assert.equal(exactMatch.nutrition?.calories, 48);
+  assert.equal(exactMatch.nutrition?.sourceUrl, sourceUrl);
+  assert.equal(exactMatch.nutrition?.packageSize, '250 ml');
+
+  setGeminiProductResponse(response, productName, sourceUrl);
+  const wrongPackage = await searchProductWithGemini(productName, brand, 'en', {
+    packageSize: '330 ml',
+    barcode: '12345678',
+  });
+  assert.equal(wrongPackage.nutrition, null);
+
+  setGeminiProductResponse(response, productName, sourceUrl);
+  const wrongBarcode = await searchProductWithGemini(productName, brand, 'en', {
+    packageSize: '250 ml',
+    barcode: '87654321',
+  });
+  assert.equal(wrongBarcode.nutrition, null);
+});
+
+test('verified product keys use barcodes or exact name, brand, and package size', () => {
+  assert.equal(normalizeProductBarcode('12-345678'), '12345678');
+  assert.equal(normalizeProductBarcode('12345'), undefined);
+  assert.equal(
+    makeVerifiedProductKey({ productName: 'NorthStar Cocoa', brand: 'NorthStar', packageSize: '250 ml' }),
+    makeVerifiedProductKey({ productName: 'northstar cocoa', brand: 'northstar', packageSize: '250ml' }),
+  );
+  assert.equal(makeVerifiedProductKey({ productName: 'NorthStar Cocoa', brand: 'NorthStar' }), null);
+  assert.equal(
+    makeVerifiedProductKey({ productName: 'Anything', brand: '', barcode: '12345678' }),
+    'barcode:12345678',
+  );
+});
+
+test('the server confirmation token prevents changing nutrition before shared-cache save', () => {
+  const confirmed: VerifiedFoodProductConfirmation = {
+    productName: 'NorthStar Clear Protein Cocoa Drink',
+    brand: 'NorthStar',
+    barcode: '12345678',
+    packageSize: '250 ml',
+    basis: '100ml',
+    calories: 48,
+    protein: 8,
+    carbs: 2,
+    fat: 0.8,
+    sourceType: 'web',
+    sourceId: 'NorthStar Nutrition',
+    sourceUrl: 'https://foods.example.test/northstar-clear-cocoa',
+  };
+  const token = createFoodConfirmationToken(confirmed);
+  assert.ok(token);
+  assert.equal(verifyFoodConfirmationToken(token, confirmed), true);
+  assert.equal(verifyFoodConfirmationToken(token, { ...confirmed, calories: 49 }), false);
+  assert.equal(verifyFoodConfirmationToken(`${token}tampered`, confirmed), false);
+});
+
+test('corrected product names can run a web search without sending the photos again', async () => {
+  const productName = 'NorthStar Clear Protein Cocoa Drink';
+  const brand = 'NorthStar';
+  const sourceUrl = 'https://foods.example.test/northstar-clear-cocoa';
+  setGeminiProductResponse(exactNutrition({
+    productName,
+    brand,
+    packageSize: '250 ml',
+    sourceUrl,
+    basisAmount: 250,
+    basisUnit: 'ml',
+    calories: 120,
+    protein: 20,
+    carbs: 5,
+    fat: 2,
+  }), productName, sourceUrl);
   const before = callCount;
   const response = await searchProductByName(productName, brand);
   assert.equal(response.status, 200);
@@ -363,37 +526,37 @@ test('corrected product names can run a web search without sending the photos ag
   assert.equal(body.basis, '100ml');
   assert.equal(body.calories, 48);
   assert.equal(body.protein, 8);
-  assert.equal(callCount, before + 1);
-  assert.equal(productWebSearchCalls.length, 1);
-  setProductWebSources([]);
+  assert.equal(callCount, before);
+  assert.equal(productSearchCalls.length, 1);
 });
 
 test('matched web source can supply complete values with the cited link', async () => {
   const name = 'Arctic Plain Greek Yogurt';
   const brand = 'Arctic';
   const sourceUrl = 'https://foods.example.test/arctic-plain-greek-yogurt';
-  const snippet = 'Serving size 150 g. Calories 120 kcal. Protein 15 g. Carbohydrates 8 g. Fat 2 g.';
-  setProductWebSources([{ title: 'Arctic Plain Greek Yogurt', url: sourceUrl, snippets: [snippet] }]);
-  setResponses([
-    { ...valid, status: 'needs_details', productName: name, brand, sourceType: 'unknown', calories: null, protein: null, carbs: null, fat: null },
-    {
-      productMatch: 'exact',
-      sourceUrl,
-      basisAmount: 150,
-      basisUnit: 'g',
-      calories: 120,
-      protein: 15,
-      carbs: 8,
-      fat: 2,
-      evidence: {
-        basis: 'Serving size 150 g',
-        calories: 'Calories 120 kcal',
-        protein: 'Protein 15 g',
-        carbs: 'Carbohydrates 8 g',
-        fat: 'Fat 2 g',
-      },
-    },
-  ]);
+  setGeminiProductResponse(exactNutrition({
+    productName: name,
+    brand,
+    packageSize: '150 g',
+    sourceUrl,
+    basisAmount: 150,
+    basisUnit: 'g',
+    calories: 120,
+    protein: 15,
+    carbs: 8,
+    fat: 2,
+  }), name, sourceUrl);
+  setResponse({
+    ...valid,
+    status: 'needs_details',
+    productName: name,
+    brand,
+    sourceType: 'unknown',
+    calories: null,
+    protein: null,
+    carbs: null,
+    fat: null,
+  });
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `192.0.2.${++requestId}` },
@@ -415,7 +578,7 @@ test('matched web source can supply complete values with the cited link', async 
   assert.equal(body.carbs, 5.33);
   assert.equal(body.fat, 1.33);
   assert.equal(body.webSources[0].url, sourceUrl);
-  setProductWebSources([]);
+  assert.equal(productSearchCalls.length, 1);
 });
 
 test('quick meal supplies a reference portion without AI or manual calories', async () => {

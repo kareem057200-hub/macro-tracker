@@ -1,18 +1,20 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
-  Bell, Check, ChevronLeft, CircleAlert, Clock3, Droplets, KeyRound, LockKeyhole,
+  Bell, Check, ChevronLeft, CircleAlert, Clock3, Droplets, KeyRound, LockKeyhole, MessageSquareText,
   LogOut, MessageCircle, RefreshCw, Search, Send, ShieldCheck, UserRound, UsersRound, X,
 } from 'lucide-react';
 import {
   getGetAdminAccessCouponQueryKey, getGetAdminAppContentQueryKey, getGetAdminOverviewQueryKey,
   getGetAdminSessionQueryKey, getGetAdminUsersQueryKey,
+  getGetAdminAppFeedbackQueryKey,
   useCreateAdminSession, useDeleteAdminSession, useGetAdminOverview,
   useGetAdminSession, useSendAdminBroadcast,
 } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { ContentEditor } from '@/components/content-editor';
 import { UsersAccessPage } from '@/components/users-access';
+import { AppFeedbackPage } from '@/components/app-feedback';
 import { adminErrorMessage } from '@/lib/api-error';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -69,7 +71,7 @@ function AppContent() {
   const [message, setMessage] = useState('');
   const [sentNotice, setSentNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [activeView, setActiveView] = useState<'notifications' | 'access'>('notifications');
+  const [activeView, setActiveView] = useState<'notifications' | 'access' | 'feedback'>('notifications');
   const [presetCategory, setPresetCategory] = useState<'all' | PresetCategory>('all');
   const [presetQuery, setPresetQuery] = useState('');
   const normalizedPresetQuery = presetQuery.trim().toLocaleLowerCase('ar');
@@ -127,6 +129,7 @@ function AppContent() {
       queryClient.removeQueries({ queryKey: getGetAdminAppContentQueryKey() });
        queryClient.removeQueries({ queryKey: getGetAdminUsersQueryKey() });
        queryClient.removeQueries({ queryKey: getGetAdminAccessCouponQueryKey() });
+      queryClient.removeQueries({ queryKey: getGetAdminAppFeedbackQueryKey() });
     },
   });
 
@@ -177,8 +180,9 @@ function AppContent() {
       <aside className="sidebar">
         <div className="brand-lockup"><span className="brand-symbol"><Droplets size={21} /></span><span>ماكروز</span></div>
          <div className="sidebar-label">مساحة العمل</div>
-         <button className={`nav-item ${activeView === 'notifications' ? 'active' : ''}`} onClick={() => setActiveView('notifications')}><span className="nav-icon"><Bell size={18} /></span><span>الإشعارات والمحتوى</span>{activeView === 'notifications' && <span className="nav-dot" />}</button>
-         <button className={`nav-item ${activeView === 'access' ? 'active' : ''}`} onClick={() => setActiveView('access')}><span className="nav-icon"><UserRound size={18} /></span><span>المستخدمون والوصول</span>{activeView === 'access' && <span className="nav-dot" />}</button>
+          <button className={`nav-item ${activeView === 'notifications' ? 'active' : ''}`} onClick={() => setActiveView('notifications')}><span className="nav-icon"><Bell size={18} /></span><span>الإشعارات والمحتوى</span>{activeView === 'notifications' && <span className="nav-dot" />}</button>
+          <button className={`nav-item ${activeView === 'access' ? 'active' : ''}`} onClick={() => setActiveView('access')}><span className="nav-icon"><UserRound size={18} /></span><span>المستخدمون والوصول</span>{activeView === 'access' && <span className="nav-dot" />}</button>
+          <button className={`nav-item ${activeView === 'feedback' ? 'active' : ''}`} onClick={() => setActiveView('feedback')}><span className="nav-icon"><MessageSquareText size={18} /></span><span>ملاحظات التطبيق</span>{activeView === 'feedback' && <span className="nav-dot" />}</button>
         <div className="sidebar-bottom">
           <div className="secure-box"><span className="secure-mark"><ShieldCheck size={17} /></span><div><strong>جلسة آمنة</strong><small>صلاحيات الإدارة مفعّلة</small></div></div>
           <button className="logout-button" onClick={signOut} disabled={logout.isPending} data-testid="button-sign-out"><LogOut size={17} /><span>{logout.isPending ? 'جارٍ الخروج...' : 'تسجيل الخروج'}</span></button>
@@ -186,20 +190,21 @@ function AppContent() {
       </aside>
       <section className="workspace">
         <header className="topbar">
-           <div><div className="crumb">ماكروز <span>/</span> <strong>{activeView === 'notifications' ? 'الإشعارات والمحتوى' : 'المستخدمون والوصول'}</strong></div></div>
+            <div><div className="crumb">ماكروز <span>/</span> <strong>{activeView === 'notifications' ? 'الإشعارات والمحتوى' : activeView === 'access' ? 'المستخدمون والوصول' : 'ملاحظات التطبيق'}</strong></div></div>
           <div className="topbar-meta"><span className={`live-status ${connectionState.className}`} role="status"><i /> {connectionState.label}</span><span className="topbar-divider" /><span className="admin-label">مسؤول المجتمع</span><span className="admin-avatar">م</span><button className="mobile-logout" aria-label="تسجيل الخروج" onClick={signOut}><LogOut size={18} /></button></div>
         </header>
         <div className="page-content">
           <nav className="mobile-view-switch" aria-label="أقسام لوحة الإدارة">
             <button className={activeView === 'notifications' ? 'selected' : ''} onClick={() => setActiveView('notifications')}><Bell size={15} /> الإشعارات</button>
-            <button className={activeView === 'access' ? 'selected' : ''} onClick={() => setActiveView('access')}><UserRound size={15} /> المستخدمون والوصول</button>
+            <button className={activeView === 'access' ? 'selected' : ''} onClick={() => setActiveView('access')}><UserRound size={15} /> الوصول</button>
+            <button className={activeView === 'feedback' ? 'selected' : ''} onClick={() => setActiveView('feedback')}><MessageSquareText size={15} /> الملاحظات</button>
           </nav>
            <div className="page-heading">
-             <div><span className="eyebrow">{activeView === 'notifications' ? 'مركز التواصل' : 'إدارة الاشتراكات'}</span><h1>{activeView === 'notifications' ? <>صباح الخير، <em>فريق ماكروز</em></> : <>وصول كل عضو، <em>بوضوح</em></>}</h1><p>{activeView === 'notifications' ? 'رسائلك تصل إلى مجتمع يختار أن يسمع منك.' : 'تحقق من حالة الوصول، وساعد الأعضاء بمنح ترويجي موثّق.'}</p></div>
+             <div><span className="eyebrow">{activeView === 'notifications' ? 'مركز التواصل' : activeView === 'access' ? 'إدارة الاشتراكات' : 'صوت المستخدمين'}</span><h1>{activeView === 'notifications' ? <>صباح الخير، <em>فريق ماكروز</em></> : activeView === 'access' ? <>وصول كل عضو، <em>بوضوح</em></> : <>ملاحظاتكم، <em>بوضوح</em></>}</h1><p>{activeView === 'notifications' ? 'رسائلك تصل إلى مجتمع يختار أن يسمع منك.' : activeView === 'access' ? 'تحقق من حالة الوصول، وساعد الأعضاء بمنح ترويجي موثّق.' : 'راجع رسائل المستخدمين وإصدار التطبيق ونوع الجهاز.'}</p></div>
              {activeView === 'notifications' && <button className="refresh-button" onClick={() => overview.refetch()} disabled={overview.isFetching} aria-label="تحديث البيانات"><RefreshCw size={16} className={overview.isFetching ? 'spin' : ''} /> تحديث البيانات</button>}
            </div>
 
-          {activeView === 'access' ? <UsersAccessPage /> : <>
+          {activeView === 'access' ? <UsersAccessPage /> : activeView === 'feedback' ? <AppFeedbackPage /> : <>
           <section className="summary-row" aria-label="ملخص الأجهزة">
             <div className="summary-card main-stat">
               <div className="stat-icon"><UsersRound size={20} /></div>

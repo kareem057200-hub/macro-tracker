@@ -15,7 +15,8 @@ import {
 } from '@workspace/api-client-react';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
 import { useMacro, type MealName } from '@/context/MacroContext';
@@ -31,6 +32,7 @@ import { compressImageForUpload } from '@/lib/image-compress';
 import { describeQuickError, portionAmountFrom, scalePer100, type QuickProblem } from '@/lib/quick-meal-estimate';
 import { MAX_DIARY_AMOUNT, normalizeNutritionLabel } from '@/lib/nutrition-label';
 import { orderedMealNames } from '@/lib/ramadan-mode';
+import { buildQuickMealDetails, type QuickMealContext } from '@/lib/quick-meal-context';
 
 type Mode = 'text' | 'photo' | 'voice';
 type EntryMethod = Mode | 'barcode' | 'product' | 'library';
@@ -75,6 +77,7 @@ export default function QuickFoodScreen() {
   const [mode, setMode] = useState<Mode | null>(params.mode === 'voice' ? 'voice' : null);
   const [description, setDescription] = useState('');
   const [photoNote, setPhotoNote] = useState('');
+  const [photoContext, setPhotoContext] = useState<QuickMealContext>({});
   const [photoUri, setPhotoUri] = useState('');
   const [photoBase64, setPhotoBase64] = useState('');
   const [transcript, setTranscript] = useState('');
@@ -167,6 +170,7 @@ export default function QuickFoodScreen() {
     setHasLocalAudio(false);
     setOwnPhoto('', '');
     setTranscript('');
+    setPhotoContext({});
     setAiConsent(false);
   }, [resetAnalysis, setOwnPhoto]);
 
@@ -228,8 +232,26 @@ export default function QuickFoodScreen() {
   const analysisInput = (): { details: string; image?: string } | null => {
     if (mode === 'text') return description.trim() ? { details: description.trim() } : null;
     if (mode === 'voice') return transcript.trim() ? { details: transcript.trim() } : null;
-    if (mode === 'photo') return photoBase64 ? { details: photoNote.trim(), image: photoBase64 } : null;
+    if (mode === 'photo') return photoBase64 ? { details: buildQuickMealDetails(photoNote, photoContext), image: photoBase64 } : null;
     return null;
+  };
+
+  const togglePhotoContext = (key: keyof QuickMealContext, value: string) => {
+    setPhotoContext((current) => {
+      const next = { ...current };
+      if (key === 'preparation') {
+        const selected = value as NonNullable<QuickMealContext['preparation']>;
+        next.preparation = next.preparation === selected ? undefined : selected;
+      } else if (key === 'additions') {
+        const selected = value as NonNullable<QuickMealContext['additions']>;
+        next.additions = next.additions === selected ? undefined : selected;
+      } else {
+        const selected = value as NonNullable<QuickMealContext['portion']>;
+        next.portion = next.portion === selected ? undefined : selected;
+      }
+      return next;
+    });
+    resetAnalysis();
   };
 
   const runAnalysis = async () => {
@@ -725,6 +747,71 @@ export default function QuickFoodScreen() {
                   </Pressable>
                 ))}
               </View>
+              <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
+                {tx('اختر ما تعرفه لتحسين التقدير. لا تضيف هذه الاختيارات قيمة غذائية ثابتة تلقائيًا.')}
+              </Text>
+              {[
+                {
+                  title: tx('طريقة التحضير'),
+                  key: 'preparation' as const,
+                  selected: photoContext.preparation,
+                  options: [
+                    ['grilled', tx('مشوي')],
+                    ['fried', tx('مقلي')],
+                    ['boiled', tx('مسلوق')],
+                    ['baked', tx('بالفرن')],
+                  ],
+                },
+                {
+                  title: tx('الإضافات'),
+                  key: 'additions' as const,
+                  selected: photoContext.additions,
+                  options: [
+                    ['oil', tx('في زيت')],
+                    ['sauce', tx('مع صوص')],
+                    ['none', tx('بدون زيت أو صوص')],
+                  ],
+                },
+                {
+                  title: tx('حجم الحصة'),
+                  key: 'portion' as const,
+                  selected: photoContext.portion,
+                  options: [
+                    ['small', tx('صغير')],
+                    ['medium', tx('وسط')],
+                    ['large', tx('كبير')],
+                    ['half_plate', tx('نصف الصحن')],
+                  ],
+                },
+              ].map((section) => (
+                <View key={section.key} style={logicalStyle(styles.contextGroup)}>
+                  <Text style={logicalStyle([styles.contextHeading, { color: colors.foreground }])}>{section.title}</Text>
+                  <View style={logicalStyle(styles.identifiedFoodsList)}>
+                    {section.options.map(([value, label]) => {
+                      const active = section.selected === value;
+                      return (
+                        <Pressable
+                          key={value}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: active }}
+                          onPress={() => togglePhotoContext(section.key, value)}
+                          style={logicalStyle([
+                            styles.contextChip,
+                            {
+                              borderColor: active ? colors.primary : colors.border,
+                              backgroundColor: active ? colors.secondary : colors.card,
+                            },
+                          ])}
+                        >
+                          <Text style={logicalStyle({ color: active ? colors.primary : colors.foreground, fontSize: 12, fontWeight: '700' })}>
+                            {label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
               <Field
                 label={tx('ملاحظة (اختياري)')}
                 value={photoNote}
@@ -1083,6 +1170,47 @@ export default function QuickFoodScreen() {
                     ? amountEdited ? tx('عدّلت الكمية · التقدير كان {0} {1}', portionFromServer, unit) : tx('كمية تقريبية من التحليل · عدّلها إن عرفت الوزن')
                     : tx('لم نقدّر الحصة. أدخل الكمية بوحدة {0}.', unit)}
                 </Text>
+                {Number(portionFromServer) > 0 ? (
+                  <View style={logicalStyle(styles.quickPortionGroup)}>
+                    <Text style={logicalStyle([styles.contextHeading, { color: colors.mutedForeground }])}>
+                      {tx('تعديل سريع للحصة')}
+                    </Text>
+                    <View style={logicalStyle(styles.identifiedFoodsList)}>
+                      {[
+                        { factor: 0.5, label: tx('نصف') },
+                        { factor: 0.75, label: tx('ثلاثة أرباع') },
+                        { factor: 1, label: tx('الحصة المقدرة') },
+                        { factor: 1.25, label: tx('أكبر قليلًا') },
+                        { factor: 1.5, label: tx('مرة ونصف') },
+                      ].map(({ factor, label }) => {
+                        const selected = Math.abs(Number(amount) - Number(portionFromServer) * factor) < 0.1;
+                        return (
+                          <Pressable
+                            key={factor}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => {
+                              setAmount(String(Math.round(Number(portionFromServer) * factor)));
+                              setAmountEdited(true);
+                            }}
+                            style={logicalStyle([
+                              styles.contextChip,
+                              {
+                                borderColor: selected ? colors.primary : colors.border,
+                                backgroundColor: selected ? colors.secondary : colors.card,
+                              },
+                            ])}
+                            testID={`quick-food-portion-${factor}`}
+                          >
+                            <Text style={logicalStyle({ color: selected ? colors.primary : colors.foreground, fontSize: 12, fontWeight: '700' })}>
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
               </View>
 
               {validAmount && hasNutrition ? (
@@ -1235,6 +1363,10 @@ const styles = StyleSheet.create({
   identifiedFoodsBlock: { gap: 7, alignItems: 'flex-end' },
   identifiedFoodsTitle: { fontSize: 11, textAlign: 'right', writingDirection: 'rtl' },
   identifiedFoodsList: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6 },
+  contextGroup: { gap: 6 },
+  contextHeading: { fontSize: 12, fontWeight: '700', textAlign: 'right', writingDirection: 'rtl' },
+  contextChip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  quickPortionGroup: { gap: 7, paddingTop: 6 },
   analysisNote: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   warning: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   massRow: { borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 10, gap: 6 },

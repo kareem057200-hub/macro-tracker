@@ -56,9 +56,13 @@ export type DiaryEntry = {
   sugar?: number | null;
   sodium?: number | null;
   potassium?: number | null;
+  iron?: number | null;
+  vitaminB12?: number | null;
+  calcium?: number | null;
+  vitaminD?: number | null;
 };
 export type DiaryNutritionValues = Pick<DiaryEntry, 'calories' | 'protein' | 'carbs' | 'fat'>;
-export type MicronutrientKey = 'fiber' | 'sugar' | 'sodium' | 'potassium';
+export type MicronutrientKey = 'fiber' | 'sugar' | 'sodium' | 'potassium' | 'iron' | 'vitaminB12' | 'calcium' | 'vitaminD';
 export type MicronutrientTotal = {
   value: number | null;
   knownEntries: number;
@@ -85,7 +89,16 @@ export function sumMicronutrients(entries: Pick<DiaryEntry, MicronutrientKey>[])
       complete: knownEntries === entries.length,
     };
   };
-  return { fiber: sum('fiber'), sugar: sum('sugar'), sodium: sum('sodium'), potassium: sum('potassium') };
+  return {
+    fiber: sum('fiber'),
+    sugar: sum('sugar'),
+    sodium: sum('sodium'),
+    potassium: sum('potassium'),
+    iron: sum('iron'),
+    vitaminB12: sum('vitaminB12'),
+    calcium: sum('calcium'),
+    vitaminD: sum('vitaminD'),
+  };
 }
 export type WeightEntry = { id: string; date: string; kilograms: number };
 export type BodyMeasurements = {
@@ -143,7 +156,7 @@ export type AccountSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 
 // Favorites use their own revisioned endpoint/store. Do not add them (or body
 // images) to this whole-snapshot replacement contract: old clients overwrite it.
-type MacroSnapshot = {
+export type MacroSnapshot = {
   _deleted?: Record<string, string[]>;
   entries: DiaryEntry[];
   customFoods: FoodProduct[];
@@ -157,6 +170,15 @@ type MacroSnapshot = {
   workoutPlans: WorkoutPlan[];
   workoutSessions: WorkoutSession[];
   activeWorkout: WorkoutSession | null;
+};
+
+export type MacroBackupSummary = {
+  entries: number;
+  customFoods: number;
+  weights: number;
+  measurements: number;
+  workoutPlans: number;
+  workoutSessions: number;
 };
 
 type MacroContextValue = {
@@ -192,6 +214,7 @@ type MacroContextValue = {
   setWaterGoal: (milliliters: number) => void;
   setMealCountGoal: (count: number) => void;
   savePersonalProfile: (profile: PersonalProfile, goals: Goals) => void;
+  updatePersonalProfile: (profile: PersonalProfile) => void;
   updateGoals: (goals: Goals) => void;
   saveWorkoutPlan: (plan: WorkoutPlan) => void;
   saveWorkoutPlans: (plans: WorkoutPlan[]) => void;
@@ -204,6 +227,9 @@ type MacroContextValue = {
   discardWorkout: () => void;
   setSelectedFood: (food: FoodProduct | null) => void;
   cacheProductResults: (foods: FoodSearchProduct[]) => void;
+  createBackup: () => MacroSnapshot;
+  previewBackup: (raw: unknown) => MacroBackupSummary;
+  restoreBackup: (raw: unknown) => MacroBackupSummary;
 };
 
 const STORAGE_KEY = 'macro-tracker-local-v1';
@@ -289,11 +315,11 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
   };
   const food = (v: any) => v && typeof v.id === 'string' && typeof v.name === 'string' &&
     ['calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])) &&
-    ['fiber', 'sugar', 'sodium', 'potassium'].every(k => v[k] === undefined || v[k] === null || finite(v[k]));
+    ['fiber', 'sugar', 'sodium', 'potassium', 'iron', 'vitaminB12', 'calcium', 'vitaminD'].every(k => v[k] === undefined || v[k] === null || finite(v[k]));
   const checks: Record<string, (v: any) => boolean> = {
     entries: v => dated(v) && typeof v.meal === 'string' && food(v.food) &&
       ['grams', 'calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])) &&
-      ['fiber', 'sugar', 'sodium', 'potassium'].every(k => v[k] === undefined || v[k] === null || finite(v[k])),
+      ['fiber', 'sugar', 'sodium', 'potassium', 'iron', 'vitaminB12', 'calcium', 'vitaminD'].every(k => v[k] === undefined || v[k] === null || finite(v[k])),
     customFoods: food,
     weightLogs: v => dated(v) && finite(v.kilograms),
     bodyLogs: v => dated(v) && v.measurements && Object.values(v.measurements).every(finite),
@@ -591,6 +617,26 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
   }, [store]);
 
   const appliedRef = useRef('');
+  const backupSummary = (backup: MacroSnapshot): MacroBackupSummary => ({
+    entries: backup.entries.length,
+    customFoods: backup.customFoods.length,
+    weights: backup.weightLogs.length,
+    measurements: backup.bodyLogs.length,
+    workoutPlans: backup.workoutPlans.length,
+    workoutSessions: backup.workoutSessions.length,
+  });
+  const previewBackup = useCallback(
+    (raw: unknown) => backupSummary(validateSnapshot(raw)),
+    [],
+  );
+  const restoreBackup = useCallback((raw: unknown) => {
+    if (!store.ready) throw new Error(tx('انتظر حتى يكتمل تحميل سجلك قبل الاستعادة.'));
+    const backup = validateSnapshot(raw);
+    store.update(backup);
+    appliedRef.current = JSON.stringify(backup);
+    applySnapshot(backup);
+    return backupSummary(backup);
+  }, [applySnapshot, store]);
   storeChanged.current = () => {
     const json = JSON.stringify(store.current);
     if (store.ready && json !== appliedRef.current) {
@@ -651,6 +697,10 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
     workoutSessions,
     activeWorkout,
   ]);
+  const createBackup = useCallback(
+    () => JSON.parse(JSON.stringify(snapshot)) as MacroSnapshot,
+    [snapshot],
+  );
   const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot]);
   useEffect(() => {
     if (!ready || snapshotJson === appliedRef.current) return;
@@ -709,6 +759,10 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
         sugar: food.sugar === undefined ? null : Math.round(food.sugar * scale * 10) / 10,
         sodium: food.sodium === undefined ? null : Math.round(food.sodium * scale * 10) / 10,
         potassium: food.potassium === undefined ? null : Math.round(food.potassium * scale * 10) / 10,
+        iron: food.iron === undefined ? null : Math.round(food.iron * scale * 10) / 10,
+        vitaminB12: food.vitaminB12 === undefined ? null : Math.round(food.vitaminB12 * scale * 10) / 10,
+        calcium: food.calcium === undefined ? null : Math.round(food.calcium * scale * 10) / 10,
+        vitaminD: food.vitaminD === undefined ? null : Math.round(food.vitaminD * scale * 10) / 10,
       };
     });
     setEntries((current) => [...newEntries, ...current]);
@@ -786,6 +840,10 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
         sugar: micronutrient(entry.food.sugar),
         sodium: micronutrient(entry.food.sodium),
         potassium: micronutrient(entry.food.potassium),
+        iron: micronutrient(entry.food.iron),
+        vitaminB12: micronutrient(entry.food.vitaminB12),
+        calcium: micronutrient(entry.food.calcium),
+        vitaminD: micronutrient(entry.food.vitaminD),
       };
     }));
   }, [entries, customFoods, productLibrary]);
@@ -836,8 +894,14 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
       ].slice(0, 365);
     });
   }, []);
+  const updatePersonalProfile = useCallback((profile: PersonalProfile) => {
+    setPersonalProfile(profile);
+  }, []);
   const updateGoals = useCallback((nextGoals: Goals) => {
-    setGoals({ ...nextGoals, calories: calculateMacroCalories(nextGoals) });
+    setGoals({
+      ...nextGoals,
+      calories: Number.isFinite(nextGoals.calories) ? Math.round(nextGoals.calories) : calculateMacroCalories(nextGoals),
+    });
   }, []);
   const saveWorkoutPlan = useCallback((plan: WorkoutPlan) => {
     setWorkoutPlans((current) => {
@@ -972,6 +1036,7 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
       setWaterGoal,
       setMealCountGoal,
       savePersonalProfile,
+      updatePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
       saveWorkoutPlans,
@@ -984,6 +1049,9 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
       discardWorkout,
       setSelectedFood,
       cacheProductResults,
+      createBackup,
+      previewBackup,
+      restoreBackup,
     }),
     [
       entries,
@@ -1018,6 +1086,7 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
       setWaterGoal,
       setMealCountGoal,
       savePersonalProfile,
+      updatePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
       saveWorkoutPlans,
@@ -1029,6 +1098,9 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
       finishWorkout,
       discardWorkout,
       cacheProductResults,
+      createBackup,
+      previewBackup,
+      restoreBackup,
     ],
   );
 

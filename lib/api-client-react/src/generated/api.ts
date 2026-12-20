@@ -38,6 +38,9 @@ import type {
   AiRecipeReply,
   AppContent,
   AppContentInput,
+  AppFeedback,
+  AppFeedbackCreated,
+  AppFeedbackInput,
   BarcodeImageInput,
   BarcodeImageResult,
   BodyProgressAnalysis,
@@ -66,6 +69,8 @@ import type {
   RedeemAccessCouponInput,
   SubscriptionStatus,
   UpdateAdminAccessCouponInput,
+  VerifiedFoodProductConfirmation,
+  VerifiedFoodProductConfirmationInput,
   WorkoutFrameInput,
   WorkoutPlannerInput,
   WorkoutPlannerReply,
@@ -1413,6 +1418,95 @@ export const useAnalyzeFoodNutrition = <TError = ErrorType<OpenaiError>,
       return useMutation(getAnalyzeFoodNutritionMutationOptions(options));
     }
 
+export const getConfirmVerifiedFoodProductUrl = () => {
+
+
+
+
+  return `/api/openai/food-nutrition/confirm`
+}
+
+/**
+ * Stores public product nutrition only; requests must not include account identifiers or personal data.
+ * @summary Save a product after the user confirms its nutrition values
+ */
+export const confirmVerifiedFoodProduct = async (verifiedFoodProductConfirmationInput: VerifiedFoodProductConfirmationInput, options?: Parameters<typeof customFetch>[1]): Promise<VerifiedFoodProductConfirmation> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<VerifiedFoodProductConfirmation>(getConfirmVerifiedFoodProductUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(verifiedFoodProductConfirmationInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmVerifiedFoodProductMutationKey = () => ['confirmVerifiedFoodProduct'] as const;
+
+export const getConfirmVerifiedFoodProductMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmVerifiedFoodProduct>>, TError,ConfirmVerifiedFoodProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmVerifiedFoodProduct>>, TError,ConfirmVerifiedFoodProductMutationVariables, TContext> => {
+
+const mutationKey = getConfirmVerifiedFoodProductMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmVerifiedFoodProduct>>, ConfirmVerifiedFoodProductMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmVerifiedFoodProduct(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmVerifiedFoodProductMutationResult = NonNullable<Awaited<ReturnType<typeof confirmVerifiedFoodProduct>>>
+    export type ConfirmVerifiedFoodProductMutationBody = BodyType<VerifiedFoodProductConfirmationInput>
+    export type ConfirmVerifiedFoodProductMutationError = ErrorType<void>
+    export type ConfirmVerifiedFoodProductMutationVariables = {data: BodyType<VerifiedFoodProductConfirmationInput>}
+
+    /**
+ * @summary Save a product after the user confirms its nutrition values
+ */
+export const useConfirmVerifiedFoodProduct = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmVerifiedFoodProduct>>, TError,ConfirmVerifiedFoodProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmVerifiedFoodProduct>>,
+        TError,
+        ConfirmVerifiedFoodProductMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmVerifiedFoodProductMutationOptions(options));
+    }
+
 export const getAnalyzeWorkoutFrameUrl = () => {
 
 
@@ -2622,6 +2716,171 @@ export function useGetAdminOverview<TData = Awaited<ReturnType<typeof getAdminOv
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAdminOverviewQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAppFeedbackUrl = () => {
+
+
+
+
+  return `/api/app-feedback`
+}
+
+/**
+ * @summary Save anonymous app feedback
+ */
+export const createAppFeedback = async (appFeedbackInput: AppFeedbackInput, options?: Parameters<typeof customFetch>[1]): Promise<AppFeedbackCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AppFeedbackCreated>(getCreateAppFeedbackUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(appFeedbackInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAppFeedbackMutationKey = () => ['createAppFeedback'] as const;
+
+export const getCreateAppFeedbackMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppFeedback>>, TError,CreateAppFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAppFeedback>>, TError,CreateAppFeedbackMutationVariables, TContext> => {
+
+const mutationKey = getCreateAppFeedbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAppFeedback>>, CreateAppFeedbackMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAppFeedback(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAppFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof createAppFeedback>>>
+    export type CreateAppFeedbackMutationBody = BodyType<AppFeedbackInput>
+    export type CreateAppFeedbackMutationError = ErrorType<void>
+    export type CreateAppFeedbackMutationVariables = {data: BodyType<AppFeedbackInput>}
+
+    /**
+ * @summary Save anonymous app feedback
+ */
+export const useCreateAppFeedback = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppFeedback>>, TError,CreateAppFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAppFeedback>>,
+        TError,
+        CreateAppFeedbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAppFeedbackMutationOptions(options));
+    }
+
+export const getGetAdminAppFeedbackUrl = () => {
+
+
+
+
+  return `/api/admin/app-feedback`
+}
+
+/**
+ * @summary List recent app feedback for the owner
+ */
+export const getAdminAppFeedback = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppFeedback[]> => {
+
+  return customFetch<AppFeedback[]>(getGetAdminAppFeedbackUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminAppFeedbackQueryKey = () => {
+    return [
+    `/api/admin/app-feedback`
+    ] as const;
+    }
+
+
+export const getGetAdminAppFeedbackQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAppFeedback>>, TError = ErrorType<OpenaiError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAppFeedback>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminAppFeedbackQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAppFeedback>>> = ({ signal }) => getAdminAppFeedback({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminAppFeedback>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminAppFeedbackQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAppFeedback>>>
+export type GetAdminAppFeedbackQueryError = ErrorType<OpenaiError>
+
+
+/**
+ * @summary List recent app feedback for the owner
+ */
+
+export function useGetAdminAppFeedback<TData = Awaited<ReturnType<typeof getAdminAppFeedback>>, TError = ErrorType<OpenaiError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminAppFeedback>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminAppFeedbackQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

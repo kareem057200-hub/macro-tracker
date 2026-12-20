@@ -3,7 +3,9 @@ import { Feather } from '@/components/SafeFeather';
 import { MacroIllustration, type MacroIllustrationKind } from '@/components/MacroIllustration';
 import { DevicePermissionCard } from '@/components/DevicePermissionCard';
 import { router } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Alert,
   Platform,
@@ -12,6 +14,7 @@ import {
   StyleSheet,
   TextInput,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -21,10 +24,11 @@ import { AppText as Text } from '@/components/AppTypography';
 import { FavoriteButton } from '@/components/FoodCatalogUI';
 import { SubscriptionEntry } from '@/components/SubscriptionEntry';
 import { MotivationBanner } from '@/components/MotivationBanner';
+import { AppReviewPrompt } from '@/components/AppReviewPrompt';
 import { NutritionTipPreview } from '@/components/NutritionTipPreview';
 import { WeeklyChallengeCard } from '@/components/WeeklyChallengeCard';
 import { GuestBanner } from '@/components/GuestBanner';
-import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName } from '@/context/MacroContext';
+import { sumMicronutrients, todayKey, useMacro, type DiaryEntry, type DiaryNutritionValues, type MealName, type MicronutrientKey, type MicronutrientTotal } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
 import { useThemePreference } from '@/context/ThemeContext';
 import { useRamadanMode } from '@/context/RamadanModeContext';
@@ -39,6 +43,12 @@ import { useFavorites } from '@/context/FavoritesContext';
 import { normalizeFoodDisplayName } from '@/lib/food-name-alias';
 import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
 import { orderedMealNames } from '@/lib/ramadan-mode';
+import { calculateWeeklyCalorieSummary } from '@/lib/weekly-calorie-balance';
+import { getFlexibleCalorieTarget } from '@/lib/flexible-calorie-target';
+import { FASTING_CLOCK_KEY, formatClockDuration, parseFastingClock, type FastingClock } from '@/lib/fasting-clock';
+import { buildWeeklyWeightSuggestion, WEEKLY_WEIGHT_SUGGESTION_KEY } from '@/lib/weekly-weight-suggestion';
+import { estimateWorkoutEnergy, localWorkoutDateKey } from '@/lib/workout-energy-estimate';
+import { getLibraryExercise } from '@/lib/exercise-library';
 
 const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 const DEFAULT_MEALS: MealName[] = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
@@ -341,6 +351,9 @@ function NutritionPager({
   calorieGoal,
   remainingCalories,
   overCalories,
+  weeklyCaloriesAverage,
+  weeklyDaysLogged,
+  showVitaminsAndMinerals,
   onEditGoals,
   compact = false,
 }: {
@@ -351,6 +364,9 @@ function NutritionPager({
   calorieGoal: number;
   remainingCalories: number;
   overCalories: number;
+  weeklyCaloriesAverage: number | null;
+  weeklyDaysLogged: number;
+  showVitaminsAndMinerals: boolean;
   onEditGoals: () => void;
   compact?: boolean;
 }) {
@@ -360,13 +376,30 @@ function NutritionPager({
   const [pageWidth, setPageWidth] = useState(0);
   const [activePage, setActivePage] = useState(0);
   const calorieProgress = Math.min(calories / Math.max(calorieGoal, 1), 1);
+  const mildlyOver = overCalories > 0 && overCalories <= Math.max(150, calorieGoal * 0.1);
+  const overColor = mildlyOver ? colors.secondaryForeground : colors.destructive;
   const totals = sumMicronutrients(entries);
-  const rows = [
-    { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber, tint: colors.protein },
+  const rows: Array<{
+    key: MicronutrientKey;
+    label: string;
+    unit: string;
+    total: MicronutrientTotal;
+    tint: string;
+    dailyValue?: number;
+  }> = [
+    { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber, tint: colors.protein, dailyValue: 28 },
     { key: 'sugar', label: tx('السكريات الكلية'), unit: tx('غ'), total: totals.sugar, tint: colors.fat },
-    { key: 'sodium', label: tx('الصوديوم'), unit: tx('ملغ'), total: totals.sodium, tint: colors.mutedForeground },
-    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium, tint: colors.carbs },
+    { key: 'sodium', label: tx('الصوديوم'), unit: tx('ملغ'), total: totals.sodium, tint: colors.mutedForeground, dailyValue: 2300 },
+    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium, tint: colors.carbs, dailyValue: 4700 },
   ];
+  if (showVitaminsAndMinerals) {
+    rows.push(
+      { key: 'iron', label: tx('الحديد'), unit: tx('ملغ'), total: totals.iron, tint: colors.fat, dailyValue: 18 },
+      { key: 'vitaminB12', label: tx('فيتامين ب12'), unit: tx('ميكروغرام'), total: totals.vitaminB12, tint: colors.primary, dailyValue: 2.4 },
+      { key: 'calcium', label: tx('الكالسيوم'), unit: tx('ملغ'), total: totals.calcium, tint: colors.protein, dailyValue: 1300 },
+      { key: 'vitaminD', label: tx('فيتامين د'), unit: tx('ميكروغرام'), total: totals.vitaminD, tint: colors.carbs, dailyValue: 20 },
+    );
+  }
   const pageLabels = [tx('عرض صفحة الماكروز {0} من {1}', 1, 2), tx('عرض صفحة المغذيات الإضافية {0} من {1}', 2, 2)];
 
   const goToPage = (page: number) => {
@@ -488,7 +521,7 @@ function NutritionPager({
                     <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
                       {tx('السعرات المتبقية')}
                     </Text>
-                    <Text style={logicalStyle({ color: overCalories > 0 ? colors.destructive : colors.primary, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'right' })}>
+                    <Text style={logicalStyle({ color: overCalories > 0 ? overColor : colors.primary, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'right' })}>
                       {ready ? remainingCalories.toLocaleString(uiLocale()) : '—'} <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700' })}>{tx('سعرة')}</Text>
                     </Text>
                   </View>
@@ -496,27 +529,36 @@ function NutritionPager({
                 <View style={logicalStyle([styles.calorieSummaryTrack, { backgroundColor: colors.muted }])}>
                   <View style={logicalStyle([
                     styles.calorieSummaryProgress,
-                    { width: `${calorieProgress * 100}%`, backgroundColor: overCalories > 0 ? colors.destructive : colors.primary },
+                    { width: `${calorieProgress * 100}%`, backgroundColor: overCalories > 0 ? overColor : colors.primary },
                   ])} />
                 </View>
                 {ready ? (
                   <Text style={logicalStyle({
-                    color: overCalories > 0 ? colors.destructive : colors.mutedForeground,
+                    color: overCalories > 0 && !mildlyOver ? colors.destructive : colors.mutedForeground,
                     fontSize: 10,
                     textAlign: 'right',
                   })}>
                     {overCalories > 0
-                      ? tx('تجاوزت الهدف بـ {0} سعرة', overCalories.toLocaleString(uiLocale()))
+                      ? mildlyOver
+                        ? tx('عادي اليوم تزيد شوي؛ التوازن الحقيقي يبان بالأسبوع.')
+                        : tx('تجاوزت الهدف بـ {0} سعرة', overCalories.toLocaleString(uiLocale()))
                       : tx('باقٍ للوصول إلى الهدف')}
+                  </Text>
+                ) : null}
+                {ready && mildlyOver && weeklyCaloriesAverage !== null ? (
+                  <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'right' })}>
+                    {tx('متوسط الأسبوع {0} سعرة على {1} أيام مسجلة.', weeklyCaloriesAverage.toLocaleString(uiLocale()), weeklyDaysLogged)}
                   </Text>
                 ) : null}
               </View>
             </View>
             <View style={logicalStyle({ width: pageWidth, gap: 7 })}>
-              {rows.map(({ key, label, unit, total: nutrient, tint }) => {
+              {rows.map(({ key, label, unit, total: nutrient, tint, dailyValue }) => {
                 const value = !ready || entries.length === 0 || nutrient.value === null
                   ? '—'
                   : `${nutrient.value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
+                const showReference = typeof dailyValue === 'number' && nutrient.complete && nutrient.value !== null && entries.length > 0;
+                const progress = showReference ? Math.min(nutrient.value! / dailyValue!, 1) : 0;
                 const coverage = !ready
                   ? tx('جارٍ تحميل السجل')
                   : entries.length === 0
@@ -530,7 +572,7 @@ function NutritionPager({
                   <View
                     key={key}
                     style={logicalStyle({
-                      minHeight: 43,
+                      minHeight: showReference ? 55 : 43,
                       borderRadius: 13,
                       paddingHorizontal: 11,
                       paddingVertical: 6,
@@ -547,8 +589,15 @@ function NutritionPager({
                         {label}
                       </Text>
                     </View>
-                    <View style={logicalStyle({ minWidth: 105, alignItems: 'flex-start' })}>
-                      <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 14, fontWeight: '800', textAlign: 'left' })}>{value}</Text>
+                    <View style={logicalStyle({ minWidth: 105, alignItems: 'flex-start', gap: 2 })}>
+                      <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 14, fontWeight: '800', textAlign: 'left' })}>
+                        {showReference ? `${value} / ${dailyValue!.toLocaleString(uiLocale())} ${unit}` : value}
+                      </Text>
+                      {showReference ? (
+                        <View style={logicalStyle({ width: 88, height: 5, borderRadius: 4, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
+                          <View style={logicalStyle({ width: `${progress * 100}%`, height: 5, borderRadius: 4, backgroundColor: tint })} />
+                        </View>
+                      ) : null}
                       <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'left' })}>{coverage}</Text>
                     </View>
                   </View>
@@ -557,6 +606,11 @@ function NutritionPager({
               <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, lineHeight: 15, textAlign: 'right' })}>
                 {tx('السكريات الكلية تشمل جميع السكريات، وليست السكريات المضافة فقط.')}
               </Text>
+              {showVitaminsAndMinerals ? (
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, lineHeight: 15, textAlign: 'right' })}>
+                  {tx('القيم المرجعية العامة للبالغين مستندة إلى قيم الملصق اليومي FDA، وليست توصية شخصية.')}
+                </Text>
+              ) : null}
             </View>
           </ScrollView>
         ) : null}
@@ -592,6 +646,7 @@ function NutritionPager({
 export default function TodayScreen() {
   useUiLanguage();
   const colors = useColors();
+  const { width: windowWidth } = useWindowDimensions();
   const { enabled: ramadanMode } = useRamadanMode();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { dashboardLayout } = useThemePreference();
@@ -599,6 +654,11 @@ export default function TodayScreen() {
   const {
     entries,
     goals,
+    personalProfile,
+    weightLogs,
+    workoutSessions,
+    activeWorkout,
+    updateGoals,
     ready,
     addFoods,
     removeEntry,
@@ -622,6 +682,11 @@ export default function TodayScreen() {
   const [entryAmountError, setEntryAmountError] = useState('');
   const [repeatUndoIds, setRepeatUndoIds] = useState<string[]>([]);
   const [repeatUndoMeal, setRepeatUndoMeal] = useState('');
+  const [fastingClock, setFastingClock] = useState<FastingClock | null>(null);
+  const [fastingNow, setFastingNow] = useState(Date.now());
+  const [dismissedWeightSuggestionId, setDismissedWeightSuggestionId] = useState('');
+  const [weightSuggestionReady, setWeightSuggestionReady] = useState(false);
+  const [workoutNow, setWorkoutNow] = useState(Date.now());
   const entryNameDraftRef = useRef('');
   const entryAmountDraftRef = useRef('');
   const entryNutritionDraftRef = useRef<DiaryNutritionDraft>({
@@ -635,14 +700,107 @@ export default function TodayScreen() {
   useEffect(() => () => {
     if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
   }, []);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setFastingNow(Date.now());
+    setWeightSuggestionReady(false);
+    void AsyncStorage.getItem(WEEKLY_WEIGHT_SUGGESTION_KEY)
+      .then((value) => {
+        if (active) {
+          setDismissedWeightSuggestionId(value ?? '');
+          setWeightSuggestionReady(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setDismissedWeightSuggestionId('');
+          setWeightSuggestionReady(true);
+        }
+      });
+    void AsyncStorage.getItem(FASTING_CLOCK_KEY).then((saved) => {
+      if (!active) return;
+      const parsed = parseFastingClock(saved);
+      setFastingClock(parsed);
+      if (saved && !parsed) void AsyncStorage.removeItem(FASTING_CLOCK_KEY);
+    }).catch(() => {
+      if (active) setFastingClock(null);
+    });
+    return () => { active = false; };
+  }, []));
+  useEffect(() => {
+    if (!fastingClock || fastingClock.finishedAt || fastingNow >= fastingClock.endsAt) return undefined;
+    const timer = setInterval(() => setFastingNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [fastingClock, fastingNow]);
+  useEffect(() => {
+    if (!activeWorkout) return undefined;
+    setWorkoutNow(Date.now());
+    const timer = setInterval(() => setWorkoutNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [activeWorkout]);
   const selectedEntries = useMemo(
     () => entries.filter((entry) => entry.date === selectedDiaryDate),
     [entries, selectedDiaryDate],
   );
+  const weeklyCalorieSummary = useMemo(
+    () => calculateWeeklyCalorieSummary(entries, selectedDiaryDate, todayKey()),
+    [entries, selectedDiaryDate],
+  );
   const loggingStreak = useMemo(() => calculateFoodLoggingStreak(entries, todayKey()), [entries]);
   const total = useMemo(() => sumEntries(selectedEntries), [selectedEntries]);
-  const remaining = Math.max(goals.calories - total.calories, 0);
-  const over = Math.max(total.calories - goals.calories, 0);
+  const weeklyWeightSuggestion = useMemo(
+    () => buildWeeklyWeightSuggestion({
+      today: todayKey(),
+      profile: personalProfile ? { age: personalProfile.age, goal: personalProfile.goal } : null,
+      goals,
+      weightLogs,
+      entries,
+    }),
+    [entries, goals, personalProfile, weightLogs],
+  );
+  const workoutEnergyEstimate = useMemo(() => {
+    const latestWeight = [...weightLogs]
+      .filter((log) => log.date <= selectedDiaryDate)
+      .sort((left, right) => right.date.localeCompare(left.date))[0]?.kilograms
+      ?? personalProfile?.currentWeightKg
+      ?? null;
+    const sessionsForDay = workoutSessions.filter((session) =>
+      localWorkoutDateKey(session.completedAt ?? session.startedAt) === selectedDiaryDate,
+    );
+    const activeSessionForDay = activeWorkout &&
+      localWorkoutDateKey(activeWorkout.startedAt) === selectedDiaryDate
+      ? [activeWorkout]
+      : [];
+    const estimates = [...sessionsForDay, ...activeSessionForDay]
+      .map((session) => ({
+        ...session,
+        exercises: session.exercises.map((exercise) => ({
+          ...exercise,
+          category: getLibraryExercise(exercise.libraryId)?.category,
+        })),
+      }))
+      .map((session) => estimateWorkoutEnergy(session, latestWeight, workoutNow))
+      .filter((estimate): estimate is NonNullable<typeof estimate> => estimate !== null);
+    if (!estimates.length) return null;
+    return estimates.reduce((total, estimate) => ({
+      calories: total.calories + estimate.calories,
+      durationMinutes: total.durationMinutes + estimate.durationMinutes,
+      completedSets: total.completedSets + estimate.completedSets,
+      repetitions: total.repetitions + estimate.repetitions,
+      volumeKg: total.volumeKg + estimate.volumeKg,
+    }), { calories: 0, durationMinutes: 0, completedSets: 0, repetitions: 0, volumeKg: 0 });
+  }, [activeWorkout, personalProfile?.currentWeightKg, selectedDiaryDate, weightLogs, workoutNow, workoutSessions]);
+  const resolveWeightSuggestion = (accept: boolean) => {
+    if (!weeklyWeightSuggestion) return;
+    if (accept) updateGoals(weeklyWeightSuggestion.suggestedGoals);
+    setDismissedWeightSuggestionId(weeklyWeightSuggestion.id);
+    void AsyncStorage.setItem(WEEKLY_WEIGHT_SUGGESTION_KEY, weeklyWeightSuggestion.id).catch(() => {});
+  };
+  const calorieGoal = getFlexibleCalorieTarget(goals.calories, personalProfile?.flexibleCalories, selectedDiaryDate);
+  const remaining = Math.max(calorieGoal - total.calories, 0);
+  const over = Math.max(total.calories - calorieGoal, 0);
+  const mildlyOver = over > 0 && over <= Math.max(150, calorieGoal * 0.1);
+  const overColor = mildlyOver ? colors.secondaryForeground : colors.destructive;
   const loggedMeals = new Set(selectedEntries.map((entry) => entry.meal.trim()).filter(Boolean)).size;
   const remainingMeals = Math.max(mealCountGoal - loggedMeals, 0);
   const customMeals = useMemo(
@@ -662,6 +820,7 @@ export default function TodayScreen() {
     return grouped;
   }, [selectedEntries]);
   const isToday = selectedDiaryDate === todayKey();
+  const isDesktopDashboard = Platform.OS === 'web' && windowWidth >= 960;
   const isFuture = selectedDiaryDate > todayKey();
   const repeatOptions = useMemo(
     () => isToday ? yesterdayMealOptions(entries, selectedDiaryDate) : [],
@@ -669,16 +828,17 @@ export default function TodayScreen() {
   );
   const calorieGoalAchieved = ready
     && isToday
-    && goals.calories > 0
-    && total.calories >= goals.calories * 0.97
-    && total.calories <= goals.calories * 1.03;
+    && calorieGoal > 0
+    && total.calories >= calorieGoal * 0.97
+    && total.calories <= calorieGoal * 1.03;
+  const fastingActive = !!fastingClock && !fastingClock.finishedAt && fastingNow < fastingClock.endsAt;
   const dateLabel = dateFromKey(selectedDiaryDate).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
   const water = waterLogs[selectedDiaryDate] ?? 0;
-  const progress = Math.min(total.calories / Math.max(goals.calories, 1), 1);
+  const progress = Math.min(total.calories / Math.max(calorieGoal, 1), 1);
   const macroRows: MacroRow[] = useMemo(() => [
     { key: 'protein', label: tx('بروتين'), value: total.protein, goal: goals.protein, tint: colors.protein },
     { key: 'carbs', label: tx('كارب'), value: total.carbs, goal: goals.carbs, tint: colors.carbs },
@@ -911,6 +1071,14 @@ export default function TodayScreen() {
           ) : null}
         </Card>
       ) : null}
+      <View style={logicalStyle([
+        styles.dashboardGrid,
+        isDesktopDashboard && styles.dashboardGridDesktop,
+      ])}>
+      <View style={logicalStyle([
+        styles.dashboardPrimary,
+        isDesktopDashboard && styles.dashboardPrimaryDesktop,
+      ])}>
       <WeeklyChallengeCard entries={entries} proteinGoal={goals.protein} streakDays={loggingStreak.days} today={todayKey()} />
       <Card style={logicalStyle([styles.streakCard, { backgroundColor: colors.secondary }])}>
         <View style={logicalStyle([styles.streakIcon, { backgroundColor: colors.accent }])}>
@@ -933,6 +1101,7 @@ export default function TodayScreen() {
         </View>
       </Card>
       <MotivationBanner />
+      <AppReviewPrompt entries={entries} ready={ready} />
 
       <Card style={logicalStyle([styles.heroCard, { borderColor: colors.accent }])}>
         <View style={logicalStyle(styles.heroTop)}>
@@ -945,7 +1114,7 @@ export default function TodayScreen() {
         </View>
         <View style={logicalStyle(styles.heroNumbers)}>
           <View style={logicalStyle({ alignItems: 'flex-end' })}>
-            <Text style={logicalStyle([styles.heroBig, { color: over > 0 ? colors.destructive : colors.foreground }])}>
+            <Text style={logicalStyle([styles.heroBig, { color: over > 0 ? overColor : colors.foreground }])}>
               {ready ? (over > 0 ? `+${over}` : remaining) : '—'}
             </Text>
             <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>
@@ -953,27 +1122,137 @@ export default function TodayScreen() {
             </Text>
           </View>
           <View style={logicalStyle({ alignItems: 'flex-start' })}>
-            <Text style={logicalStyle([styles.heroSmall, { color: colors.foreground }])}>{total.calories} / {goals.calories}</Text>
+            <Text style={logicalStyle([styles.heroSmall, { color: colors.foreground }])}>{total.calories} / {calorieGoal}</Text>
             <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>{t('home.eatenOfGoal')}</Text>
           </View>
         </View>
         <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted }])}>
-          <View style={logicalStyle([styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? colors.destructive : colors.primary }])} />
+          <View style={logicalStyle([styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? overColor : colors.primary }])} />
         </View>
       </Card>
+
+      {isToday && weightSuggestionReady && weeklyWeightSuggestion &&
+      dismissedWeightSuggestionId !== weeklyWeightSuggestion.id ? (
+        <Card style={logicalStyle([styles.weightSuggestionCard, { backgroundColor: colors.secondary }])}>
+          <View style={logicalStyle(styles.weightSuggestionHeading)}>
+            <Feather name="activity" size={18} color={colors.primary} />
+            <Text style={logicalStyle([styles.weightSuggestionTitle, { color: colors.foreground }])}>
+              {tx('مراجعة هدف السعرات')}
+            </Text>
+          </View>
+          <Text style={logicalStyle([styles.weightSuggestionCopy, { color: colors.foreground }])}>
+            {personalProfile?.goal === 'lose'
+              ? weeklyWeightSuggestion.reason === 'fast'
+                ? tx('انخفض متوسط الوزن أسرع من المعتاد في فترة القياس.')
+                : tx('كان متوسط الوزن ثابتًا أو انخفض ببطء خلال فترة القياس.')
+              : personalProfile?.goal === 'gain'
+                ? weeklyWeightSuggestion.reason === 'fast'
+                  ? tx('ارتفع متوسط الوزن أسرع من المعتاد في فترة القياس.')
+                  : tx('كان ارتفاع متوسط الوزن أبطأ من المتوقع في فترة القياس.')
+                : tx('تحرك متوسط الوزن بعيدًا عن نطاق الثبات خلال فترة القياس.')}
+          </Text>
+          <Text style={logicalStyle([styles.weightSuggestionCopy, { color: colors.mutedForeground }])}>
+            {tx(
+              'الوزن: {0} ← {1} كغ · السعرات المسجلة: {2} ← {3} سعرة يوميًا · {4} أيام تسجيل أسبوعيًا.',
+              weeklyWeightSuggestion.previousAverageWeight,
+              weeklyWeightSuggestion.recentAverageWeight,
+              weeklyWeightSuggestion.previousAverageCalories,
+              weeklyWeightSuggestion.recentAverageCalories,
+              weeklyWeightSuggestion.loggedDays,
+            )}
+          </Text>
+          <Text style={logicalStyle([styles.weightSuggestionGoal, { color: colors.primary }])}>
+            {tx('متوسط الهدف الأسبوعي: {0} ← {1} سعرة.', goals.calories, weeklyWeightSuggestion.suggestedCalories)}
+          </Text>
+          <Text style={logicalStyle([styles.weightSuggestionDisclaimer, { color: colors.mutedForeground }])}>
+            {tx('اقتراح تقريبي للبالغين فقط. لن يتغير هدفك إلا إذا وافقت.')}
+          </Text>
+          <View style={logicalStyle(styles.weightSuggestionActions)}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => resolveWeightSuggestion(false)}
+              style={logicalStyle([styles.weightSuggestionButton, { borderColor: colors.border }])}
+              testID="dismiss-weekly-weight-suggestion"
+            >
+              <Text style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '700', textAlign: 'center' })}>
+                {tx('خلّني على الحالي')}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => resolveWeightSuggestion(true)}
+              style={logicalStyle([styles.weightSuggestionButton, { backgroundColor: colors.primary, borderColor: colors.primary }])}
+              testID="accept-weekly-weight-suggestion"
+            >
+              <Text style={logicalStyle({ color: colors.primaryForeground, fontSize: 12, fontWeight: '800', textAlign: 'center' })}>
+                {tx('اعتماد الهدف الجديد')}
+              </Text>
+            </Pressable>
+          </View>
+        </Card>
+      ) : null}
 
       <NutritionPager
         entries={selectedEntries}
         ready={ready}
         macroRows={macroRows}
         calories={total.calories}
-        calorieGoal={goals.calories}
+        calorieGoal={calorieGoal}
         remainingCalories={remaining}
         overCalories={over}
+        weeklyCaloriesAverage={weeklyCalorieSummary.averageCalories}
+        weeklyDaysLogged={weeklyCalorieSummary.loggedDays}
+        showVitaminsAndMinerals={personalProfile?.showVitaminsAndMinerals === true}
         onEditGoals={() => router.push('/(tabs)/profile')}
         compact={dashboardLayout === 'compact'}
       />
+      {fastingClock ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/fasting')}
+          testID="home-fasting-timer"
+        >
+          <Card style={logicalStyle([styles.fastingHomeCard, { backgroundColor: colors.card, borderColor: colors.border }])}>
+            <Feather name="clock" size={18} color={fastingActive ? colors.primary : colors.mutedForeground} />
+            <View style={logicalStyle({ flex: 1, gap: 3 })}>
+              <Text style={logicalStyle([styles.fastingHomeTitle, { color: colors.foreground }])}>
+                {fastingActive ? tx('الصيام مستمر · {0}', fastingClock.fastingHours) : tx('انتهى مؤقّت الصيام')}
+              </Text>
+              <Text style={logicalStyle([styles.fastingHomeTime, { color: colors.mutedForeground }])}>
+                {fastingActive
+                  ? tx('متبقٍ {0}', formatClockDuration(fastingClock.endsAt - fastingNow))
+                  : tx('اضغط لمراجعة المؤقّت أو إغلاقه')}
+              </Text>
+            </View>
+            <Feather name="chevron-left" size={17} color={colors.mutedForeground} />
+          </Card>
+        </Pressable>
+      ) : null}
+      {workoutEnergyEstimate ? (
+        <Card style={logicalStyle([styles.workoutEnergyCard, { backgroundColor: colors.secondary }])}>
+          <View style={logicalStyle(styles.weightSuggestionHeading)}>
+            <Feather name="activity" size={18} color={colors.primary} />
+            <Text style={logicalStyle([styles.weightSuggestionTitle, { color: colors.foreground }])}>
+              {tx('حرق التمرين التقريبي')}
+            </Text>
+          </View>
+          <Text style={logicalStyle([styles.workoutEnergyCalories, { color: colors.primary }])}>
+            {tx('حوالي {0} سعرة', workoutEnergyEstimate.calories)}
+          </Text>
+          <Text style={logicalStyle([styles.weightSuggestionCopy, { color: colors.mutedForeground }])}>
+            {tx('{0} دقيقة · {1} جولة · {2} تكرار · حجم مرفوع {3} كغ', workoutEnergyEstimate.durationMinutes, workoutEnergyEstimate.completedSets, workoutEnergyEstimate.repetitions, workoutEnergyEstimate.volumeKg)}
+          </Text>
+          <Text style={logicalStyle([styles.weightSuggestionDisclaimer, { color: colors.mutedForeground }])}>
+            {tx('تقدير تقريبي يعتمد على نوع التمرين ووزن الجسم والوقت المسجل؛ قد يشمل الراحة، ولا يُضاف إلى هدف الأكل اليومي.')}
+          </Text>
+        </Card>
+      ) : null}
 
+      </View>
+      <View style={logicalStyle([
+        styles.dashboardSecondary,
+        isDesktopDashboard && styles.dashboardSecondaryDesktop,
+      ])}>
       <View style={logicalStyle(styles.quickGrid)}>
         <QuickTile
           strong
@@ -1097,6 +1376,9 @@ export default function TodayScreen() {
           <Feather name="arrow-left" size={17} color={colors.primary} />
         </Card>
       </Pressable>
+
+      </View>
+      </View>
 
       <View style={logicalStyle(styles.mealsHeader)}>
         <SectionTitle>{t('home.mealsTitle')}</SectionTitle>
@@ -1326,6 +1608,25 @@ const styles = StyleSheet.create({
   calorieSummaryTrack: { height: 4, borderRadius: 2, overflow: 'hidden', flexDirection: 'row-reverse' },
   calorieSummaryProgress: { height: 4, borderRadius: 2 },
   quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  fastingHomeCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, borderWidth: 1 },
+  fastingHomeTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  fastingHomeTime: { fontSize: 12, textAlign: 'right' },
+  weightSuggestionCard: { gap: 9 },
+  weightSuggestionHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  weightSuggestionTitle: { flex: 1, fontSize: 15, fontWeight: '900', textAlign: 'right' },
+  weightSuggestionCopy: { fontSize: 12, lineHeight: 19, textAlign: 'right', writingDirection: 'rtl' },
+  weightSuggestionGoal: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  weightSuggestionDisclaimer: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
+  weightSuggestionActions: { flexDirection: 'row-reverse', gap: 8 },
+  weightSuggestionButton: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  dashboardGrid: { gap: 16 },
+  dashboardGridDesktop: { flexDirection: 'row-reverse', alignItems: 'flex-start' },
+  dashboardPrimary: { width: '100%', gap: 16 },
+  dashboardPrimaryDesktop: { width: 0, flex: 1.25, minWidth: 0 },
+  dashboardSecondary: { width: '100%', gap: 16 },
+  dashboardSecondaryDesktop: { width: 0, flex: 1, minWidth: 0 },
+  workoutEnergyCard: { gap: 8 },
+  workoutEnergyCalories: { fontSize: 19, fontWeight: '900', textAlign: 'right' },
   quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 21, padding: 14, gap: 7, alignItems: 'flex-end', minHeight: 108 },
   quickTileWide: { flexBasis: '100%', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 82, paddingHorizontal: 17 },
   quickWideContent: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },

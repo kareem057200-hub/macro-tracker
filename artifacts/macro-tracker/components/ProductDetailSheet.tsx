@@ -24,6 +24,7 @@ import { orderedMealNames } from '@/lib/ramadan-mode';
 import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { isValidDateKey, macrosFor } from '@/lib/meal-draft';
 import { parseDecimalInput } from '@/lib/number-input';
+import { rateProductNutrition } from '@/lib/product-nutrition-rating';
 
 type DiaryTarget = {
   date: string;
@@ -106,6 +107,17 @@ function SheetBody({
   const scaled = complete && valid ? macrosFor(food, amount) : null;
   const market = foodMarketLabel(food);
   const origin = foodOriginLabel(food);
+  const nutritionRating = food.barcode && complete ? rateProductNutrition(food) : null;
+  const ratingLabel = nutritionRating?.level === 'positive'
+    ? tx('خيار جيد بحسب البيانات المتاحة')
+    : nutritionRating?.level === 'caution'
+      ? tx('انتبه للمستوى المسجل')
+      : tx('مناسب باعتدال');
+  const ratingColor = nutritionRating?.level === 'positive'
+    ? colors.protein
+    : nutritionRating?.level === 'caution'
+      ? colors.fat
+      : colors.secondaryForeground;
 
   const rows: { label: string; per100: string; scaled: string; tint: string }[] = complete
     ? [
@@ -152,6 +164,24 @@ function SheetBody({
               />
             ) : null}
           </View>
+
+          {nutritionRating ? (
+            <View style={logicalStyle([styles.nutritionRating, { backgroundColor: colors.card, borderColor: colors.border }])}>
+              <View style={logicalStyle(styles.nutritionRatingHeading)}>
+                <Text style={logicalStyle([styles.nutritionRatingBadge, { color: ratingColor, backgroundColor: colors.secondary }])}>
+                  {ratingLabel}
+                </Text>
+                <Text style={logicalStyle([styles.nutritionRatingTitle, { color: colors.foreground }])}>
+                  {tx('مؤشر مبسط للملصق')}
+                </Text>
+              </View>
+              <Text style={logicalStyle([styles.nutritionRatingLine, { color: colors.foreground }])}>{nutritionRating.strength}</Text>
+              <Text style={logicalStyle([styles.nutritionRatingLine, { color: colors.mutedForeground }])}>{nutritionRating.note}</Text>
+              <Text style={logicalStyle([styles.nutritionRatingDisclaimer, { color: colors.mutedForeground }])}>
+                {tx('ليس تصنيفًا طبيًا. يعتمد على القيم المتوفرة لكل 100 غ أو مل، والبيانات الناقصة لا تُعامل كصفر.')}
+              </Text>
+            </View>
+          ) : null}
 
           {complete ? (
             <>
@@ -297,6 +327,12 @@ const styles = StyleSheet.create({
   name: { fontSize: 19, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl', lineHeight: 26 },
   brand: { fontSize: 13, textAlign: 'right' },
   metaBox: { borderWidth: 1, borderRadius: 18, padding: 12, gap: 8 },
+  nutritionRating: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
+  nutritionRatingHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  nutritionRatingTitle: { flex: 1, fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  nutritionRatingBadge: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  nutritionRatingLine: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
+  nutritionRatingDisclaimer: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
   metaLine: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8 },
   metaText: { flex: 1, fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   table: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 4 },

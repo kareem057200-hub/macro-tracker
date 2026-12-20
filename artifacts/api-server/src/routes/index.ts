@@ -14,6 +14,7 @@ import recipeCollectionsRouter from "./recipe-collections";
 import { localizeJsonResponses, requestLanguage } from "../lib/request-language";
 import oauthCallbackRouter from "./oauth-callback";
 import accountDeleteRouter from "./account-delete";
+import appFeedbackRouter from "./app-feedback";
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -95,5 +96,6 @@ router.use(accessCouponRouter);
 router.use(appContentRouter);
 router.use(accountSyncRouter);
 router.use(accountDeleteRouter);
+router.use(appFeedbackRouter);
 
 export default router;

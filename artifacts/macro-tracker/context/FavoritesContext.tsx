@@ -16,6 +16,7 @@ type FavoritesValue = {
   retryFavoritesSync: () => void;
   isFavorite: (food: { id: string; barcode?: string }) => boolean;
   toggleFavorite: (food: FoodSearchProduct) => void;
+  importFavoritesFromBackup: (foods: FoodSearchProduct[]) => Promise<number>;
 };
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
@@ -76,7 +77,12 @@ function AccountFavorites({ children, userId, offlineMode }: { children: ReactNo
         Alert.alert(tx('لم تُحفظ المفضلة'), error instanceof Error && error.message === tx('المفضلة ممتلئة. احذف منتجًا قبل إضافة منتج جديد.')
           ? error.message : tx('تعذّر الحفظ على الجهاز. حاول مرة أخرى.')));
     },
-  }), [favorites, store.ready, store.status, uiLang]);
+    importFavoritesFromBackup: async (foods) => {
+      const added = await store.addFromBackup(foods);
+      void store.sync();
+      return added;
+    },
+  }), [favorites, store, store.ready, store.status, uiLang]);
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 

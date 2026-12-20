@@ -39,6 +39,13 @@ export function basisLabel(food: FoodSearchProduct): string {
 export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeof useColors>) {
   const confidence = food.nutritionConfidence ?? (food.source === 'manual' ? 'manual' : 'medium');
   const aiAssistedManual = food.source === 'manual' && Boolean(food.nutritionConfidence);
+  const confirmedManual = aiAssistedManual
+    && confidence === 'high'
+    && !food.nutritionIsApproximate
+    && (
+      food.nutritionConfidenceReason?.startsWith('بحث ويب موثق:')
+      || food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
+    );
   const label = food.nutritionComplete === false
     ? tx('ماكروز ناقصة')
     : aiAssistedManual && confidence === 'low'
@@ -46,7 +53,11 @@ export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeo
       : aiAssistedManual && confidence === 'medium'
         ? tx('قراءة AI · تحقق')
         : confidence === 'high'
-          ? food.source === 'USDA FoodData Central' ? tx('مرجع USDA موثوق') : tx('ثقة عالية · مصدر الشركة')
+          ? food.source === 'USDA FoodData Central'
+            ? tx('مؤكد · مرجع USDA')
+            : confirmedManual
+              ? tx('مؤكد')
+              : tx('ثقة عالية · مصدر الشركة')
           : confidence === 'medium'
             ? tx('ثقة متوسطة · راجع الملصق')
             : confidence === 'low'
@@ -61,6 +72,16 @@ export function confidenceMeta(food: FoodSearchProduct, colors: ReturnType<typeo
         ? colors.carbs
         : colors.mutedForeground;
   return { label, icon: icon as 'check-circle' | 'alert-triangle' | 'alert-circle' | 'edit-3', tint };
+}
+
+export function isConfirmedFood(food: FoodSearchProduct) {
+  if (food.nutritionComplete === false || food.nutritionConfidence !== 'high' || food.nutritionIsApproximate) return false;
+  if (food.source === 'USDA FoodData Central') return true;
+  return food.source === 'manual'
+    && (
+      food.nutritionConfidenceReason?.startsWith('بحث ويب موثق:')
+      || food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
+    );
 }
 
 export function ConfidenceBadge({ food, compact = false }: { food: FoodSearchProduct; compact?: boolean }) {

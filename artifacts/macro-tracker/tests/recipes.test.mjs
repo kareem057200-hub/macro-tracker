@@ -28,17 +28,18 @@ test('mixed ml and grams scale each ingredient once and use explicit cooked yiel
 });
 test('recipe micronutrients use source values and remain unknown when any ingredient is missing them', () => {
   const withMicros = [
-    { id: 'one', food: { ...milk, fiber: 0.1, sugar: 5, sodium: 50, potassium: 100 }, amount: 200 },
-    { id: 'two', food: { ...flour, fiber: 2, sugar: 3, sodium: 10, potassium: 30 }, amount: 100 },
+    { id: 'one', food: { ...milk, fiber: 0.1, sugar: 5, sodium: 50, potassium: 100, iron: 0.1, vitaminB12: 0.2, calcium: 20, vitaminD: 2 }, amount: 200 },
+    { id: 'two', food: { ...flour, fiber: 2, sugar: 3, sodium: 10, potassium: 30, iron: 2, vitaminB12: 0, calcium: 50, vitaminD: 0 }, amount: 100 },
   ];
   const result = calculateRecipe(withMicros, 4, 250);
-  assert.deepEqual(result.microTotals, { fiber: 2.2, sugar: 13, sodium: 110, potassium: 230 });
-  assert.deepEqual(result.microPer100, { fiber: 0.88, sugar: 5.2, sodium: 44, potassium: 92 });
+  assert.deepEqual(result.microTotals, { fiber: 2.2, sugar: 13, sodium: 110, potassium: 230, iron: 2.2, vitaminB12: 0.4, calcium: 90, vitaminD: 4 });
+  assert.deepEqual(result.microPer100, { fiber: 0.88, sugar: 5.2, sodium: 44, potassium: 92, iron: 0.88, vitaminB12: 0.16, calcium: 36, vitaminD: 1.6 });
   const recipe = makeRecipeFood('recipe-micros', 'كيكة', {
     ingredients: withMicros, servings: 4, yieldGrams: 250, notes: '',
   });
   assert.equal(recipe.fiber, 0.88);
   assert.equal(recipe.sodium, 44);
+  assert.equal(recipe.vitaminB12, 0.16);
   assert.equal(makeRecipeFood('recipe-unknown', 'وصفة', definition()).fiber, undefined);
 });
 test('invalid recipes never become empty or fabricated nutrition', () => {

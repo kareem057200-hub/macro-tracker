@@ -37,6 +37,10 @@ export interface FoodNutritionAnalysisInput {
   productName?: string;
   /** @maxLength 120 */
   brand?: string;
+  /** @pattern ^(?:[0-9]{8}|[0-9]{12,14})$ */
+  barcode?: string;
+  /** @maxLength 80 */
+  packageSize?: string;
   /** @maxLength 1200 */
   details: string;
   /** Resolve a meal using reference portions; label-reading clients omit this. */

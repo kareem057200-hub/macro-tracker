@@ -58,6 +58,35 @@ test('large calorie-to-macro mismatch lowers confidence without changing reporte
   });
 });
 
+test('normalizes vitamin and mineral source values only when their units are known', async () => {
+  const product = mockProduct({
+    product_name: 'Micronutrient Label Test',
+    nutriments: {
+      'energy-kcal_100g': 120,
+      proteins_100g: 8,
+      carbohydrates_100g: 10,
+      fat_100g: 4,
+      iron_100g: 0.002,
+      iron_unit: 'g',
+      'vitamin-b12_100g': 0.003,
+      'vitamin-b12_unit': 'mg',
+      calcium_100g: 80,
+      calcium_unit: 'mg',
+      'vitamin-d_100g': 15,
+      'vitamin-d_unit': 'µg',
+    },
+  });
+  await withMockFetch(async () => new Response(JSON.stringify({
+    hits: [product], count: 1, page: 1, page_size: 40, is_count_exact: true,
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } }), async () => {
+    const result = await searchFoods('micronutrient-label-test', 1, 'global');
+    assert.equal(result.foods[0].iron, 2);
+    assert.equal(result.foods[0].vitaminB12, 3);
+    assert.equal(result.foods[0].calcium, 80);
+    assert.equal(result.foods[0].vitaminD, 15);
+  });
+});
+
 test('normal rounding differences do not lower nutrition confidence', async () => {
   const plausible = mockProduct({ product_name: 'Plausible Drink' });
   await withMockFetch(async () => new Response(JSON.stringify({

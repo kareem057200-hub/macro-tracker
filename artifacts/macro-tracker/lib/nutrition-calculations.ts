@@ -13,6 +13,9 @@ export type PersonalProfile = {
   sexForFormula: 'male' | 'female' | 'manual';
   activityLevel: 'sedentary' | 'light' | 'moderate' | 'high';
   goal: 'lose' | 'maintain' | 'gain';
+  flexibleCalories?: { days: number[]; extraCalories: 100 | 200 | 300 };
+  showVitaminsAndMinerals?: boolean;
+  allergies?: Array<'gluten' | 'wheat' | 'dairy' | 'nuts'>;
 };
 
 export type NutritionEstimate = {
@@ -40,6 +43,22 @@ const ACTIVITY_MULTIPLIERS: Record<PersonalProfile['activityLevel'], number> = {
 export function isStoredPersonalProfile(value: unknown): value is PersonalProfile {
   if (!value || typeof value !== 'object') return false;
   const profile = value as Partial<PersonalProfile>;
+  const flexible = profile.flexibleCalories;
+  const validFlexibleCalories = flexible === undefined || (
+    !!flexible &&
+    Array.isArray(flexible.days) &&
+    flexible.days.length <= 3 &&
+    new Set(flexible.days).size === flexible.days.length &&
+    flexible.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
+    (flexible.extraCalories === 100 || flexible.extraCalories === 200 || flexible.extraCalories === 300)
+  );
+  const allergies = profile.allergies;
+  const validAllergies = allergies === undefined || (
+    Array.isArray(allergies) &&
+    allergies.length <= 4 &&
+    new Set(allergies).size === allergies.length &&
+    allergies.every((allergy) => ['gluten', 'wheat', 'dairy', 'nuts'].includes(allergy))
+  );
   return (
     Number.isFinite(profile.age) &&
     Number(profile.age) >= 0 &&
@@ -51,7 +70,10 @@ export function isStoredPersonalProfile(value: unknown): value is PersonalProfil
     (profile.sexForFormula === 'male' || profile.sexForFormula === 'female' || profile.sexForFormula === 'manual') &&
     (profile.activityLevel === 'sedentary' || profile.activityLevel === 'light' ||
       profile.activityLevel === 'moderate' || profile.activityLevel === 'high') &&
-    (profile.goal === 'lose' || profile.goal === 'maintain' || profile.goal === 'gain')
+    (profile.goal === 'lose' || profile.goal === 'maintain' || profile.goal === 'gain') &&
+    validFlexibleCalories &&
+    (profile.showVitaminsAndMinerals === undefined || typeof profile.showVitaminsAndMinerals === 'boolean') &&
+    validAllergies
   );
 }
 

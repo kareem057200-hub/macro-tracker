@@ -5,12 +5,15 @@ import { useAuth } from '@clerk/expo';
 import { useCreateAiRecipe, type AiRecipeReply } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
 import { MotivationBanner } from '@/components/MotivationBanner';
 import { useMacro, type DiaryEntry } from '@/context/MacroContext';
-import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
+import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { groupEntriesByMeal, suggestedPortionGrams } from '@/lib/meal-suggestion-utils';
+import { useFavorites } from '@/context/FavoritesContext';
+import { allergyLabel, foodMatchesAllergies } from '@/lib/allergy-filter';
 import { useColors } from '@/hooks/useColors';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
@@ -31,7 +34,13 @@ type FoodOption = {
   totals: Totals;
   quality: NutritionQuality;
   score: number;
+  favorite: boolean;
+  repeatCount: number;
 };
+
+function hasCompleteNutrition(food: FoodSearchProduct): food is FoodProduct {
+  return 'calories' in food && 'protein' in food && 'carbs' in food && 'fat' in food;
+}
 
 const DEFAULT_MEAL_NAMES = txArray(['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة']);
 
@@ -112,7 +121,7 @@ function qualityLabel(quality: NutritionQuality): string {
   if (quality === 'high') return tx('مصدر موثوق');
   if (quality === 'medium') return tx('راجع الملصق');
   if (quality === 'manual') return tx('إدخال يدوي');
-  return tx('تحذير غذائي');
+  return tx('راجع القيم الغذائية');
 }
 
 function MacroNumbers({
@@ -155,12 +164,14 @@ export default function MealSuggestionsScreen() {
   const colors = useColors();
   const { userId } = useAuth();
   const aiRecipeMutation = useCreateAiRecipe({ mutation: { gcTime: 0 } });
+  const { favorites } = useFavorites();
   const {
     entries,
     customFoods,
     productLibrary,
     ready,
     goals,
+    personalProfile,
     mealCountGoal,
     setMealCountGoal,
     addFoods,
@@ -179,6 +190,7 @@ export default function MealSuggestionsScreen() {
     month: 'long',
   });
   const selectedEntries = entries.filter((entry) => entry.date === currentDate);
+  const allergies = personalProfile?.allergies ?? [];
   const selectedTotals = sumEntries(selectedEntries);
   const selectedMealNames = [...new Set(selectedEntries.map((entry) => entry.meal.trim()).filter(Boolean))];
   const remainingMeals = Math.max(mealCountGoal - selectedMealNames.length, 0);
@@ -203,7 +215,7 @@ export default function MealSuggestionsScreen() {
   };
   const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
   const recipeRequestKey = JSON.stringify({
-    date: currentDate, remaining, ingredientPreference: ingredientPreference.trim(), language, userId,
+    date: currentDate, remaining, ingredientPreference: ingredientPreference.trim(), allergies, language, userId,
   });
   const suggestedRecipe = recipeResult?.key === recipeRequestKey ? recipeResult.reply.recipe : null;
   const currentRecipeProblem = recipeProblem?.key === recipeRequestKey ? recipeProblem.message : '';
@@ -235,23 +247,35 @@ export default function MealSuggestionsScreen() {
   const mealSuggestionPool = historicalMeals.length > 0 ? historicalMeals : selectedDateMealGroups;
   const mealSuggestions = [...mealSuggestionPool]
     .filter((meal) => meal.quality !== 'low')
+    .filter((meal) => !meal.entries.some((entry) => foodMatchesAllergies(entry.food.name, allergies)))
     .sort((left, right) => left.score - right.score)
     .slice(0, 3);
   const excludedLowConfidenceMeals = mealSuggestionPool.filter((meal) => meal.quality === 'low').length;
 
   const foodSuggestions = useMemo(() => {
     const uniqueFoods = new Map<string, FoodProduct>();
-    for (const food of customFoods) uniqueFoods.set(food.id, food);
-    for (const entry of entries) uniqueFoods.set(entry.food.id, entry.food);
+    for (const food of favorites) {
+      if (hasCompleteNutrition(food)) uniqueFoods.set(food.barcode || food.id, food);
+    }
+    for (const food of customFoods) uniqueFoods.set(food.barcode || food.id, food);
+    for (const entry of entries) uniqueFoods.set(entry.food.barcode || entry.food.id, entry.food);
+    const repeatCounts = new Map<string, number>();
+    for (const entry of entries) {
+      const key = entry.food.barcode || entry.food.id;
+      repeatCounts.set(key, (repeatCounts.get(key) ?? 0) + 1);
+    }
+    const favoriteKeys = new Set(favorites.map((food) => food.barcode || food.id));
 
     if (mealBudget.calories <= 0) return [];
-    return [...uniqueFoods.values()]
+    const options = [...uniqueFoods.entries()]
+      .filter(([, food]) => !foodMatchesAllergies(food.name, allergies))
+      .map(([key, food]) => ({ key, food }))
       .filter((food) => (
-        food.nutritionBasis !== '100ml' &&
-        food.calories > 0 &&
-        !(food.source === 'Open Food Facts' && food.nutritionConfidence === 'low')
+        food.food.nutritionBasis !== '100ml' &&
+        food.food.calories > 0 &&
+        !(food.food.source === 'Open Food Facts' && food.food.nutritionConfidence === 'low')
       ))
-      .map((food) => {
+      .map(({ key, food }) => {
         const grams = suggestedPortionGrams(food.calories, food.fat, food.carbs, mealBudget.calories);
         if (grams === null) return null;
         const scale = grams / 100;
@@ -268,12 +292,22 @@ export default function MealSuggestionsScreen() {
           totals,
           quality: qualityForFood(food),
           score: fitScore(totals, mealBudget),
+          favorite: favoriteKeys.has(key),
+          repeatCount: repeatCounts.get(key) ?? 0,
         };
       })
-      .filter((option): option is FoodOption => option !== null)
+      .filter((option): option is FoodOption => option !== null);
+    const personalized = options
+      .filter((option) => option.favorite || option.repeatCount >= 2)
       .sort((left, right) => left.score - right.score)
-      .slice(0, 4);
-  }, [customFoods, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
+      .slice(0, 3);
+    const personalizedIds = new Set(personalized.map((option) => option.id));
+    const general = options
+      .filter((option) => !personalizedIds.has(option.id))
+      .sort((left, right) => left.score - right.score)
+      .slice(0, Math.max(0, 4 - personalized.length));
+    return [...personalized, ...general];
+  }, [allergies, customFoods, entries, favorites, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
 
   const nextDefaultMeal = DEFAULT_MEAL_NAMES.find((name) => !selectedMealNames.includes(name));
   let nextMealName = nextDefaultMeal ?? tx('وجبة إضافية {0}', selectedMealNames.length + 1);
@@ -303,9 +337,19 @@ export default function MealSuggestionsScreen() {
           sessionConsent: true,
           language,
           remaining,
-          ingredientPreference: ingredientPreference.trim() || undefined,
+          ingredientPreference: [
+            ingredientPreference.trim(),
+            allergies.length ? `تجنب المكونات التي قد تحتوي على: ${allergies.map(allergyLabel).join('، ')}.` : '',
+          ].filter(Boolean).join('\n') || undefined,
         },
       });
+      if (reply.recipe.ingredients.some((ingredient) => foodMatchesAllergies(ingredient.name, allergies))) {
+        setRecipeProblem({
+          key: recipeRequestKey,
+          message: tx('أوقفنا هذا الاقتراح لأن اسم أحد مكوناته يطابق فلتر الحساسية. راجع الملصق والتلوث العرضي أيضًا.'),
+        });
+        return;
+      }
       setRecipeResult({ key: recipeRequestKey, reply });
     } catch (error) {
       setRecipeProblem({ key: recipeRequestKey, message: aiMealError(error) });
@@ -569,6 +613,11 @@ export default function MealSuggestionsScreen() {
           <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('وجبات فعلية من آخر 30 يومًا')}</Text>
           <SectionTitle>{tx('وجبات سابقة للمقارنة')}</SectionTitle>
         </View>
+        {allergies.length ? (
+          <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+            {tx('استبعدنا أسماء الوجبات التي تطابق فلاتر الحساسية. راجع مكونات كل منتج وملصقه بنفسك.')}
+          </Text>
+        ) : null}
         {mealSuggestions.length > 0 ? mealSuggestions.map((meal, index) => {
           const alreadyAdded = addedOptionIds.includes(meal.id);
           return (
@@ -630,9 +679,14 @@ export default function MealSuggestionsScreen() {
 
       <View style={logicalStyle(styles.section)}>
         <View style={logicalStyle(styles.sectionTitleRow)}>
-          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('من أطعمة أضفتها أو سجلتها فقط')}</Text>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('المفضلة والمتكررة أولًا')}</Text>
           <SectionTitle>{tx('أطعمة من مكتبتك قد تناسب المتبقي')}</SectionTitle>
         </View>
+        {allergies.length ? (
+          <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+            {tx('استبعدنا أسماء الأطعمة المطابقة فقط؛ لا يضمن ذلك خلوها من مسببات الحساسية أو التلوث العرضي.')}
+          </Text>
+        ) : null}
         {foodSuggestions.length > 0 ? foodSuggestions.map((option, index) => {
           const optionKey = `food:${option.id}`;
           const alreadyAdded = addedOptionIds.includes(optionKey);
@@ -643,6 +697,7 @@ export default function MealSuggestionsScreen() {
                   <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])} numberOfLines={2}>{option.food.name}</Text>
                   <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
                     {tx('كمية مقترحة ')}{option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
+                    {option.favorite ? ` · ${tx('من المفضلة')}` : option.repeatCount >= 2 ? ` · ${tx('يتكرر في سجلك')}` : ''}
                   </Text>
                 </View>
                 <View style={logicalStyle([styles.rankBadge, { backgroundColor: colors.secondary }])}>
@@ -695,7 +750,7 @@ function QualityPill({ quality }: { quality: NutritionQuality }) {
   const dotColor = quality === 'high'
     ? colors.protein
     : quality === 'low'
-      ? colors.destructive
+      ? colors.mutedForeground
       : colors.carbs;
   return (
     <View style={logicalStyle(styles.qualityPill)}>

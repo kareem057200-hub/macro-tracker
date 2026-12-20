@@ -3,6 +3,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
 import { PUSH_TOKEN_KEY, PUSH_TOKEN_OWNER_KEY } from '@/lib/device-permissions';
 import { STARTUP_OFFLINE_IDENTITY_KEY } from '@/lib/startup-offline-identity';
+import { FASTING_CLOCK_KEY, parseFastingClock } from '@/lib/fasting-clock';
+import { WEEKLY_WEIGHT_SUGGESTION_KEY } from '@/lib/weekly-weight-suggestion';
+import { cancelFastingReminder } from '@/lib/fasting-notifications';
 import {
   accountProgressPhotoUris,
   isAccountOwnedStorageKey,
@@ -24,7 +27,9 @@ export async function clearDeletedAccountLocalData(userId: string): Promise<void
 
   const pushOwner = await AsyncStorage.getItem(PUSH_TOKEN_OWNER_KEY).catch(() => null);
   if (pushOwner === userId) accountKeys.push(PUSH_TOKEN_OWNER_KEY, PUSH_TOKEN_KEY);
-  if (accountKeys.length) await AsyncStorage.multiRemove([...new Set(accountKeys)]);
+  const fastingClock = parseFastingClock(await AsyncStorage.getItem(FASTING_CLOCK_KEY).catch(() => null));
+  await cancelFastingReminder(fastingClock?.notificationId).catch(() => {});
+  await AsyncStorage.multiRemove([...new Set([...accountKeys, FASTING_CLOCK_KEY, WEEKLY_WEIGHT_SUGGESTION_KEY])]);
 
   const offlineIdentity = await SecureStore.getItemAsync(STARTUP_OFFLINE_IDENTITY_KEY).catch(() => null);
   if (startupIdentityBelongsToUser(offlineIdentity, userId)) {

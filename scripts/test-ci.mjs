@@ -38,9 +38,11 @@ for (const workspace of [
 const mobileDir = join(root, 'artifacts/macro-tracker');
 const tsxMobileTests = [
   'tests/food-catalog.test.mjs',
+  'tests/food-search-normalization.test.mjs',
   'tests/exercise-library.test.mjs',
   'tests/diary-store.test.mjs',
   'tests/recipes.test.mjs',
+  'tests/saudi-dishes.test.mjs',
 ];
 run('pnpm', ['--filter', '@workspace/macro-tracker', 'run', 'test'], 'mobile TypeScript-backed tests via tsx');
 
@@ -61,6 +63,7 @@ const apiTestScripts = [
   'test:rate-limit',
   'test:positive-cache',
   'test:request-language',
+  'test:app-feedback',
 ];
 for (const script of apiTestScripts) {
   run('pnpm', ['--filter', '@workspace/api-server', 'run', script], `API ${script}`);

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { reloadAppAsync } from 'expo';
+import * as Network from 'expo-network';
 import { Alert, AppState, Platform, Text, View, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -55,9 +56,11 @@ if (Platform.OS !== 'web') {
       const isPersonalReminder = notificationKind === 'personal_reminder';
       const isSmartReminder = notificationKind === 'smart_reminder';
       const isWorkoutRestAlert = notificationKind === 'workout_rest';
+      const isFastingAlert = notificationKind === 'fasting_timer';
       // The active workout timer already vibrates at the deadline; suppress its
       // notification banner while foregrounded to avoid a duplicate alert.
-      const shouldPresent = isPersonalReminder || isSmartReminder || (isWorkoutRestAlert && AppState.currentState !== 'active');
+      const shouldPresent = isPersonalReminder || isSmartReminder ||
+        ((isWorkoutRestAlert || isFastingAlert) && AppState.currentState !== 'active');
       return {
         shouldShowBanner: shouldPresent,
         shouldShowList: shouldPresent,
@@ -209,6 +212,9 @@ function RootLayoutNav() {
         <Stack.Screen name="recipes" options={{ headerShown: false }} />
         <Stack.Screen name="workout-session" options={{ headerShown: false }} />
         <Stack.Screen name="body-progress" options={{ headerShown: false }} />
+        <Stack.Screen name="progress-report" options={{ headerShown: false }} />
+        <Stack.Screen name="data-backup" options={{ headerShown: false }} />
+        <Stack.Screen name="fasting" options={{ headerShown: false }} />
         <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
@@ -225,6 +231,8 @@ function AuthenticatedApp() {
   const colors = useColors();
   const offlineIdentity = useStartupOfflineIdentity();
   const offlineMode = offlineIdentity !== null;
+  const networkState = Network.useNetworkState();
+  const networkOffline = networkState.isConnected === false || networkState.isInternetReachable === false;
   const storeUserId = offlineIdentity?.kind === 'account'
     ? offlineIdentity.userId
     : isSignedIn ? userId ?? null : null;
@@ -245,7 +253,13 @@ function AuthenticatedApp() {
                 <GestureHandlerRootView>
                   <KeyboardProvider>
                     <SubscriptionProvider>
-                      {offlineMode ? <View testID="offline-mode-banner" style={logicalStyle({
+                      {networkOffline ? <View testID="network-offline-banner" style={logicalStyle({
+                        paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.secondary,
+                      })}>
+                        <Text style={logicalStyle({ color: colors.secondaryForeground, textAlign: 'center', fontSize: 12 })}>
+                          {tx('لا يوجد اتصال الآن. سجلاتك الأساسية تُحفظ محليًا، وستعود المزامنة والخدمات عند رجوع الإنترنت.')}
+                        </Text>
+                      </View> : offlineMode ? <View testID="offline-mode-banner" style={logicalStyle({
                         paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.secondary,
                       })}>
                         <Text style={logicalStyle({ color: colors.secondaryForeground, textAlign: 'center', fontSize: 12 })}>

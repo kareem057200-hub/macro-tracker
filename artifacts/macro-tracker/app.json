@@ -24,10 +24,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.macros.nutritiontracker",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.macros.nutritiontracker",
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=com.macros.nutritiontracker",
       "versionCode": 14,
       "permissions": [
         "SCHEDULE_EXACT_ALARM",

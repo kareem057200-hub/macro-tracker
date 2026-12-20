@@ -11,9 +11,18 @@ export type RecipeDefinition = {
 };
 export type RecipeFood = FoodProduct & { recipe: RecipeDefinition };
 type Macros = { calories: number; protein: number; carbs: number; fat: number };
-type Micronutrients = { fiber: number | null; sugar: number | null; sodium: number | null; potassium: number | null };
+type Micronutrients = {
+  fiber: number | null;
+  sugar: number | null;
+  sodium: number | null;
+  potassium: number | null;
+  iron: number | null;
+  vitaminB12: number | null;
+  calcium: number | null;
+  vitaminD: number | null;
+};
 const keys = ['calories', 'protein', 'carbs', 'fat'] as const;
-const micronutrientKeys = ['fiber', 'sugar', 'sodium', 'potassium'] as const;
+const micronutrientKeys = ['fiber', 'sugar', 'sodium', 'potassium', 'iron', 'vitaminB12', 'calcium', 'vitaminD'] as const;
 type MicronutrientKey = typeof micronutrientKeys[number];
 const positive = (value: number, max: number) => Number.isFinite(value) && value > 0 && value <= max;
 
@@ -30,8 +39,8 @@ export function calculateRecipe(ingredients: RecipeIngredient[], servings: numbe
   if (!positive(servings, 1000)) throw new Error(displayTranslation('أدخل عدد حصص أكبر من صفر وحتى 1000.'));
   if (!positive(yieldGrams, 100000)) throw new Error(displayTranslation('أدخل وزن الوصفة بعد التحضير بالغرام، أكبر من صفر وحتى 100000.'));
   const totals: Macros = { calories: 0, protein: 0, carbs: 0, fat: 0 };
-  const microTotals: Record<MicronutrientKey, number> = { fiber: 0, sugar: 0, sodium: 0, potassium: 0 };
-  const microKnown = { fiber: true, sugar: true, sodium: true, potassium: true };
+  const microTotals = Object.fromEntries(micronutrientKeys.map((key) => [key, 0])) as Record<MicronutrientKey, number>;
+  const microKnown = Object.fromEntries(micronutrientKeys.map((key) => [key, true])) as Record<MicronutrientKey, boolean>;
   const ids = new Set<string>();
   for (const item of ingredients) {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id) ||

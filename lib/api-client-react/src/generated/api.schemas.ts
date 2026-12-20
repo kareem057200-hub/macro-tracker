@@ -763,6 +763,10 @@ export interface FoodNutritionAnalysisInput {
   productName?: string;
   /** @maxLength 120 */
   brand?: string;
+  /** @pattern ^(?:[0-9]{8}|[0-9]{12,14})$ */
+  barcode?: string;
+  /** @maxLength 80 */
+  packageSize?: string;
   /** @maxLength 1200 */
   details: string;
   /** Resolve a meal using reference portions; label-reading clients omit this. */
@@ -1082,6 +1086,8 @@ export interface FoodNutritionAnalysis {
   identifiedFoods?: string[];
   /** @maxLength 120 */
   brand: string;
+  /** @maxLength 80 */
+  packageSize?: string;
   /**
      * @minimum 0
      * @maximum 1200
@@ -1141,6 +1147,11 @@ export interface FoodNutritionAnalysis {
   /** @maxLength 2000 */
   sourceUrl?: string;
   /**
+     * @minLength 20
+     * @maxLength 6000
+     */
+  confirmationToken?: string;
+  /**
      * Web pages used to find candidate product information. The user must review product and package matches.
      * @maxItems 6
      */
@@ -1173,6 +1184,93 @@ export interface FoodNutritionAnalysis {
      * @maxItems 6
      */
   meals?: FoodNutritionMealAnalysis[];
+}
+
+export type VerifiedFoodProductConfirmationInputBasis = typeof VerifiedFoodProductConfirmationInputBasis[keyof typeof VerifiedFoodProductConfirmationInputBasis];
+
+
+export const VerifiedFoodProductConfirmationInputBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export type VerifiedFoodProductConfirmationInputSourceType = typeof VerifiedFoodProductConfirmationInputSourceType[keyof typeof VerifiedFoodProductConfirmationInputSourceType];
+
+
+export const VerifiedFoodProductConfirmationInputSourceType = {
+  label: 'label',
+  web: 'web',
+} as const;
+
+export interface VerifiedFoodProductConfirmationInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  productName: string;
+  /** @maxLength 120 */
+  brand: string;
+  /** @pattern ^(?:[0-9]{8}|[0-9]{12,14})$ */
+  barcode?: string;
+  /** @maxLength 80 */
+  packageSize?: string;
+  basis: VerifiedFoodProductConfirmationInputBasis;
+  /**
+     * @minimum 0
+     * @maximum 1200
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  fat: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  fiber?: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  sugar?: number;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  sodium?: number;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  potassium?: number;
+  sourceType: VerifiedFoodProductConfirmationInputSourceType;
+  /** @maxLength 300 */
+  sourceId?: string;
+  /** @maxLength 2000 */
+  sourceUrl?: string;
+  /**
+     * @minLength 20
+     * @maxLength 6000
+     */
+  confirmationToken: string;
+}
+
+export interface VerifiedFoodProductConfirmation {
+  saved: boolean;
+  /** @maxLength 120 */
+  productName: string;
 }
 
 export interface WorkoutFrameInput {
@@ -1489,6 +1587,49 @@ export interface AdminLoginInput {
 
 export interface AdminSessionStatus {
   authenticated: boolean;
+}
+
+export type AppFeedbackInputPlatform = typeof AppFeedbackInputPlatform[keyof typeof AppFeedbackInputPlatform];
+
+
+export const AppFeedbackInputPlatform = {
+  android: 'android',
+  ios: 'ios',
+} as const;
+
+export interface AppFeedbackInput {
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  message: string;
+  platform: AppFeedbackInputPlatform;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  appVersion: string;
+}
+
+export interface AppFeedbackCreated {
+  id: number;
+  createdAt: string;
+}
+
+export type AppFeedbackPlatform = typeof AppFeedbackPlatform[keyof typeof AppFeedbackPlatform];
+
+
+export const AppFeedbackPlatform = {
+  android: 'android',
+  ios: 'ios',
+} as const;
+
+export interface AppFeedback {
+  id: number;
+  message: string;
+  platform: AppFeedbackPlatform;
+  appVersion: string;
+  createdAt: string;
 }
 
 export interface NotificationBroadcastInput {

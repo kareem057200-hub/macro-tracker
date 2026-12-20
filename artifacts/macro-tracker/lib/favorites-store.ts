@@ -125,6 +125,18 @@ export class FavoritesStore {
         entries: [...this.document.entries.filter((value) => value.key !== key), entry] });
     });
   }
+  async addFromBackup(foods: FoodSearchProduct[]) {
+    if (!this.ready || this.stopped) throw new Error('Favorites are not ready.');
+    let added = 0;
+    const unique = [...new Map(foods.map((food) => [favoriteKey(food), food])).values()];
+    for (const food of unique) {
+      if (this.favorites.some((value) => favoriteKey(value) === favoriteKey(food))) continue;
+      if (this.favorites.length >= 300) break;
+      await this.toggle(food);
+      added += 1;
+    }
+    return added;
+  }
   private statusCode(error: unknown): number | null {
     if (!error || typeof error !== 'object') return null;
     const value = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } };

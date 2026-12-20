@@ -12,7 +12,6 @@ import {
   Pressable,
   StyleSheet,
   StatusBar,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -20,6 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@/components/SafeFeather';
+import { AppText as Text } from '@/components/AppTypography';
 import palette from '@/constants/colors';
 
 export const WELCOME_INTRO_KEY = 'makroz.welcomeIntro.v1';
@@ -31,19 +31,19 @@ const SLIDES: Slide[] = [
     image: require('@/assets/images/intro-meals.jpg'),
     get kicker() { return tx('وجباتك اليومية'); },
     get title() { return tx('سجّل أكلك بثواني'); },
-    get body() { return tx('امسح المنتج أو ابحث عنه أو أضفه يدويًا، وتابع السعرات والبروتين والكارب والدهون لحظة بلحظة.'); },
+    get body() { return tx('سجّل وجبتك في ثوانٍ بالتصوير أو الصوت أو الباركود.'); },
   },
   {
     image: require('@/assets/images/intro-training.jpg'),
     get kicker() { return tx('ماء وتمارين'); },
-    get title() { return tx('عادات صغيرة، أثر كبير'); },
-    get body() { return tx('تابع شرب الماء، وسجّل تمارينك وجلساتك، واسأل المستشار متى ما احتجت رأي سريع.'); },
+    get title() { return tx('كل تقدمك في مكان واحد'); },
+    get body() { return tx('تابع سعراتك وبروتينك وخطواتك في مكان واحد هادئ.'); },
   },
   {
     image: require('@/assets/images/intro-progress.jpg'),
     get kicker() { return tx('تقدّمك'); },
-    get title() { return tx('شوف الفرق مع الوقت'); },
-    get body() { return tx('سجلك اليومي وقياسات جسمك في مكان واحد. بعدها نجهز أهدافك حسب بياناتك الشخصية.'); },
+    get title() { return tx('خطة تساعدك تستمر'); },
+    get body() { return tx('توازن أسبوعي مريح بدون ضغط أو تعقيد.'); },
   },
 ];
 

@@ -98,6 +98,16 @@ test('favorites array keeps its reference across status-only renders', async () 
   assert.strictEqual(store.favorites, synced);
 });
 
+test('backup favorites add only missing items instead of toggling existing favorites off', async () => {
+  const storage = new MemoryStorage();
+  const store = new FavoritesStore(null, storage, async () => ({ entries: [] }), () => {});
+  await store.load();
+  await store.toggle(food(1));
+  const added = await store.addFromBackup([food(1), food(2), food(2)]);
+  assert.equal(added, 1);
+  assert.deepEqual(store.favorites.map((value) => value.id).sort(), ['food-1', 'food-2']);
+});
+
 test('only signed-in online owners need a periodic favorites sync', () => {
   assert.equal(canSyncFavorites(null, false), false);
   assert.equal(canSyncFavorites('user-1', true), false);
