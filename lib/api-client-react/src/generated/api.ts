@@ -34,6 +34,8 @@ import type {
   AdminUsersPage,
   AiMealRecommendationInput,
   AiMealRecommendationReply,
+  AiRecipeImportInput,
+  AiRecipeImportReply,
   AiRecipeInput,
   AiRecipeReply,
   AppContent,
@@ -660,6 +662,94 @@ export const useCreateAiRecipe = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateAiRecipeMutationOptions(options));
+    }
+
+export const getImportAndAdaptAiRecipeUrl = () => {
+
+
+
+
+  return `/api/openai/ai-recipe-import`
+}
+
+/**
+ * @summary Parse and adapt a pasted recipe using USDA reference foods
+ */
+export const importAndAdaptAiRecipe = async (aiRecipeImportInput: AiRecipeImportInput, options?: Parameters<typeof customFetch>[1]): Promise<AiRecipeImportReply> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AiRecipeImportReply>(getImportAndAdaptAiRecipeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(aiRecipeImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportAndAdaptAiRecipeMutationKey = () => ['importAndAdaptAiRecipe'] as const;
+
+export const getImportAndAdaptAiRecipeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importAndAdaptAiRecipe>>, TError,ImportAndAdaptAiRecipeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importAndAdaptAiRecipe>>, TError,ImportAndAdaptAiRecipeMutationVariables, TContext> => {
+
+const mutationKey = getImportAndAdaptAiRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importAndAdaptAiRecipe>>, ImportAndAdaptAiRecipeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importAndAdaptAiRecipe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportAndAdaptAiRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof importAndAdaptAiRecipe>>>
+    export type ImportAndAdaptAiRecipeMutationBody = BodyType<AiRecipeImportInput>
+    export type ImportAndAdaptAiRecipeMutationError = ErrorType<void>
+    export type ImportAndAdaptAiRecipeMutationVariables = {data: BodyType<AiRecipeImportInput>}
+
+    /**
+ * @summary Parse and adapt a pasted recipe using USDA reference foods
+ */
+export const useImportAndAdaptAiRecipe = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importAndAdaptAiRecipe>>, TError,ImportAndAdaptAiRecipeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importAndAdaptAiRecipe>>,
+        TError,
+        ImportAndAdaptAiRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportAndAdaptAiRecipeMutationOptions(options));
     }
 
 export const getAskExerciseAssistantUrl = () => {

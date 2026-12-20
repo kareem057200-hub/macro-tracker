@@ -2,6 +2,7 @@
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import * as Haptics from 'expo-haptics';
+import { useImportAndAdaptAiRecipe, type AiRecipeImportReply, type AiRecipeImportInputPreferencesItem } from '@workspace/api-client-react';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -9,9 +10,11 @@ import { ActionButton, Card, Page } from '@/components/MacroUI';
 import { RecipeCard } from '@/components/recipes/RecipeCard';
 import { RecipeEditor } from '@/components/recipes/RecipeEditor';
 import { RecipeSharing } from '@/components/recipes/RecipeSharing';
+import { NutritionRow } from '@/components/recipes/shared';
 import { MAX_AMOUNT, MAX_PORTIONS, emptyForm, newId, styles, type AddPanel, type Form } from '@/components/recipes/shared';
 import { useMacro, type DiaryEntry } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
+import { foodFromAiRecipeIngredient } from '@/lib/ai-recipe-to-food';
 import { isRecipeFood, recipePortionGrams, type RecipeFood } from '@/lib/recipes';
 import { parseDecimalInRange } from '@/lib/number-input';
 import type { FoodProduct } from '@/lib/foods';
@@ -26,6 +29,23 @@ const formFromRecipe = (recipe: RecipeFood): Form => ({
   yieldText: String(recipe.recipe.yieldGrams),
   ingredients: recipe.recipe.ingredients.map((i) => ({ id: i.id, food: i.food, amountText: String(i.amount) })),
 });
+
+const importedRecipeForm = (reply: AiRecipeImportReply): Form => {
+  const recipe = reply.recipe;
+  return {
+    editingId: null,
+    name: recipe.title,
+    notes: [recipe.summary, ...recipe.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n\n'),
+    servingsText: String(recipe.servings),
+    // Cooking yield is not inferred from raw ingredient weights; the user enters it.
+    yieldText: '',
+    ingredients: recipe.ingredients.map((ingredient) => ({
+      id: newId('imported-ing'),
+      amountText: String(ingredient.grams),
+      food: foodFromAiRecipeIngredient(ingredient),
+    })),
+  };
+};
 
 function formFromDiaryMeal(items: DiaryEntry[], date: string, meal: string): Form {
   return {
@@ -58,9 +78,9 @@ function formFromDiaryMeal(items: DiaryEntry[], date: string, meal: string): For
 }
 
 export default function RecipesScreen() {
-  useUiLanguage();
+  const language = useUiLanguage();
   const colors = useColors();
-  const { customFoods, productLibrary, entries, saveRecipe, deleteRecipe, addFood, selectedDiaryDate, setSelectedDiaryDate } = useMacro();
+  const { customFoods, productLibrary, entries, saveRecipe, deleteRecipe, addFood, selectedDiaryDate, setSelectedDiaryDate, personalProfile } = useMacro();
   const { fromDate: requestedDate, fromMeal: requestedMeal } = useLocalSearchParams<{ fromDate?: string; fromMeal?: string }>();
   const fromDate = Array.isArray(requestedDate) ? requestedDate[0] : requestedDate;
   const fromMeal = Array.isArray(requestedMeal) ? requestedMeal[0] : requestedMeal;
@@ -77,6 +97,15 @@ export default function RecipesScreen() {
   const [addError, setAddError] = useState('');
   const [toast, setToast] = useState('');
   const [sourceMealNotice, setSourceMealNotice] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [importServings, setImportServings] = useState('2');
+  const [importFreeRequest, setImportFreeRequest] = useState('');
+  const [importPreferences, setImportPreferences] = useState<AiRecipeImportInputPreferencesItem[]>([]);
+  const [importConsent, setImportConsent] = useState(false);
+  const [importError, setImportError] = useState('');
+  const [importPreview, setImportPreview] = useState<AiRecipeImportReply | null>(null);
+  const importMutation = useImportAndAdaptAiRecipe({ mutation: { gcTime: 0 } });
   const addingRef = useRef(false);
   const handledSourceRef = useRef('');
   // Stays locked after a successful save until the user explicitly opens a new/existing form.
@@ -121,11 +150,13 @@ export default function RecipesScreen() {
     setSourceMealNotice(true);
   }, [fromDate, fromMeal, entries]);
   const startNew = () => {
+    setImportPreview(null);
     setSourceMealNotice(false);
     if (dirty && form.editingId) { setPending({ kind: 'new' }); return; }
     openForm(dirty ? null : emptyForm());
   };
   const startEdit = (recipe: RecipeFood) => {
+    setImportPreview(null);
     setSourceMealNotice(false);
     if (dirty && form.editingId === recipe.id) { openForm(null); return; }
     if (dirty) { setPending({ kind: 'edit', recipe }); return; }
@@ -135,7 +166,7 @@ export default function RecipesScreen() {
     if (!pending) return;
     openForm(pending.kind === 'new' ? emptyForm() : formFromRecipe(pending.recipe));
   };
-  const discard = () => { setForm(emptyForm()); setDirty(false); setSubmitted(false); setPending(null); setMode('list'); setSourceMealNotice(false); };
+  const discard = () => { setForm(emptyForm()); setDirty(false); setSubmitted(false); setPending(null); setMode('list'); setSourceMealNotice(false); setImportPreview(null); };
 
   const openAdd = (recipe: RecipeFood) => {
     addingRef.current = false;
@@ -192,8 +223,75 @@ export default function RecipesScreen() {
     setSubmitted(false);
     setMode('list');
     setSourceMealNotice(false);
+    setImportPreview(null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
+
+  const requestRecipeImport = async () => {
+    if (!importConsent || importMutation.isPending) return;
+    const servings = Number(importServings);
+    if (!Number.isInteger(servings) || servings < 1 || servings > 12) {
+      setImportError(tx('أدخل عدد حصص صحيحًا من 1 إلى 12.'));
+      return;
+    }
+    if (importText.trim().length < 20) {
+      setImportError(tx('ألصق نص الوصفة ومكوناتها؛ لا نفتح الروابط الخارجية.'));
+      return;
+    }
+    setImportError('');
+    try {
+      const reply = await importMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          language,
+          recipeText: importText.trim(),
+          servings,
+          preferences: importPreferences,
+          freeRequest: importFreeRequest.trim() || undefined,
+          allergies: personalProfile?.allergies ?? [],
+        },
+      });
+      setImportPreview(reply);
+      setImportOpen(false);
+      setSourceMealNotice(false);
+      openForm(importedRecipeForm(reply));
+      setToast(tx('راجع المقارنة والمكونات قبل الحفظ.'));
+    } catch (error) {
+      const status = error && typeof error === 'object' && 'status' in error
+        && typeof (error as { status?: unknown }).status === 'number'
+        ? (error as { status: number }).status
+        : undefined;
+      setImportError(status === 401
+        ? tx('سجّل الدخول لاستخدام استيراد الوصفات.')
+        : status === 402
+          ? tx('استيراد الوصفات بالذكاء الاصطناعي متاح للمشتركين.')
+          : status === 422
+            ? tx('تعذر مطابقة المكونات أو بدائلها بمراجع موثوقة. جرّب نصًا أبسط.')
+            : status === 429
+              ? tx('هناك طلب ذكاء اصطناعي آخر قيد المعالجة. انتظر قليلًا ثم أعد المحاولة.')
+              : tx('تعذر استيراد الوصفة. تحقق من الإنترنت ثم أعد المحاولة.'));
+    }
+  };
+
+  const toggleImportPreference = (value: AiRecipeImportInputPreferencesItem) => {
+    setImportPreferences((current) => current.includes(value)
+      ? current.filter((item) => item !== value)
+      : [...current, value]);
+  };
+
+  const importPreferenceLabels: Array<[AiRecipeImportInputPreferencesItem, string]> = [
+    ['lighter', tx('بديل أخف')],
+    ['no_oil', tx('بدون زيت')],
+    ['low_sugar', tx('قليل السكر')],
+    ['higher_protein', tx('بروتين أعلى')],
+    ['gluten_free', tx('بدون غلوتين')],
+    ['wheat_free', tx('بدون قمح')],
+    ['dairy_free', tx('بدون ألبان')],
+    ['nut_free', tx('بدون مكسرات')],
+  ];
+  const importCaloriesDifference = importPreview
+    ? Math.round((importPreview.recipe.originalTotals.calories - importPreview.recipe.totals.calories) / importPreview.recipe.servings)
+    : 0;
 
   return (
     <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
@@ -265,6 +363,95 @@ export default function RecipesScreen() {
 
             <RecipeSharing recipes={recipes} />
             <ActionButton
+              title={importOpen ? tx('إغلاق استيراد الوصفة') : tx('استيراد وصفة وتخصيصها')}
+              secondary
+              onPress={() => { setImportOpen((open) => !open); setImportError(''); }}
+              icon={<Feather name="download" size={16} color={colors.secondaryForeground} />}
+              testID="toggle-recipe-import"
+            />
+            {importOpen ? (
+              <Card style={logicalStyle({ gap: 12 })}>
+                {dirty ? (
+                  <Text style={logicalStyle({ color: colors.destructive, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
+                    {tx('احفظ المسودة الحالية أو تجاهلها قبل استيراد وصفة جديدة.')}
+                  </Text>
+                ) : null}
+                <Text style={logicalStyle([styles.body, { color: colors.foreground, textAlign: 'right' }])}>
+                  {tx('ألصق نص المكونات أو الوصفة. لا نفتح الرابط ولا نرسل إلا النص الذي وافقت على مشاركته لهذه الجلسة.')}
+                </Text>
+                <TextInput
+                  value={importText}
+                  onChangeText={setImportText}
+                  multiline
+                  maxLength={5000}
+                  placeholder={tx('ألصق نص الوصفة هنا')}
+                  placeholderTextColor={colors.mutedForeground}
+                  testID="recipe-import-text"
+                  style={logicalStyle({ minHeight: 110, borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, color: colors.foreground, padding: 12, textAlign: 'right', textAlignVertical: 'top' })}
+                />
+                <TextInput
+                  value={importServings}
+                  onChangeText={setImportServings}
+                  keyboardType="number-pad"
+                  placeholder={tx('عدد الحصص')}
+                  placeholderTextColor={colors.mutedForeground}
+                  testID="recipe-import-servings"
+                  style={logicalStyle({ minHeight: 46, borderWidth: 1, borderColor: colors.input, borderRadius: 12, backgroundColor: colors.card, color: colors.foreground, paddingHorizontal: 12, textAlign: 'right' })}
+                />
+                <Text style={logicalStyle([styles.body, { color: colors.mutedForeground, textAlign: 'right' }])}>{tx('اختر ما تريد تغييره')}</Text>
+                <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 })}>
+                  {importPreferenceLabels.map(([value, label]) => {
+                    const active = importPreferences.includes(value);
+                    return (
+                      <Pressable
+                        key={value}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => toggleImportPreference(value)}
+                        testID={`recipe-import-preference-${value}`}
+                        style={logicalStyle({ borderWidth: 1, borderColor: active ? colors.primary : colors.border, borderRadius: 20, paddingHorizontal: 11, paddingVertical: 8, backgroundColor: active ? colors.secondary : colors.card })}
+                      >
+                        <Text style={logicalStyle({ color: active ? colors.secondaryForeground : colors.foreground, fontSize: 12 })}>{label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  value={importFreeRequest}
+                  onChangeText={setImportFreeRequest}
+                  maxLength={500}
+                  placeholder={tx('اكتب طلبًا اختياريًا مثل: بدّل الكريمة بزبادي')}
+                  placeholderTextColor={colors.mutedForeground}
+                  testID="recipe-import-free-request"
+                  style={logicalStyle({ minHeight: 46, borderWidth: 1, borderColor: colors.input, borderRadius: 12, backgroundColor: colors.card, color: colors.foreground, paddingHorizontal: 12, textAlign: 'right' })}
+                />
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: importConsent }}
+                  onPress={() => setImportConsent((value) => !value)}
+                  testID="recipe-import-consent"
+                  style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 })}
+                >
+                  <Feather name={importConsent ? 'check-square' : 'square'} size={19} color={colors.primary} />
+                  <Text style={logicalStyle({ flex: 1, color: colors.mutedForeground, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
+                    {tx('أوافق على إرسال نص الوصفة وطلب التعديل إلى الذكاء الاصطناعي لهذه الجلسة.')}
+                  </Text>
+                </Pressable>
+                {personalProfile?.allergies?.length ? (
+                  <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
+                    {tx('سنستبعد أسماء المكونات المطابقة لحساسيتك، لكن لا يمكن ضمان خلو المنتج أو منع التلوث العرضي. راجع الملصق دائمًا.')}
+                  </Text>
+                ) : null}
+                {importError ? <Text accessibilityLiveRegion="polite" style={logicalStyle({ color: colors.destructive, fontSize: 12, lineHeight: 18, textAlign: 'right' })}>{importError}</Text> : null}
+                <ActionButton
+                  title={importMutation.isPending ? tx('جارٍ تحليل الوصفة…') : tx('حلّل الوصفة واعرض المقارنة')}
+                  onPress={requestRecipeImport}
+                  disabled={dirty || !importConsent || importMutation.isPending}
+                  testID="submit-recipe-import"
+                />
+              </Card>
+            ) : null}
+            <ActionButton
               title={tx('جهّز مقاضي الأسبوع')}
               secondary
               onPress={() => router.push('/shopping-list')}
@@ -305,6 +492,40 @@ export default function RecipesScreen() {
           </>
         ) : (
           <>
+            {importPreview ? (
+              <Card style={logicalStyle({ gap: 9, borderColor: colors.accent })}>
+                <Text style={logicalStyle([styles.emptyTitle, { color: colors.foreground, textAlign: 'right' }])}>{tx('مقارنة تقديرية لكل حصة')}</Text>
+                <NutritionRow
+                  title={tx('الوصفة الأصلية')}
+                  n={{
+                    calories: importPreview.recipe.originalTotals.calories / importPreview.recipe.servings,
+                    protein: importPreview.recipe.originalTotals.protein / importPreview.recipe.servings,
+                    carbs: importPreview.recipe.originalTotals.carbs / importPreview.recipe.servings,
+                    fat: importPreview.recipe.originalTotals.fat / importPreview.recipe.servings,
+                  }}
+                />
+                <NutritionRow
+                  title={tx('الوصفة المعدّلة')}
+                  n={{
+                    calories: importPreview.recipe.totals.calories / importPreview.recipe.servings,
+                    protein: importPreview.recipe.totals.protein / importPreview.recipe.servings,
+                    carbs: importPreview.recipe.totals.carbs / importPreview.recipe.servings,
+                    fat: importPreview.recipe.totals.fat / importPreview.recipe.servings,
+                  }}
+                />
+                <Text style={logicalStyle({ color: importCaloriesDifference >= 0 ? colors.protein : colors.mutedForeground, fontSize: 12, fontWeight: '800', textAlign: 'right' })}>
+                  {importCaloriesDifference >= 0
+                    ? tx('التوفير التقديري: {0} سعرة لكل حصة.', importCaloriesDifference)
+                    : tx('الزيادة التقديرية: {0} سعرة لكل حصة.', Math.abs(importCaloriesDifference))}
+                </Text>
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
+                  {importPreview.recipe.changes.join(' · ')}
+                </Text>
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, lineHeight: 17, textAlign: 'right' })}>
+                  {importPreview.recipe.safetyNote}
+                </Text>
+              </Card>
+            ) : null}
             {sourceMealNotice ? (
               <Card style={logicalStyle({ gap: 7, borderColor: colors.accent })}>
                 <Text style={logicalStyle({ color: colors.foreground, textAlign: 'right', lineHeight: 21 })}>

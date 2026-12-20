@@ -31,3 +31,9 @@ AI-generated recipes may accept broad preference words such as “egg,” but on
 **Why:** A generic “egg” preference is useful for generating a recipe, but treating bare “egg” as a logging reference would silently select raw egg values for boiled or cooked food.
 
 **How to apply:** Add permissive aliases in the recipe-preference matcher only. Do not add them to the shared food-reference matcher unless the nutrition is invariant across preparations.
+
+Recipe import accepts text pasted by the user; do not fetch a user-supplied URL from the server. Require per-session consent, validate every original and adapted ingredient against fixed USDA references, calculate both nutrition totals from those references, and label inferred quantities as estimates. Allergy name filters are not safety guarantees; keep cross-contamination and label warnings visible, and require review before saving or replacing a meal.
+
+**Why:** Fetching arbitrary recipe links creates server-side request risks, and a model can misread quantities or miss ingredients. Reference-based calculations prevent invented nutrient totals, but cannot make uncertain source text or allergy filtering definitive.
+
+**How to apply:** Keep imports non-destructive until the user approves the preview. Never infer a cooked yield from raw ingredient weights; ask for the final prepared weight where the recipe editor needs it.

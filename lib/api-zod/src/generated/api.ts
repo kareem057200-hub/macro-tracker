@@ -378,6 +378,120 @@ export const CreateAiRecipeResponse = zod.object({
 
 
 /**
+ * @summary Parse and adapt a pasted recipe using USDA reference foods
+ */
+export const importAndAdaptAiRecipeBodyRecipeTextMin = 20;
+export const importAndAdaptAiRecipeBodyRecipeTextMax = 5000;
+
+export const importAndAdaptAiRecipeBodyServingsMax = 12;
+
+export const importAndAdaptAiRecipeBodyPreferencesMax = 8;
+
+export const importAndAdaptAiRecipeBodyFreeRequestMax = 500;
+
+export const importAndAdaptAiRecipeBodyAllergiesMax = 4;
+
+
+
+export const ImportAndAdaptAiRecipeBody = zod.object({
+  "sessionConsent": zod.boolean(),
+  "language": zod.enum(['ar', 'en']),
+  "recipeText": zod.string().min(importAndAdaptAiRecipeBodyRecipeTextMin).max(importAndAdaptAiRecipeBodyRecipeTextMax).describe('Pasted recipe text only; the server never fetches a supplied URL.'),
+  "servings": zod.number().int().min(1).max(importAndAdaptAiRecipeBodyServingsMax),
+  "preferences": zod.array(zod.enum(['lighter', 'no_oil', 'low_sugar', 'higher_protein', 'gluten_free', 'wheat_free', 'dairy_free', 'nut_free'])).max(importAndAdaptAiRecipeBodyPreferencesMax).optional(),
+  "freeRequest": zod.string().max(importAndAdaptAiRecipeBodyFreeRequestMax).optional(),
+  "allergies": zod.array(zod.enum(['gluten', 'wheat', 'dairy', 'nuts'])).max(importAndAdaptAiRecipeBodyAllergiesMax).optional()
+})
+
+export const importAndAdaptAiRecipeResponseRecipeTitleMax = 100;
+
+export const importAndAdaptAiRecipeResponseRecipeSummaryMax = 280;
+
+export const importAndAdaptAiRecipeResponseRecipeServingsMax = 12;
+
+
+export const importAndAdaptAiRecipeResponseRecipeIngredientsItemCaloriesMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeIngredientsItemProteinMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeIngredientsItemCarbsMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeIngredientsItemFatMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeIngredientsMin = 2;
+export const importAndAdaptAiRecipeResponseRecipeIngredientsMax = 20;
+
+export const importAndAdaptAiRecipeResponseRecipeOriginalTotalsCaloriesMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeOriginalTotalsProteinMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeOriginalTotalsCarbsMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeOriginalTotalsFatMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeTotalsCaloriesMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeTotalsProteinMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeTotalsCarbsMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeTotalsFatMin = 0;
+
+export const importAndAdaptAiRecipeResponseRecipeStepsItemMax = 500;
+
+export const importAndAdaptAiRecipeResponseRecipeStepsMin = 2;
+export const importAndAdaptAiRecipeResponseRecipeStepsMax = 8;
+
+export const importAndAdaptAiRecipeResponseRecipeChangesItemMax = 180;
+
+export const importAndAdaptAiRecipeResponseRecipeChangesMax = 20;
+
+export const importAndAdaptAiRecipeResponseRecipeSafetyNoteMax = 240;
+
+
+
+export const ImportAndAdaptAiRecipeResponse = zod.object({
+  "recipe": zod.object({
+  "title": zod.string().min(1).max(importAndAdaptAiRecipeResponseRecipeTitleMax),
+  "summary": zod.string().min(1).max(importAndAdaptAiRecipeResponseRecipeSummaryMax),
+  "servings": zod.number().int().min(1).max(importAndAdaptAiRecipeResponseRecipeServingsMax),
+  "ingredients": zod.array(zod.object({
+  "foodId": zod.string(),
+  "name": zod.string(),
+  "grams": zod.number().min(1),
+  "calories": zod.number().min(importAndAdaptAiRecipeResponseRecipeIngredientsItemCaloriesMin),
+  "protein": zod.number().min(importAndAdaptAiRecipeResponseRecipeIngredientsItemProteinMin),
+  "carbs": zod.number().min(importAndAdaptAiRecipeResponseRecipeIngredientsItemCarbsMin),
+  "fat": zod.number().min(importAndAdaptAiRecipeResponseRecipeIngredientsItemFatMin),
+  "fiber": zod.number().nullish(),
+  "sugar": zod.number().nullish(),
+  "sodium": zod.number().nullish(),
+  "potassium": zod.number().nullish(),
+  "portion": zod.string(),
+  "sourceId": zod.string(),
+  "sourceUrl": zod.string().url(),
+  "preparation": zod.string().optional()
+})).min(importAndAdaptAiRecipeResponseRecipeIngredientsMin).max(importAndAdaptAiRecipeResponseRecipeIngredientsMax),
+  "originalTotals": zod.object({
+  "calories": zod.number().min(importAndAdaptAiRecipeResponseRecipeOriginalTotalsCaloriesMin),
+  "protein": zod.number().min(importAndAdaptAiRecipeResponseRecipeOriginalTotalsProteinMin),
+  "carbs": zod.number().min(importAndAdaptAiRecipeResponseRecipeOriginalTotalsCarbsMin),
+  "fat": zod.number().min(importAndAdaptAiRecipeResponseRecipeOriginalTotalsFatMin)
+}),
+  "totals": zod.object({
+  "calories": zod.number().min(importAndAdaptAiRecipeResponseRecipeTotalsCaloriesMin),
+  "protein": zod.number().min(importAndAdaptAiRecipeResponseRecipeTotalsProteinMin),
+  "carbs": zod.number().min(importAndAdaptAiRecipeResponseRecipeTotalsCarbsMin),
+  "fat": zod.number().min(importAndAdaptAiRecipeResponseRecipeTotalsFatMin)
+}),
+  "steps": zod.array(zod.string().min(1).max(importAndAdaptAiRecipeResponseRecipeStepsItemMax)).min(importAndAdaptAiRecipeResponseRecipeStepsMin).max(importAndAdaptAiRecipeResponseRecipeStepsMax),
+  "changes": zod.array(zod.string().min(1).max(importAndAdaptAiRecipeResponseRecipeChangesItemMax)).max(importAndAdaptAiRecipeResponseRecipeChangesMax),
+  "safetyNote": zod.string().min(1).max(importAndAdaptAiRecipeResponseRecipeSafetyNoteMax)
+})
+})
+
+
+/**
  * @summary Subscriber exercise guidance from text or a consented still photo
  */
 export const askExerciseAssistantBodyQuestionMax = 1000;

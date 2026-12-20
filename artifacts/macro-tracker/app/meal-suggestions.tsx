@@ -2,7 +2,12 @@
 import { tx, txArray, useUiLanguage, uiLocale, mealLabel , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { useAuth } from '@clerk/expo';
-import { useCreateAiRecipe, type AiRecipeReply } from '@workspace/api-client-react';
+import {
+  useCreateAiRecipe,
+  useImportAndAdaptAiRecipe,
+  type AiRecipeReply,
+  type AiRecipeImportReply,
+} from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -14,6 +19,7 @@ import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/
 import { groupEntriesByMeal, suggestedPortionGrams } from '@/lib/meal-suggestion-utils';
 import { useFavorites } from '@/context/FavoritesContext';
 import { allergyLabel, foodMatchesAllergies } from '@/lib/allergy-filter';
+import { foodFromAiRecipeIngredient } from '@/lib/ai-recipe-to-food';
 import { useColors } from '@/hooks/useColors';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
@@ -82,6 +88,13 @@ function aiMealError(error: unknown): string {
   if (status === 422) return tx('لم أجد وصفة مناسبة بهذا المكوّن ضمن المتبقي. جرّب مكوّنًا آخر أو غيّر الكمية.');
   if (status === 502 || status === 503) return tx('تعذر إعداد اقتراح مناسب الآن. حاول مجددًا بعد قليل.');
   return tx('تعذر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.');
+}
+
+function importStatus(error: unknown) {
+  return error && typeof error === 'object' && 'status' in error
+    && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : undefined;
 }
 
 function fitScore(actual: Totals, target: Totals): number {
@@ -164,6 +177,7 @@ export default function MealSuggestionsScreen() {
   const colors = useColors();
   const { userId } = useAuth();
   const aiRecipeMutation = useCreateAiRecipe({ mutation: { gcTime: 0 } });
+  const aiRecipeImportMutation = useImportAndAdaptAiRecipe({ mutation: { gcTime: 0 } });
   const { favorites } = useFavorites();
   const {
     entries,
@@ -175,6 +189,7 @@ export default function MealSuggestionsScreen() {
     mealCountGoal,
     setMealCountGoal,
     addFoods,
+    removeEntry,
     selectedDiaryDate,
   } = useMacro();
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
@@ -183,6 +198,10 @@ export default function MealSuggestionsScreen() {
   const [ingredientPreference, setIngredientPreference] = useState('');
   const [recipeResult, setRecipeResult] = useState<{ key: string; reply: AiRecipeReply } | null>(null);
   const [recipeProblem, setRecipeProblem] = useState<{ key: string; message: string } | null>(null);
+  const [lighterMeal, setLighterMeal] = useState<MealOption | null>(null);
+  const [lighterConsent, setLighterConsent] = useState(false);
+  const [lighterResult, setLighterResult] = useState<{ mealId: string; reply: AiRecipeImportReply } | null>(null);
+  const [lighterError, setLighterError] = useState('');
   const currentDate = selectedDiaryDate;
   const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',
@@ -384,6 +403,75 @@ export default function MealSuggestionsScreen() {
     }));
     addFoods(items, nextMealName, currentDate);
     setAddedMessage(tx('أُضيفت مكونات الوصفة إلى «{0}» في سجل {1}.', nextMealName, selectedDateLabel));
+  };
+
+  const requestLighterAlternative = async (meal: MealOption) => {
+    if (!lighterConsent || aiRecipeImportMutation.isPending) return;
+    setLighterError('');
+    try {
+      const recipeText = meal.entries
+        .map((entry) => `${Math.round(entry.grams * 10) / 10} g ${entry.food.name}`)
+        .join('\n')
+        .slice(0, 5000);
+      if (recipeText.length < 20) {
+        setLighterError(tx('أضف تفاصيل أكثر عن مكونات الوجبة قبل طلب البديل.'));
+        return;
+      }
+      const reply = await aiRecipeImportMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          language,
+          recipeText,
+          servings: 1,
+          preferences: ['lighter', 'higher_protein'],
+          freeRequest: language === 'en'
+            ? 'Keep the same main flavor idea and make one practical lighter version.'
+            : 'حافظ على الفكرة والطعم الأساسيين قدر الإمكان، واقترح نسخة أخف عملية واحدة.',
+          allergies,
+        },
+      });
+      if (reply.recipe.ingredients.some((ingredient) => foodMatchesAllergies(ingredient.name, allergies))) {
+        setLighterError(tx('لم نعرض البديل لأن اسم أحد مكوناته يطابق فلتر الحساسية.'));
+        return;
+      }
+      if (reply.recipe.totals.calories >= meal.totals.calories) {
+        setLighterError(tx('لم نجد بديلًا أقل سعرات من الوجبة الحالية، لذلك أبقيناها كما هي.'));
+        return;
+      }
+      setLighterResult({ mealId: meal.id, reply });
+    } catch (error) {
+      const status = importStatus(error);
+      setLighterError(status === 401
+        ? tx('سجّل الدخول لاستخدام اقتراح بديل أخف.')
+        : status === 402
+          ? tx('اقتراح بديل أخف بالذكاء الاصطناعي متاح للمشتركين.')
+          : status === 400
+            ? tx('لم تكفِ تفاصيل الوجبة لتحليلها. أبقيناها كما هي.')
+          : status === 422
+            ? tx('لم نجد بديلًا مناسبًا بمراجع غذائية موثوقة؛ أبقينا وجبتك كما هي.')
+            : status === 429
+              ? tx('هناك طلب ذكاء اصطناعي آخر قيد المعالجة. انتظر قليلًا ثم أعد المحاولة.')
+              : tx('تعذر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.'));
+    }
+  };
+
+  const applyLighterAlternative = (meal: MealOption, reply: AiRecipeImportReply) => {
+    const activeIds = new Set(entries.map((entry) => entry.id));
+    if (meal.entries.some((entry) => !activeIds.has(entry.id))) {
+      setLighterError(tx('تغيّر سجل الوجبة أثناء إعداد البديل. أعد فتح الاقتراح قبل الاستبدال.'));
+      setLighterResult(null);
+      return;
+    }
+    const replacementFoods = reply.recipe.ingredients.map((ingredient) => ({
+      food: foodFromAiRecipeIngredient(ingredient),
+      grams: ingredient.grams,
+    }));
+    addFoods(replacementFoods, meal.name, meal.date);
+    meal.entries.forEach((entry) => removeEntry(entry.id));
+    setLighterMeal(null);
+    setLighterResult(null);
+    setLighterConsent(false);
+    setAddedMessage(tx('استُبدلت مكونات «{0}» بالبديل الذي اخترته.', mealLabel(meal.name)));
   };
 
   return (
@@ -603,6 +691,89 @@ export default function MealSuggestionsScreen() {
                 </View>
               </View>
               <MacroNumbers totals={meal.totals} target={mealBudget} compact />
+              {meal.quality !== 'low' ? (
+                <ActionButton
+                  title={lighterMeal?.id === meal.id ? tx('إغلاق اقتراح البديل') : tx('اقترح بديلًا أخف')}
+                  onPress={() => {
+                    if (lighterMeal?.id === meal.id) {
+                      setLighterMeal(null);
+                      setLighterResult(null);
+                      setLighterError('');
+                      setLighterConsent(false);
+                    } else {
+                      setLighterMeal(meal);
+                      setLighterResult(null);
+                      setLighterError('');
+                      setLighterConsent(false);
+                    }
+                  }}
+                  secondary
+                  icon={<Feather name="shuffle" size={16} color={colors.secondaryForeground} />}
+                  testID={`open-lighter-alternative-${meal.id}`}
+                />
+              ) : (
+                <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+                  {tx('لم نعرض بديلًا لأن بيانات الماكروز غير مكتملة أو منخفضة الثقة.')}
+                </Text>
+              )}
+              {lighterMeal?.id === meal.id ? (
+                <View style={logicalStyle({ gap: 10 })}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: lighterConsent }}
+                    onPress={() => setLighterConsent((value) => !value)}
+                    testID={`lighter-alternative-consent-${meal.id}`}
+                    style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8 })}
+                  >
+                    <Feather name={lighterConsent ? 'check-square' : 'square'} size={19} color={colors.primary} />
+                    <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground, flex: 1 }])}>
+                      {tx('أوافق على إرسال أسماء أطعمة هذه الوجبة وكمياتها وفلتر الحساسية إلى الذكاء الاصطناعي لهذه الجلسة فقط.')}
+                    </Text>
+                  </Pressable>
+                  <ActionButton
+                    title={aiRecipeImportMutation.isPending ? tx('جارٍ إعداد بديل واحد…') : tx('اعرض بديلًا واحدًا للمراجعة')}
+                    onPress={() => requestLighterAlternative(meal)}
+                    disabled={!lighterConsent || aiRecipeImportMutation.isPending}
+                    testID={`request-lighter-alternative-${meal.id}`}
+                  />
+                  {lighterError ? (
+                    <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.aiError, { color: colors.destructive }])}>
+                      {lighterError}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+              {lighterResult?.mealId === meal.id ? (
+                <View style={logicalStyle({ gap: 9, padding: 12, borderWidth: 1, borderColor: colors.accent, borderRadius: 14, backgroundColor: colors.card })}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{tx('قارن قبل الاعتماد')}</Text>
+                  <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+                    {tx('الوجبة الحالية: ')}{Math.round(meal.totals.calories)} {tx(' سعرة · بروتين ')}{Math.round(meal.totals.protein * 10) / 10} {tx('غ')}
+                  </Text>
+                  <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+                    {tx('البديل التقديري: ')}{lighterResult.reply.recipe.totals.calories} {tx(' سعرة · بروتين ')}{lighterResult.reply.recipe.totals.protein} {tx('غ')}
+                  </Text>
+                  <Text style={logicalStyle([styles.cautionText, { color: colors.protein, fontWeight: '800' }])}>
+                    {tx('الفرق التقديري (الحالي − البديل): {0} سعرة · البروتين: {1} غ.', Math.round(meal.totals.calories - lighterResult.reply.recipe.totals.calories), Math.round((meal.totals.protein - lighterResult.reply.recipe.totals.protein) * 10) / 10)}
+                  </Text>
+                  <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+                    {lighterResult.reply.recipe.changes.join(' · ')}
+                  </Text>
+                  <Text style={logicalStyle([styles.foodNames, { color: colors.foreground }])}>
+                    {lighterResult.reply.recipe.ingredients.map((ingredient) => `${ingredient.name} · ${ingredient.grams} ${tx('غ')}`).join('، ')}
+                  </Text>
+                  <Text style={logicalStyle([styles.cautionText, { color: colors.foreground }])}>
+                    {lighterResult.reply.recipe.steps.join(' ')}
+                  </Text>
+                  <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+                    {lighterResult.reply.recipe.safetyNote}
+                  </Text>
+                  <ActionButton
+                    title={tx('استبدل مكونات هذه الوجبة')}
+                    onPress={() => applyLighterAlternative(meal, lighterResult.reply)}
+                    testID={`apply-lighter-alternative-${meal.id}`}
+                  />
+                </View>
+              ) : null}
             </Card>
           ))}
         </View>

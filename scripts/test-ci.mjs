@@ -64,6 +64,7 @@ const apiTestScripts = [
   'test:positive-cache',
   'test:request-language',
   'test:app-feedback',
+  'test:ai-recipe',
 ];
 for (const script of apiTestScripts) {
   run('pnpm', ['--filter', '@workspace/api-server', 'run', script], `API ${script}`);

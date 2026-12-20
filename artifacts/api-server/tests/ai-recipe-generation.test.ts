@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   matchAiRecipePreference,
+  aiRecipeFoodOptions,
   validateAiRecipe,
+  validateAiRecipeImport,
   InvalidAiRecipeError,
 } from "../src/lib/ai-recipe-generation";
 
@@ -59,4 +61,51 @@ test("rejects recipes that omit a required ingredient, exceed targets, or invent
     () => validateAiRecipe(recipe, { ...remaining, calories: 100 }, required, "ar"),
     InvalidAiRecipeError,
   );
+});
+
+test("imports and adapts a recipe using only USDA reference values", () => {
+  const egg = matchAiRecipePreference("بيض")?.[0];
+  const tomato = matchAiRecipePreference("طماطم")?.[0];
+  assert.ok(egg);
+  assert.ok(tomato);
+  const result = validateAiRecipeImport({
+    title: "بيض بالطماطم",
+    summary: "تعديل مبسط للوصفة.",
+    originalIngredients: [
+      { foodId: egg.id, grams: 100 },
+      { foodId: tomato.id, grams: 100 },
+    ],
+    ingredients: [
+      { foodId: egg.id, grams: 80 },
+      { foodId: tomato.id, grams: 100 },
+    ],
+    steps: ["اخلط المكونات.", "اطهها حتى تنضج."],
+  }, 2, ["lighter"], [], "ar");
+  assert.equal(result.recipe.servings, 2);
+  assert.equal(result.recipe.ingredients[0].sourceId, `USDA-FDC-${egg.id}`);
+  assert.ok(result.recipe.originalTotals.calories > result.recipe.totals.calories);
+  assert.deepEqual(result.recipe.changes, [`تعديل كمية ${result.recipe.ingredients[0].name} من 100 إلى 80 غ`]);
+  assert.match(result.recipe.safetyNote, /تقديرية/);
+});
+
+test("rejects an adapted recipe that matches a selected allergy", () => {
+  const egg = matchAiRecipePreference("بيض")?.[0];
+  const tomato = matchAiRecipePreference("طماطم")?.[0];
+  const milk = aiRecipeFoodOptions("ar").find((food) => /حليب|لبن|جبن|زبادي|قشطة|كريمة|زبدة/.test(food.name));
+  assert.ok(egg);
+  assert.ok(tomato);
+  assert.ok(milk);
+  assert.throws(() => validateAiRecipeImport({
+    title: "وصفة",
+    summary: "وصفة اختبار.",
+    originalIngredients: [
+      { foodId: egg.id, grams: 100 },
+      { foodId: tomato.id, grams: 100 },
+    ],
+    ingredients: [
+      { foodId: egg.id, grams: 100 },
+      { foodId: milk.id, grams: 100 },
+    ],
+    steps: ["خطوة أولى.", "خطوة ثانية."],
+  }, 1, [], ["dairy"], "ar"), InvalidAiRecipeError);
 });

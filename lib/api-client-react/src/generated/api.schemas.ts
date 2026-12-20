@@ -308,6 +308,75 @@ export interface AiRecipeInput {
   remaining: AiRecipeInputRemaining;
 }
 
+export type AiRecipeImportInputLanguage = typeof AiRecipeImportInputLanguage[keyof typeof AiRecipeImportInputLanguage];
+
+
+export const AiRecipeImportInputLanguage = {
+  ar: 'ar',
+  en: 'en',
+} as const;
+
+export type AiRecipeImportInputPreferencesItem = typeof AiRecipeImportInputPreferencesItem[keyof typeof AiRecipeImportInputPreferencesItem];
+
+
+export const AiRecipeImportInputPreferencesItem = {
+  lighter: 'lighter',
+  no_oil: 'no_oil',
+  low_sugar: 'low_sugar',
+  higher_protein: 'higher_protein',
+  gluten_free: 'gluten_free',
+  wheat_free: 'wheat_free',
+  dairy_free: 'dairy_free',
+  nut_free: 'nut_free',
+} as const;
+
+export type AiRecipeImportInputAllergiesItem = typeof AiRecipeImportInputAllergiesItem[keyof typeof AiRecipeImportInputAllergiesItem];
+
+
+export const AiRecipeImportInputAllergiesItem = {
+  gluten: 'gluten',
+  wheat: 'wheat',
+  dairy: 'dairy',
+  nuts: 'nuts',
+} as const;
+
+export interface AiRecipeImportInput {
+  sessionConsent: boolean;
+  language: AiRecipeImportInputLanguage;
+  /**
+     * Pasted recipe text only; the server never fetches a supplied URL.
+     * @minLength 20
+     * @maxLength 5000
+     */
+  recipeText: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  servings: number;
+  /** @maxItems 8 */
+  preferences?: AiRecipeImportInputPreferencesItem[];
+  /** @maxLength 500 */
+  freeRequest?: string;
+  /** @maxItems 4 */
+  allergies?: AiRecipeImportInputAllergiesItem[];
+}
+
+export interface AiRecipeImportIngredientInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  foodId: string;
+  /**
+     * @minimum 1
+     * @maximum 2000
+     */
+  grams: number;
+  /** @maxLength 120 */
+  preparation?: string;
+}
+
 export interface AiRecipeIngredient {
   foodId: string;
   name: string;
@@ -344,6 +413,53 @@ export interface AiRecipeTotals {
   carbs: number;
   /** @minimum 0 */
   fat: number;
+}
+
+export interface AiRecipeImportResult {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 280
+     */
+  summary: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  servings: number;
+  /**
+     * @minItems 2
+     * @maxItems 20
+     */
+  ingredients: AiRecipeIngredient[];
+  originalTotals: AiRecipeTotals;
+  totals: AiRecipeTotals;
+  /**
+     * @minItems 2
+     * @maxItems 8
+     * @items.minLength 1
+     * @items.maxLength 500
+     */
+  steps: string[];
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 180
+     */
+  changes: string[];
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  safetyNote: string;
+}
+
+export interface AiRecipeImportReply {
+  recipe: AiRecipeImportResult;
 }
 
 export type AiRecipeServings = typeof AiRecipeServings[keyof typeof AiRecipeServings];

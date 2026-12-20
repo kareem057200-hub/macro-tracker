@@ -20,7 +20,8 @@
     "test:rate-limit": "SESSION_SECRET=ci-only-placeholder-secret esbuild tests/barcode-rate-limit.test.ts tests/persistent-rate-limit.test.ts --bundle --platform=node --format=cjs --out-extension:.js=.cjs --outdir=/tmp/macro-rate-limit-tests && SESSION_SECRET=ci-only-placeholder-secret node --test /tmp/macro-rate-limit-tests/*.test.cjs",
     "test:positive-cache": "esbuild tests/positive-ttl-cache.test.mjs --bundle --platform=node --format=esm --outfile=/tmp/macro-positive-cache.test.mjs && node --test /tmp/macro-positive-cache.test.mjs",
     "test:request-language": "esbuild tests/request-language.test.ts --bundle --platform=node --format=cjs --outfile=/tmp/macro-request-language.test.cjs && node --test /tmp/macro-request-language.test.cjs",
-    "test:app-feedback": "node tests/build-app-feedback-test.mjs && node --test /tmp/macro-app-feedback-http-test.cjs"
+    "test:app-feedback": "node tests/build-app-feedback-test.mjs && node --test /tmp/macro-app-feedback-http-test.cjs",
+    "test:ai-recipe": "esbuild tests/ai-recipe-generation.test.ts --bundle --platform=node --format=cjs --outfile=/tmp/macro-ai-recipe.test.cjs && node --test /tmp/macro-ai-recipe.test.cjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.83",

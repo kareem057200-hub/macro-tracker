@@ -152,6 +152,29 @@ paths:
         "429": { description: Another AI request is in progress }
         "502": { description: Model returned an invalid recipe }
         "503": { description: Subscription verification unavailable }
+  /openai/ai-recipe-import:
+    post:
+      operationId: importAndAdaptAiRecipe
+      summary: Parse and adapt a pasted recipe using USDA reference foods
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiRecipeImportInput" }
+      responses:
+        "200":
+          description: Original and adapted nutrition calculated from USDA reference foods
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiRecipeImportReply" }
+        "400": { description: Invalid request or consent missing }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "422": { description: No suitable USDA references or allergy filter match }
+        "429": { description: Another AI request is in progress }
+        "502": { description: Model returned an invalid recipe }
+        "503": { description: Subscription verification unavailable }
   /openai/exercise-assistant:
     post:
       operationId: askExerciseAssistant
@@ -1247,6 +1270,69 @@ components:
             protein: { type: number, minimum: 0, maximum: 10000 }
             carbs: { type: number, minimum: 0, maximum: 10000 }
             fat: { type: number, minimum: 0, maximum: 10000 }
+    AiRecipeImportInput:
+      type: object
+      required: [sessionConsent, language, recipeText, servings]
+      properties:
+        sessionConsent: { type: boolean }
+        language: { type: string, enum: [ar, en] }
+        recipeText:
+          type: string
+          minLength: 20
+          maxLength: 5000
+          description: Pasted recipe text only; the server never fetches a supplied URL.
+        servings: { type: integer, minimum: 1, maximum: 12 }
+        preferences:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items:
+            type: string
+            enum: [lighter, no_oil, low_sugar, higher_protein, gluten_free, wheat_free, dairy_free, nut_free]
+        freeRequest: { type: string, maxLength: 500 }
+        allergies:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            enum: [gluten, wheat, dairy, nuts]
+    AiRecipeImportIngredientInput:
+      type: object
+      required: [foodId, grams]
+      properties:
+        foodId: { type: string, minLength: 1, maxLength: 40 }
+        grams: { type: number, minimum: 1, maximum: 2000 }
+        preparation: { type: string, maxLength: 120 }
+    AiRecipeImportResult:
+      type: object
+      required: [title, summary, servings, ingredients, originalTotals, totals, steps, changes, safetyNote]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        summary: { type: string, minLength: 1, maxLength: 280 }
+        servings: { type: integer, minimum: 1, maximum: 12 }
+        ingredients:
+          type: array
+          minItems: 2
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AiRecipeIngredient" }
+        originalTotals: { $ref: "#/components/schemas/AiRecipeTotals" }
+        totals: { $ref: "#/components/schemas/AiRecipeTotals" }
+        steps:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items: { type: string, minLength: 1, maxLength: 500 }
+        changes:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 180 }
+        safetyNote: { type: string, minLength: 1, maxLength: 240 }
+    AiRecipeImportReply:
+      type: object
+      required: [recipe]
+      properties:
+        recipe: { $ref: "#/components/schemas/AiRecipeImportResult" }
     AiRecipeIngredient:
       type: object
       required: [foodId, name, grams, calories, protein, carbs, fat, portion, sourceId, sourceUrl]
