@@ -13,8 +13,8 @@ export interface AiRecipeImportInput {
   sessionConsent: boolean;
   language: AiRecipeImportInputLanguage;
   /**
-     * Pasted recipe text only; the server never fetches a supplied URL.
-     * @minLength 20
+     * Pasted recipe text or a public HTTPS recipe URL. The server fetches only public HTML with strict SSRF and size limits; if unsupported, users paste the text.
+     * @minLength 1
      * @maxLength 5000
      */
   recipeText: string;

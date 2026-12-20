@@ -380,7 +380,6 @@ export const CreateAiRecipeResponse = zod.object({
 /**
  * @summary Parse and adapt a pasted recipe using USDA reference foods
  */
-export const importAndAdaptAiRecipeBodyRecipeTextMin = 20;
 export const importAndAdaptAiRecipeBodyRecipeTextMax = 5000;
 
 export const importAndAdaptAiRecipeBodyServingsMax = 12;
@@ -396,7 +395,7 @@ export const importAndAdaptAiRecipeBodyAllergiesMax = 4;
 export const ImportAndAdaptAiRecipeBody = zod.object({
   "sessionConsent": zod.boolean(),
   "language": zod.enum(['ar', 'en']),
-  "recipeText": zod.string().min(importAndAdaptAiRecipeBodyRecipeTextMin).max(importAndAdaptAiRecipeBodyRecipeTextMax).describe('Pasted recipe text only; the server never fetches a supplied URL.'),
+  "recipeText": zod.string().min(1).max(importAndAdaptAiRecipeBodyRecipeTextMax).describe('Pasted recipe text or a public HTTPS recipe URL. The server fetches only public HTML with strict SSRF and size limits; if unsupported, users paste the text.'),
   "servings": zod.number().int().min(1).max(importAndAdaptAiRecipeBodyServingsMax),
   "preferences": zod.array(zod.enum(['lighter', 'no_oil', 'low_sugar', 'higher_protein', 'gluten_free', 'wheat_free', 'dairy_free', 'nut_free'])).max(importAndAdaptAiRecipeBodyPreferencesMax).optional(),
   "freeRequest": zod.string().max(importAndAdaptAiRecipeBodyFreeRequestMax).optional(),

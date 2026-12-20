@@ -115,6 +115,7 @@ Rules:
 - Return JSON only with this shape: {"title":"...","summary":"...","originalIngredients":[{"foodId":"...","grams":100,"preparation":"..."}],"ingredients":[{"foodId":"...","grams":80,"preparation":"..."}],"steps":["..."]}.`;
 
 router.post("/openai/ai-recipe-import", requirePaidAi, async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
   const parsed = ImportAndAdaptAiRecipeBody.safeParse(req.body);
   if (!parsed.success || parsed.data.sessionConsent !== true) {
     res.status(400).json({ error: "وافق على إرسال نص الوصفة وطلبات التعديل لهذه الجلسة." });

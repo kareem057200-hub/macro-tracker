@@ -26,15 +26,16 @@ import {
   type RestClockDetails,
 } from '@/lib/workout-rest-clock';
 import { openAndroidExactAlarmSettings } from '@/lib/android-notification-settings';
-import {
-  endWorkoutRestLiveActivities,
-  showWorkoutRestLiveActivity,
-  type WorkoutRestActivityContent,
-} from '@/lib/widgets/ios-widgets';
-import { clearAndroidRestCountdown, showAndroidRestCountdown } from '@macroza/rest-timer';
 
 type SetField = 'reps' | 'weightKg' | 'restMinutes';
 type CompletedWorkoutSummary = { planName: string; completedSets: number; totalSets: number; exerciseCount: number };
+type WorkoutRestActivityContent = {
+  title: string;
+  exerciseName: string;
+  nextSetLabel: string;
+  startedAt: number;
+  endsAt: number;
+};
 
 function WorkoutCoachFallback() {
   const colors = useColors();
@@ -168,8 +169,11 @@ function WorkoutSessionContent() {
 
   const clearRestLockScreen = useCallback(() => {
     restPresentationRef.current = null;
-    if (Platform.OS === 'ios') void endWorkoutRestLiveActivities();
-    if (Platform.OS === 'android') void clearAndroidRestCountdown();
+    if (Platform.OS === 'ios') {
+      void import('@/lib/widgets/ios-widgets')
+        .then(({ endWorkoutRestLiveActivities }) => endWorkoutRestLiveActivities())
+        .catch(() => {});
+    }
   }, []);
 
   const showRestLockScreen = useCallback((
@@ -187,9 +191,10 @@ function WorkoutSessionContent() {
       endsAt,
     };
     restPresentationRef.current = content;
-    if (Platform.OS === 'ios') void showWorkoutRestLiveActivity(content);
-    if (Platform.OS === 'android') {
-      void showAndroidRestCountdown(endsAt, content.title, `${content.exerciseName} · ${content.nextSetLabel}`);
+    if (Platform.OS === 'ios') {
+      void import('@/lib/widgets/ios-widgets')
+        .then(({ showWorkoutRestLiveActivity }) => showWorkoutRestLiveActivity(content))
+        .catch(() => {});
     }
   }, []);
 
@@ -299,6 +304,7 @@ function WorkoutSessionContent() {
       const endsAt = await loadRestClock(AsyncStorage, workoutId);
       if (cancelled || generation !== restClockRestoreGenerationRef.current) return;
       if (endsAt === null) {
+        clearRestLockScreen();
         const staleNotificationId = await findScheduledWorkoutRestAlert(workoutId).catch(() => null);
         if (!cancelled && staleNotificationId) {
           await cancelWorkoutRestAlert(staleNotificationId).catch(() => {});
@@ -327,7 +333,7 @@ function WorkoutSessionContent() {
       cancelled = true;
       if (restClockRestoreGenerationRef.current === generation) restClockRestoreGenerationRef.current += 1;
     };
-  }, [ready, activeWorkout?.id, scheduleRestNotification, showRestLockScreen]);
+  }, [ready, activeWorkout?.id, scheduleRestNotification, showRestLockScreen, clearRestLockScreen]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {

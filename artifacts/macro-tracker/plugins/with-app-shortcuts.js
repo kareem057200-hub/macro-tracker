@@ -69,6 +69,14 @@ function withShortcutInfoPlist(config) {
 function withShortcutAppDelegate(config) {
   return withAppDelegate(config, (mod) => {
     let contents = mod.modResults.contents;
+    if (!contents.includes('import UIKit')) {
+      const firstImport = contents.match(/^import [^\n]+$/m);
+      if (!firstImport || firstImport.index === undefined) {
+        throw new Error('AppDelegate.swift has no import line for UIKit shortcut types.');
+      }
+      const insertAt = firstImport.index + firstImport[0].length;
+      contents = `${contents.slice(0, insertAt)}\nimport UIKit${contents.slice(insertAt)}`;
+    }
     if (!contents.includes('import React_RCTLinking')) {
       const firstImport = contents.match(/^import [^\n]+$/m);
       if (!firstImport || firstImport.index === undefined) {

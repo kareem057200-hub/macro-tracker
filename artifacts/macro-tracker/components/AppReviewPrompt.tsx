@@ -119,9 +119,9 @@ export function AppReviewPrompt({ entries, ready }: {
         void saveState(finishAppReviewPrompt(state));
         setFeedback('');
         setFeedbackOpen(false);
-            setMessage(tx('حُفظت ملاحظتك في قاعدة البيانات لمراجعتها.'));
+        setMessage(tx('حُفظت ملاحظتك في قاعدة البيانات لمراجعتها.'));
       },
-      onError: () => setMessage(tx('تعذر إرسال الملاحظة الآن. احتفظ بنصها وحاول مرة أخرى.')),
+      onError: () => setMessage(tx('تعذر حفظ الملاحظة الآن. احتفظ بنصها وحاول مرة أخرى.')),
     });
   };
 
@@ -168,7 +168,7 @@ export function AppReviewPrompt({ entries, ready }: {
             testID="send-app-review-feedback"
           >
             <Text style={logicalStyle([styles.primaryButtonText, { color: colors.primaryForeground }])}>
-              {submitFeedback.isPending ? tx('جارٍ إرسال الملاحظة…') : tx('إرسال الملاحظة')}
+              {submitFeedback.isPending ? tx('جارٍ حفظ الملاحظة…') : tx('إرسال الملاحظة')}
             </Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(false)} style={logicalStyle(styles.textButton)}>

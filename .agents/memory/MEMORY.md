@@ -28,7 +28,7 @@
 - [RevenueCat write authorization](revenuecat-write-authorization.md) — Customer reads can work while grants fail; check OAuth write scopes before reconnecting.
 - [Exercise teaching](exercise-teaching.md) — Seat setup is machine-specific; prefer controlled diagrams over inaccurate AI motion, with Arabic narration and landscape 1080p.
 - [Barcode diary expectations](barcode-diary-expectations.md) — Scanned-product confirmation records directly in the chosen diary day and meal, not an undisclosed draft.
-- [Recipe nutrition policy](recipe-nutrition-policy.md) — Preserve ingredient units and accepted diary values; mixed units cannot imply a prepared recipe weight.
+- [Recipe nutrition policy](recipe-nutrition-policy.md) — Preserve ingredient units and diary history; recipe URLs need consent, safe public fetch, and a paste fallback.
 - [App experience requirements](app-experience-preferences.md) — Full Arabic/English support, bright welcoming onboarding, visible first-use help, and user-approved cloud updates.
 - [Personal food-name aliases](food-name-aliases.md) — Save diary renames as account-synced aliases for future selection while preserving old diary snapshots.
 - [Node nutrition test bundles](node-nutrition-test-bundles.md) — Keep React Native out of Node-bundled API nutrition tests because its package entry uses Flow syntax.

@@ -93,6 +93,7 @@ function validateRecipeUrl(input: string): URL {
     || url.password
     || (url.port && url.port !== "443")
     || !hostname.includes(".")
+    || hostname.length > 253
     || hostname.endsWith(".")
     || hostname === "localhost"
     || hostname.endsWith(".localhost")
@@ -108,18 +109,41 @@ function validateRecipeUrl(input: string): URL {
   return url;
 }
 
-async function resolvePublicIpv4(hostname: string): Promise<string> {
-  let addresses: AddressRecord[];
+async function lookupPublicAddresses(hostname: string): Promise<AddressRecord[]> {
   try {
-    addresses = await dnsLookup(hostname, { all: true, verbatim: true });
+    return await dnsLookup(hostname, { all: true, verbatim: true });
   } catch {
     throw new RecipeSourceError("unavailable");
   }
-  const ipv4 = addresses.filter((item) => item.family === 4);
-  if (ipv4.length === 0 || ipv4.some((item) => !isPublicRecipeIpv4(item.address))) {
-    throw new RecipeSourceError("not_public");
-  }
-  return ipv4[0].address;
+}
+
+function resolveWithDeadline(
+  resolve: (hostname: string) => Promise<string>,
+  hostname: string,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<string> {
+  return new Promise((resolveResult, reject) => {
+    if (signal?.aborted) {
+      reject(new RecipeSourceError("aborted"));
+      return;
+    }
+    let settled = false;
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      callback();
+    };
+    const onAbort = () => finish(() => reject(new RecipeSourceError("aborted")));
+    const timer = setTimeout(() => finish(() => reject(new RecipeSourceError("unavailable"))), timeoutMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    resolve(hostname).then(
+      (address) => finish(() => resolveResult(address)),
+      (error) => finish(() => reject(error)),
+    );
+  });
 }
 
 function requestPinnedPage(url: URL, address: string, timeoutMs: number, signal?: AbortSignal): Promise<RecipePage> {
@@ -284,15 +308,26 @@ export async function fetchPublicRecipeText(
   dependencies: RecipeSourceDependencies = {},
   signal?: AbortSignal,
 ): Promise<string> {
-  const resolveAddresses = dependencies.resolveAddresses ?? resolvePublicIpv4;
+  const resolveAddresses = dependencies.resolveAddresses ?? lookupPublicAddresses;
   const requestPage = dependencies.requestPage ?? requestPinnedPage;
   const deadline = Date.now() + MAX_FETCH_MS;
   let url = validateRecipeUrl(input);
 
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
     if (signal?.aborted) throw new RecipeSourceError("aborted");
-    const address = await resolveAddresses(url.hostname);
     const timeoutMs = Math.max(1, deadline - Date.now());
+    const address = await resolveWithDeadline(
+      (hostname) => resolveAddresses(hostname).then((addresses) => {
+        const ipv4 = addresses.filter((item) => item.family === 4);
+        if (ipv4.length === 0 || ipv4.some((item) => !isPublicRecipeIpv4(item.address))) {
+          throw new RecipeSourceError("not_public");
+        }
+        return ipv4[0].address;
+      }),
+      url.hostname,
+      timeoutMs,
+      signal,
+    );
     const response = await requestPage(url, address, timeoutMs, signal);
     if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
       const location = responseHeader(response.headers, "location");

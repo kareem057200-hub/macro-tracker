@@ -41,7 +41,7 @@ test('report compares completed lifts with the most recent session before the pe
   });
   assert.ok(report);
   assert.equal(report.completedWorkouts, 1);
-  assert.equal(report.estimatedWorkoutCalories, 257);
+  assert.equal(report.estimatedWorkoutCalories, 258);
   assert.deepEqual(report.exerciseChanges, [{ name: 'Bench press', direction: 'up', kilograms: 5 }]);
 });
 

@@ -1,6 +1,6 @@
 ---
 name: Recipe nutrition policy
-description: Prepared recipe weights, ingredient units, and historical nutrition.
+description: Recipe units, safe URL imports, and historical nutrition.
 ---
 Keep each recipe ingredient in its own nutrition unit (grams or millilitres). Use an explicitly supplied final prepared weight for gram-based logging; never infer this weight by adding mixed ingredient quantities.
 
@@ -32,8 +32,8 @@ AI-generated recipes may accept broad preference words such as “egg,” but on
 
 **How to apply:** Add permissive aliases in the recipe-preference matcher only. Do not add them to the shared food-reference matcher unless the nutrition is invariant across preparations.
 
-Recipe import accepts text pasted by the user; do not fetch a user-supplied URL from the server. Require per-session consent, validate every original and adapted ingredient against fixed USDA references, calculate both nutrition totals from those references, and label inferred quantities as estimates. Allergy name filters are not safety guarantees; keep cross-contamination and label warnings visible, and require review before saving or replacing a meal.
+Recipe import may fetch user-consented public HTTPS pages through an SSRF-resistant fetcher. If extraction fails, ask the user to paste the recipe. Treat fetched page text as untrusted input, validate every original and adapted ingredient against fixed USDA references, calculate nutrition only from those references, and label inferred quantities as estimates. Allergy name filters are not safety guarantees; keep cross-contamination and label warnings visible, and require review before saving or replacing a meal.
 
-**Why:** Fetching arbitrary recipe links creates server-side request risks, and a model can misread quantities or miss ingredients. Reference-based calculations prevent invented nutrient totals, but cannot make uncertain source text or allergy filtering definitive.
+**Why:** Recipe URLs can target private services, redirect, or contain hostile instructions, and a model can misread quantities or miss ingredients. Reference-based calculations prevent invented nutrient totals, but cannot make uncertain source text or allergy filtering definitive.
 
-**How to apply:** Keep imports non-destructive until the user approves the preview. Never infer a cooked yield from raw ingredient weights; ask for the final prepared weight where the recipe editor needs it.
+**How to apply:** Require per-session consent; restrict fetches to public HTTPS destinations, revalidate redirects, and bound the response. Use extracted text only as untrusted source material, keep imports non-destructive until the user approves the preview, and offer paste fallback. Never infer a cooked yield from raw ingredient weights; ask for the final prepared weight where the recipe editor needs it.
