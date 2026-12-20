@@ -13,7 +13,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { ActionButton, Card, Field, Heading, SmallTag } from '@/components/MacroUI';
 import { useMacro, type MealName } from '@/context/MacroContext';
@@ -100,7 +101,6 @@ export default function ManualFoodScreen() {
   const [meal, setMeal] = useState<MealName>('الغداء');
   const [productPhotoUri, setProductPhotoUri] = useState('');
   const [productPhotoBase64, setProductPhotoBase64] = useState('');
-  const [aiConsent, setAiConsent] = useState(false);
   const [analysis, setAnalysis] = useState<FoodNutritionAnalysis | null>(null);
   const [catalogMatches, setCatalogMatches] = useState<FoodProduct[]>([]);
   const [catalogSearching, setCatalogSearching] = useState(false);
@@ -302,10 +302,6 @@ export default function ManualFoodScreen() {
   };
 
   const analyzeNutrition = async () => {
-    if (!aiConsent) {
-      Alert.alert(tx('التحليل الذكي'), tx('فعّل موافقة التحليل الذكي أولًا.'));
-      return;
-    }
     if (isSignedIn !== true) {
       setAccountRequired(true);
       return;
@@ -614,27 +610,11 @@ export default function ManualFoodScreen() {
               </Text>
             </Pressable>
           </View>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: aiConsent }}
-            onPress={() => setAiConsent((value) => !value)}
-            style={logicalStyle(styles.consentRow)}
-            testID="food-ai-consent"
-          >
-            <View style={logicalStyle([
-              styles.checkbox,
-              { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : colors.card },
-            ])}>
-              {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
-            </View>
-            <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-              {tx('أسمح بتحليل الصورة مؤقتًا عبر OpenAI من خلال Replit. عند البحث يُرسل اسم المنتج فقط إلى Brave. لا تُحفظ الصورة في حسابي، وقد يستخدم التحليل رصيد AI.')}</Text>
-          </Pressable>
           <ActionButton
             title={tx('حلّل الصورة وأظهر القيم')}
             onPress={() => void analyzeNutrition()}
             loading={isAnalyzing}
-            disabled={isAnalyzing || !aiConsent || !productPhotoBase64}
+            disabled={isAnalyzing || !productPhotoBase64}
             icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
             testID="analyze-food-nutrition"
           />
@@ -963,7 +943,7 @@ export default function ManualFoodScreen() {
           {saveError ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.saveError, { color: colors.destructive }])} testID="manual-save-error">{saveError}</Text> : null}
           <ActionButton title={isAnalyzing ? tx('انتظر انتهاء التحليل') : tx('احفظ وأضف إلى يومي')} onPress={save} disabled={isAnalyzing} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-manual-food" />
         </Card>
-          <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>{tx('راجع الملصق الغذائي؛ قيم الذكاء الاصطناعي مساعدة وقد تكون تقديرية. تأكد من الكمية التي تخصها القيم ووحدتها (غ أو مل) قبل الحفظ.')}</Text>
+          <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>{tx('راجع الملصق وتأكد من الكمية والوحدة؛ القيم تقديرية.')}</Text>
       </KeyboardAwareScrollViewCompat>
     </View>
   );
@@ -993,9 +973,6 @@ const styles = StyleSheet.create({
   photoPlaceholderText: { fontSize: 10, fontWeight: '700' },
   photoSlotLabel: { fontSize: 11, fontWeight: '800', textAlign: 'center' },
   removePhoto: { position: 'absolute', top: 5, left: 5, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  consentRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
-  checkbox: { width: 19, height: 19, borderWidth: 1.5, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
-  consentText: { flex: 1, fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
   analysisResult: { gap: 8, borderRadius: 14, padding: 12 },
   accountRequired: { gap: 8, borderRadius: 14, padding: 12 },
   accountRequiredText: { fontSize: 12, lineHeight: 18, textAlign: 'right' },

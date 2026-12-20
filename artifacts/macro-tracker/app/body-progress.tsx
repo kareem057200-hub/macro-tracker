@@ -21,9 +21,9 @@ import {
   Pressable,
   StyleSheet,
   Switch,
-  Text,
   View,
 } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { ActionButton, Card, Heading, Page, SectionTitle } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
@@ -50,7 +50,6 @@ type SavedReport = {
 
 const PHOTOS_KEY = 'macro-body-progress-photos-v1';
 const REPORT_KEY = 'macro-body-progress-report-v1';
-const AI_CONSENT_KEY = 'macro-body-progress-ai-consent-v1';
 const AUTO_WEEKLY_KEY = 'macro-body-progress-auto-weekly-v1';
 
 async function cleanupOrphanedProgressPhotos() {
@@ -105,11 +104,15 @@ export default function BodyProgressScreen() {
   const owner = usePrivateOwner();
   const PHOTOS_KEY = owner.key('macro-body-progress-photos-v1');
   const REPORT_KEY = owner.key('macro-body-progress-report-v1');
-  const AI_CONSENT_KEY = owner.key('macro-body-progress-ai-consent-v1');
   const AUTO_WEEKLY_KEY = owner.key('macro-body-progress-auto-weekly-v1');
   const colors = useColors();
   const { isSignedIn } = useAuth();
-  const { weightLogs, bodyLogs, personalProfile } = useMacro();
+  const { weightLogs, bodyLogs, personalProfile, ready: macroReady } = useMacro();
+  const profileAge = personalProfile?.age;
+  const isAdult = typeof profileAge === 'number' && profileAge >= 18;
+  const ageNotice = typeof profileAge === 'number'
+    ? tx('مقارنة الصور متاحة للبالغين فقط.')
+    : tx('أكمل عمرك في الملف الصحي لتفعيل مقارنة الصور.');
   const weightGoalEta = estimateWeightGoalEta(
     weightLogs,
     personalProfile?.targetWeightKg,
@@ -122,23 +125,22 @@ export default function BodyProgressScreen() {
   const [report, setReport] = useState<SavedReport | null>(null);
   const [loadingSaved, setLoadingSaved] = useState(true);
   const [savingPhoto, setSavingPhoto] = useState(false);
-  const [hasConsent, setHasConsent] = useState(false);
   const [autoWeekly, setAutoWeekly] = useState(false);
   const [accountRequired, setAccountRequired] = useState(false);
+  const [analysisNotice, setAnalysisNotice] = useState('');
   useUnsavedWork('body-progress', savingPhoto);
   const autoAttemptedPair = useRef('');
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.multiGet([PHOTOS_KEY, REPORT_KEY, AI_CONSENT_KEY, AUTO_WEEKLY_KEY])
-      .then(async ([savedPhotos, savedReport, savedConsent, savedAutoWeekly]) => {
+    AsyncStorage.multiGet([PHOTOS_KEY, REPORT_KEY, AUTO_WEEKLY_KEY])
+      .then(async ([savedPhotos, savedReport, savedAutoWeekly]) => {
         if (!active) return;
         if (savedPhotos[1]) {
           const parsed = JSON.parse(savedPhotos[1]) as ProgressPhoto[];
           if (Array.isArray(parsed)) setPhotos(parsed);
         }
         if (savedReport[1]) setReport(JSON.parse(savedReport[1]) as SavedReport);
-        setHasConsent(savedConsent[1] === 'accepted');
         setAutoWeekly(savedAutoWeekly[1] === 'enabled');
         await cleanupOrphanedProgressPhotos();
       })
@@ -256,6 +258,10 @@ export default function BodyProgressScreen() {
 
   const comparePhotoPair = async (olderPhoto: ProgressPhoto, newerPhoto: ProgressPhoto) => {
     if (!owner.active()) return;
+    if (!macroReady || !isAdult) {
+      setAnalysisNotice(ageNotice);
+      return;
+    }
     if (isSignedIn !== true) {
       setAccountRequired(true);
       return;
@@ -272,7 +278,7 @@ export default function BodyProgressScreen() {
       if (!owner.active()) return;
       const result = await compareMutation.mutateAsync({
         data: {
-          adultConfirmed: true,
+          adultConfirmed: isAdult,
           beforePhotoBase64,
           beforeMimeType: 'image/jpeg',
           afterPhotoBase64,
@@ -306,6 +312,7 @@ export default function BodyProgressScreen() {
   };
 
   const setWeeklyAnalysis = (enabled: boolean) => {
+    setAnalysisNotice('');
     if (!enabled) {
       void AsyncStorage.setItem(AUTO_WEEKLY_KEY, 'disabled')
         .then(() => {
@@ -320,55 +327,17 @@ export default function BodyProgressScreen() {
       setAccountRequired(true);
       return;
     }
-
-    Alert.alert(
-      tx('تفعيل المراجعة الأسبوعية التلقائية'),
-      tx('عند فتح شاشة التقدم بعد 7 أيام، تُرسل أحدث صورتين وأرقامهما إلى OpenAI عبر Replit تلقائيًا. للبالغين 18+ فقط؛ بالمتابعة تؤكد أن عمرك 18 سنة أو أكثر. لا تُحفظ الصور في قاعدة بيانات التطبيق، والنتيجة إرشادية وقد تستخدم رصيد Replit.'),
-      [
-        { text: tx('إلغاء'), style: 'cancel' },
-        {
-          text: tx('تفعيل المراجعة التلقائية'),
-          onPress: () => {
-            if (!owner.active()) return;
-            void AsyncStorage.multiSet([
-              [AI_CONSENT_KEY, 'accepted'],
-              [AUTO_WEEKLY_KEY, 'enabled'],
-            ])
-              .then(() => {
-                autoAttemptedPair.current = '';
-                setHasConsent(true);
-                setAutoWeekly(true);
-              })
-              .catch(() => Alert.alert(tx('تعذر حفظ الموافقة'), tx('حاول مرة أخرى.')));
-          },
-        },
-      ],
-    );
-  };
-
-  const revokeAiConsent = () => {
-    Alert.alert(
-      tx('إلغاء موافقة الذكاء الاصطناعي؟'),
-      tx('سيتوقف التحليل التلقائي ويُحذف آخر تقرير. تبقى الصور محفوظة على جهازك حتى تحذفها بنفسك.'),
-      [
-        { text: tx('إبقاء الموافقة'), style: 'cancel' },
-        {
-          text: tx('إلغاء الموافقة'),
-          style: 'destructive',
-          onPress: () => {
-            if (!owner.active()) return;
-            void AsyncStorage.multiRemove([AI_CONSENT_KEY, AUTO_WEEKLY_KEY, REPORT_KEY])
-              .then(() => {
-                autoAttemptedPair.current = '';
-                setHasConsent(false);
-                setAutoWeekly(false);
-                setReport(null);
-              })
-              .catch(() => Alert.alert(tx('تعذر حفظ التغيير'), tx('حاول مرة أخرى.')));
-          },
-        },
-      ],
-    );
+    if (!macroReady || !isAdult) {
+      setAnalysisNotice(ageNotice);
+      return;
+    }
+    if (!owner.active()) return;
+    void AsyncStorage.setItem(AUTO_WEEKLY_KEY, 'enabled')
+      .then(() => {
+        autoAttemptedPair.current = '';
+        setAutoWeekly(true);
+      })
+      .catch(() => Alert.alert(tx('تعذر حفظ الإعداد'), tx('حاول مرة أخرى.')));
   };
 
   const requestCompare = () => {
@@ -377,29 +346,11 @@ export default function BodyProgressScreen() {
       return;
     }
     setAccountRequired(false);
-    if (!hasConsent) {
-      Alert.alert(
-        tx('موافقة تحليل الصور'),
-        tx('مقارنة الصور للبالغين (18+) فقط؛ بالمتابعة تؤكد أن عمرك 18 سنة أو أكثر. تُحلل الصورتان عبر OpenAI من خلال Replit لمقارنة التغيّر. لا تُحفظ الصور في قاعدة بيانات التطبيق. النتيجة إرشادية وليست تشخيصًا، وقد تستخدم رصيد Replit.'),
-        [
-          { text: tx('ليس الآن'), style: 'cancel' },
-          {
-            text: tx('مقارنة الصورتين'),
-            onPress: () => {
-              if (!owner.active()) return;
-              void AsyncStorage.setItem(AI_CONSENT_KEY, 'accepted')
-                .then(() => {
-                  if (!owner.active()) return;
-                  setHasConsent(true);
-                  return compareLatestPhotos();
-                })
-                .catch(() => Alert.alert(tx('تعذر حفظ الموافقة'), tx('حاول مرة أخرى.')));
-            },
-          },
-        ],
-      );
+    if (!macroReady || !isAdult) {
+      setAnalysisNotice(ageNotice);
       return;
     }
+    setAnalysisNotice('');
     void compareLatestPhotos();
   };
 
@@ -407,7 +358,8 @@ export default function BodyProgressScreen() {
     if (
       loadingSaved ||
       !autoWeekly ||
-      !hasConsent ||
+      !macroReady ||
+      !isAdult ||
       !beforePhoto ||
       !afterPhoto ||
       daysBetween < 7 ||
@@ -429,7 +381,8 @@ export default function BodyProgressScreen() {
     beforePhoto,
     compareMutation.isPending,
     daysBetween,
-    hasConsent,
+    isAdult,
+    macroReady,
     loadingSaved,
     report,
   ]);
@@ -446,15 +399,9 @@ export default function BodyProgressScreen() {
           <Feather name="arrow-right" size={18} color={colors.secondaryForeground} />
         </Pressable>
         <View style={logicalStyle(styles.titleWrap)}>
-          <Heading title={tx('مقارنة التقدم')} subtitle={tx('صورك وأرقامك في مكان خاص على جهازك')} />
+          <Heading title={tx('مقارنة التقدم')} />
         </View>
       </View>
-
-      <Card style={logicalStyle([styles.privacyCard, { backgroundColor: colors.accent }])}>
-        <Feather name="lock" size={18} color={colors.accentForeground} />
-        <Text style={logicalStyle([styles.privacyText, { color: colors.foreground }])}>
-          {tx('الصور محفوظة على جهازك. لا تُرسل إلى الذكاء الاصطناعي إلا عندما تختار المقارنة وتوافق عليها. قد تشملها النسخ الاحتياطية للجهاز مثل iCloud حسب إعداداتك.')}</Text>
-      </Card>
 
       {weightGoalEta ? (
         <Card style={logicalStyle(styles.addCard)}>
@@ -564,7 +511,7 @@ export default function BodyProgressScreen() {
         {accountRequired ? (
           <View style={logicalStyle([styles.accountRequired, { backgroundColor: colors.secondary }])}>
             <Text style={logicalStyle([styles.helperText, { color: colors.foreground }])}>
-              {tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.')}
+              {tx('التحليل يحتاج حسابًا مجانيًا.')}
             </Text>
             <ActionButton
               title={tx('إنشاء حساب مجاني')}
@@ -578,7 +525,7 @@ export default function BodyProgressScreen() {
           <View style={logicalStyle(styles.autoWeeklyCopy)}>
             <Text style={logicalStyle([styles.autoWeeklyTitle, { color: colors.foreground }])}>{tx('تحليل تلقائي أسبوعي')}</Text>
             <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }])}>
-              {tx('يعمل عند فتح شاشة التقدم فقط، بعد 7 أيام وموافقتك.')}</Text>
+              {tx('يحلل بعد 7 أيام عند فتح الشاشة.')}</Text>
           </View>
           <Switch
             accessibilityLabel={tx('تفعيل التحليل الأسبوعي التلقائي')}
@@ -589,17 +536,13 @@ export default function BodyProgressScreen() {
             testID="toggle-weekly-analysis"
           />
         </View>
-        {hasConsent ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={compareMutation.isPending}
-            onPress={revokeAiConsent}
-            style={logicalStyle(styles.revokeConsentButton)}
-            testID="revoke-ai-consent"
-          >
-            <Text style={logicalStyle([styles.revokeConsentText, { color: colors.destructive }])}>
-              {tx('إلغاء الموافقة وحذف تقرير الذكاء الاصطناعي')}</Text>
-          </Pressable>
+        {analysisNotice ? (
+          <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.subtleText, { color: colors.destructive, textAlign: 'right' }])}>
+            {analysisNotice}</Text>
+        ) : null}
+        {!macroReady || !isAdult ? (
+          <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }])}>
+            {ageNotice}</Text>
         ) : null}
         {beforePhoto && afterPhoto ? (
           <>
@@ -636,7 +579,7 @@ export default function BodyProgressScreen() {
             <ActionButton
               title={compareMutation.isPending ? tx('جارٍ تحليل الصورتين') : tx('حلّل المقارنة بالذكاء الاصطناعي')}
               onPress={requestCompare}
-              disabled={compareMutation.isPending || loadingSaved}
+              disabled={compareMutation.isPending || loadingSaved || !macroReady || !isAdult}
               icon={
                 compareMutation.isPending
                   ? <ActivityIndicator color={colors.primaryForeground} />
@@ -645,7 +588,7 @@ export default function BodyProgressScreen() {
               testID="analyze-progress-photos"
             />
             <Text style={logicalStyle([styles.subtleText, { color: colors.mutedForeground, textAlign: 'right' }])}>
-              {tx('لا ترفع صور الأطفال أو القاصرين. قد تختلف نتيجة الصورة بسبب الإضاءة والوقفة.')}</Text>
+              {tx('النتيجة تقديرية وليست تشخيصًا.')}</Text>
           </>
         ) : (
           <Text style={logicalStyle([styles.helperText, { color: colors.mutedForeground }])}>
@@ -762,8 +705,6 @@ const styles = StyleSheet.create({
   topLine: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   titleWrap: { flex: 1 },
   backButton: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  privacyCard: { flexDirection: 'row-reverse', gap: 10, alignItems: 'center' },
-  privacyText: { flex: 1, textAlign: 'right', fontSize: 12, lineHeight: 18 },
   addCard: { gap: 13 },
   sectionHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   helperText: { textAlign: 'right', fontSize: 12, lineHeight: 19 },
@@ -781,8 +722,6 @@ const styles = StyleSheet.create({
   autoWeeklyRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   autoWeeklyCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
   autoWeeklyTitle: { textAlign: 'right', fontSize: 12, fontWeight: '800' },
-  revokeConsentButton: { alignSelf: 'flex-end', minHeight: 34, justifyContent: 'center' },
-  revokeConsentText: { fontSize: 11, fontWeight: '700', textAlign: 'right' },
   comparisonPhotos: { flexDirection: 'row-reverse', gap: 9 },
   comparisonPhoto: { flex: 1, gap: 6 },
   comparisonImage: { height: 184, borderRadius: 16 },

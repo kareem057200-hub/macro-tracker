@@ -5,7 +5,8 @@ import * as Haptics from 'expo-haptics';
 import { useImportAndAdaptAiRecipe, type AiRecipeImportReply, type AiRecipeImportInputPreferencesItem } from '@workspace/api-client-react';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { ActionButton, Card, Page } from '@/components/MacroUI';
 import { RecipeCard } from '@/components/recipes/RecipeCard';
 import { RecipeEditor } from '@/components/recipes/RecipeEditor';
@@ -102,7 +103,6 @@ export default function RecipesScreen() {
   const [importServings, setImportServings] = useState('2');
   const [importFreeRequest, setImportFreeRequest] = useState('');
   const [importPreferences, setImportPreferences] = useState<AiRecipeImportInputPreferencesItem[]>([]);
-  const [importConsent, setImportConsent] = useState(false);
   const [importError, setImportError] = useState('');
   const [importPreview, setImportPreview] = useState<AiRecipeImportReply | null>(null);
   const importMutation = useImportAndAdaptAiRecipe({ mutation: { gcTime: 0 } });
@@ -228,7 +228,7 @@ export default function RecipesScreen() {
   };
 
   const requestRecipeImport = async () => {
-    if (!importConsent || importMutation.isPending) return;
+    if (importMutation.isPending) return;
     const servings = Number(importServings);
     if (!Number.isInteger(servings) || servings < 1 || servings > 12) {
       setImportError(tx('أدخل عدد حصص صحيحًا من 1 إلى 12.'));
@@ -430,18 +430,6 @@ export default function RecipesScreen() {
                   testID="recipe-import-free-request"
                   style={logicalStyle({ minHeight: 46, borderWidth: 1, borderColor: colors.input, borderRadius: 12, backgroundColor: colors.card, color: colors.foreground, paddingHorizontal: 12, textAlign: 'right' })}
                 />
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: importConsent }}
-                  onPress={() => setImportConsent((value) => !value)}
-                  testID="recipe-import-consent"
-                  style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 })}
-                >
-                  <Feather name={importConsent ? 'check-square' : 'square'} size={19} color={colors.primary} />
-                  <Text style={logicalStyle({ flex: 1, color: colors.mutedForeground, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
-                    {tx('أوافق على إرسال نص الوصفة أو النص المستخرج من الرابط مع طلب التعديل إلى الذكاء الاصطناعي لهذه الجلسة.')}
-                  </Text>
-                </Pressable>
                 {personalProfile?.allergies?.length ? (
                   <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, lineHeight: 18, textAlign: 'right' })}>
                     {tx('سنستبعد أسماء المكونات المطابقة لحساسيتك، لكن لا يمكن ضمان خلو المنتج أو منع التلوث العرضي. راجع الملصق دائمًا.')}
@@ -451,7 +439,7 @@ export default function RecipesScreen() {
                 <ActionButton
                   title={importMutation.isPending ? tx('جارٍ تحليل الوصفة…') : tx('حلّل الوصفة واعرض المقارنة')}
                   onPress={requestRecipeImport}
-                  disabled={dirty || !importConsent || importMutation.isPending}
+                  disabled={dirty || importMutation.isPending}
                   testID="submit-recipe-import"
                 />
               </Card>

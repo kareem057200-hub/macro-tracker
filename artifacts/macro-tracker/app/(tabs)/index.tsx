@@ -375,6 +375,9 @@ function NutritionPager({
   const scrollRef = useRef<ScrollView | null>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const [activePage, setActivePage] = useState(0);
+  const [expandedNutrientsOverride, setExpandedNutrientsOverride] = useState<boolean | null>(null);
+  const [showNutrientInfo, setShowNutrientInfo] = useState(false);
+  const expandedNutrients = expandedNutrientsOverride ?? (ready && showVitaminsAndMinerals);
   const calorieProgress = Math.min(calories / Math.max(calorieGoal, 1), 1);
   const mildlyOver = overCalories > 0 && overCalories <= Math.max(150, calorieGoal * 0.1);
   const overColor = mildlyOver ? colors.secondaryForeground : colors.destructive;
@@ -390,16 +393,14 @@ function NutritionPager({
     { key: 'fiber', label: tx('الألياف الغذائية'), unit: tx('غ'), total: totals.fiber, tint: colors.protein, dailyValue: 28 },
     { key: 'sugar', label: tx('السكريات الكلية'), unit: tx('غ'), total: totals.sugar, tint: colors.fat },
     { key: 'sodium', label: tx('الصوديوم'), unit: tx('ملغ'), total: totals.sodium, tint: colors.mutedForeground, dailyValue: 2300 },
-    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium, tint: colors.carbs, dailyValue: 4700 },
+    { key: 'iron', label: tx('الحديد'), unit: tx('ملغ'), total: totals.iron, tint: colors.fat, dailyValue: 18 },
   ];
-  if (showVitaminsAndMinerals) {
-    rows.push(
-      { key: 'iron', label: tx('الحديد'), unit: tx('ملغ'), total: totals.iron, tint: colors.fat, dailyValue: 18 },
-      { key: 'vitaminB12', label: tx('فيتامين ب12'), unit: tx('ميكروغرام'), total: totals.vitaminB12, tint: colors.primary, dailyValue: 2.4 },
-      { key: 'calcium', label: tx('الكالسيوم'), unit: tx('ملغ'), total: totals.calcium, tint: colors.protein, dailyValue: 1300 },
-      { key: 'vitaminD', label: tx('فيتامين د'), unit: tx('ميكروغرام'), total: totals.vitaminD, tint: colors.carbs, dailyValue: 20 },
-    );
-  }
+  const extraRows = [
+    { key: 'potassium', label: tx('البوتاسيوم'), unit: tx('ملغ'), total: totals.potassium, tint: colors.carbs, dailyValue: 4700 },
+    { key: 'vitaminB12', label: tx('فيتامين ب12'), unit: tx('ميكروغرام'), total: totals.vitaminB12, tint: colors.primary, dailyValue: 2.4 },
+    { key: 'calcium', label: tx('الكالسيوم'), unit: tx('ملغ'), total: totals.calcium, tint: colors.protein, dailyValue: 1300 },
+    { key: 'vitaminD', label: tx('فيتامين د'), unit: tx('ميكروغرام'), total: totals.vitaminD, tint: colors.carbs, dailyValue: 20 },
+  ] satisfies typeof rows;
   const pageLabels = [tx('عرض صفحة الماكروز {0} من {1}', 1, 2), tx('عرض صفحة المغذيات الإضافية {0} من {1}', 2, 2)];
 
   const goToPage = (page: number) => {
@@ -422,35 +423,41 @@ function NutritionPager({
         <View style={logicalStyle({ width: compact ? 32 : 36, height: compact ? 32 : 36, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' })}>
           <Feather name="activity" size={compact ? 15 : 16} color={colors.accentForeground} />
         </View>
-        <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
-          <Text style={logicalStyle({ color: colors.foreground, fontSize: 16, fontWeight: '800', textAlign: 'right' })}>
-            {activePage === 0 ? tx('الماكروز') : tx('مغذيات إضافية')}
-          </Text>
-          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'right' })}>
-            {activePage === 0 ? tx('اسحب لرؤية المغذيات الإضافية') : tx('اسحب لرؤية الماكروز')}
-          </Text>
-        </View>
-        {activePage === 0 ? (
+        <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 15, fontWeight: '800', textAlign: 'right' })}>
+          {activePage === 0 ? tx('الماكروز') : tx('المغذيات الإضافية')}
+        </Text>
+        {activePage === 1 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={tx('تعديل الأهداف')}
-            onPress={onEditGoals}
-            testID="edit-goals-shortcut"
-            style={logicalStyle(({ pressed }) => ({
-              flexDirection: 'row-reverse',
-              alignItems: 'center',
-              gap: 5,
-              paddingHorizontal: 9,
-              paddingVertical: 7,
-              borderRadius: 12,
-              backgroundColor: colors.secondary,
-              opacity: pressed ? 0.7 : 1,
-            }))}
+            accessibilityLabel={tx('معلومات القيم المرجعية')}
+            accessibilityState={{ expanded: showNutrientInfo }}
+            onPress={() => setShowNutrientInfo((value) => !value)}
+            hitSlop={8}
+            testID="nutrient-reference-info"
+            style={({ pressed }) => ({ padding: 5, opacity: pressed ? 0.65 : 1 })}
           >
-            <Feather name="edit-2" size={13} color={colors.secondaryForeground} />
-            <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 11, fontWeight: '800' })}>{tx('تعديل الأهداف')}</Text>
+            <Feather name="info" size={17} color={colors.mutedForeground} />
           </Pressable>
         ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tx('تعديل الأهداف')}
+          onPress={onEditGoals}
+          testID="edit-goals-shortcut"
+          style={logicalStyle(({ pressed }) => ({
+            flexDirection: 'row-reverse',
+            alignItems: 'center',
+            gap: 5,
+            paddingHorizontal: 9,
+            paddingVertical: 7,
+            borderRadius: 12,
+            backgroundColor: colors.secondary,
+            opacity: pressed ? 0.7 : 1,
+          }))}
+        >
+          <Feather name="edit-2" size={13} color={colors.secondaryForeground} />
+          <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 11, fontWeight: '800' })}>{tx('تعديل الأهداف')}</Text>
+        </Pressable>
       </View>
       <View
         onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
@@ -552,65 +559,69 @@ function NutritionPager({
                 ) : null}
               </View>
             </View>
-            <View style={logicalStyle({ width: pageWidth, gap: 7 })}>
-              {rows.map(({ key, label, unit, total: nutrient, tint, dailyValue }) => {
-                const value = !ready || entries.length === 0 || nutrient.value === null
+            <View style={logicalStyle({ width: pageWidth, gap: 9 })}>
+              {showNutrientInfo ? (
+                <View style={logicalStyle({ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.background })}>
+                  <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, lineHeight: 15, textAlign: 'right' })}>
+                    {tx('القيم المرجعية العامة للبالغين مستندة إلى FDA وليست توصية شخصية. السكريات الكلية لا تملك هدفًا موحدًا في هذه البطاقة.')}
+                  </Text>
+                </View>
+              ) : null}
+              {ready && entries.length === 0 ? (
+                <Text
+                  testID="nutrient-empty-message"
+                  style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, textAlign: 'right' })}
+                >
+                  {tx('سجّل وجبتك لتظهر التفاصيل هنا')}
+                </Text>
+              ) : null}
+              <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', gap: 7 })}>
+              {(expandedNutrients ? [...rows, ...extraRows] : rows).map(({ key, label, unit, total: nutrient, tint, dailyValue }) => {
+                const value = !ready || entries.length === 0 || !nutrient.complete || nutrient.value === null
                   ? '—'
                   : `${nutrient.value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
                 const showReference = typeof dailyValue === 'number' && nutrient.complete && nutrient.value !== null && entries.length > 0;
                 const progress = showReference ? Math.min(nutrient.value! / dailyValue!, 1) : 0;
-                const coverage = !ready
-                  ? tx('جارٍ تحميل السجل')
-                  : entries.length === 0
-                    ? tx('لا توجد أصناف مسجلة')
-                    : nutrient.knownEntries === 0
-                      ? tx('غير متاح')
-                      : nutrient.complete
-                        ? tx('مكتمل')
-                        : tx('بيانات جزئية · {0} من {1}', nutrient.knownEntries, nutrient.totalEntries);
                 return (
                   <View
                     key={key}
                     style={logicalStyle({
-                      minHeight: showReference ? 55 : 43,
-                      borderRadius: 13,
-                      paddingHorizontal: 11,
-                      paddingVertical: 6,
+                      width: '48%',
+                      minHeight: 68,
+                      borderRadius: 14,
+                      paddingHorizontal: 10,
+                      paddingVertical: 9,
                       backgroundColor: colors.secondary,
-                      flexDirection: 'row-reverse',
-                      alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: 8,
+                      gap: 7,
                     })}
                   >
-                    <View style={logicalStyle({ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 })}>
-                      <View style={logicalStyle({ width: 8, height: 8, borderRadius: 4, backgroundColor: tint })} />
-                      <Text numberOfLines={1} style={logicalStyle({ flexShrink: 1, color: colors.foreground, fontSize: 13, fontWeight: '700', textAlign: 'right' })}>
+                    <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 5 })}>
+                      <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
                         {label}
                       </Text>
-                    </View>
-                    <View style={logicalStyle({ minWidth: 105, alignItems: 'flex-start', gap: 2 })}>
-                      <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 14, fontWeight: '800', textAlign: 'left' })}>
-                        {showReference ? `${value} / ${dailyValue!.toLocaleString(uiLocale())} ${unit}` : value}
+                      <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 12, fontWeight: '800', textAlign: 'left' })}>
+                        {value}
                       </Text>
-                      {showReference ? (
-                        <View style={logicalStyle({ width: 88, height: 5, borderRadius: 4, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
-                          <View style={logicalStyle({ width: `${progress * 100}%`, height: 5, borderRadius: 4, backgroundColor: tint })} />
-                        </View>
-                      ) : null}
-                      <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'left' })}>{coverage}</Text>
+                    </View>
+                    <View style={logicalStyle({ height: 3, borderRadius: 3, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
+                      <View style={logicalStyle({ width: `${progress * 100}%`, height: 3, borderRadius: 3, backgroundColor: tint })} />
                     </View>
                   </View>
                 );
               })}
-              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, lineHeight: 15, textAlign: 'right' })}>
-                {tx('السكريات الكلية تشمل جميع السكريات، وليست السكريات المضافة فقط.')}
-              </Text>
-              {showVitaminsAndMinerals ? (
-                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, lineHeight: 15, textAlign: 'right' })}>
-                  {tx('القيم المرجعية العامة للبالغين مستندة إلى قيم الملصق اليومي FDA، وليست توصية شخصية.')}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: expandedNutrients }}
+                onPress={() => setExpandedNutrientsOverride(!expandedNutrients)}
+                testID="toggle-more-nutrients"
+                style={logicalStyle({ alignSelf: 'center', minHeight: 30, justifyContent: 'center', paddingHorizontal: 10 })}
+              >
+                <Text style={logicalStyle({ color: colors.primary, fontSize: 11, fontWeight: '700' })}>
+                  {expandedNutrients ? tx('عرض أقل') : tx('عرض المزيد')}
                 </Text>
-              ) : null}
+              </Pressable>
             </View>
           </ScrollView>
         ) : null}

@@ -62,3 +62,9 @@ The owner wants account creation to accept a normal password without demanding a
 **Why:** The owner asked to make signup passwords easier for users.
 
 **How to apply:** Only adjust the actual Clerk password policy when authorized; do not add local checks that conflict with server-side requirements.
+
+The owner wants AI privacy/provider details centralized on the Privacy Policy screen in Settings, with analysis starting directly from the user's Analyze or Send action instead of an extra consent checkbox.
+
+**Why:** The owner explicitly asked to remove recurring AI consent boxes and long provider explanations from meals, coaching, recipes, and workouts.
+
+**How to apply:** Keep concise AI data-use details on the Settings privacy page. Treat a deliberate Analyze/Send action as session initiation, but preserve necessary operating-system permission prompts and consent for separate actions such as publishing content publicly.

@@ -84,7 +84,6 @@ export default function QuickFoodScreen() {
   const [photoUri, setPhotoUri] = useState('');
   const [photoBase64, setPhotoBase64] = useState('');
   const [transcript, setTranscript] = useState('');
-  const [aiConsent, setAiConsent] = useState(false);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [multiMealAmounts, setMultiMealAmounts] = useState<Record<string, string>>({});
   const [selectedMultiMealIds, setSelectedMultiMealIds] = useState<string[]>([]);
@@ -115,11 +114,9 @@ export default function QuickFoodScreen() {
   const savingRef = useRef(false);
   const pickingRef = useRef(false);
   const mountedRef = useRef(true);
-  // Session token: bumped on owner change, mode switch, consent withdrawal, unmount, or discarded voice capture.
+  // Session token: bumped on owner change, mode switch, unmount, or discarded voice capture.
   const sessionRef = useRef(0);
   const recordSessionRef = useRef(-1);
-  const consentRef = useRef(aiConsent);
-  consentRef.current = aiConsent;
   const photoUriRef = useRef('');
   const setOwnPhoto = useCallback((uri: string, base64: string) => {
     if (photoUriRef.current && photoUriRef.current !== uri) discardOwnImage(photoUriRef.current);
@@ -156,7 +153,7 @@ export default function QuickFoodScreen() {
   const stopVoiceRef = useRef(voice.stop);
   stopVoiceRef.current = voice.stop;
 
-  /** Drops all sensitive session material: media, transcript, consent, results. */
+  /** Drops all sensitive session material: media, transcript, and results. */
   const resetSensitive = useCallback(() => {
     sessionRef.current += 1;
     resetAnalysis();
@@ -166,7 +163,6 @@ export default function QuickFoodScreen() {
     setOwnPhoto('', '');
     setTranscript('');
     setPhotoContext({});
-    setAiConsent(false);
   }, [resetAnalysis, setOwnPhoto]);
 
   useEffect(() => {
@@ -251,7 +247,6 @@ export default function QuickFoodScreen() {
 
   const runAnalysis = async () => {
     if (busyRef.current || voice.isRecording()) return;
-    if (!aiConsent) { setProblem({ message: tx('وافق على الإرسال للتحليل أولًا.') }); return; }
     if (isSignedIn !== true) {
       setProblem({
         message: tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.'),
@@ -315,14 +310,13 @@ export default function QuickFoodScreen() {
   };
 
   const transcribe = async (result: VoiceResult, token: number, owner: string | null) => {
-    // Validate live session, consent and owner before any network request.
+    // Validate the live session and owner before any network request.
     if (!mountedRef.current || token !== sessionRef.current || token !== recordSessionRef.current) return;
     if (owner !== ownerRef.current) return;
     if (!result) return;
     if ('error' in result) { setProblem({ message: result.error }); return; }
     pendingAudio.current = result;
     setHasLocalAudio(true);
-    if (!consentRef.current) return;
     if (isSignedIn !== true) {
       setProblem({
         message: tx('أنشئ حسابًا مجانيًا لحفظ سجلّك ومزامنته واستخدام ميزات الذكاء الاصطناعي.'),
@@ -858,12 +852,12 @@ export default function QuickFoodScreen() {
                 </Text>
               </Pressable>
               <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
-                {voice.recording ? tx('نسجّل على جهازك الآن؛ الإرسال يحتاج موافقتك.') : hasLocalAudio ? tx('التسجيل جاهز على جهازك مؤقتًا. وافق أدناه ثم حوّله إلى نص.') : tx('اضغط لتسجيل وصفك محليًا. لا نرسله قبل موافقتك.')}
+                {voice.recording ? tx('جاري التسجيل على جهازك.') : hasLocalAudio ? tx('جارٍ تحويل التسجيل إلى نص…') : tx('اضغط لتسجيل وصفك.')}
               </Text>
               {problem && !voice.recording ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.warning, { color: colors.destructive }])}>{problem.message}</Text> : null}
               {hasLocalAudio && !voice.recording ? (
                 <ActionButton title={transcribing ? tx('جارٍ تحويل التسجيل…') : tx('حوّل التسجيل إلى نص')}
-                  disabled={!aiConsent || transcribing} onPress={() => void transcribe(pendingAudio.current, recordSessionRef.current, ownerRef.current)}
+                  disabled={transcribing} onPress={() => void transcribe(pendingAudio.current, recordSessionRef.current, ownerRef.current)}
                   testID="quick-food-transcribe" />
               ) : null}
               {transcript || (!voice.recording && !transcribing && analysis) ? (
@@ -880,34 +874,11 @@ export default function QuickFoodScreen() {
             </>
           ) : null}
 
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: aiConsent }}
-            onPress={() => {
-              if (aiConsent) {
-                sessionRef.current += 1; resetAnalysis(); void voice.stop(false);
-                pendingAudio.current = null; setHasLocalAudio(false);
-              }
-              setAiConsent((v) => !v);
-              setProblem(null);
-            }}
-            style={logicalStyle(styles.consentRow)}
-            testID="quick-food-ai-consent"
-          >
-            <View style={logicalStyle([styles.checkbox, { borderColor: aiConsent ? colors.primary : colors.border, backgroundColor: aiConsent ? colors.primary : colors.card }])}>
-              {aiConsent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
-            </View>
-            <Text style={logicalStyle([styles.consentText, { color: colors.mutedForeground }])}>
-              {tx('أسمح بالتحليل الذكي لهذه الجلسة.')} {tx('يُستخدم الوصف أو الصورة أو التسجيل الذي تختاره عبر OpenAI من خلال Replit لإعداد النتيجة. لا تُحفظ الصور أو التسجيلات في حسابك.')}
-              {mode === 'photo' ? ` ${tx('قد تستخدم صورة متعددة الوجبات رصيد AI أكثر.')}` : ''}
-            </Text>
-          </Pressable>
-
           <ActionButton
             title={mode === 'photo' ? tx('قدّر الوجبة من الصورة') : tx('احسب الماكروز')}
             onPress={() => void runAnalysis()}
             loading={busy}
-            disabled={busy || transcribing || voice.recording || !aiConsent || !hasInput}
+            disabled={busy || transcribing || voice.recording || !hasInput}
             icon={<Feather name="zap" size={17} color={colors.primaryForeground} />}
             testID="quick-food-analyze"
           />
@@ -1378,9 +1349,6 @@ const styles = StyleSheet.create({
   voiceButton: { minHeight: 54, borderRadius: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 14 },
   voiceText: { fontSize: 14, fontWeight: '800' },
   hint: { fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
-  consentRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
-  checkbox: { width: 19, height: 19, borderWidth: 1.5, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
-  consentText: { flex: 1, fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
   problem: { flexDirection: 'row-reverse', gap: 8, borderRadius: 13, padding: 11, alignItems: 'flex-start' },
   problemBody: { flex: 1, gap: 6 },
   problemText: { fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },

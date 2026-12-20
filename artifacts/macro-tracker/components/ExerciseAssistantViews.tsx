@@ -5,7 +5,8 @@ import { useAuth } from '@clerk/expo';
 import type { ExerciseAssistantReply } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { useColors } from '@/hooks/useColors';
 import { useSubscription } from '@/lib/subscriptions';
 
@@ -244,9 +245,6 @@ export const styles = StyleSheet.create({
   intentText: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
   photoBox: { flexDirection: 'row-reverse', gap: 10, borderWidth: 1, borderRadius: 14, padding: 8 },
   photo: { width: 76, height: 96, borderRadius: 10 },
-  consentRow: { flexDirection: 'row-reverse', gap: 8, alignItems: 'flex-start' },
-  check: { width: 22, height: 22, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  consentText: { flex: 1, fontSize: 11, lineHeight: 17, textAlign: 'right', writingDirection: 'rtl' },
   removeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, minHeight: 32 },
   note: { flexDirection: 'row-reverse', gap: 8, padding: 10, borderRadius: 12, alignItems: 'flex-start' },
   inputRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 8 },

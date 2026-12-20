@@ -1489,16 +1489,16 @@ export default function ProgressScreen() {
       </Card>
 
       <Card style={logicalStyle(styles.goalsCard)}>
-        <SectionTitle>{tx('الفيتامينات والمعادن')}</SectionTitle>
+        <SectionTitle>{tx('المغذيات الإضافية')}</SectionTitle>
         <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
-          {tx('اختياري ومقفول افتراضيًا. يعرض القيم المتوفرة فقط، ولا يحوّل البيانات الناقصة إلى صفر. المراجع عامة للبالغين وليست توصية شخصية.')}
+          {tx('افتح العناصر الأربعة الإضافية تلقائيًا.')}
         </Text>
         <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 })}>
           <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '700', textAlign: 'right', flex: 1 })}>
-            {tx('إظهار الفيتامينات والمعادن')}
+            {tx('فتح العناصر الإضافية افتراضيًا')}
           </Text>
           <Switch
-            accessibilityLabel={tx('إظهار الفيتامينات والمعادن')}
+            accessibilityLabel={tx('فتح العناصر الإضافية افتراضيًا')}
             value={personalProfile?.showVitaminsAndMinerals === true}
             onValueChange={(enabled) => {
               if (!personalProfile) {
@@ -1592,8 +1592,22 @@ export default function ProgressScreen() {
         </Pressable>
       </Card>
 
-      <Text style={logicalStyle([styles.privacyNote, { color: colors.mutedForeground }])}>
-        {tx('سجلاتك محفوظة على جهازك. لا تُرسل صور التقدم إلى الذكاء الاصطناعي إلا بعد موافقتك على المقارنة.')}</Text>
+      <Card style={logicalStyle(styles.goalsCard)}>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 })}>
+          <View style={logicalStyle({ flex: 1, gap: 4, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])}>{tx('سياسة الخصوصية')}</Text>
+            <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground }])}>{tx('تفاصيل البيانات والتحليل الذكي')}</Text>
+          </View>
+          <Feather name="shield" size={20} color={colors.primary} />
+        </View>
+        <ActionButton
+          title={tx('عرض سياسة الخصوصية')}
+          secondary
+          onPress={() => router.push('/privacy-policy')}
+          icon={<Feather name="arrow-left" size={16} color={colors.secondaryForeground} />}
+          testID="open-privacy-policy"
+        />
+      </Card>
     </Page>
   );
 }
@@ -1694,7 +1708,6 @@ const styles = StyleSheet.create({
   measureField: { width: '100%' },
   goalFields: { gap: 11 },
   notice: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
-  privacyNote: { fontSize: 10, lineHeight: 17, textAlign: 'center', writingDirection: 'rtl', paddingHorizontal: 12 },
   themeGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   themeChoice: { width: '48%', minHeight: 78, borderWidth: 1, borderRadius: 16, padding: 9, gap: 8 },
   themeChoiceHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },

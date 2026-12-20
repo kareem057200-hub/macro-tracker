@@ -21,10 +21,10 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
@@ -109,7 +109,6 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
   const [intent, setIntent] = useState<Intent>('equipment');
   const [question, setQuestion] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const [consent, setConsent] = useState(false);
   const [items, setItems] = useState<ChatItem[]>([]);
   const [pending, setPending] = useState(false);
   const [picking, setPicking] = useState<'camera' | 'gallery' | null>(null);
@@ -154,7 +153,6 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
     resetMutationRef.current();
     deleteTemp(photoRef.current);
     setPhoto(null);
-    setConsent(false);
     setQuestion('');
     setItems([]);
     setPending(false);
@@ -247,7 +245,6 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
       }
       deleteTemp(photoRef.current);
       setPhoto(next);
-      setConsent(false);
       setProblem(null);
     } catch {
       if (live()) setPhotoNote(source === 'camera' ? tx('تعذّر فتح الكاميرا. اختر صورة من المعرض أو اكتب سؤالك.') : tx('تعذّر فتح المعرض. حاول مرة أخرى أو اكتب سؤالك.'));
@@ -262,14 +259,12 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
   const removePhoto = () => {
     deleteTemp(photo);
     setPhoto(null);
-    setConsent(false);
     setPhotoNote(null);
   };
 
   const trimmed = question.trim();
   const hasInput = !!trimmed || !!photo;
-  const needsConsent = !!photo && !consent;
-  const canSend = allowed && hasInput && !needsConsent && !pending && !picking;
+  const canSend = allowed && hasInput && !pending && !picking;
 
   const send = async () => {
     if (!canSend || inFlightRef.current) return;
@@ -301,7 +296,6 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
       setQuestion('');
       deleteTemp(sentPhoto);
       setPhoto(null);
-      setConsent(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
     } catch (e) {
       if (gen !== genRef.current || controllerRef.current !== controller) return;
@@ -453,21 +447,6 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                 <View style={logicalStyle([styles.photoBox, { borderColor: colors.border }])}>
                   <Image source={{ uri: photo.uri }} style={logicalStyle(styles.photo)} accessibilityLabel={tx('معاينة الصورة المختارة')} />
                   <View style={logicalStyle({ flex: 1, gap: 8 })}>
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: consent }}
-                      accessibilityLabel={tx('أسمح بتحليل الصورة بعد التأكد من خصوصيتها')}
-                      onPress={() => setConsent((c) => !c)}
-                      disabled={pending}
-                      testID="assistant-photo-consent"
-                      style={logicalStyle(styles.consentRow)}
-                    >
-                      <View style={logicalStyle([styles.check, { borderColor: consent ? colors.primary : colors.mutedForeground, backgroundColor: consent ? colors.primary : 'transparent' }])}>
-                        {consent ? <Feather name="check" size={13} color={colors.primaryForeground} /> : null}
-                      </View>
-                      <Text style={logicalStyle([styles.consentText, { color: colors.foreground }])}>
-                        {tx('عند الإرسال، تُحلل الصورة عبر OpenAI من خلال Replit. تأكد أنها لا تعرض أشخاصًا آخرين أو معلومات خاصة. لا تُحفظ الصورة أو المحادثة في حسابك.')}</Text>
-                    </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={tx('إزالة الصورة')} onPress={removePhoto} disabled={pending} testID="assistant-remove-photo" style={logicalStyle(styles.removeRow)}>
                       <Feather name="trash-2" size={13} color={colors.destructive} />
                       <Text style={logicalStyle({ color: colors.destructive, fontSize: 12, fontWeight: '700' })}>{tx('إزالة الصورة')}</Text>
@@ -531,7 +510,7 @@ export default function ExerciseAssistantModal({ visible, onClose }: { visible: 
                 </View>
               </View>
               <Text style={logicalStyle([styles.hintLine, { color: colors.mutedForeground }])}>
-                {needsConsent ? tx('فعّل تحليل الصورة أولًا أو أزلها للمتابعة.') : !hasInput ? tx('اكتب سؤالًا أو أضف صورة.') : `${question.length}/${QUESTION_MAX}`}
+                {!hasInput ? tx('اكتب سؤالًا أو أضف صورة.') : `${question.length}/${QUESTION_MAX}`}
               </Text>
             </View>
           ) : null}

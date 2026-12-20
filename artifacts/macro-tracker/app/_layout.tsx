@@ -217,6 +217,7 @@ function RootLayoutNav() {
         <Stack.Screen name="fasting" options={{ headerShown: false }} />
         <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
+        <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
         <Stack.Screen name="reminders" options={{ headerShown: false }} />
         <Stack.Screen name="nutrition-tips" options={{ headerShown: false }} />

@@ -21,9 +21,9 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { AppText as Text } from '@/components/AppTypography';
 import { useAnalyzeWorkoutFrame, useSendWorkoutVoiceTurn } from '@workspace/api-client-react';
 import { Card, SmallTag } from '@/components/MacroUI';
 import { useColors } from '@/hooks/useColors';
@@ -210,16 +210,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
     }
   }, [exerciseName, finishAndShowReport, liveEnabled]);
 
-  const askToEnableSession = () => {
-    Alert.alert(
-      tx('قبل تشغيل المدرب المباشر'),
-      tx('يستخدم التطبيق لقطة ثابتة كل 8 ثوانٍ ويرسلها إلى OpenAI عبر Replit أثناء الجلسة. لا يُسجّل الصوت إلا عند ضغط زر التحدث. لا تُحفظ الصور أو التسجيلات؛ تبقى الملاحظات النصية حتى إغلاق التقرير. قد يستخدم التحليل رصيد Replit، والتقييم إرشادي ولا يضمن سلامة الحركة.'),
-      [
-        { text: tx('إلغاء'), style: 'cancel' },
-        { text: tx('تشغيل المدرب والكاميرا'), onPress: () => void enableSession() },
-      ],
-    );
-  };
+  const askToEnableSession = () => { void enableSession(); };
 
   useEffect(() => {
     if (!liveEnabled || !cameraReady) return undefined;
@@ -412,7 +403,7 @@ export default function WorkoutLiveCoach({ exerciseName, setNumber, reps, weight
       </View>
 
       <Text style={logicalStyle([styles.disclaimer, { color: colors.mutedForeground }])}>
-        {tx('يراجع صورًا ثابتة كل 8 ثوانٍ، وليس فيديو الحركة كاملًا. تُجمع الملاحظات وتظهر بعد إيقاف التصوير، وتبقى حتى تغلق التقرير. ثبّت الجوال بحيث يظهر جسمك والتمرين. إذا شعرت بألم أو دوخة، أوقف التمرين.')}</Text>
+        {tx('لقطات ثابتة كل 8 ثوانٍ، والملاحظات بعد الإيقاف. أوقف التمرين عند الألم أو الدوخة.')}</Text>
 
       {liveEnabled ? (
         <>

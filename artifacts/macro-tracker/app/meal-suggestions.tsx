@@ -202,12 +202,10 @@ export default function MealSuggestionsScreen() {
   const handledQuickMealRef = useRef('');
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
   const [addedMessage, setAddedMessage] = useState('');
-  const [recipeConsent, setRecipeConsent] = useState(false);
   const [ingredientPreference, setIngredientPreference] = useState('');
   const [recipeResult, setRecipeResult] = useState<{ key: string; reply: AiRecipeReply } | null>(null);
   const [recipeProblem, setRecipeProblem] = useState<{ key: string; message: string } | null>(null);
   const [lighterMeal, setLighterMeal] = useState<MealOption | null>(null);
-  const [lighterConsent, setLighterConsent] = useState(false);
   const [lighterResult, setLighterResult] = useState<{ mealId: string; reply: AiRecipeImportReply } | null>(null);
   const [lighterError, setLighterError] = useState('');
   const currentDate = selectedDiaryDate;
@@ -247,7 +245,7 @@ export default function MealSuggestionsScreen() {
   const suggestedRecipe = recipeResult?.key === recipeRequestKey ? recipeResult.reply.recipe : null;
   const currentRecipeProblem = recipeProblem?.key === recipeRequestKey ? recipeProblem.message : '';
   const recipeRequestPending = aiRecipeMutation.isPending;
-  const canGenerateRecipe = ready && recipeConsent && remaining.calories > 0 && !recipeRequestPending;
+  const canGenerateRecipe = ready && remaining.calories > 0 && !recipeRequestPending;
 
   const mealGroups = useMemo(() => {
     const cutoffDate = new Date(`${currentDate}T12:00:00`);
@@ -290,7 +288,6 @@ export default function MealSuggestionsScreen() {
     handledQuickMealRef.current = focusKey;
     if (meal.quality !== 'low') {
       setLighterMeal(meal);
-      setLighterConsent(false);
       setLighterResult(null);
       setLighterError('');
     }
@@ -439,7 +436,7 @@ export default function MealSuggestionsScreen() {
   };
 
   const requestLighterAlternative = async (meal: MealOption) => {
-    if (!lighterConsent || aiRecipeImportMutation.isPending) return;
+    if (aiRecipeImportMutation.isPending) return;
     setLighterError('');
     try {
       const recipeText = meal.entries
@@ -503,7 +500,6 @@ export default function MealSuggestionsScreen() {
     meal.entries.forEach((entry) => removeEntry(entry.id));
     setLighterMeal(null);
     setLighterResult(null);
-    setLighterConsent(false);
     setAddedMessage(tx('استُبدلت مكونات «{0}» بالبديل الذي اخترته.', mealLabel(meal.name)));
   };
 
@@ -608,24 +604,7 @@ export default function MealSuggestionsScreen() {
             testID="ai-recipe-ingredient-preference"
           />
           <Text style={logicalStyle([styles.aiDescription, { color: colors.mutedForeground }])}>
-            {tx('لا نستخدم أطعمتك السابقة. تُحسب القيم من مراجع USDA للأطعمة، والوصفة نفسها ينشئها الذكاء الاصطناعي.')}</Text>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: recipeConsent }}
-            accessibilityLabel={tx('أسمح بإعداد الاقتراح من هدفي اليومي ومكوّني المفضل')}
-            onPress={() => setRecipeConsent((current) => !current)}
-            style={logicalStyle(styles.aiConsentRow)}
-            testID="ai-recipe-consent"
-          >
-            <View style={logicalStyle([
-              styles.aiConsentBox,
-              { borderColor: recipeConsent ? colors.primary : colors.border, backgroundColor: recipeConsent ? colors.primary : 'transparent' },
-            ])}>
-              {recipeConsent ? <Feather name="check" size={14} color={colors.primaryForeground} /> : null}
-            </View>
-            <Text style={logicalStyle([styles.aiConsentText, { color: colors.foreground }])}>
-              {tx('يستخدم هذا الاقتراح هدفك اليومي والمكوّن المفضل عبر OpenAI من خلال Replit. لا يُرسل سجل وجباتك، وقد يستخدم ذلك رصيد AI.')}</Text>
-          </Pressable>
+            {tx('قيم الوصفة محسوبة من مراجع غذائية موثوقة.')}</Text>
           <ActionButton
             title={recipeRequestPending ? tx('جارٍ إعداد الوصفة') : tx('اقترح وصفة بالذكاء الاصطناعي')}
             onPress={requestAiRecipe}
@@ -726,18 +705,21 @@ export default function MealSuggestionsScreen() {
               <MacroNumbers totals={meal.totals} target={mealBudget} compact />
               {meal.quality !== 'low' ? (
                 <ActionButton
-                  title={lighterMeal?.id === meal.id ? tx('إغلاق اقتراح البديل') : tx('اقترح بديلًا أخف')}
+                  title={aiRecipeImportMutation.isPending && lighterMeal?.id === meal.id
+                    ? tx('جارٍ اقتراح بديل…')
+                    : lighterMeal?.id === meal.id ? tx('إغلاق اقتراح البديل') : tx('اقترح بديلًا أخف')}
+                  loading={aiRecipeImportMutation.isPending && lighterMeal?.id === meal.id}
+                  disabled={aiRecipeImportMutation.isPending}
                   onPress={() => {
                     if (lighterMeal?.id === meal.id) {
                       setLighterMeal(null);
                       setLighterResult(null);
                       setLighterError('');
-                      setLighterConsent(false);
                     } else {
                       setLighterMeal(meal);
                       setLighterResult(null);
                       setLighterError('');
-                      setLighterConsent(false);
+                      void requestLighterAlternative(meal);
                     }
                   }}
                   secondary
@@ -751,24 +733,9 @@ export default function MealSuggestionsScreen() {
               )}
               {lighterMeal?.id === meal.id ? (
                 <View style={logicalStyle({ gap: 10 })}>
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: lighterConsent }}
-                    onPress={() => setLighterConsent((value) => !value)}
-                    testID={`lighter-alternative-consent-${meal.id}`}
-                    style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8 })}
-                  >
-                    <Feather name={lighterConsent ? 'check-square' : 'square'} size={19} color={colors.primary} />
-                    <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground, flex: 1 }])}>
-                      {tx('أوافق على إرسال أسماء أطعمة هذه الوجبة وكمياتها وفلتر الحساسية إلى الذكاء الاصطناعي لهذه الجلسة فقط.')}
-                    </Text>
-                  </Pressable>
-                  <ActionButton
-                    title={aiRecipeImportMutation.isPending ? tx('جارٍ إعداد بديل واحد…') : tx('اعرض بديلًا واحدًا للمراجعة')}
-                    onPress={() => requestLighterAlternative(meal)}
-                    disabled={!lighterConsent || aiRecipeImportMutation.isPending}
-                    testID={`request-lighter-alternative-${meal.id}`}
-                  />
+                  {aiRecipeImportMutation.isPending ? (
+                    <ActivityIndicator color={colors.primary} />
+                  ) : null}
                   {lighterError ? (
                     <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.aiError, { color: colors.destructive }])}>
                       {lighterError}
@@ -994,9 +961,6 @@ const styles = StyleSheet.create({
   aiIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   aiHeaderCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
   aiDescription: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
-  aiConsentRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
-  aiConsentBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  aiConsentText: { flex: 1, fontSize: 11, lineHeight: 18, textAlign: 'right' },
   aiNotice: { fontSize: 10, lineHeight: 16, textAlign: 'right' },
   aiError: { fontSize: 11, lineHeight: 18, fontWeight: '700', textAlign: 'right' },
   aiSuggestion: { gap: 12, padding: 14, borderRadius: 20, borderWidth: 1 },

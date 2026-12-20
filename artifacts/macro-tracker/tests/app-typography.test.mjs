@@ -30,6 +30,15 @@ test('main tabs and guest banner route native text through the localized font wr
     'app/(tabs)/history.tsx',
     'app/(tabs)/profile.tsx',
     'app/(tabs)/coach.tsx',
+    'app/privacy-policy.tsx',
+    'app/body-progress.tsx',
+    'app/quick-food.tsx',
+    'app/manual-food.tsx',
+    'app/recipes.tsx',
+    'app/meal-suggestions.tsx',
+    'components/ExerciseAssistant.tsx',
+    'components/ExerciseAssistantViews.tsx',
+    'components/WorkoutLiveCoach.tsx',
     'components/GuestBanner.tsx',
     'components/MacroUI.tsx',
   ]) {
@@ -37,6 +46,50 @@ test('main tabs and guest banner route native text through the localized font wr
     assert.match(output, /@\/components\/AppTypography/, file);
     assert.doesNotMatch(output, /import\s*\{[^}]*\bText\b[^}]*\}\s*from\s*['"]react-native['"]/, file);
   }
+});
+
+test('AI provider details live on the settings privacy page, not in daily analysis prompts', () => {
+  const flowFiles = [
+    'app/(tabs)/coach.tsx',
+    'app/body-progress.tsx',
+    'app/quick-food.tsx',
+    'app/manual-food.tsx',
+    'app/recipes.tsx',
+    'app/meal-suggestions.tsx',
+    'components/ExerciseAssistant.tsx',
+    'components/WorkoutLiveCoach.tsx',
+  ];
+  for (const file of flowFiles) {
+    const source = readFileSync(path.join(packageRoot, file), 'utf8');
+    assert.doesNotMatch(source, /tx\(\s*['"][^'"]*(?:OpenAI|Replit)[^'"]*['"]\s*\)/, file);
+    for (const oldConsentId of [
+      'food-ai-consent',
+      'assistant-photo-consent',
+      'recipe-import-consent',
+      'lighter-alternative-consent',
+      'accept-ai-consent',
+      'revoke-ai-consent',
+    ]) {
+      assert.ok(!source.includes(oldConsentId), `${file} still contains ${oldConsentId}`);
+    }
+  }
+
+  const policy = readFileSync(path.join(packageRoot, 'app/privacy-policy.tsx'), 'utf8');
+  assert.match(policy, /OpenAI/);
+  assert.match(policy, /Replit/);
+});
+
+test('extra nutrients use two columns and one shared empty state', () => {
+  const source = readFileSync(path.join(packageRoot, 'app/(tabs)/index.tsx'), 'utf8');
+  for (const label of ['الألياف الغذائية', 'السكريات الكلية', 'الصوديوم', 'الحديد']) {
+    assert.ok(source.includes(label), `missing primary nutrient ${label}`);
+  }
+  for (const label of ['البوتاسيوم', 'فيتامين ب12', 'الكالسيوم', 'فيتامين د']) {
+    assert.ok(source.includes(label), `missing expandable nutrient ${label}`);
+  }
+  assert.match(source, /testID="toggle-more-nutrients"/);
+  assert.match(source, /testID="nutrient-empty-message"/);
+  assert.match(source, /width:\s*'48%'/);
 });
 
 test('the root loads IBM Plex Arabic weights and desktop pages cap at 1080px', () => {
