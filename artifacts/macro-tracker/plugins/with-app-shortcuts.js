@@ -5,7 +5,7 @@ const {
   withAppDelegate,
   withDangerousMod,
   withInfoPlist,
-} = require('@expo/config-plugins');
+} = require('expo/config-plugins');
 
 const SHORTCUTS = [
   {
