@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import { clerkMiddleware } from "@clerk/express";
@@ -39,12 +39,12 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
-  logger.warn("ALLOWED_ORIGINS is empty in production; API CORS is open to all origins.");
+  logger.warn("ALLOWED_ORIGINS is empty in production; cross-origin browser requests are blocked.");
 }
 app.use(
   cors(
-    process.env.NODE_ENV === "production" && allowedOrigins.length > 0
-      ? { origin: allowedOrigins, credentials: true }
+    process.env.NODE_ENV === "production"
+      ? { origin: allowedOrigins.length > 0 ? allowedOrigins : false, credentials: true }
       : undefined,
   ),
 );
@@ -70,5 +70,19 @@ app.use(
 );
 
 app.use("/api", router);
+
+app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  const raw = (error as { status?: unknown } | null)?.status;
+  const status = typeof raw === "number" && raw >= 400 && raw < 500 ? raw : 500;
+  req.log?.error({ errorType: error instanceof Error ? error.name : "unknown", status }, "Request failed");
+  const english = req.headers["accept-language"]?.toLowerCase().startsWith("en");
+  res.status(status).json({
+    error: english ? "The request could not be completed." : "تعذر تنفيذ الطلب. حاول مرة أخرى.",
+  });
+});
 
 export default app;

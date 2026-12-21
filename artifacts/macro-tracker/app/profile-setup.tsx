@@ -5,7 +5,8 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Keyboard, Platform, Pressable, StatusBar, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, StatusBar, StyleSheet, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMacro, type Goals } from '@/context/MacroContext';
 import { AppText as Text, AppTextInput } from '@/components/AppTypography';
@@ -14,7 +15,7 @@ import {
   bmiExplanation,
   calculateBmi,
   calculateMacroCalories,
-  calculateNutritionEstimate,
+  isUnhealthyLossGoal, calculateNutritionEstimate,
   type PersonalProfile,
 } from '@/lib/nutrition-calculations';
 import { parseDecimalInput } from '@/lib/number-input';
@@ -309,7 +310,7 @@ export default function ProfileSetupScreen() {
               <Text style={logicalStyle(styles.planReadyIntro)}>{tx('هذه أهداف يومية أولية يمكنك تعديلها لاحقًا.')}</Text>
               <View style={logicalStyle(styles.planGoals)}>
                 {([
-                  [tx('السعرات'), `${shownGoals.calories.toLocaleString(uiLocale())} ${tx('سعرة')}`],
+                  [tx('السعرات'), `${shownGoals.calories.toLocaleString('en-US')} ${tx('سعرة')}`],
                   [tx('البروتين'), `${shownGoals.protein} ${tx('غ')}`],
                   [tx('الكربوهيدرات'), `${shownGoals.carbs} ${tx('غ')}`],
                   [tx('الدهون'), `${shownGoals.fat} ${tx('غ')}`],
@@ -445,6 +446,9 @@ export default function ProfileSetupScreen() {
 
         {step === 2 && (
           <View style={logicalStyle(styles.card)}>
+            {draftProfile && isUnhealthyLossGoal(draftProfile) ? (
+              <Text accessibilityRole="alert" testID="unhealthy-goal-warning" style={logicalStyle([styles.noteText, { color: '#B3261E', fontWeight: '800' }])}>{tx('تحذير: هذا الهدف غير صحي. لن نحسب له عجزًا في السعرات.')}</Text>
+            ) : null}
             {([
               { value: 'lose', label: tx('نزول وزن'), detail: tx('هدف تدريجي يراعي نشاطك الحالي') },
               { value: 'maintain', label: tx('المحافظة'), detail: tx('استقرار قريب من وزنك الحالي') },
@@ -477,6 +481,9 @@ export default function ProfileSetupScreen() {
 
         {step === 3 && (
           <>
+            {draftProfile && isUnhealthyLossGoal(draftProfile) ? (
+              <Text accessibilityRole="alert" testID="unhealthy-goal-warning" style={logicalStyle([styles.noteText, { color: '#B3261E', fontWeight: '800' }])}>{tx('تحذير: هذا الهدف غير صحي. لن نحسب له عجزًا في السعرات.')}</Text>
+            ) : null}
             <View style={logicalStyle(styles.metricCard)}>
               <View style={logicalStyle(styles.metricHeader)}>
                 <View>
@@ -498,8 +505,8 @@ export default function ProfileSetupScreen() {
                 </View>
               ) : null}
               <View style={logicalStyle(styles.metricRow)}>
-                <Metric label={tx('BMR · الأيض الأساسي')} value={estimate ? `${Math.round(estimate.bmr).toLocaleString(uiLocale())}` : '—'} />
-                <Metric label={tx('سعرات المحافظة')} value={estimate ? `${Math.round(estimate.maintenanceCalories).toLocaleString(uiLocale())}` : '—'} />
+                <Metric label={tx('BMR · الأيض الأساسي')} value={estimate ? `${Math.round(estimate.bmr).toLocaleString('en-US')}` : '—'} />
+                <Metric label={tx('سعرات المحافظة')} value={estimate ? `${Math.round(estimate.maintenanceCalories).toLocaleString('en-US')}` : '—'} />
               </View>
               {numericAge > 0 && numericAge < 18 ? (
                 <Text style={logicalStyle(styles.noteText)}>{tx('للذين أعمارهم أقل من 18 سنة، لا نستخدم معادلة السعرات للبالغين؛ أدخل أهدافك يدويًا بمساعدة مختص.')}</Text>

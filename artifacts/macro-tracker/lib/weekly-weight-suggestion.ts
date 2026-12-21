@@ -4,7 +4,7 @@ export const WEEKLY_WEIGHT_SUGGESTION_KEY = 'macro-weekly-weight-suggestion-dism
 
 type WeightRecord = { date: string; kilograms: number };
 type FoodRecord = { date: string; calories: number };
-type Profile = { age: number; goal: 'lose' | 'maintain' | 'gain' };
+type Profile = { age: number; goal: 'lose' | 'maintain' | 'gain'; heightCm?: number };
 
 export type WeeklyWeightSuggestion = {
   id: string;
@@ -104,6 +104,9 @@ export function buildWeeklyWeightSuggestion(input: {
     reason = 'maintain-drift';
   }
   if (!adjustment) return null;
+  // Never suggest eating less once an adult on a loss goal is below the healthy BMI range.
+  if (adjustment < 0 && profile.goal === 'lose' && profile.heightCm &&
+    recentAverageWeight / (profile.heightCm / 100) ** 2 < 18.5) return null;
 
   const suggestedCalories = goals.calories + adjustment;
   const remainingMacroCalories = suggestedCalories - (goals.protein * 4 + goals.fat * 9);

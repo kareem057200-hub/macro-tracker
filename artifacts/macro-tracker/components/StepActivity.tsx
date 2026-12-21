@@ -8,16 +8,8 @@ import { installHealthConnect, readAndroidSteps, requestAndroidStepPermission } 
 import { parseDecimalInput } from '@/lib/number-input';
 import { Pedometer } from 'expo-sensors';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import {
-  Alert,
-  AppState,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { AppText as Text } from '@/components/AppTypography';
 
 const STEP_GOAL_KEY = 'macro.steps.goal.v1';

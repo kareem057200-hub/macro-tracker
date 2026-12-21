@@ -4,7 +4,8 @@ import { useColors } from '@/hooks/useColors';
 import { useI18n, type AppLanguage, logicalStyle } from '@/lib/i18n';
 import { NUTRITION_TIPS, type NutritionTip, type NutritionTipCategory } from '@/lib/nutrition-tips';
 import React, { useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { router } from 'expo-router';
 
 type Filter = 'all' | NutritionTipCategory;

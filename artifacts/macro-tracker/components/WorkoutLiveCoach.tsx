@@ -13,16 +13,8 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as FileSystem from 'expo-file-system/legacy';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { AppText as Text } from '@/components/AppTypography';
 import { useAnalyzeWorkoutFrame, useSendWorkoutVoiceTurn } from '@workspace/api-client-react';
 import { Card, SmallTag } from '@/components/MacroUI';

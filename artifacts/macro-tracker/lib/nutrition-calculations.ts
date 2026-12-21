@@ -116,6 +116,14 @@ export function bmiExplanation(bmi: number, age: number): string {
   return tx('للبالغين، BMI 30 أو أكثر ضمن فئة السمنة حسب التصنيف العام. هذا فحص لا تشخيص، ولا يميّز العضلات عن الدهون.');
 }
 
+/** Adults only: a loss goal while the current or target weight is below the healthy BMI range. */
+export function isUnhealthyLossGoal(profile: PersonalProfile): boolean {
+  if (profile.goal !== 'lose' || profile.age < 18) return false;
+  return [profile.currentWeightKg, profile.targetWeightKg].some(
+    (weight) => weight !== undefined && weight > 0 && calculateBmi(weight, profile.heightCm) < 18.5,
+  );
+}
+
 export function calculateNutritionEstimate(profile: PersonalProfile): NutritionEstimate | null {
   if (!isPersonalProfile(profile) || profile.age < 18 || profile.sexForFormula === 'manual') return null;
 
@@ -127,7 +135,7 @@ export function calculateNutritionEstimate(profile: PersonalProfile): NutritionE
     5 * profile.age +
     sexAdjustment;
   const maintenanceCalories = bmr * ACTIVITY_MULTIPLIERS[profile.activityLevel];
-  const goalFactor = profile.goal === 'lose' ? 0.85 : profile.goal === 'gain' ? 1.08 : 1;
+  const goalFactor = profile.goal === 'lose' ? (isUnhealthyLossGoal(profile) ? 1 : 0.85) : profile.goal === 'gain' ? 1.08 : 1;
   const calorieTarget = Math.round((maintenanceCalories * goalFactor) / 50) * 50;
   const protein = Math.min(
     Math.round(profile.currentWeightKg * 1.6),

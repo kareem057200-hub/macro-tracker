@@ -38,15 +38,8 @@ import {
 } from '@/lib/smart-reminders';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  AppState,
-  Alert,
-  Linking,
-  Platform,
-  Pressable,
-  Switch,
-  View,
-} from 'react-native';
+import { AppState, Linking, Platform, Pressable, Switch, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { AppText as Text } from '@/components/AppTypography';
 
 type ReminderTemplateId = 'water' | 'creatine' | 'supplements' | 'custom';

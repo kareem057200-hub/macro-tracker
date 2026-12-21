@@ -14,15 +14,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { AppText as Text } from '@/components/AppTypography';
 import { ActionButton, Card, Heading, Page, SectionTitle } from '@/components/MacroUI';
 import { todayKey, useMacro, type BodyMeasurements } from '@/context/MacroContext';

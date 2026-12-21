@@ -12,17 +12,8 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppText as Text } from '@/components/AppTypography';
-import {
-  Alert,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Switch,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Switch, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import {
   ActionButton,
@@ -608,14 +599,21 @@ export default function ProgressScreen() {
 
   const confirmSignOut = () => {
     const signOutSafely = async () => {
+      let remindersFailed = false;
       try {
         await cancelAllPersonalReminderNotifications();
-        await signOut();
       } catch {
-        Alert.alert(
-          tx('تعذر تسجيل الخروج'),
-          tx('تعذر إلغاء إشعارات التذكير قبل الخروج. أعد المحاولة حتى لا تبقى تذكيرات هذا الحساب على الجهاز.'),
-        );
+        remindersFailed = true;
+      }
+      try {
+        await signOut();
+        queryClient.clear();
+      } catch {
+        Alert.alert(tx('تعذر تسجيل الخروج'), tx('تحقق من الاتصال وأعد المحاولة.'));
+        return;
+      }
+      if (remindersFailed) {
+        Alert.alert(tx('تم تسجيل الخروج'), tx('تعذر إلغاء بعض التذكيرات. أوقفها من إعدادات الإشعارات في جهازك.'));
       }
     };
     Alert.alert(

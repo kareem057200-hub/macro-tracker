@@ -1,4 +1,5 @@
 'use no memo';
+import { useResendCooldown } from '@/hooks/useResendCooldown';
 import { tx, useUiLanguage, useI18n, logicalStyle } from '@/lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
@@ -64,6 +65,14 @@ export default function SignInScreen() {
       },
     });
   }, [router, signIn]);
+
+  const resend = useResendCooldown();
+  const resendCode = async () => {
+    setMessage('');
+    resend.start();
+    const { error } = await signIn.mfa.sendEmailCode();
+    setMessage(error ? authRequestErrorMessage(error) : tx('تم إرسال رمز جديد إلى بريدك.'));
+  };
 
   const submitPassword = async () => {
     setMessage('');
@@ -246,10 +255,11 @@ export default function SignInScreen() {
         ) : (
           <Pressable
             accessibilityRole="button"
-            onPress={() => signIn.mfa.sendEmailCode()}
+            onPress={() => { void resendCode(); }}
+            disabled={resend.left > 0}
             style={logicalStyle(styles.resend)}
           >
-            <Text style={logicalStyle(auth.linkAction)}>{tx('إعادة إرسال الرمز')}</Text>
+            <Text style={logicalStyle(auth.linkAction)}>{resend.left > 0 ? tx('إعادة الإرسال بعد {0} ثانية', resend.left) : tx('إعادة إرسال الرمز')}</Text>
           </Pressable>
         )}
 

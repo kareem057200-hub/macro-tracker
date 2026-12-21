@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
 import { reloadAppAsync } from 'expo';
 import * as Network from 'expo-network';
-import { Alert, AppState, Platform, Text, View, useColorScheme } from 'react-native';
+import { AppState, Platform, Text, View, useColorScheme } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -218,6 +219,9 @@ function RootLayoutNav() {
         <Stack.Screen name="repeat-meal" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
+        <Stack.Screen name="meal-suggestions" options={{ headerShown: false }} />
+        <Stack.Screen name="shopping-list" options={{ headerShown: false }} />
+        <Stack.Screen name="share-achievement" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
         <Stack.Screen name="reminders" options={{ headerShown: false }} />
         <Stack.Screen name="nutrition-tips" options={{ headerShown: false }} />
