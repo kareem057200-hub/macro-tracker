@@ -139,7 +139,7 @@ function reasonFor(row: CatalogRow): string {
   return `كتالوج المقاضي المرفق (ديسمبر 2026). ${source}${note}راجع ملصق المنتج عند اختلاف الإصدار أو حجم العبوة.`;
 }
 
-const rawRecords = saudiMarketCatalogRows.map((row, index) => {
+const rawRecords = saudiMarketCatalogRows.map((row: CatalogRow, index) => {
   const values = {
     calories: parseExactNumber(row.caloriesRaw),
     protein: parseExactNumber(row.proteinRaw),

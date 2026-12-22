@@ -254,20 +254,21 @@ export const saudiMarketCatalogRows = [
     "name": "المراعي خالي اللاكتوز",
     "brand": "",
     "category": "حليب وزبادي شرب",
-    "packageBasis": "250 مل طازج 100 / مل UHT",
-    "caloriesRaw": "58 / 153",
-    "proteinRaw": "4.7 / 8",
-    "carbsRaw": "4.7 / 12",
-    "fatRaw": "3/8",
+    "packageBasis": "250 مل (عبوة 1 لتر)",
+    "caloriesRaw": "153",
+    "proteinRaw": "8",
+    "carbsRaw": "12",
+    "fatRaw": "8",
     "barcodeRaw": "6281007033565",
-    "note": "طازج (Careem)",
-    "sourceMention": "Careem"
+    "note": "قيم الموقع الرسمي لكل 250 مل.",
+    "sourceMention": "Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/liquid-dairy/lactofree/lactofree-milk"
   },
   {
     "name": "المراعي طازج قليل الدسم",
     "brand": "",
     "category": "حليب وزبادي شرب",
-    "packageBasis": "250 مل",
+    "packageBasis": "250 مل (عبوة 1 لتر)",
     "caloriesRaw": "~*107",
     "proteinRaw": "8",
     "carbsRaw": "—",
@@ -282,12 +283,13 @@ export const saudiMarketCatalogRows = [
     "category": "حليب وزبادي شرب",
     "packageBasis": "250 مل",
     "caloriesRaw": "152",
-    "proteinRaw": "8–7.8",
+    "proteinRaw": "8",
     "carbsRaw": "12",
     "fatRaw": "8",
     "barcodeRaw": "6281007040235",
-    "note": "1 (لتر) (Almarai)",
-    "sourceMention": "Almarai"
+    "note": "قيم الموقع الرسمي لكل 250 مل.",
+    "sourceMention": "Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/liquid-dairy/fresh-milk/fresh-milk-full-fat"
   },
   {
     "name": "Arla بروتين توت 20غ",
@@ -461,8 +463,9 @@ export const saudiMarketCatalogRows = [
     "carbsRaw": "11",
     "fatRaw": "2",
     "barcodeRaw": "",
-    "note": "سكر 11 غ (Almarai)",
-    "sourceMention": "Almarai"
+    "note": "قيم الموقع الرسمي لكل عبوة 170 غ.",
+    "sourceMention": "Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/yoghurts/zabadi/low-fat-zabadi"
   },
   {
     "name": "المراعي كامل الدسم",
@@ -471,11 +474,12 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "عبوة 170 غ",
     "caloriesRaw": "120",
     "proteinRaw": "7",
-    "carbsRaw": "11–10.5",
-    "fatRaw": "6–5.5",
+    "carbsRaw": "11",
+    "fatRaw": "6",
     "barcodeRaw": "6281007063067",
-    "note": "1 (كجم)",
-    "sourceMention": ""
+    "note": "قيم الموقع الرسمي لكل عبوة 170 غ.",
+    "sourceMention": "Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/yoghurts/zabadi/full-fat-zabadi"
   },
   {
     "name": "المراعي لبن",
@@ -627,12 +631,13 @@ export const saudiMarketCatalogRows = [
     "category": "خبز",
     "packageBasis": "حبة 67 غ (400 غ)",
     "caloriesRaw": "215",
-    "proteinRaw": "—",
-    "carbsRaw": "—",
-    "fatRaw": "—",
+    "proteinRaw": "7",
+    "carbsRaw": "32",
+    "fatRaw": "6",
     "barcodeRaw": "6281007060226",
-    "note": "تحقق لباقي الماكروز",
-    "sourceMention": ""
+    "note": "القيم لكل حبة 67 غ حسب جدول الشركة.",
+    "sourceMention": "L'usine / Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/lusine/bakery/burger-buns-and-sandwich-roll/brioche-burger-buns"
   },
   {
     "name": "دانوب خبز بروتين",
@@ -815,8 +820,9 @@ export const saudiMarketCatalogRows = [
     "carbsRaw": "7",
     "fatRaw": "15",
     "barcodeRaw": "6281007184489 / 6281007033053",
-    "note": "200( غ)",
-    "sourceMention": ""
+    "note": "القيم لكل 100 غ؛ يعرض الموقع الرسمي الحصة 20 غ.",
+    "sourceMention": "Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/cheeses-and-foods/cheese-slices/cheddar-cheese-slices-low-fat"
   },
   {
     "name": "المراعي شرائح ساندوتش",
@@ -825,11 +831,12 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "شريحة 20 غ",
     "caloriesRaw": "56",
     "proteinRaw": "3",
-    "carbsRaw": "0.6",
+    "carbsRaw": "1",
     "fatRaw": "5",
     "barcodeRaw": "",
-    "note": "صوديوم 261 ملغ",
-    "sourceMention": "Almarai"
+    "note": "القيم لكل شريحة 20 غ.",
+    "sourceMention": "Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/cheeses-and-foods/cheese-slices/cheese-slices-sandwich"
   },
   {
     "name": "President شرائح %0",
