@@ -1,5 +1,5 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { desc, inArray, sql } from "drizzle-orm";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import {
   Router,
   type IRouter,
@@ -15,13 +15,16 @@ import {
   SendAdminBroadcastBody,
   SendAdminBroadcastResponse,
 } from "@workspace/api-zod";
+import { localizeJsonResponses } from "../lib/request-language";
 import {
   db,
   notificationCampaignsTable,
   pushDevicesTable,
+  adminSessionsTable,
 } from "@workspace/db";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 const cookieName = "macro_admin";
 const sessionDurationSeconds = 12 * 60 * 60;
 const loginWindowMs = 15 * 60 * 1000;
@@ -45,14 +48,17 @@ function signSession(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-function createSessionToken(secret: string): string {
+function createSessionToken(secret: string): { token: string; sessionId: string; expiresAt: Date } {
+  const sessionId = randomUUID();
+  const expiresAt = new Date(Date.now() + sessionDurationSeconds * 1000);
   const payload = Buffer.from(
     JSON.stringify({
       role: "admin",
-      exp: Math.floor(Date.now() / 1000) + sessionDurationSeconds,
+      sid: sessionId,
+      exp: Math.floor(expiresAt.getTime() / 1000),
     }),
   ).toString("base64url");
-  return `${payload}.${signSession(payload, secret)}`;
+  return { token: `${payload}.${signSession(payload, secret)}`, sessionId, expiresAt };
 }
 
 function readCookie(request: Request, name: string): string | undefined {
@@ -72,25 +78,45 @@ function readCookie(request: Request, name: string): string | undefined {
   return undefined;
 }
 
-function hasValidSession(request: Request): boolean {
+function signedSession(request: Request): { sessionId: string; expiresAt: number } | null {
   const secret = process.env.SESSION_SECRET;
   const token = readCookie(request, cookieName);
-  if (!secret || !token) return false;
+  if (!secret || !token) return null;
 
   const separator = token.lastIndexOf(".");
-  if (separator <= 0) return false;
+  if (separator <= 0) return null;
   const payload = token.slice(0, separator);
   const signature = token.slice(separator + 1);
   if (!constantTimeStringEqual(signature, signSession(payload, secret))) {
-    return false;
+    return null;
   }
 
   try {
     const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return session.role === "admin" && typeof session.exp === "number" && session.exp > Math.floor(Date.now() / 1000);
+    return session.role === "admin"
+      && typeof session.sid === "string"
+      && session.sid.length > 0
+      && typeof session.exp === "number"
+      ? { sessionId: session.sid, expiresAt: session.exp * 1000 }
+      : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function hasValidSession(request: Request): Promise<{ sessionId: string } | null> {
+  const signed = signedSession(request);
+  if (!signed || signed.expiresAt <= Date.now()) return null;
+  const [stored] = await db.select({
+    sessionId: adminSessionsTable.sessionId,
+    expiresAt: adminSessionsTable.expiresAt,
+    revokedAt: adminSessionsTable.revokedAt,
+  }).from(adminSessionsTable)
+    .where(eq(adminSessionsTable.sessionId, signed.sessionId))
+    .limit(1);
+  if (!stored || stored.revokedAt || stored.expiresAt.getTime() <= Date.now()) return null;
+  if (Math.floor(stored.expiresAt.getTime() / 1000) !== Math.floor(signed.expiresAt / 1000)) return null;
+  return { sessionId: signed.sessionId };
 }
 
 function setSessionCookie(request: Request, response: Response, token: string): void {
@@ -109,12 +135,28 @@ function clearSessionCookie(request: Request, response: Response): void {
   );
 }
 
-function requireAdmin(request: Request, response: Response, next: NextFunction): void {
-  if (!hasValidSession(request)) {
-    response.status(401).json({ error: "سجّل دخول المشرف للمتابعة." });
-    return;
+export async function requireAdmin(request: Request, response: Response, next: NextFunction): Promise<void> {
+  try {
+    const session = await hasValidSession(request);
+    if (!session) {
+      response.status(401).json({ error: "سجّل دخول المشرف للمتابعة." });
+      return;
+    }
+    request.log = request.log.child({ adminSessionId: session.sessionId });
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      response.once("finish", () => {
+        request.log.info({
+          method: request.method,
+          path: request.path,
+          statusCode: response.statusCode,
+        }, "Admin session action completed");
+      });
+    }
+    next();
+  } catch (error) {
+    request.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Admin session validation failed");
+    response.status(503).json({ error: "تعذر التحقق من جلسة الإدارة الآن. حاول مجددًا." });
   }
-  next();
 }
 
 function isLoginRateLimited(address: string): boolean {
@@ -194,11 +236,16 @@ async function sendExpoPushMessages(
   return { acceptedCount, failedCount, invalidTokens };
 }
 
-router.get("/admin/session", (req, res): void => {
-  res.json(GetAdminSessionResponse.parse({ authenticated: hasValidSession(req) }));
+router.get("/admin/session", async (req, res): Promise<void> => {
+  try {
+    res.json(GetAdminSessionResponse.parse({ authenticated: Boolean(await hasValidSession(req)) }));
+  } catch (error) {
+    req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Admin session status could not be read");
+    res.status(503).json({ error: "تعذر التحقق من جلسة الإدارة الآن. حاول مجددًا." });
+  }
 });
 
-router.post("/admin/session", (req, res): void => {
+router.post("/admin/session", async (req, res): Promise<void> => {
   const parsed = CreateAdminSessionBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "أدخل كلمة مرور المشرف." });
@@ -224,12 +271,36 @@ router.post("/admin/session", (req, res): void => {
   }
 
   loginAttempts.delete(address);
-  setSessionCookie(req, res, createSessionToken(sessionSecret));
+  const session = createSessionToken(sessionSecret);
+  try {
+    await db.insert(adminSessionsTable).values({
+      sessionId: session.sessionId,
+      expiresAt: session.expiresAt,
+    });
+  } catch (error) {
+    req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Admin session could not be stored");
+    res.status(503).json({ error: "تعذر إنشاء جلسة الإدارة الآن. حاول مجددًا." });
+    return;
+  }
+  req.log.info({ adminSessionId: session.sessionId }, "Admin session created");
+  setSessionCookie(req, res, session.token);
   res.json(CreateAdminSessionResponse.parse({ authenticated: true }));
 });
 
-router.delete("/admin/session", (_req, res): void => {
-  clearSessionCookie(_req, res);
+router.delete("/admin/session", async (req, res): Promise<void> => {
+  const session = signedSession(req);
+  if (session) {
+    try {
+      await db.update(adminSessionsTable)
+        .set({ revokedAt: new Date() })
+        .where(eq(adminSessionsTable.sessionId, session.sessionId));
+    } catch (error) {
+      req.log.error({ errorType: error instanceof Error ? error.name : "unknown" }, "Admin session could not be revoked");
+      res.status(503).json({ error: "تعذر إنهاء جلسة الإدارة. أعد المحاولة قبل إغلاق الصفحة." });
+      return;
+    }
+  }
+  clearSessionCookie(req, res);
   res.sendStatus(204);
 });
 

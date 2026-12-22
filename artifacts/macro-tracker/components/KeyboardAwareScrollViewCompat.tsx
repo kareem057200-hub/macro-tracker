@@ -5,7 +5,7 @@ import {
   KeyboardAwareScrollViewProps,
 } from 'react-native-keyboard-controller';
 
-type Props = KeyboardAwareScrollViewProps & ScrollViewProps & { scrollRef?: React.Ref<any> };
+type Props = KeyboardAwareScrollViewProps & ScrollViewProps & { scrollRef?: React.RefObject<any> };
 
 export function KeyboardAwareScrollViewCompat({
   children,

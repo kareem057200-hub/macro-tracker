@@ -14,4 +14,5 @@ export const FoodNutritionAnalysisSourceType = {
   estimate: 'estimate',
   unknown: 'unknown',
   catalog: 'catalog',
+  web: 'web',
 } as const;

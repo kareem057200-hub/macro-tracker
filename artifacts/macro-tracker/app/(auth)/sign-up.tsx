@@ -1,8 +1,11 @@
+'use no memo';
+import { tx, useUiLanguage, useI18n, logicalStyle } from '@/lib/i18n';
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@/components/SafeFeather';
-import { useAuth, useSignUp, useSSO } from '@clerk/expo';
-import * as WebBrowser from 'expo-web-browser';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth, useSignUp } from '@clerk/expo';
 import { Link, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,45 +17,71 @@ import {
   View,
 } from 'react-native';
 import { AccountAuthShell, authStyles } from '@/components/AccountAuthShell';
-import { googleAuthFeedback, googleRedirectUri } from '@/lib/google-auth';
-
-WebBrowser.maybeCompleteAuthSession();
+import { authRequestErrorMessage } from '@/lib/auth-errors';
+import { useColors } from '@/hooks/useColors';
+import { useMacro } from '@/context/MacroContext';
+import { ONBOARDING_PROFILE_DRAFT_KEY, type OnboardingProfileDraft } from '@/lib/onboarding-profile-transfer';
+import { PasswordInput } from '@/components/PasswordInput';
+import { useSocialSSO } from '@/hooks/useGoogleSSO';
 
 export default function SignUpScreen() {
+  useUiLanguage();
+  const i18n = useI18n();
+  const colors = useColors();
+  const auth = authStyles(colors);
   const router = useRouter();
   const { signUp, errors, fetchStatus } = useSignUp();
   const { isSignedIn } = useAuth();
-  const { startSSOFlow } = useSSO();
+  const { personalProfile, goals, weightLogs, ready: macroReady } = useMacro();
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationSent, setVerificationSent] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const busy = fetchStatus === 'fetching' || googleBusy;
+  const {
+    googleBusy,
+    appleBusy,
+    startGoogleAuth: signUpWithGoogle,
+    startAppleAuth: signUpWithApple,
+  } = useSocialSSO({
+    flowName: 'sign-up',
+    onMessage: setMessage,
+    incompleteTaskMessage: 'أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.',
+  });
+  const busy = fetchStatus === 'fetching';
+  const anyBusy = busy || googleBusy || appleBusy;
 
   useEffect(() => {
     if (isSignedIn) router.replace('/(tabs)');
   }, [isSignedIn, router]);
 
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    void WebBrowser.warmUpAsync();
-    return () => {
-      void WebBrowser.coolDownAsync();
-    };
-  }, []);
-
   const finalizeSignUp = async () => {
     await signUp.finalize({
       navigate: async ({ session }) => {
         if (session?.currentTask) {
-          setMessage('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
+          setMessage(tx('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.'));
           return;
+        }
+        if (Platform.OS !== 'web') {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
         }
         router.replace('/(tabs)');
       },
     });
+  };
+
+  const stageHealthProfileForAccount = async (targetEmail: string) => {
+    if (isSignedIn || !macroReady || !personalProfile || !targetEmail.trim()) return;
+    const startingWeight = [...weightLogs]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .find((entry) => entry.kilograms === personalProfile.currentWeightKg) ?? null;
+    const draft: OnboardingProfileDraft = {
+      emailAddress: targetEmail.trim().toLowerCase(),
+      personalProfile,
+      goals,
+      startingWeight,
+    };
+    await AsyncStorage.setItem(ONBOARDING_PROFILE_DRAFT_KEY, JSON.stringify(draft));
   };
 
   const submitSignUp = async () => {
@@ -62,12 +91,21 @@ export default function SignUpScreen() {
       password,
     });
     if (error) {
-      setMessage(error.message || 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.');
+      if (Platform.OS !== 'web') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      }
+      setMessage(authRequestErrorMessage(error));
+      return;
+    }
+    try {
+      await stageHealthProfileForAccount(emailAddress);
+    } catch {
+      setMessage(tx('تعذر حفظ بيانات ملفك قبل التسجيل. أعد المحاولة قبل متابعة إنشاء الحساب.'));
       return;
     }
     const { error: verificationError } = await signUp.verifications.sendEmailCode();
     if (verificationError) {
-      setMessage(verificationError.message || 'تعذر إرسال رمز التحقق إلى بريدك.');
+      setMessage(authRequestErrorMessage(verificationError));
       return;
     }
     setVerificationSent(true);
@@ -78,78 +116,50 @@ export default function SignUpScreen() {
       code: verificationCode.trim(),
     });
     if (error) {
-      setMessage(error.message || 'رمز التحقق غير صحيح.');
+      if (Platform.OS !== 'web') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      }
+      setMessage(authRequestErrorMessage(error));
       return;
     }
     if (signUp.status === 'complete') await finalizeSignUp();
   };
 
-  const signUpWithGoogle = async () => {
-    setGoogleBusy(true);
-    setMessage('');
-    try {
-      const result = await startSSOFlow({
-        strategy: 'oauth_google',
-        redirectUrl: googleRedirectUri('sign-up'),
-      });
-      const { createdSessionId, setActive } = result;
-      if (createdSessionId && setActive) {
-        await setActive({
-          session: createdSessionId,
-          navigate: async ({ session }) => {
-            if (session?.currentTask) {
-              setMessage('أكمل خطوة التحقق المطلوبة ثم سجّل الدخول.');
-              return;
-            }
-            router.replace('/(tabs)');
-          },
-        });
-      } else {
-        console.info('[Google auth]', {
-          browserResult: result.authSessionResult?.type ?? 'not_started',
-          signInStatus: result.signIn?.status,
-          signUpStatus: result.signUp?.status,
-        });
-        setMessage(googleAuthFeedback(result));
-      }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر التسجيل عبر Google.');
-    } finally {
-      setGoogleBusy(false);
-    }
-  };
+  const submitDisabled = anyBusy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password));
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={logicalStyle(styles.flex)}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AccountAuthShell
-        title={verificationSent ? 'تأكيد بريدك الإلكتروني' : 'أنشئ حسابك'}
+        title={verificationSent ? tx('تأكيد بريدك الإلكتروني') : tx('أنشئ حسابك')}
         subtitle={verificationSent
-          ? 'أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.'
-          : 'احفظ وجباتك ووزنك وأهدافك لتستعيدها عند تغيير الجهاز.'}
+          ? tx('أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.')
+          : tx('احفظ وجباتك ووزنك وأهدافك لتستعيدها عند تغيير الجهاز.')}
       >
         {verificationSent ? (
-          <View style={authStyles.fieldGroup}>
-            <Text style={authStyles.label}>رمز التحقق</Text>
+          <View style={logicalStyle(auth.fieldGroup)}>
+            <Text style={logicalStyle(auth.label)}>{tx('رمز التحقق')}</Text>
             <TextInput
-              accessibilityLabel="رمز التحقق"
-              style={[authStyles.input, styles.codeInput]}
+              accessibilityLabel={tx('رمز التحقق')}
+              style={logicalStyle([auth.input, styles.codeInput])}
               value={verificationCode}
               onChangeText={setVerificationCode}
               keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
               textAlign="center"
               maxLength={8}
             />
           </View>
         ) : (
           <>
-            <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>البريد الإلكتروني</Text>
+            <View style={logicalStyle(auth.fieldGroup)}>
+              <Text style={logicalStyle(auth.label)}>{tx('البريد الإلكتروني')}</Text>
               <TextInput
-                accessibilityLabel="البريد الإلكتروني"
-                style={[authStyles.input, styles.emailInput]}
+                accessibilityLabel={tx('البريد الإلكتروني')}
+                style={logicalStyle([auth.input, styles.emailInput])}
                 value={emailAddress}
                 onChangeText={setEmailAddress}
                 autoCapitalize="none"
@@ -157,82 +167,109 @@ export default function SignUpScreen() {
                 keyboardType="email-address"
                 textContentType="emailAddress"
                 placeholder="name@example.com"
-                placeholderTextColor="#9AA49B"
+                placeholderTextColor={colors.mutedForeground}
               />
             </View>
-            <View style={authStyles.fieldGroup}>
-              <Text style={authStyles.label}>كلمة المرور</Text>
-              <TextInput
-                accessibilityLabel="كلمة المرور"
-                style={authStyles.input}
+            <View style={logicalStyle(auth.fieldGroup)}>
+              <Text style={logicalStyle(auth.label)}>{tx('كلمة المرور')}</Text>
+              <PasswordInput
+                accessibilityLabel={tx('كلمة المرور')}
+                style={logicalStyle(auth.input)}
                 value={password}
                 onChangeText={setPassword}
                 autoCapitalize="none"
                 autoComplete="new-password"
-                secureTextEntry
                 textContentType="newPassword"
-                placeholder="أنشئ كلمة مرور"
-                placeholderTextColor="#9AA49B"
+                placeholder={tx('أنشئ كلمة مرور')}
+                placeholderTextColor={colors.mutedForeground}
               />
-              <Text style={authStyles.helper}>ستحتاج إلى تأكيد بريدك قبل استخدام الحساب.</Text>
+              <Text style={logicalStyle(auth.helper)}>{tx('ستحتاج إلى تأكيد بريدك قبل استخدام الحساب.')}</Text>
             </View>
           </>
         )}
 
-        {message ? <Text style={authStyles.error}>{message}</Text> : null}
+        {message ? <Text style={logicalStyle(auth.error)}>{message}</Text> : null}
         {!verificationSent && errors.fields.emailAddress?.message ? (
-          <Text style={authStyles.error}>{errors.fields.emailAddress.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.emailAddress)}</Text>
         ) : null}
         {!verificationSent && errors.fields.password?.message ? (
-          <Text style={authStyles.error}>{errors.fields.password.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.password)}</Text>
         ) : null}
         {verificationSent && errors.fields.code?.message ? (
-          <Text style={authStyles.error}>{errors.fields.code.message}</Text>
+          <Text style={logicalStyle(auth.error)}>{authRequestErrorMessage(errors.fields.code)}</Text>
         ) : null}
 
         <Pressable
           accessibilityRole="button"
           onPress={verificationSent ? verifyEmail : submitSignUp}
-          disabled={busy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password))}
-          style={({ pressed }) => [
-            authStyles.button,
-            (busy || (verificationSent ? !verificationCode.trim() : (!emailAddress.trim() || !password))) && styles.disabled,
+          disabled={submitDisabled}
+          style={logicalStyle(({ pressed }) => [
+            auth.button,
+            submitDisabled && auth.disabledButton,
             pressed && styles.pressed,
-          ]}
+          ])}
         >
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : (
-            <Text style={authStyles.buttonText}>{verificationSent ? 'تأكيد وإنشاء الحساب' : 'إنشاء الحساب'}</Text>
+          {busy ? <ActivityIndicator color={colors.primaryForeground} /> : (
+            <Text style={logicalStyle([auth.buttonText, submitDisabled && auth.disabledButtonText])}>{verificationSent ? tx('تأكيد وإنشاء الحساب') : tx('إنشاء الحساب')}</Text>
           )}
         </Pressable>
 
         {!verificationSent ? (
           <>
-            <Text style={authStyles.separator}>أو</Text>
+            <Text style={logicalStyle(auth.separator)}>{tx('أو')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={signUpWithGoogle}
-              disabled={busy}
-              style={({ pressed }) => [authStyles.secondaryButton, pressed && styles.pressed]}
+              disabled={anyBusy}
+              style={logicalStyle(({ pressed }) => [auth.secondaryButton, pressed && styles.pressed])}
             >
-              {googleBusy ? <ActivityIndicator color="#26352B" /> : <Feather name="globe" size={17} color="#26352B" />}
-              <Text style={authStyles.secondaryButtonText}>التسجيل باستخدام Google</Text>
+              {googleBusy ? <ActivityIndicator color={colors.foreground} /> : <Feather name="globe" size={17} color={colors.foreground} />}
+              <Text style={logicalStyle(auth.secondaryButtonText)}>{tx('التسجيل باستخدام Google')}</Text>
+            </Pressable>
+            {Platform.OS === 'ios' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={i18n.t('auth.appleSignUp')}
+                testID="apple-auth-button"
+                onPress={signUpWithApple}
+                disabled={anyBusy}
+                style={logicalStyle(({ pressed }) => [
+                  auth.secondaryButton,
+                  { backgroundColor: colors.foreground, borderColor: colors.foreground },
+                  pressed && styles.pressed,
+                ])}
+              >
+                {appleBusy ? <ActivityIndicator color={colors.background} /> : null}
+                <Text style={logicalStyle([auth.secondaryButtonText, { color: colors.background }])}>
+                  {i18n.t('auth.appleSignUp')}
+                </Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              testID="continue-as-guest-button"
+              onPress={() => router.replace('/(tabs)')}
+              disabled={anyBusy}
+              style={logicalStyle(({ pressed }) => [auth.guestButton, pressed && styles.pressed])}
+            >
+              <Text style={logicalStyle(auth.guestButtonText)}>{tx('جرّب التطبيق مجانًا بدون حساب')}</Text>
             </Pressable>
           </>
         ) : (
           <Pressable
             accessibilityRole="button"
             onPress={() => signUp.verifications.sendEmailCode()}
-            style={styles.resend}
+            style={logicalStyle(styles.resend)}
           >
-            <Text style={authStyles.linkAction}>إعادة إرسال الرمز</Text>
+            <Text style={logicalStyle(auth.linkAction)}>{tx('إعادة إرسال الرمز')}</Text>
           </Pressable>
         )}
 
-        <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkText}>لديك حساب؟</Text>
+        <View style={logicalStyle(auth.linkRow)}>
+          <Text style={logicalStyle(auth.linkText)}>{tx('لديك حساب؟')}</Text>
           <Link href="/sign-in" asChild>
             <Pressable>
-              <Text style={authStyles.linkAction}>تسجيل الدخول</Text>
+              <Text style={logicalStyle(auth.linkAction)}>{tx('تسجيل الدخول')}</Text>
             </Pressable>
           </Link>
         </View>
@@ -245,9 +282,8 @@ export default function SignUpScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  emailInput: { textAlign: 'left' },
+  emailInput: { textAlign: 'left', writingDirection: 'ltr' },
   codeInput: { letterSpacing: 5, fontSize: 20, fontWeight: '800' },
-  disabled: { opacity: 0.45 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
   resend: { alignSelf: 'center', paddingVertical: 5 },
 });

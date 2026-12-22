@@ -1,8 +1,64 @@
 {
+  "cli": {
+    "appVersionSource": "remote"
+  },
   "build": {
+    "play-production": {
+      "extends": "play-internal",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "macro-tracker-kareem057200.replit.app",
+        "EXPO_PUBLIC_REVENUECAT_MODE": "live",
+        "EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING": "false",
+        "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
+      }
+    },
+    "ios-production": {
+      "extends": "play-production",
+      "ios": {
+        "autoIncrement": true
+      }
+    },
+    "play-internal": {
+      "distribution": "store",
+      "channel": "production",
+      "environment": "production",
+      "node": "22.23.3",
+      "pnpm": "10.26.1",
+      "autoIncrement": true,
+      "android": {
+        "image": "latest",
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "macro-tracker-kareem057200.replit.app",
+        "EXPO_PUBLIC_REVENUECAT_MODE": "live",
+        "EXPO_PUBLIC_REVENUECAT_PLAY_SANDBOX_TESTING": "true",
+        "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "false"
+      }
+    },
+    "device-test": {
+      "extends": "play-internal",
+      "distribution": "internal",
+      "channel": "device-test",
+      "android": {
+        "image": "latest",
+        "buildType": "apk"
+      }
+    },
+    "diagnostic": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_MODE": "test",
+        "EXPO_PUBLIC_STARTUP_DIAGNOSTICS": "true"
+      }
+    },
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
+      "node": "22.23.3",
+      "pnpm": "10.26.1",
       "android": {
+        "image": "latest",
         "buildType": "apk"
       },
       "env": {

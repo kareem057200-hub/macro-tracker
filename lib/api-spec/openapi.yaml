@@ -23,6 +23,205 @@ tags:
   - name: admin
     description: Protected notification administration
 paths:
+  /account/recipe-collection:
+    get:
+      operationId: getOwnRecipeCollection
+      tags: [account]
+      responses:
+        "200":
+          description: Current user's published collection or null
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: "#/components/schemas/RecipeCollection"
+                  - type: "null"
+    put:
+      operationId: publishRecipeCollection
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishRecipeCollectionInput"
+      responses:
+        "200":
+          description: Explicitly published public snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeCollection"
+    delete:
+      operationId: deleteRecipeCollection
+      tags: [account]
+      responses:
+        "200":
+          description: Collection is no longer publicly available
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                required: [deleted]
+  /recipe-collections/{code}:
+    get:
+      operationId: getRecipeCollection
+      tags: [account]
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 20
+      responses:
+        "200":
+          description: Public recipes, never private account data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeCollection"
+  /openai/workout-plan:
+    post:
+      operationId: generateWorkoutPlan
+      summary: Generate or revise a subscriber weekly workout proposal
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkoutPlannerInput" }
+      responses:
+        "200":
+          description: Validated proposal; no user plans changed until confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkoutPlannerReply" }
+        "400": { description: Invalid planning preferences }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "429": { description: Another AI request is in progress }
+        "502": { description: Model returned an unavailable or invalid proposal }
+        "503": { description: Subscription verification unavailable }
+  /openai/meal-recommendations:
+    post:
+      operationId: createAiMealRecommendations
+      summary: Suggest meals using the remaining macros and available saved foods
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiMealRecommendationInput" }
+      responses:
+        "200":
+          description: Validated meal ideas calculated from the supplied food values
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiMealRecommendationReply" }
+        "400": { description: Invalid food list or remaining nutrition }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "429": { description: Another AI request is in progress }
+        "502": { description: No valid meal idea could be generated }
+        "503": { description: Subscription verification unavailable }
+  /openai/ai-recipe:
+    post:
+      operationId: createAiRecipe
+      summary: Generate one recipe from nutrition references and the user's remaining macros
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiRecipeInput" }
+      responses:
+        "200":
+          description: A generated recipe with nutrition recalculated from USDA reference foods
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiRecipeReply" }
+        "400": { description: Invalid request or consent missing }
+        "401": { description: Authentication required }
+        "402": { description: Active subscription required }
+        "422": { description: Ingredient not in reference catalog or no suitable recipe found }
+        "429": { description: Another AI request is in progress }
+        "502": { description: Model returned an invalid recipe }
+        "503": { description: Subscription verification unavailable }
+  /openai/exercise-assistant:
+    post:
+      operationId: askExerciseAssistant
+      summary: Subscriber exercise guidance from text or a consented still photo
+      tags: [openai]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseAssistantInput"
+      responses:
+        "200":
+          description: Educational guidance or clarification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseAssistantReply"
+        "400":
+          description: Invalid input or missing photo consent
+        "401":
+          description: Sign in required
+        "402":
+          description: Active subscription required
+        "429":
+          description: Request in progress or rate limit reached
+        "502":
+          description: AI response unavailable
+        "503":
+          description: Subscription verification unavailable
+  /exercise-media/{exerciseId}/{asset}:
+    get:
+      operationId: getExerciseMedia
+      summary: Read an allowlisted educational exercise media asset
+      tags: [exercises]
+      parameters:
+        - in: path
+          name: exerciseId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: asset
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Range
+          schema: { type: string }
+      responses:
+        "200":
+          description: Complete media file
+          content:
+            video/mp4:
+              schema: { type: string, format: binary }
+            video/webm:
+              schema: { type: string, format: binary }
+            audio/mpeg:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "206":
+          description: Requested byte range
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404":
+          description: Asset is not in the curated library
+        "416":
+          description: Unsatisfiable byte range
+        "503":
+          description: Media storage unavailable
   /subscription/status:
     get:
       operationId: getSubscriptionStatus
@@ -56,6 +255,7 @@ paths:
       operationId: decodeBarcodeImage
       tags: [barcode]
       summary: Find a retail barcode in an uploaded image
+      description: Remains available to guest users and uses a persistent, address-hashed rate limit.
       requestBody:
         required: true
         content:
@@ -89,6 +289,12 @@ paths:
                 $ref: "#/components/schemas/OpenaiError"
         "429":
           description: Too many image decoding requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: Rate-limit storage is unavailable
           content:
             application/json:
               schema:
@@ -158,6 +364,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /openai/food-transcription:
+    post:
+      operationId: transcribeFood
+      tags: [OpenAI]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodAudioInput"
+      responses:
+        "200":
+          description: Editable meal description transcribed from speech
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodTranscript"
+        "400":
+          description: Invalid recording or missing consent
+        "403":
+          description: Subscription required
   /openai/food-nutrition:
     post:
       operationId: analyzeFoodNutrition
@@ -274,6 +501,8 @@ paths:
       operationId: registerPushDevice
       tags: [push]
       summary: Register this device for opted-in broadcast notifications
+      security:
+        - ClerkBearerAuth: []
       requestBody:
         required: true
         content:
@@ -293,10 +522,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
     delete:
       operationId: unregisterPushDevice
       tags: [push]
       summary: Remove this device from broadcast notifications
+      security:
+        - ClerkBearerAuth: []
       requestBody:
         required: true
         content:
@@ -310,6 +547,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PushDeviceStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /account:
+    delete:
+      operationId: deleteAccount
+      tags: [account]
+      summary: Delete the authenticated user's account and private records
+      security:
+        - ClerkBearerAuth: []
+      responses:
+        "200":
+          description: Account and private records deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted:
+                    type: boolean
+                    const: true
+        "401":
+          description: Authentication required
+        "503":
+          description: Account data or identity deletion could not be completed
   /account/favorites:
     post:
       operationId: syncAccountFavorites
@@ -371,6 +637,47 @@ paths:
           description: Snapshot changed; fetch latest and reconcile before retrying
         "426":
           description: Update app to use versioned sync
+  /app-content:
+    get:
+      operationId: getAppContent
+      responses:
+        "200":
+          description: Published in-app content, refreshed without a store update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+  /admin/app-content:
+    get:
+      operationId: getAdminAppContent
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Current content including unpublished draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+    put:
+      operationId: updateAdminAppContent
+      security:
+        - AdminCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppContentInput"
+      responses:
+        "200":
+          description: Saved content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppContent"
+        "409":
+          description: Content changed in another session; refresh before saving
   /admin/session:
     get:
       operationId: getAdminSession
@@ -481,13 +788,526 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OpenaiError"
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List registered users and verified subscription access
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 25
+      responses:
+        "200":
+          description: Registered user page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersPage"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: User directory or subscription service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /admin/users/{userId}/adjust:
+    post:
+      operationId: adjustAdminUserAccess
+      tags: [admin]
+      summary: Adjust application access without changing store billing
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1500
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccessAdjustmentInput"
+      responses:
+        "200":
+          description: Application access adjusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessAdjustmentResult"
+        "400":
+          description: Invalid adjustment
+        "401":
+          description: Admin session required
+        "404":
+          description: Registered user not found
+        "409":
+          description: Access changed since the form was opened
+        "503":
+          description: Could not verify access
+  /admin/users/{userId}/grant:
+    post:
+      operationId: grantAdminUserAccess
+      tags: [admin]
+      summary: Grant a time-limited promotional entitlement
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1500
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserGrantInput"
+      responses:
+        "200":
+          description: Promotional access granted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserGrant"
+        "400":
+          description: Invalid duration or reason
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "404":
+          description: Registered user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: RevenueCat could not confirm the grant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /admin/access-coupon:
+    get:
+      operationId: getAdminAccessCoupon
+      tags: [admin]
+      summary: Get the configurable free-access coupon
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Current coupon configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessCoupon"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    put:
+      operationId: updateAdminAccessCoupon
+      tags: [admin]
+      summary: Update the current free-access coupon
+      security:
+        - AdminCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAdminAccessCouponInput"
+      responses:
+        "200":
+          description: Coupon configuration saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessCoupon"
+        "400":
+          description: Invalid coupon configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Admin session required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "409":
+          description: Coupon configuration changed in another session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /access-coupon/redeem:
+    post:
+      operationId: redeemAccessCoupon
+      tags: [subscriptions]
+      summary: Redeem a time-limited free-access coupon
+      security:
+        - ClerkBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemAccessCouponInput"
+      responses:
+        "200":
+          description: Free access confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessCouponRedemption"
+        "400":
+          description: Invalid or unavailable coupon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "409":
+          description: Coupon already redeemed or being processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "503":
+          description: Free access could not be confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+        "429":
+          description: Too many redemption attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
 components:
   securitySchemes:
     AdminCookieAuth:
       type: apiKey
       in: cookie
       name: macro_admin
+    ClerkBearerAuth:
+      type: http
+      scheme: bearer
   schemas:
+    WorkoutPlannerInput:
+      type: object
+      required: [message, daysPerWeek, minutesPerSession, goal, level, equipment]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 1500 }
+        daysPerWeek: { type: integer, minimum: 1, maximum: 6 }
+        minutesPerSession: { type: integer, minimum: 15, maximum: 120 }
+        goal: { type: string, enum: [muscle, strength, fitness, fat_loss] }
+        level: { type: string, enum: [beginner, intermediate, advanced] }
+        equipment:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items: { type: string, maxLength: 40 }
+        previousPlan: { $ref: "#/components/schemas/WorkoutPlannerReply" }
+    WorkoutPlannerExercise:
+      type: object
+      required: [libraryId, sets, reps, restSeconds, note]
+      properties:
+        libraryId: { type: string, minLength: 1, maxLength: 200 }
+        sets: { type: integer, minimum: 1, maximum: 5 }
+        reps: { type: integer, minimum: 1, maximum: 3600 }
+        restSeconds: { type: integer, minimum: 15, maximum: 300 }
+        note: { type: string, maxLength: 500 }
+    WorkoutPlannerDay:
+      type: object
+      required: [dayNumber, title, focus, exercises]
+      properties:
+        dayNumber: { type: integer, minimum: 1, maximum: 6 }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        focus: { type: string, minLength: 1, maxLength: 250 }
+        exercises:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items: { $ref: "#/components/schemas/WorkoutPlannerExercise" }
+    WorkoutPlannerReply:
+      type: object
+      required: [title, summary, safetyNote, days]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        summary: { type: string, minLength: 1, maxLength: 1500 }
+        safetyNote: { type: string, minLength: 1, maxLength: 1000 }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items: { $ref: "#/components/schemas/WorkoutPlannerDay" }
+    AiMealRecommendationFood:
+      type: object
+      required: [id, name, calories, protein, carbs, fat, recipe]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 120 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        calories: { type: number, minimum: 0, maximum: 1200, description: Per 100 g. }
+        protein: { type: number, minimum: 0, maximum: 100, description: Grams per 100 g. }
+        carbs: { type: number, minimum: 0, maximum: 100, description: Grams per 100 g. }
+        fat: { type: number, minimum: 0, maximum: 100, description: Grams per 100 g. }
+        recipe: { type: boolean, description: This option is a saved user recipe. }
+    AiMealRecommendationInput:
+      type: object
+      required: [sessionConsent, language, remaining, foods]
+      properties:
+        sessionConsent: { type: boolean }
+        language: { type: string, enum: [ar, en] }
+        remaining:
+          type: object
+          required: [calories, protein, carbs, fat]
+          properties:
+            calories: { type: number, minimum: 0, maximum: 100000 }
+            protein: { type: number, minimum: 0, maximum: 10000 }
+            carbs: { type: number, minimum: 0, maximum: 10000 }
+            fat: { type: number, minimum: 0, maximum: 10000 }
+        foods:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items: { $ref: "#/components/schemas/AiMealRecommendationFood" }
+    AiMealRecommendationItem:
+      type: object
+      required: [foodId, grams]
+      properties:
+        foodId: { type: string, minLength: 1, maxLength: 120 }
+        grams: { type: number, minimum: 10, maximum: 1000 }
+    AiMealRecommendationTotals:
+      type: object
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories: { type: number, minimum: 0, maximum: 100000 }
+        protein: { type: number, minimum: 0, maximum: 10000 }
+        carbs: { type: number, minimum: 0, maximum: 10000 }
+        fat: { type: number, minimum: 0, maximum: 10000 }
+    AiMealRecommendation:
+      type: object
+      required: [title, reason, items, totals]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        reason: { type: string, minLength: 1, maxLength: 240 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items: { $ref: "#/components/schemas/AiMealRecommendationItem" }
+        totals: { $ref: "#/components/schemas/AiMealRecommendationTotals" }
+    AiMealRecommendationReply:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: "#/components/schemas/AiMealRecommendation" }
+    AiRecipeInput:
+      type: object
+      required: [sessionConsent, language, remaining]
+      properties:
+        sessionConsent: { type: boolean }
+        language: { type: string, enum: [ar, en] }
+        ingredientPreference:
+          type: string
+          maxLength: 120
+          description: Optional requested ingredient; no diary foods are sent.
+        remaining:
+          type: object
+          required: [calories, protein, carbs, fat]
+          properties:
+            calories: { type: number, minimum: 0, maximum: 100000 }
+            protein: { type: number, minimum: 0, maximum: 10000 }
+            carbs: { type: number, minimum: 0, maximum: 10000 }
+            fat: { type: number, minimum: 0, maximum: 10000 }
+    AiRecipeIngredient:
+      type: object
+      required: [foodId, name, grams, calories, protein, carbs, fat, portion, sourceId, sourceUrl]
+      properties:
+        foodId: { type: string }
+        name: { type: string }
+        grams: { type: number, minimum: 1 }
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        carbs: { type: number, minimum: 0 }
+        fat: { type: number, minimum: 0 }
+        fiber: { type: number, nullable: true }
+        sugar: { type: number, nullable: true }
+        sodium: { type: number, nullable: true }
+        potassium: { type: number, nullable: true }
+        portion: { type: string }
+        sourceId: { type: string }
+        sourceUrl: { type: string, format: uri }
+        preparation: { type: string }
+    AiRecipeTotals:
+      type: object
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        carbs: { type: number, minimum: 0 }
+        fat: { type: number, minimum: 0 }
+    AiRecipe:
+      type: object
+      required: [title, summary, servings, ingredients, steps, totals, safetyNote]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        summary: { type: string, minLength: 1, maxLength: 280 }
+        servings: { type: integer, enum: [1] }
+        ingredients:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items: { $ref: "#/components/schemas/AiRecipeIngredient" }
+        steps:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items: { type: string, minLength: 1, maxLength: 500 }
+        totals: { $ref: "#/components/schemas/AiRecipeTotals" }
+        safetyNote: { type: string, minLength: 1, maxLength: 240 }
+    AiRecipeReply:
+      type: object
+      required: [recipe]
+      properties:
+        recipe: { $ref: "#/components/schemas/AiRecipe" }
+    ExerciseAssistantInput:
+      type: object
+      properties:
+        question:
+          type: string
+          maxLength: 1000
+        intent:
+          type: string
+          enum: [equipment, technique, question]
+        imageBase64:
+          type: string
+          minLength: 32
+          maxLength: 2400000
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        photoConsent:
+          type: boolean
+        history:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+                minLength: 1
+                maxLength: 2500
+            required: [role, content]
+      required: [intent]
+    ExerciseAssistantReply:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [guidance, needs_details, stop]
+        confidence:
+          type: string
+          enum: [low, medium]
+        source:
+          type: string
+          enum: [image, text]
+        exerciseName:
+          type: string
+          maxLength: 120
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 1600
+        targetMuscles:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 150 }
+        setup:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 350 }
+        seatGuidance:
+          type: string
+          maxLength: 500
+        steps:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 350 }
+        mistakes:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 350 }
+        observations:
+          type: array
+          maxItems: 4
+          items: { type: string, maxLength: 350 }
+        clarificationQuestion:
+          type: string
+          maxLength: 400
+        safetyNote:
+          type: string
+          minLength: 1
+          maxLength: 800
+      required: [status, confidence, source, exerciseName, answer, targetMuscles, setup, seatGuidance, steps, mistakes, observations, clarificationQuestion, safetyNote]
     SubscriptionStatus:
       type: object
       required: [configured, mode, active, expiresAt]
@@ -501,6 +1321,10 @@ components:
           type: boolean
         expiresAt:
           type: ["string", "null"]
+        verificationIssue:
+          type: string
+          enum: [none, test_purchase, admin_adjustment, pending_payment]
+          description: Server-verified reason access is inactive; never grants access.
     HealthStatus:
       type: object
       properties:
@@ -639,6 +1463,24 @@ components:
         - observations
         - focus
         - disclaimer
+    FoodAudioInput:
+      type: object
+      required: [sessionConsent, audioBase64]
+      properties:
+        sessionConsent:
+          type: boolean
+        audioBase64:
+          type: string
+          minLength: 32
+          maxLength: 8500000
+    FoodTranscript:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1200
     FoodNutritionAnalysisInput:
       type: object
       properties:
@@ -651,6 +1493,25 @@ components:
         imageMimeType:
           type: string
           enum: [image/jpeg, image/png, image/webp]
+        frontImageBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+          description: Optional front-of-package photo for product identification.
+        frontImageMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        nutritionLabelImageBase64:
+          type: string
+          minLength: 32
+          maxLength: 4000000
+          description: Optional nutrition-label photo; may be sent together with the front photo.
+        nutritionLabelImageMimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        identificationOnly:
+          type: boolean
+          description: Identify a packaged product from its front only; nutrition must come from a verified catalog or cited web source.
         productName:
           type: string
           maxLength: 120
@@ -660,6 +1521,9 @@ components:
         details:
           type: string
           maxLength: 1200
+        mealEstimate:
+          type: boolean
+          description: Resolve a meal using reference portions; label-reading clients omit this.
       required:
         - sessionConsent
         - details
@@ -672,6 +1536,14 @@ components:
         productName:
           type: string
           maxLength: 120
+        identifiedFoods:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+          description: Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.
         brand:
           type: string
           maxLength: 120
@@ -691,6 +1563,26 @@ components:
           type: ["number", "null"]
           minimum: 0
           maximum: 100
+        fiber:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+          description: Dietary fiber per 100 g or 100 ml, in grams; null when unavailable.
+        sugar:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+          description: Total sugars per 100 g or 100 ml, in grams; null when unavailable.
+        sodium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+          description: Sodium per 100 g or 100 ml, in milligrams; null when unavailable.
+        potassium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+          description: Potassium per 100 g or 100 ml, in milligrams; null when unavailable.
         basis:
           type: string
           enum: ["100g", "100ml"]
@@ -699,11 +1591,156 @@ components:
           enum: [medium, low]
         sourceType:
           type: string
-          enum: [label, estimate, unknown, catalog]
+          enum: [label, estimate, unknown, catalog, web]
         sourceId:
           type: string
         sourceUrl:
           type: string
+          format: uri
+          maxLength: 2000
+        webSources:
+          type: array
+          maxItems: 6
+          description: Web pages used to find candidate product information. The user must review product and package matches.
+          items:
+            type: object
+            required: [title, url, snippet]
+            properties:
+              title:
+                type: string
+                maxLength: 240
+              url:
+                type: string
+                format: uri
+                maxLength: 2000
+              snippet:
+                type: string
+                maxLength: 1000
+        portionGrams:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 10000
+        portionDescription:
+          type: string
+          maxLength: 300
+        notes:
+          type: string
+          minLength: 1
+          maxLength: 500
+        missingDetails:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+        components:
+          type: array
+          maxItems: 12
+          description: Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.
+          items:
+            $ref: "#/components/schemas/FoodNutritionComponentAnalysis"
+        meals:
+          type: array
+          maxItems: 6
+          description: Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.
+          items:
+            $ref: "#/components/schemas/FoodNutritionMealAnalysis"
+      required:
+        - status
+        - productName
+        - brand
+        - calories
+        - protein
+        - carbs
+        - fat
+        - basis
+        - confidence
+        - sourceType
+        - notes
+        - missingDetails
+    FoodNutritionMealAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        status:
+          type: string
+          enum: [ready, needs_details]
+        productName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        identifiedFoods:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        components:
+          type: array
+          maxItems: 12
+          description: Individually recognized foods within this plate, with separate approximate portions.
+          items:
+            $ref: "#/components/schemas/FoodNutritionComponentAnalysis"
+        calories:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 1200
+        protein:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        carbs:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fat:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fiber:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        sugar:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        sodium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+        potassium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+        basis:
+          type: string
+          enum: ["100g", "100ml"]
+        confidence:
+          type: string
+          enum: [medium, low]
+        sourceType:
+          type: string
+          enum: [estimate, unknown]
+        sourceId:
+          type: string
+          maxLength: 300
+        sourceUrl:
+          type: string
+          format: uri
+          maxLength: 500
+        portionGrams:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 10000
+        portionDescription:
+          type: string
+          maxLength: 300
         notes:
           type: string
           minLength: 1
@@ -716,9 +1753,111 @@ components:
             minLength: 1
             maxLength: 120
       required:
+        - id
         - status
         - productName
-        - brand
+        - identifiedFoods
+        - calories
+        - protein
+        - carbs
+        - fat
+        - basis
+        - confidence
+        - sourceType
+        - notes
+        - missingDetails
+    FoodNutritionComponentAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 60
+        status:
+          type: string
+          enum: [ready, needs_details]
+        productName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        identifiedFoods:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        calories:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 1200
+        protein:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        carbs:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fat:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        fiber:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        sugar:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        sodium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+        potassium:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100000
+        basis:
+          type: string
+          enum: ["100g", "100ml"]
+        confidence:
+          type: string
+          enum: [medium, low]
+        sourceType:
+          type: string
+          enum: [estimate, unknown]
+        sourceId:
+          type: string
+          maxLength: 300
+        sourceUrl:
+          type: string
+          format: uri
+          maxLength: 500
+        portionGrams:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 10000
+        portionDescription:
+          type: string
+          maxLength: 300
+        notes:
+          type: string
+          minLength: 1
+          maxLength: 500
+        missingDetails:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+      required:
+        - id
+        - status
+        - productName
+        - identifiedFoods
         - calories
         - protein
         - carbs
@@ -769,7 +1908,7 @@ components:
         exerciseName:
           type: string
           minLength: 1
-          maxLength: 120
+          maxLength: 60
         setNumber:
           type: integer
           minimum: 1
@@ -784,7 +1923,7 @@ components:
           maximum: 500
         lastTechniqueCue:
           type: string
-          maxLength: 240
+          maxLength: 160
       required:
         - sessionConsent
         - audioBase64
@@ -869,7 +2008,9 @@ components:
         id: { type: string, minLength: 1, maxLength: 500 }
         name: { type: string, maxLength: 1000 }
         brand: { type: string, maxLength: 1000 }
-        source: { type: string, enum: ["Open Food Facts", manual] }
+        source: { type: string, enum: ["Open Food Facts", "USDA FoodData Central", manual] }
+        sourceId: { type: string, maxLength: 200 }
+        sourceUrl: { type: string, format: uri, maxLength: 2000 }
         barcode: { type: string, maxLength: 500 }
         image: { type: string, maxLength: 2000 }
         serving: { type: string, maxLength: 500 }
@@ -877,6 +2018,10 @@ components:
         protein: { type: number, minimum: 0 }
         carbs: { type: number, minimum: 0 }
         fat: { type: number, minimum: 0 }
+        fiber: { type: number, minimum: 0 }
+        sugar: { type: number, minimum: 0 }
+        sodium: { type: number, minimum: 0 }
+        potassium: { type: number, minimum: 0 }
         catalog: { type: string, enum: [saudi, global] }
         marketCountry: { type: string, enum: ["Saudi Arabia"] }
         marketCountries: { type: array, items: { type: string } }
@@ -946,6 +2091,43 @@ components:
     AccountSyncSnapshot:
       type: object
       additionalProperties: true
+    PublishRecipeCollectionInput:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Za-z0-9-]{2,20}$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        recipes:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: true
+        publicConsent:
+          type: boolean
+          enum: [true]
+      required: [code, title, recipes, publicConsent]
+    RecipeCollection:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        recipes:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        updatedAt:
+          type: string
+          format: date-time
+      required: [code, title, recipes, updatedAt]
     AdminLoginInput:
       type: object
       properties:
@@ -1005,6 +2187,29 @@ components:
     NotificationCampaign:
       allOf:
         - $ref: "#/components/schemas/NotificationCampaignSummary"
+    AppContentInput:
+      type: object
+      additionalProperties: false
+      required: [revision, enabled, title, message, playPromoCode]
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        enabled:
+          type: boolean
+        title:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 2000
+        playPromoCode:
+          type: string
+          maxLength: 100
+          description: Optional code created in Google Play; displaying it does not grant entitlement or guarantee eligibility.
+    AppContent:
+      allOf:
+        - $ref: "#/components/schemas/AppContentInput"
     AdminOverview:
       type: object
       properties:
@@ -1018,4 +2223,224 @@ components:
       required:
         - optedInDevices
         - recentCampaigns
+    AdminUserSubscription:
+      type: object
+      additionalProperties: false
+      required: [active, status, expiresAt, accessType, periodDays, daysRemaining, adjusted, adjustmentRevision]
+      properties:
+        adjusted:
+          type: boolean
+        adjustmentRevision:
+          type: integer
+          minimum: 0
+        active:
+          type: boolean
+        status:
+          type: string
+          enum: [active, inactive, unavailable]
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        accessType:
+          type: string
+          enum: [none, store, promotional, combined, unknown, manual]
+        periodDays:
+          type: ["integer", "null"]
+          minimum: 1
+        daysRemaining:
+          type: ["integer", "null"]
+          minimum: 0
+    AdminUser:
+      type: object
+      additionalProperties: false
+      required: [userId, name, email, createdAt, subscription, aiSpend]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        subscription:
+          $ref: "#/components/schemas/AdminUserSubscription"
+        aiSpend:
+          $ref: "#/components/schemas/AdminAiSpend"
+    AdminAiSpend:
+      type: object
+      additionalProperties: false
+      required: [requestCount, unpricedRequests, totalTokens, estimatedUsd, estimatedMonthUsd, lastUsedAt]
+      properties:
+        requestCount:
+          type: integer
+          minimum: 0
+        unpricedRequests:
+          type: integer
+          minimum: 0
+        totalTokens:
+          type: integer
+          minimum: 0
+        estimatedUsd:
+          type: number
+          minimum: 0
+        estimatedMonthUsd:
+          type: number
+          minimum: 0
+        lastUsedAt:
+          type: ["string", "null"]
+          format: date-time
+    AdminUsersPage:
+      type: object
+      additionalProperties: false
+      required: [total, offset, limit, users]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+    AdminAccessAdjustmentInput:
+      type: object
+      additionalProperties: false
+      required: [action, deltaDays, reason, revision, expectedExpiresAt]
+      properties:
+        action:
+          type: string
+          enum: [adjust, reset]
+        deltaDays:
+          type: integer
+          minimum: -365
+          maximum: 365
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+        revision:
+          type: integer
+          minimum: 0
+        expectedExpiresAt:
+          type: ["string", "null"]
+          format: date-time
+    AdminAccessAdjustmentResult:
+      type: object
+      required: [userId, adjusted, expiresAt, revision]
+      properties:
+        userId:
+          type: string
+        adjusted:
+          type: boolean
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        revision:
+          type: integer
+    AdminUserGrantInput:
+      type: object
+      additionalProperties: false
+      required: [durationDays, reason]
+      properties:
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    AdminUserGrant:
+      type: object
+      additionalProperties: false
+      required: [userId, durationDays, expiresAt]
+      properties:
+        userId:
+          type: string
+        durationDays:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+    AdminAccessCoupon:
+      type: object
+      additionalProperties: false
+      required: [enabled, code, durationDays, maxRedemptions, redemptionCount, expiresAt, revision]
+      properties:
+        enabled:
+          type: boolean
+        code:
+          type: string
+          maxLength: 32
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        maxRedemptions:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        redemptionCount:
+          type: integer
+          minimum: 0
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
+    UpdateAdminAccessCouponInput:
+      type: object
+      additionalProperties: false
+      required: [enabled, code, durationDays, maxRedemptions, expiresAt, revision]
+      properties:
+        enabled:
+          type: boolean
+        code:
+          type: string
+          maxLength: 32
+          pattern: "^[A-Z0-9-]{4,32}$"
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        maxRedemptions:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
+    RedeemAccessCouponInput:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 32
+          pattern: "^[A-Za-z0-9-]+$"
+    AccessCouponRedemption:
+      type: object
+      additionalProperties: false
+      required: [durationDays, expiresAt]
+      properties:
+        durationDays:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
 

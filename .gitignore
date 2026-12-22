@@ -1,6 +1,7 @@
 # See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
 # compiled output
+/artifacts/macro-tracker/static-build/
 dist
 tmp
 out-tsc
@@ -42,6 +43,10 @@ npm-debug.log
 yarn-error.log
 testem.log
 /typings
+.env
+.env.*
+!.env.example
+!.env.*.example
 
 # System Files
 .DS_Store
@@ -53,3 +58,4 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+/generated-artifacts/

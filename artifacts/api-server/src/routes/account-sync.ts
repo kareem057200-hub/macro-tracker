@@ -11,8 +11,11 @@ import {
 import { db, accountSyncTable, accountFavoritesTable } from "@workspace/db";
 import { reconcileFavorites } from "../lib/favorites-sync";
 import { validDiary, retainDiaryDeletions } from "../lib/diary-validation";
+import { preventAccountSyncCaching } from "../lib/account-sync-cache";
+import { localizeJsonResponses } from "../lib/request-language";
 
 const router: IRouter = Router();
+localizeJsonResponses(router);
 
 router.post("/account/favorites", async (req, res): Promise<void> => {
   const userId = authenticatedUserId(req);
@@ -52,7 +55,7 @@ function authenticatedUserId(req: Request): string | null {
   return getAuth(req).userId ?? null;
 }
 
-router.get("/account/sync", async (req, res): Promise<void> => {
+router.get("/account/sync", preventAccountSyncCaching, async (req, res): Promise<void> => {
   const userId = authenticatedUserId(req);
   if (!userId) {
     res.status(401).json({ error: "يجب تسجيل الدخول لمزامنة بياناتك." });
@@ -76,7 +79,7 @@ router.get("/account/sync", async (req, res): Promise<void> => {
   );
 });
 
-router.put("/account/sync", async (req, res): Promise<void> => {
+router.put("/account/sync", preventAccountSyncCaching, async (req, res): Promise<void> => {
   const userId = authenticatedUserId(req);
   if (!userId) {
     res.status(401).json({ error: "يجب تسجيل الدخول لمزامنة بياناتك." });

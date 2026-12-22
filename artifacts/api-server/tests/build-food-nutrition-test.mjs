@@ -7,7 +7,12 @@ await build({
   platform: 'node',
   format: 'cjs',
   outfile: '/tmp/macro-food-nutrition-test.cjs',
-  alias: { '@workspace/integrations-openai-ai-server': './tests/fixtures/food-nutrition-ai.ts' },
+  alias: {
+    '@workspace/integrations-openai-ai-server': './tests/fixtures/food-nutrition-ai.ts',
+    '@workspace/integrations-openai-ai-server/batch': './tests/fixtures/food-nutrition-batch.ts',
+    '@replit/connectors-sdk': './tests/fixtures/product-web-connectors.ts',
+    'react-native': './tests/fixtures/react-native-noop.ts',
+  },
   plugins: [{
     name: 'test-only-entitlement',
     setup(build) {

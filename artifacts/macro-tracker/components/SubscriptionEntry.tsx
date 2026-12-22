@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
 import { router } from 'expo-router';
 import React from 'react';
@@ -9,16 +11,17 @@ import { deriveSubscriptionState, isSubscriptionTestMode, type SubscriptionDispl
 export { deriveSubscriptionState };
 
 const COPY: Record<SubscriptionDisplayState, { title: string; body: string; badge: string; icon: React.ComponentProps<typeof Feather>['name'] }> = {
-  active: { title: 'أنت مشترك في ماكروز برو', body: 'اشتراكك مؤكد من الخادم. اضغط لعرض التفاصيل.', badge: 'مشترك', icon: 'award' },
-  inactive: { title: 'جرّب ماكروز برو', body: 'لا يوجد اشتراك فعّال على حسابك. اطّلع على الخطط والمزايا.', badge: 'غير مشترك', icon: 'star' },
-  checking: { title: 'جارٍ التحقق من الاشتراك', body: 'نتحقق من حالة اشتراكك الآن.', badge: 'جارٍ التحقق', icon: 'clock' },
-  signedOut: { title: 'ماكروز برو', body: 'سجّل الدخول لعرض حالة اشتراكك أو الاشتراك.', badge: 'سجّل الدخول', icon: 'log-in' },
-  offline: { title: 'تعذر التحقق من الاشتراك', body: 'لا يوجد اتصال الآن. حالتك لم تتغير؛ اضغط للمحاولة من شاشة الاشتراك.', badge: 'غير متصل', icon: 'wifi-off' },
-  unavailable: { title: 'الاشتراك غير متاح حاليًا', body: 'خدمة الاشتراك غير مهيأة الآن. اضغط لمعرفة المزيد.', badge: 'غير متاح', icon: 'pause-circle' },
-  error: { title: 'تعذر التحقق من الاشتراك', body: 'حدث خطأ أثناء التحقق. اضغط لإعادة المحاولة.', badge: 'خطأ في التحقق', icon: 'alert-circle' },
+  active: { get title() { return tx('أنت مشترك في ماكروز برو'); }, get body() { return tx('اشتراكك مؤكد من الخادم. اضغط لعرض التفاصيل.'); }, get badge() { return tx('مشترك'); }, icon: 'award' },
+  inactive: { get title() { return tx('اشترك في ماكروز برو'); }, get body() { return tx('لا يوجد اشتراك فعّال على حسابك. اطّلع على الخطط والمزايا.'); }, get badge() { return tx('غير مشترك'); }, icon: 'star' },
+  checking: { get title() { return tx('جارٍ التحقق من الاشتراك'); }, get body() { return tx('نتحقق من حالة اشتراكك الآن.'); }, get badge() { return tx('جارٍ التحقق'); }, icon: 'clock' },
+  signedOut: { get title() { return tx('ماكروز برو'); }, get body() { return tx('سجّل الدخول لعرض حالة اشتراكك أو الاشتراك.'); }, get badge() { return tx('سجّل الدخول'); }, icon: 'log-in' },
+  offline: { get title() { return tx('تعذر التحقق من الاشتراك'); }, get body() { return tx('لا يوجد اتصال الآن. حالتك لم تتغير؛ اضغط للمحاولة من شاشة الاشتراك.'); }, get badge() { return tx('غير متصل'); }, icon: 'wifi-off' },
+  unavailable: { get title() { return tx('الاشتراك غير متاح حاليًا'); }, get body() { return tx('خدمة الاشتراك غير مهيأة الآن. اضغط لمعرفة المزيد.'); }, get badge() { return tx('غير متاح'); }, icon: 'pause-circle' },
+  error: { get title() { return tx('تعذر التحقق من الاشتراك'); }, get body() { return tx('حدث خطأ أثناء التحقق. اضغط لإعادة المحاولة.'); }, get badge() { return tx('خطأ في التحقق'); }, icon: 'alert-circle' },
 };
 
 export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
+  useUiLanguage();
   const colors = useColors();
   const { server, userId } = useSubscription();
   const state = deriveSubscriptionState(server, userId);
@@ -32,12 +35,12 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`الاشتراك: ${copy.badge}`}
-        accessibilityHint="يفتح شاشة الاشتراك"
+        accessibilityLabel={tx('الاشتراك: {0}', copy.badge)}
+        accessibilityHint={tx('يفتح شاشة الاشتراك')}
         onPress={open}
         testID="subscription-circle"
         hitSlop={8}
-        style={({ pressed }) => [
+        style={logicalStyle(({ pressed }) => [
           styles.circle,
           {
             backgroundColor: isActive ? colors.primary : colors.card,
@@ -45,7 +48,7 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
             borderStyle: state === 'checking' ? 'dashed' : 'solid',
             opacity: pressed ? 0.7 : 1,
           },
-        ]}
+        ])}
       >
         {state === 'checking' ? (
           <ActivityIndicator size="small" color={colors.primary} />
@@ -53,7 +56,7 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
           <Feather name={copy.icon} size={16} color={isActive ? colors.primaryForeground : isWarn ? colors.destructive : colors.primary} />
         )}
         {isActive ? (
-          <View style={[styles.circleCheck, { backgroundColor: colors.card, borderColor: colors.primary }]}>
+          <View style={logicalStyle([styles.circleCheck, { backgroundColor: colors.card, borderColor: colors.primary }])}>
             <Feather name="check" size={8} color={colors.primary} />
           </View>
         ) : null}
@@ -67,36 +70,35 @@ export function SubscriptionEntry({ variant }: { variant: 'circle' | 'card' }) {
       accessibilityLabel={`${copy.title}. ${copy.badge}`}
       onPress={open}
       testID="subscription-card"
-      style={({ pressed }) => [
+      style={logicalStyle(({ pressed }) => [
         styles.card,
         {
           backgroundColor: isActive ? colors.secondary : colors.card,
           borderColor: isActive ? colors.secondary : isWarn ? colors.destructive : colors.primary,
           opacity: pressed ? 0.82 : 1,
         },
-      ]}
+      ])}
     >
-      <View style={[styles.cardIcon, { backgroundColor: isActive ? colors.primary : colors.accent }]}>
+      <View style={logicalStyle([styles.cardIcon, { backgroundColor: isActive ? colors.primary : colors.accent }])}>
         {state === 'checking' ? (
           <ActivityIndicator size="small" color={colors.accentForeground} />
         ) : (
           <Feather name={copy.icon} size={18} color={isActive ? colors.primaryForeground : colors.accentForeground} />
         )}
       </View>
-      <View style={styles.cardCopy}>
-        <View style={styles.cardTitleRow}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]} numberOfLines={1}>{copy.title}</Text>
-          <View style={[styles.badge, { backgroundColor: isWarn ? colors.muted : colors.secondary }]}>
-            <Text style={[styles.badgeText, { color: isWarn ? colors.destructive : colors.secondaryForeground }]} testID="subscription-card-state">
+      <View style={logicalStyle(styles.cardCopy)}>
+        <View style={logicalStyle(styles.cardTitleRow)}>
+          <Text style={logicalStyle([styles.cardTitle, { color: colors.foreground }])} numberOfLines={1}>{copy.title}</Text>
+          <View style={logicalStyle([styles.badge, { backgroundColor: isWarn ? colors.muted : colors.secondary }])}>
+            <Text style={logicalStyle([styles.badgeText, { color: isWarn ? colors.destructive : colors.secondaryForeground }])} testID="subscription-card-state">
               {copy.badge}
             </Text>
           </View>
         </View>
-        <Text style={[styles.cardBody, { color: colors.mutedForeground }]}>{copy.body}</Text>
+        <Text style={logicalStyle([styles.cardBody, { color: colors.mutedForeground }])}>{copy.body}</Text>
         {testMode ? (
-          <Text style={[styles.testNote, { color: colors.mutedForeground }]} testID="subscription-test-mode">
-            وضع تجريبي: لا يتم خصم أي مبالغ حقيقية.
-          </Text>
+          <Text style={logicalStyle([styles.testNote, { color: colors.mutedForeground }])} testID="subscription-test-mode">
+            {tx('وضع تجريبي: لا يتم خصم أي مبالغ حقيقية.')}</Text>
         ) : null}
       </View>
       <Feather name="chevron-left" size={18} color={colors.mutedForeground} />

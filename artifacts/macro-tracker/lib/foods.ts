@@ -1,3 +1,5 @@
+import { displayTranslation } from './translation-runtime';
+
 export type FoodCatalog = 'saudi' | 'global';
 
 export type FoodProduct = {
@@ -8,9 +10,18 @@ export type FoodProduct = {
   protein: number;
   carbs: number;
   fat: number;
+  /** Per-100 g/ml values from the selected source; omitted when unavailable. */
+  fiber?: number;
+  /** Total sugars, not added sugars, per 100 g/ml. */
+  sugar?: number;
+  /** Milligrams per 100 g/ml. */
+  sodium?: number;
+  /** Milligrams per 100 g/ml. */
+  potassium?: number;
   barcode?: string;
   image?: string;
   serving?: string;
+  packageQuantity?: string;
   catalog?: FoodCatalog;
   marketCountry?: 'Saudi Arabia';
   marketCountries?: string[];
@@ -20,7 +31,10 @@ export type FoodProduct = {
   nutritionConfidenceReason?: string;
   nutritionBasis?: '100g' | '100ml';
   nutritionComplete?: true;
-  source: 'Open Food Facts' | 'manual';
+  source: 'Open Food Facts' | 'USDA FoodData Central' | 'manual';
+  sourceId?: string;
+  sourceUrl?: string;
+  recipe?: import('./recipes').RecipeDefinition;
 };
 
 export type IncompleteFoodProduct = {
@@ -29,6 +43,7 @@ export type IncompleteFoodProduct = {
   brand: string;
   barcode?: string;
   image?: string;
+  packageQuantity?: string;
   source: 'Open Food Facts';
   catalog?: FoodCatalog;
   marketCountry?: 'Saudi Arabia';
@@ -41,8 +56,8 @@ export type IncompleteFoodProduct = {
 };
 export type FoodSearchProduct = FoodProduct | IncompleteFoodProduct;
 
-export function foodAmountUnit(food: { nutritionBasis?: '100g' | '100ml' }): 'غ' | 'مل' {
-  return food.nutritionBasis === '100ml' ? 'مل' : 'غ';
+export function foodAmountUnit(food: { nutritionBasis?: '100g' | '100ml' }): 'غ' | 'مل' | 'g' | 'ml' {
+  return displayTranslation(food.nutritionBasis === '100ml' ? 'مل' : 'غ') as 'غ' | 'مل' | 'g' | 'ml';
 }
 
 type Nutriments = Record<string, number | string | undefined>;
@@ -72,6 +87,7 @@ const SAUDI_API = 'https://sa-en.openfoodfacts.org';
 const PRODUCT_API = 'https://world.openfoodfacts.org';
 const GLOBAL_SEARCH_API = 'https://search.openfoodfacts.org';
 const PAGE_SIZE = 40;
+export const OPEN_FOOD_FACTS_TIMEOUT_MS = 12_000;
 const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { expiresAt: number; result: FoodSearchPage }>();
 
@@ -90,6 +106,20 @@ function nutrientValue(value: number | string | undefined): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function milligramsPer100g(nutrients: Nutriments, nutrient: 'sodium' | 'potassium'): number | null {
+  const value = nutrientValue(nutrients[`${nutrient}_100g`]);
+  const unit = nutrients[`${nutrient}_unit`];
+  if (value === null || typeof unit !== 'string') return null;
+  switch (unit.trim().toLowerCase()) {
+    case 'mg': return value;
+    case 'g': return value * 1000;
+    case 'µg':
+    case 'μg':
+    case 'mcg': return value / 1000;
+    default: return null;
+  }
+}
+
 function normalizeTags(value?: string[] | string | null): string[] {
   const tags = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
   return [...new Set(tags
@@ -100,6 +130,31 @@ function normalizeTags(value?: string[] | string | null): string[] {
 function firstBrand(value?: string | string[] | null): string {
   const brand = Array.isArray(value) ? value[0] : value?.split(',')[0];
   return brand?.trim() || '';
+}
+
+function fallbackProductId(product: ApiProduct, name: string): string {
+  const identity = [
+    product.product_name_ar,
+    product.product_name,
+    name,
+    firstBrand(product.brands),
+    product.quantity,
+    product.serving_size,
+    product.nutrition_data_per,
+    product.nutriments?.['energy-kcal_100g'],
+    product.nutriments?.['proteins_100g'],
+    product.nutriments?.['carbohydrates_100g'],
+    product.nutriments?.['fat_100g'],
+  ].map((value) => String(value ?? '').normalize('NFKC').trim().toLocaleLowerCase()).join('\u001f');
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < identity.length; index++) {
+    const code = identity.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = Math.imul(second ^ code, 0x85ebca6b);
+    second ^= second >>> 13;
+  }
+  return `off-${(first >>> 0).toString(36)}${(second >>> 0).toString(36)}`;
 }
 
 function productLocations(product: ApiProduct) {
@@ -123,6 +178,12 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
   const protein = nutrientValue(nutrients['proteins_100g']);
   const carbs = nutrientValue(nutrients['carbohydrates_100g']);
   const fat = nutrientValue(nutrients['fat_100g']);
+  const fiber = nutrientValue(nutrients['fiber_100g']);
+  const sugar = nutrientValue(nutrients['sugars_100g']);
+  // Normalize only when Open Food Facts provides the nutrient's unit. Unknown
+  // units remain unavailable instead of being guessed or mislabeled.
+  const sodium = milligramsPer100g(nutrients, 'sodium');
+  const potassium = milligramsPer100g(nutrients, 'potassium');
   const calories = kcal ?? (energyKj === null ? null : Math.round(energyKj / 4.184));
 
   // Missing nutrients are unknown, not zero. Do not turn incomplete product
@@ -148,9 +209,12 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
     fat > 100 ||
     protein + carbs + fat > 105 ||
     calories > 1100;
+  const caloriesFromMacros = protein * 4 + carbs * 4 + fat * 9;
+  const energyTolerance = Math.max(60, caloriesFromMacros * 0.3 + (fiber ?? 0) * 2);
+  const macroEnergyMismatch = Math.abs(calories - caloriesFromMacros) > energyTolerance;
   const nutritionBasis = product.nutrition_data_per?.toLowerCase().includes('ml') ? '100ml' : '100g';
   const nutritionConfidence: NonNullable<FoodProduct['nutritionConfidence']> =
-    nutritionErrors.length > 0 || macrosOutOfRange
+    nutritionErrors.length > 0 || macrosOutOfRange || macroEnergyMismatch
       ? 'low'
       : isApproximate || nutritionWarnings.length > 0 || nutritionBasis === '100ml' || !producerSource
         ? 'medium'
@@ -159,7 +223,9 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
     nutritionConfidence === 'low'
       ? nutritionErrors.length > 0
         ? 'قاعدة المصدر تسجل مشكلة في بيانات التغذية.'
-        : 'بعض قيم الماكروز تبدو غير منطقية؛ راجع الملصق.'
+        : macrosOutOfRange
+          ? 'بعض قيم الماكروز تبدو غير منطقية؛ راجع الملصق.'
+          : 'السعرات لا تتوافق تقريبًا مع الماكروز؛ راجع ملصق المنتج.'
       : nutritionConfidence === 'medium'
         ? nutritionBasis === '100ml'
           ? 'القيم لكل 100 مل؛ قد يختلف تحويلها إلى وزن بالجرام.'
@@ -170,16 +236,21 @@ function toFood(product: ApiProduct, catalog: FoodCatalog): FoodProduct | null {
               : 'المصدر مجتمعي؛ راجع الأرقام على ملصق المنتج.'
         : 'مصدر الشركة ظاهر في سجل المنتج ولا توجد تنبيهات تغذوية.';
   return {
-    id: product.code || `off-${name.toLocaleLowerCase().replace(/\s+/g, '-')}`,
+    id: product.code?.trim() || fallbackProductId(product, name),
     name,
     brand: firstBrand(product.brands),
     calories: Math.round(calories),
     protein,
     carbs,
     fat,
+    ...(fiber === null ? {} : { fiber }),
+    ...(sugar === null ? {} : { sugar }),
+    ...(sodium === null ? {} : { sodium }),
+    ...(potassium === null ? {} : { potassium }),
     barcode: product.code,
     image: product.image_front_url,
-    serving: product.serving_size || product.quantity,
+    serving: product.serving_size?.trim() || product.quantity?.trim() || undefined,
+    packageQuantity: product.quantity?.trim() || undefined,
     catalog,
     ...productLocations(product),
     nutritionIsApproximate: isApproximate,
@@ -209,11 +280,12 @@ function toSearchProduct(product: ApiProduct, catalog: FoodCatalog): FoodSearchP
     nutrientValue(nutrients['fat_100g']) === null ? 'الدهون' : '',
   ].filter(Boolean);
   return {
-    id: product.code || `off-${name.toLocaleLowerCase().replace(/\s+/g, '-')}`,
+    id: product.code?.trim() || fallbackProductId(product, name),
     name,
     brand: firstBrand(product.brands),
     barcode: product.code,
     image: product.image_front_url,
+    packageQuantity: product.quantity?.trim() || undefined,
     source: 'Open Food Facts',
     catalog,
     ...productLocations(product),
@@ -224,17 +296,39 @@ function toSearchProduct(product: ApiProduct, catalog: FoodCatalog): FoodSearchP
   };
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    headers: { 'User-Agent': 'MacroTracker/1.0' },
-  });
-  if (!response.ok) {
-    if (response.status === 429 || response.status === 503) {
-      throw new Error('قاعدة المنتجات مشغولة مؤقتًا. حاول مرة أخرى بعد قليل.');
+export async function fetchJson(url: string, timeoutMs = OPEN_FOOD_FACTS_TIMEOUT_MS): Promise<unknown> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: { 'User-Agent': 'MacroTracker/1.0' },
+        signal: controller.signal,
+      });
+    } catch {
+      if (controller.signal.aborted) {
+        throw new Error(displayTranslation('انتهت مهلة البحث عن المنتج. تحقق من الاتصال وحاول مجددًا.'));
+      }
+      throw new Error(displayTranslation('تعذر الاتصال بقاعدة المنتجات.'));
     }
-    throw new Error('تعذر الاتصال بقاعدة المنتجات.');
+    if (!response.ok) {
+      if (response.status === 429 || response.status === 503) {
+        throw new Error(displayTranslation('قاعدة المنتجات مشغولة مؤقتًا. حاول مرة أخرى بعد قليل.'));
+      }
+      throw new Error(displayTranslation('تعذر الاتصال بقاعدة المنتجات.'));
+    }
+    try {
+      return await response.json();
+    } catch {
+      if (controller.signal.aborted) {
+        throw new Error(displayTranslation('انتهت مهلة البحث عن المنتج. تحقق من الاتصال وحاول مجددًا.'));
+      }
+      throw new Error(displayTranslation('تعذر قراءة بيانات المنتجات. حاول مرة أخرى.'));
+    }
+  } finally {
+    clearTimeout(timeout);
   }
-  return response.json();
 }
 
 async function withSearchCache(

@@ -9,11 +9,21 @@ import type { FoodNutritionAnalysisBasis } from './foodNutritionAnalysisBasis';
 import type { FoodNutritionAnalysisConfidence } from './foodNutritionAnalysisConfidence';
 import type { FoodNutritionAnalysisSourceType } from './foodNutritionAnalysisSourceType';
 import type { FoodNutritionAnalysisStatus } from './foodNutritionAnalysisStatus';
+import type { FoodNutritionAnalysisWebSourcesItem } from './foodNutritionAnalysisWebSourcesItem';
+import type { FoodNutritionComponentAnalysis } from './foodNutritionComponentAnalysis';
+import type { FoodNutritionMealAnalysis } from './foodNutritionMealAnalysis';
 
 export interface FoodNutritionAnalysis {
   status: FoodNutritionAnalysisStatus;
   /** @maxLength 120 */
   productName: string;
+  /**
+     * Foods identified from the meal description or visible in the image, including items without a trusted nutrition reference.
+     * @maxItems 12
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
+  identifiedFoods?: string[];
   /** @maxLength 120 */
   brand: string;
   /**
@@ -40,11 +50,52 @@ export interface FoodNutritionAnalysis {
      * @nullable
      */
   fat: number | null;
+  /**
+     * Dietary fiber per 100 g or 100 ml, in grams; null when unavailable.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  fiber?: number | null;
+  /**
+     * Total sugars per 100 g or 100 ml, in grams; null when unavailable.
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  sugar?: number | null;
+  /**
+     * Sodium per 100 g or 100 ml, in milligrams; null when unavailable.
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  sodium?: number | null;
+  /**
+     * Potassium per 100 g or 100 ml, in milligrams; null when unavailable.
+     * @minimum 0
+     * @maximum 100000
+     * @nullable
+     */
+  potassium?: number | null;
   basis: FoodNutritionAnalysisBasis;
   confidence: FoodNutritionAnalysisConfidence;
   sourceType: FoodNutritionAnalysisSourceType;
   sourceId?: string;
+  /** @maxLength 2000 */
   sourceUrl?: string;
+  /**
+     * Web pages used to find candidate product information. The user must review product and package matches.
+     * @maxItems 6
+     */
+  webSources?: FoodNutritionAnalysisWebSourcesItem[];
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  portionGrams?: number;
+  /** @maxLength 300 */
+  portionDescription?: string;
   /**
      * @minLength 1
      * @maxLength 500
@@ -56,4 +107,14 @@ export interface FoodNutritionAnalysis {
      * @items.maxLength 120
      */
   missingDetails: string[];
+  /**
+     * Per-food nutrition and estimated portion details from a mixed-food photo, for user review and selection.
+     * @maxItems 12
+     */
+  components?: FoodNutritionComponentAnalysis[];
+  /**
+     * Separate meals recognized in one photo. Only complete meals contribute to the combined nutrition values.
+     * @maxItems 6
+     */
+  meals?: FoodNutritionMealAnalysis[];
 }

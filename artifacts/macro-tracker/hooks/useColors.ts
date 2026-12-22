@@ -1,16 +1,16 @@
 import { useColorScheme } from 'react-native';
-import colors from '@/constants/colors';
+import colors, { accentSwatches } from '@/constants/colors';
+import { useThemePreference } from '@/context/ThemeContext';
 
 /**
- * Returns the design tokens for the current color scheme.
- *
- * The returned object contains all color tokens for the active palette
- * plus scheme-independent values like `radius`.
- *
- * Switches between the light and dark palettes based on device appearance.
+ * The selected device-local palette follows the chosen light/dark mode and accent.
  */
 export function useColors() {
-  const scheme = useColorScheme();
-  const palette = scheme === 'dark' ? colors.dark : colors.light;
-  return { ...palette, radius: colors.radius };
+  const systemScheme = useColorScheme();
+  const { theme, colorMode, accent } = useThemePreference();
+  const mode = colorMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : colorMode;
+  const selected = colors.themes[theme][mode];
+  const accentOverride = accentSwatches[accent]?.[mode] ?? {};
+  const radius = theme === 'citrusPulse' ? 24 : colors.radius;
+  return { ...selected, ...accentOverride, radius };
 }

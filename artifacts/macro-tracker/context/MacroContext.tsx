@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, {
   createContext,
@@ -10,16 +12,30 @@ import React, {
   type ReactNode,
 } from 'react';
 import { getAccountSync, saveAccountSync } from '@workspace/api-client-react';
-import { useSession } from '@clerk/expo';
-import { AppState, View, Text, Pressable } from 'react-native';
-import { DiaryStore, importGuestDiary } from '@/lib/diary-store';
+import { useSession, useUser } from '@clerk/expo';
+import { ActivityIndicator, AppState, Platform, View, Text, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary-store';
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
+import { buildWorkoutSets, MAX_SETS } from '@/lib/workout-set-targets';
 import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
-import { isPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import { compactDiaryEntries, compactDiaryFood, shouldSaveAsCustomFood } from '@/lib/diary-food';
+import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
+import { macrosFor } from '@/lib/meal-draft';
+import { isRecipeFood, makeRecipeFood, type RecipeFood } from '@/lib/recipes';
+import { calculateMacroCalories, isStoredPersonalProfile, type PersonalProfile } from '@/lib/nutrition-calculations';
+import { normalizeFoodDisplayName, saveFoodNameAlias, withSavedFoodName } from '@/lib/food-name-alias';
+import {
+  mergeOnboardingProfile,
+  matchesOnboardingProfileEmail,
+  ONBOARDING_PROFILE_DRAFT_KEY,
+  parseOnboardingProfileDraft,
+} from '@/lib/onboarding-profile-transfer';
 
 export type MealName = string;
 export type MealFoodInput = { food: FoodProduct; grams: number };
+export type AddFoodOptions = { saveAsCustom?: boolean };
 export type Goals = {
   calories: number;
   protein: number;
@@ -36,7 +52,41 @@ export type DiaryEntry = {
   protein: number;
   carbs: number;
   fat: number;
+  fiber?: number | null;
+  sugar?: number | null;
+  sodium?: number | null;
+  potassium?: number | null;
 };
+export type DiaryNutritionValues = Pick<DiaryEntry, 'calories' | 'protein' | 'carbs' | 'fat'>;
+export type MicronutrientKey = 'fiber' | 'sugar' | 'sodium' | 'potassium';
+export type MicronutrientTotal = {
+  value: number | null;
+  knownEntries: number;
+  totalEntries: number;
+  complete: boolean;
+};
+export type MicronutrientSummary = Record<MicronutrientKey, MicronutrientTotal>;
+
+export function sumMicronutrients(entries: Pick<DiaryEntry, MicronutrientKey>[]): MicronutrientSummary {
+  const sum = (key: MicronutrientKey): MicronutrientTotal => {
+    let value = 0;
+    let knownEntries = 0;
+    for (const entry of entries) {
+      const nutrient = entry[key];
+      if (typeof nutrient === 'number' && Number.isFinite(nutrient) && nutrient >= 0) {
+        value += nutrient;
+        knownEntries += 1;
+      }
+    }
+    return {
+      value: entries.length === 0 || knownEntries > 0 ? Math.round(value * 10) / 10 : null,
+      knownEntries,
+      totalEntries: entries.length,
+      complete: knownEntries === entries.length,
+    };
+  };
+  return { fiber: sum('fiber'), sugar: sum('sugar'), sodium: sum('sodium'), potassium: sum('potassium') };
+}
 export type WeightEntry = { id: string; date: string; kilograms: number };
 export type BodyMeasurements = {
   waist?: number;
@@ -59,10 +109,13 @@ export type WorkoutSet = {
 export type WorkoutExercisePlan = {
   id: string;
   name: string;
+  libraryId?: string;
+  seatNote?: string;
   sets: number;
   reps: number;
   weightKg: number;
   restSeconds: number;
+  setTargets?: { reps: number; weightKg: number; restSeconds: number }[];
 };
 export type WorkoutPlan = {
   id: string;
@@ -73,6 +126,8 @@ export type WorkoutPlan = {
 export type WorkoutSessionExercise = {
   id: string;
   name: string;
+  libraryId?: string;
+  seatNote?: string;
   sets: WorkoutSet[];
 };
 export type WorkoutSession = {
@@ -123,10 +178,14 @@ type MacroContextValue = {
   setSelectedDiaryDate: (date: string) => void;
   ready: boolean;
   syncStatus: AccountSyncStatus;
+  syncFailureStage: SyncFailureStage | null;
   retrySync: () => void;
-  addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string) => void;
-  addFoods: (items: MealFoodInput[], meal: MealName, date?: string) => void;
+  addFood: (food: FoodProduct, meal: MealName, grams: number, date?: string, options?: AddFoodOptions) => void;
+  addFoods: (items: MealFoodInput[], meal: MealName, date?: string, options?: AddFoodOptions) => void;
+  saveRecipe: (food: RecipeFood) => void;
+  deleteRecipe: (id: string) => void;
   removeEntry: (id: string) => void;
+  updateEntryAmount: (id: string, amount: number, nutrition?: DiaryNutritionValues, foodName?: string) => void;
   addWeight: (kilograms: number) => void;
   addMeasurements: (measurements: BodyMeasurements) => void;
   addWater: (milliliters: number, date?: string) => void;
@@ -135,6 +194,7 @@ type MacroContextValue = {
   savePersonalProfile: (profile: PersonalProfile, goals: Goals) => void;
   updateGoals: (goals: Goals) => void;
   saveWorkoutPlan: (plan: WorkoutPlan) => void;
+  saveWorkoutPlans: (plans: WorkoutPlan[]) => void;
   deleteWorkoutPlan: (planId: string) => void;
   startWorkout: (planId: string) => void;
   updateWorkoutSet: (exerciseId: string, setId: string, update: WorkoutSetUpdate) => void;
@@ -187,7 +247,12 @@ function normalizeSnapshot(input: unknown): MacroSnapshot {
   const data = input && typeof input === 'object' ? input as Partial<MacroSnapshot> : {};
   return {
     _deleted: data._deleted,
-    entries: Array.isArray(data.entries) ? data.entries : [],
+    entries: Array.isArray(data.entries) ? compactDiaryEntries(data.entries.map((entry) => {
+      if (!entry || typeof entry !== 'object' || !entry.food || typeof entry.food !== 'object') return entry;
+      const source = entry.food.source;
+      if (!['manual', 'Open Food Facts', 'USDA FoodData Central'].includes(source)) return entry;
+      return { ...entry, food: compactDiaryFood(entry.food as FoodProduct) };
+    })) : [],
     customFoods: Array.isArray(data.customFoods) ? data.customFoods : [],
     weightLogs: Array.isArray(data.weightLogs) ? data.weightLogs : [],
     bodyLogs: Array.isArray(data.bodyLogs) ? data.bodyLogs : [],
@@ -196,7 +261,7 @@ function normalizeSnapshot(input: unknown): MacroSnapshot {
     mealCountGoal: typeof data.mealCountGoal === 'number' && data.mealCountGoal >= 1 && data.mealCountGoal <= 8
       ? Math.round(data.mealCountGoal)
       : DEFAULT_MEAL_COUNT_GOAL,
-    personalProfile: isPersonalProfile(data.personalProfile) ? data.personalProfile : null,
+    personalProfile: isStoredPersonalProfile(data.personalProfile) ? data.personalProfile : null,
     goals: data.goals ? { ...DEFAULT_GOALS, ...data.goals } : DEFAULT_GOALS,
     workoutPlans: Array.isArray(data.workoutPlans) ? data.workoutPlans : [],
     workoutSessions: Array.isArray(data.workoutSessions) ? data.workoutSessions : [],
@@ -213,7 +278,7 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid diary');
   const data = raw as Record<string, any>;
   if (!Array.isArray(data.entries) || !data.goals || typeof data.goals !== 'object') throw new Error('Incomplete diary');
-  if (data.personalProfile != null && !isPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
+  if (data.personalProfile != null && !isStoredPersonalProfile(data.personalProfile)) throw new Error('Invalid profile');
   if (data._deleted !== undefined && (!data._deleted || typeof data._deleted !== 'object' ||
     !Object.values(data._deleted).every(v => Array.isArray(v) && v.every(id => typeof id === 'string')))) throw new Error('Invalid deletion history');
   const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
@@ -223,16 +288,18 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
     return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === v.date;
   };
   const food = (v: any) => v && typeof v.id === 'string' && typeof v.name === 'string' &&
-    ['calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k]));
+    ['calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])) &&
+    ['fiber', 'sugar', 'sodium', 'potassium'].every(k => v[k] === undefined || v[k] === null || finite(v[k]));
   const checks: Record<string, (v: any) => boolean> = {
     entries: v => dated(v) && typeof v.meal === 'string' && food(v.food) &&
-      ['grams', 'calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])),
+      ['grams', 'calories', 'protein', 'carbs', 'fat'].every(k => finite(v[k])) &&
+      ['fiber', 'sugar', 'sodium', 'potassium'].every(k => v[k] === undefined || v[k] === null || finite(v[k])),
     customFoods: food,
     weightLogs: v => dated(v) && finite(v.kilograms),
     bodyLogs: v => dated(v) && v.measurements && Object.values(v.measurements).every(finite),
     workoutPlans: v => v && typeof v.id === 'string' && typeof v.name === 'string' &&
       Array.isArray(v.exercises) && v.exercises.every((e: any) => e && typeof e.id === 'string' &&
-        typeof e.name === 'string' && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => finite(e[k]))),
+        typeof e.name === 'string' && validExerciseMetadata(e) && ['sets', 'reps', 'weightKg', 'restSeconds'].every(k => finite(e[k]))),
     workoutSessions: validSession,
   };
   for (const [key, check] of Object.entries(checks)) {
@@ -244,10 +311,15 @@ function validateSnapshot(raw: unknown): MacroSnapshot {
   return normalizeSnapshot(data);
 }
 
+function validExerciseMetadata(e: any): boolean {
+  return (e.libraryId === undefined || typeof e.libraryId === 'string') &&
+    (e.seatNote === undefined || typeof e.seatNote === 'string');
+}
+
 function validSession(v: any): boolean {
   return v && typeof v.id === 'string' && typeof v.planName === 'string' &&
     Array.isArray(v.exercises) && v.exercises.every((e: any) => e && typeof e.id === 'string' &&
-      typeof e.name === 'string' && Array.isArray(e.sets) && e.sets.every((s: any) => s &&
+      typeof e.name === 'string' && validExerciseMetadata(e) && Array.isArray(e.sets) && e.sets.every((s: any) => s &&
         typeof s.id === 'string' && typeof s.completed === 'boolean' &&
         ['reps', 'weightKg', 'restSeconds'].every(k => typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0)));
 }
@@ -318,14 +390,22 @@ function createLocalId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function MacroProvider({ children, userId }: { children: ReactNode; userId: string | null }) {
+export function MacroProvider({ children, userId, offlineMode = false }: { children: ReactNode; userId: string | null; offlineMode?: boolean }) {
+  useUiLanguage();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { session } = useSession();
+  const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
+  const accountEmail = clerkUser?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? null;
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const [, rerender] = useState(0);
   const [guestAvailable, setGuestAvailable] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
+  const [profileTransferPending, setProfileTransferPending] = useState(Boolean(userId && !offlineMode));
+  const [profileTransferAttempt, setProfileTransferAttempt] = useState(0);
+  const profileTransferInFlight = useRef(false);
+  const profileTransferAppliedByThisMount = useRef(false);
   const storeChanged = useRef<() => void>(() => {});
   const [store] = useState(() => {
     const headers = async () => {
@@ -343,7 +423,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
     };
     return new DiaryStore(userId ? `${STORAGE_KEY}:user:${userId}` : GUEST_STORAGE_KEY,
-      diaryStorage, emptySnapshot(), validateSnapshot, userId ? {
+      diaryStorage, emptySnapshot(), validateSnapshot, userId && !offlineMode ? {
         get: async () => getAccountSync({ headers: await headers() }),
         put: async (snapshot, version) => saveAccountSync({
           protocol: 2, expectedUpdatedAt: version, snapshot,
@@ -368,12 +448,121 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const [ready, setReady] = useState(false);
   const [loadSlow, setLoadSlow] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [syncFailureStage, setSyncFailureStage] = useState<SyncFailureStage | null>(null);
+  const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId && !offlineMode ? 'syncing' : 'local');
+  useEffect(() => {
+    let active = true;
+    if (!userId || offlineMode) {
+      setProfileTransferPending(false);
+      return () => { active = false; };
+    }
+    setProfileTransferPending(true);
+    if (!clerkUserLoaded) return () => { active = false; };
+    if (!accountEmail) {
+      setProfileTransferPending(false);
+      return () => { active = false; };
+    }
+    AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY)
+      .then((raw) => {
+        if (!active) return;
+        const draft = parseOnboardingProfileDraft(raw);
+        setProfileTransferPending(Boolean(draft && matchesOnboardingProfileEmail(draft, accountEmail)));
+      })
+      .catch(() => {
+        if (active) setProfileTransferPending(false);
+      });
+    return () => { active = false; };
+  }, [userId, clerkUserLoaded, accountEmail, offlineMode]);
+
+  useEffect(() => {
+    if (
+      offlineMode ||
+      !userId ||
+      !accountEmail ||
+      !profileTransferPending ||
+      !ready ||
+      syncStatus !== 'synced' ||
+      profileTransferInFlight.current
+    ) return;
+
+    profileTransferInFlight.current = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY);
+        const draft = parseOnboardingProfileDraft(raw);
+        if (!draft || !matchesOnboardingProfileEmail(draft, accountEmail)) {
+          setProfileTransferPending(false);
+          return;
+        }
+        if (store.current.personalProfile) {
+          if (profileTransferAppliedByThisMount.current) {
+            if (!await store.persist()) throw new Error('Could not persist the profile handoff');
+            setProfileTransferPending(false);
+            await store.sync();
+            if (store.syncStatus === 'synced') {
+              await AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+            }
+            return;
+          }
+          await AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+          setProfileTransferPending(false);
+          return;
+        }
+
+        store.update(mergeOnboardingProfile(store.current, draft));
+        profileTransferAppliedByThisMount.current = true;
+        if (!await store.persist()) throw new Error('Could not persist the profile handoff');
+
+        store.notice = tx('تم ربط ملفك الصحي وأهدافك التي أدخلتها قبل التسجيل بحسابك.');
+        rerender((n) => n + 1);
+        setProfileTransferPending(false);
+        await store.sync();
+        if (store.syncStatus === 'synced') {
+          await AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+        }
+      } catch {
+        store.notice = tx('تعذر حفظ بياناتك السابقة على الحساب. تحقق من الاتصال ثم أعد المحاولة.');
+        rerender((n) => n + 1);
+      } finally {
+        profileTransferInFlight.current = false;
+      }
+    })();
+  }, [
+    userId,
+    accountEmail,
+    profileTransferPending,
+    ready,
+    syncStatus,
+    profileTransferAttempt,
+    store,
+    offlineMode,
+  ]);
+
+  useEffect(() => {
+    if (offlineMode || !userId || !accountEmail || !ready || syncStatus !== 'synced' || !personalProfile) return;
+    void AsyncStorage.getItem(ONBOARDING_PROFILE_DRAFT_KEY).then((raw) => {
+      const draft = parseOnboardingProfileDraft(raw);
+      if (draft && matchesOnboardingProfileEmail(draft, accountEmail)) {
+        return AsyncStorage.removeItem(ONBOARDING_PROFILE_DRAFT_KEY);
+      }
+      return undefined;
+    }).catch(() => {});
+  }, [userId, accountEmail, ready, syncStatus, personalProfile, offlineMode]);
+
   useEffect(() => {
     if (ready) { startupMark('diary'); setLoadSlow(false); return; }
     const timer = setTimeout(() => setLoadSlow(true), 10000);
     return () => clearTimeout(timer);
   }, [ready, loadAttempt]);
-  const [syncStatus, setSyncStatus] = useState<AccountSyncStatus>(userId ? 'syncing' : 'local');
+  const [slowSave, setSlowSave] = useState(false);
+  // Automatic sync persists metadata every 15 seconds. Do not insert/remove a
+  // layout row for these short saves: that moves the entire screen and keyboard.
+  const saving = store.status === 'saving';
+  useEffect(() => {
+    if (!saving) { setSlowSave(false); return; }
+    const timer = setTimeout(() => setSlowSave(true), 700);
+    return () => clearTimeout(timer);
+  }, [saving]);
 
   const applySnapshot = useCallback((snapshot: MacroSnapshot) => {
     setEntries(snapshot.entries);
@@ -390,6 +579,17 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     setActiveWorkout(snapshot.activeWorkout);
   }, []);
 
+  const saveRecipe = useCallback((food: RecipeFood) => {
+    if (!store.ready) throw new Error(tx('انتظر حتى يفتح سجلك قبل حفظ الوصفة.'));
+    const validated = makeRecipeFood(food.id, food.name, food.recipe);
+    setCustomFoods(current => [validated, ...current.filter(item => item.id !== validated.id)]);
+  }, [store]);
+
+  const deleteRecipe = useCallback((id: string) => {
+    if (!store.ready) throw new Error(tx('انتظر حتى يفتح سجلك قبل حذف الوصفة.'));
+    setCustomFoods(current => current.filter(item => item.id !== id || !isRecipeFood(item)));
+  }, [store]);
+
   const appliedRef = useRef('');
   storeChanged.current = () => {
     const json = JSON.stringify(store.current);
@@ -397,31 +597,31 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       appliedRef.current = json;
       applySnapshot(store.current as MacroSnapshot);
     }
-    setReady(store.ready); setSyncStatus(store.syncStatus);
+    setReady(store.ready); setSyncStatus(store.syncStatus); setSyncFailureStage(store.syncFailureStage);
     rerender(n => n + 1);
   };
   useEffect(() => {
     store.start();
-    void store.load().then(() => store.sync());
+    void store.load().then(() => offlineMode ? undefined : store.sync());
     const timer = setInterval(() => { void store.sync(); }, 15000);
     const sub = AppState.addEventListener('change', state => { if (state === 'active') void store.sync(); });
     let active = true;
     void AsyncStorage.getItem(STORAGE_KEY).then(raw => {
       if (active && raw) {
-        store.notice = 'توجد نسخة قديمة غير منسوبة لمالك على الجهاز. احتُفظ بها دون نقلها تلقائيًا إلى هذا الحساب أو الزائر.';
+        store.notice = tx('توجد نسخة قديمة غير منسوبة لمالك على الجهاز. احتُفظ بها دون نقلها تلقائيًا إلى هذا الحساب أو الزائر.');
         rerender(n => n + 1);
       }
     }).catch(() => {});
     void AsyncStorage.getItem(PRODUCT_LIBRARY_STORAGE_KEY).then(raw => {
       if (active && raw) { const products = JSON.parse(raw); if (Array.isArray(products)) setProductLibrary(products); }
     }).catch(() => {}); // Public search cache only; never user data.
-    if (userId) {
+    if (userId && !offlineMode) {
       void Promise.all([readGuestSnapshot(), AsyncStorage.getItem(`${store.key}:guest-choice`)]).then(([raw, choice]) => {
         if (active && raw && !choice) setGuestAvailable(true);
       }).catch(() => {});
     }
     return () => { active = false; store.stop(); clearInterval(timer); sub.remove(); };
-  }, [store, userId]);
+  }, [store, userId, offlineMode]);
 
   const snapshot = useMemo<MacroSnapshot>(() => ({
     _deleted: store.current._deleted,
@@ -483,25 +683,38 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
     ].slice(0, PRODUCT_LIBRARY_LIMIT));
   }, []);
 
-  const addFoods = useCallback((items: MealFoodInput[], meal: MealName, date = selectedDiaryDate) => {
-    const newEntries = items.map(({ food, grams }): DiaryEntry => {
+  const addFoods = useCallback((
+    items: MealFoodInput[],
+    meal: MealName,
+    date = selectedDiaryDate,
+    options: AddFoodOptions = {},
+  ) => {
+    const namedItems = items.map(({ food, grams }) => ({
+      food: withSavedFoodName(food, customFoods),
+      grams,
+    }));
+    const newEntries = namedItems.map(({ food, grams }): DiaryEntry => {
       const scale = grams / 100;
       return {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         date,
         meal,
-        food,
+        food: compactDiaryFood(food),
         grams,
         calories: Math.round(food.calories * scale),
         protein: Math.round(food.protein * scale * 10) / 10,
         carbs: Math.round(food.carbs * scale * 10) / 10,
         fat: Math.round(food.fat * scale * 10) / 10,
+        fiber: food.fiber === undefined ? null : Math.round(food.fiber * scale * 10) / 10,
+        sugar: food.sugar === undefined ? null : Math.round(food.sugar * scale * 10) / 10,
+        sodium: food.sodium === undefined ? null : Math.round(food.sodium * scale * 10) / 10,
+        potassium: food.potassium === undefined ? null : Math.round(food.potassium * scale * 10) / 10,
       };
     });
     setEntries((current) => [...newEntries, ...current]);
-    const manualFoods = items
+    const manualFoods = namedItems
       .map(({ food }) => food)
-      .filter((food) => food.source === 'manual');
+      .filter((food) => shouldSaveAsCustomFood(food, options.saveAsCustom !== false));
     if (manualFoods.length > 0) {
       setCustomFoods((current) => {
         let next = current;
@@ -514,15 +727,67 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         return next;
       });
     }
-  }, [selectedDiaryDate]);
+  }, [selectedDiaryDate, customFoods]);
   const addFood = useCallback(
-    (food: FoodProduct, meal: MealName, grams: number, date?: string) => addFoods([{ food, grams }], meal, date),
+    (food: FoodProduct, meal: MealName, grams: number, date?: string, options?: AddFoodOptions) =>
+      addFoods([{ food, grams }], meal, date, options),
     [addFoods],
   );
 
   const removeEntry = useCallback((id: string) => {
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }, []);
+  const updateEntryAmount = useCallback((id: string, amount: number, nutrition?: DiaryNutritionValues, foodName?: string) => {
+    if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_DIARY_AMOUNT) return;
+    if (
+      nutrition &&
+      Object.values(nutrition).some((value) => !Number.isFinite(value) || value < 0 || value > 100000)
+    ) return;
+
+    const normalizedNutrition = nutrition ? {
+      calories: Math.round(nutrition.calories),
+      protein: Math.round(nutrition.protein * 10) / 10,
+      carbs: Math.round(nutrition.carbs * 10) / 10,
+      fat: Math.round(nutrition.fat * 10) / 10,
+    } : null;
+    const entry = entries.find((value) => value.id === id);
+    if (!entry) return;
+    const normalizedName = foodName === undefined ? undefined : normalizeFoodDisplayName(foodName);
+    if (normalizedName === null) return;
+    const renamed = normalizedName !== undefined && normalizedName !== entry.food.name;
+    if (renamed && normalizedName !== undefined) {
+      const aliases = saveFoodNameAlias(entry.food, normalizedName, customFoods, productLibrary);
+      setCustomFoods(aliases.customFoods);
+      setProductLibrary(aliases.productLibrary);
+    }
+
+    setEntries((current) => current.map((entry) => {
+      if (entry.id !== id) return entry;
+      const scale = amount / 100;
+      const micronutrient = (value: number | undefined) =>
+        value === undefined ? null : Math.round(value * scale * 10) / 10;
+      const food = {
+        ...entry.food,
+        ...(normalizedNutrition ? {
+          calories: normalizedNutrition.calories * 100 / amount,
+          protein: normalizedNutrition.protein * 100 / amount,
+          carbs: normalizedNutrition.carbs * 100 / amount,
+          fat: normalizedNutrition.fat * 100 / amount,
+        } : {}),
+        ...(renamed && normalizedName !== undefined ? { name: normalizedName } : {}),
+      };
+      return {
+        ...entry,
+        food,
+        grams: amount,
+        ...(normalizedNutrition ?? macrosFor(food, amount)),
+        fiber: micronutrient(entry.food.fiber),
+        sugar: micronutrient(entry.food.sugar),
+        sodium: micronutrient(entry.food.sodium),
+        potassium: micronutrient(entry.food.potassium),
+      };
+    }));
+  }, [entries, customFoods, productLibrary]);
   const addWeight = useCallback((kilograms: number) => {
     const date = localDateKey();
     setPersonalProfile((current) => current ? { ...current, currentWeightKg: kilograms } : current);
@@ -557,7 +822,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
   const savePersonalProfile = useCallback((profile: PersonalProfile, nextGoals: Goals) => {
     const date = localDateKey();
     setPersonalProfile(profile);
-    setGoals(nextGoals);
+    setGoals({ ...nextGoals, calories: calculateMacroCalories(nextGoals) });
     setWeightLogs((current) => {
       const todayEntry = current.find((entry) => entry.date === date);
       return [
@@ -570,11 +835,21 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       ].slice(0, 365);
     });
   }, []);
-  const updateGoals = useCallback((nextGoals: Goals) => setGoals(nextGoals), []);
+  const updateGoals = useCallback((nextGoals: Goals) => {
+    setGoals({ ...nextGoals, calories: calculateMacroCalories(nextGoals) });
+  }, []);
   const saveWorkoutPlan = useCallback((plan: WorkoutPlan) => {
     setWorkoutPlans((current) => {
       if (!current.some((item) => item.id === plan.id)) return [plan, ...current];
       return current.map((item) => item.id === plan.id ? plan : item);
+    });
+  }, []);
+  const saveWorkoutPlans = useCallback((plans: WorkoutPlan[]) => {
+    // One state write prevents a weekly proposal losing days through stale
+    // snapshots. Existing plans and historical sessions are never deleted.
+    setWorkoutPlans(current => {
+      const ids = new Set(plans.map(plan => plan.id));
+      return [...plans, ...current.filter(plan => !ids.has(plan.id))];
     });
   }, []);
   const deleteWorkoutPlan = useCallback((planId: string) => {
@@ -591,13 +866,9 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       exercises: plan.exercises.map((exercise) => ({
         id: createLocalId(),
         name: exercise.name,
-        sets: Array.from({ length: exercise.sets }, () => ({
-          id: createLocalId(),
-          reps: exercise.reps,
-          weightKg: exercise.weightKg,
-          restSeconds: exercise.restSeconds,
-          completed: false,
-        })),
+        libraryId: exercise.libraryId,
+        seatNote: exercise.seatNote,
+        sets: buildWorkoutSets(exercise, createLocalId),
       })),
     });
   }, [workoutPlans, activeWorkout]);
@@ -624,6 +895,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
         ...current,
         exercises: current.exercises.map((exercise) => {
           if (exercise.id !== exerciseId) return exercise;
+          if (exercise.sets.length >= MAX_SETS) return exercise;
           const previous = exercise.sets[exercise.sets.length - 1];
           return {
             ...exercise,
@@ -685,10 +957,14 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setSelectedDiaryDate,
       ready,
       syncStatus,
+      syncFailureStage,
       retrySync,
       addFood,
       addFoods,
+      saveRecipe,
+      deleteRecipe,
       removeEntry,
+      updateEntryAmount,
       addWeight,
       addMeasurements,
       addWater,
@@ -697,6 +973,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       savePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
+      saveWorkoutPlans,
       deleteWorkoutPlan,
       startWorkout,
       updateWorkoutSet,
@@ -726,10 +1003,14 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       setSelectedDiaryDate,
       ready,
       syncStatus,
+      syncFailureStage,
       retrySync,
       addFood,
       addFoods,
+      saveRecipe,
+      deleteRecipe,
       removeEntry,
+      updateEntryAmount,
       addWeight,
       addMeasurements,
       addWater,
@@ -738,6 +1019,7 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       savePersonalProfile,
       updateGoals,
       saveWorkoutPlan,
+      saveWorkoutPlans,
       deleteWorkoutPlan,
       startWorkout,
       updateWorkoutSet,
@@ -764,29 +1046,79 @@ export function MacroProvider({ children, userId }: { children: ReactNode; userI
       await AsyncStorage.setItem(`${store.key}:guest-choice`, importData ? 'imported' : 'declined');
       setGuestAvailable(false);
       void store.sync();
-    } catch { store.notice = 'تعذر حفظ اختيار الاستيراد. لم نحذف بيانات الزائر. أعد المحاولة.'; }
+    } catch { store.notice = tx('تعذر حفظ اختيار الاستيراد. لم نحذف بيانات الزائر. أعد المحاولة.'); }
     finally { setImportBusy(false); }
   };
   return <MacroContext.Provider value={value}>
-    <View style={{ flex: 1 }}>
-      {Boolean(!ready || store.status !== 'saved' || store.notice) && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
-        <Text style={{ textAlign: 'right' }}>{store.status === 'error'
-          ? 'تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.'
-          : !ready ? 'جارٍ فتح سجلك…' : store.status === 'saving' ? 'جارٍ حفظ التغييرات على الجهاز…' : store.notice}</Text>
-        {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>إعادة المحاولة</Text></Pressable>}
-        {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>فهمت</Text></Pressable>}
+    <View style={logicalStyle({ flex: 1 })}>
+      {Boolean(ready && (store.status === 'error' || slowSave || store.notice)) && <View
+        testID="diary-save-status"
+        style={logicalStyle({ position: 'absolute', top: (Platform.OS === 'web' ? 67 : insets.top) + 8,
+          left: 16, right: 16, zIndex: 100, elevation: 8, padding: 12,
+          borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary })}>
+        <Text style={logicalStyle({ textAlign: 'right', color: colors.secondaryForeground })}>{store.status === 'error'
+          ? tx('تعذر قراءة أو حفظ بيانات الجهاز. لم نعتبر التغييرات محفوظة؛ أعد المحاولة قبل إغلاق التطبيق.')
+          : !ready ? tx('جارٍ فتح سجلك…') : store.status === 'saving' ? tx('جارٍ حفظ التغييرات على الجهاز…') : store.notice}</Text>
+        {(store.status === 'error' || (!ready && loadSlow)) && <Pressable onPress={retrySync}><Text>{tx('إعادة المحاولة')}</Text></Pressable>}
+        {Boolean(store.notice) && <Pressable onPress={() => { store.notice = ''; rerender(n => n + 1); }}><Text>{tx('فهمت')}</Text></Pressable>}
       </View>}
-      {ready && guestAvailable && <View style={{ padding: 12, backgroundColor: colors.secondary }}>
-        <Text>توجد يوميات زائر على هذا الجهاز. هل تخصك وتريد نسخ السجلات غير الموجودة إلى حسابك؟ سنُبقي بيانات الحساب عند تطابق التاريخ أو السجل، ولن نغيّر أهدافك أو ملفك.</Text>
-        <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>نعم، استورد يومياتي</Text></Pressable>
-        <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>لا، أبقها منفصلة</Text></Pressable>
+      {ready && guestAvailable && <View style={logicalStyle({ padding: 12, backgroundColor: colors.secondary })}>
+        <Text>{tx('توجد يوميات زائر على هذا الجهاز. هل تخصك وتريد نسخ السجلات غير الموجودة إلى حسابك؟ سنُبقي بيانات الحساب عند تطابق التاريخ أو السجل، ولن نغيّر أهدافك أو ملفك.')}</Text>
+        <Pressable disabled={importBusy || syncStatus !== 'synced'} onPress={() => void guestChoice(true)}><Text>{tx('نعم، استورد يومياتي')}</Text></Pressable>
+        <Pressable disabled={importBusy} onPress={() => void guestChoice(false)}><Text>{tx('لا، أبقها منفصلة')}</Text></Pressable>
       </View>}
-      {ready ? children : null}
+      {profileTransferPending ? (
+        <View
+          testID="profile-transfer-gate"
+          style={logicalStyle({ flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 14 })}
+        >
+          <Text style={logicalStyle({ textAlign: 'center', color: colors.foreground, fontWeight: '700', lineHeight: 22 })}>
+            {tx('جارٍ استعادة ملفك الصحي وأهدافك التي أدخلتها قبل إنشاء الحساب. لن تحتاج إلى إدخالها مرة أخرى.')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setProfileTransferAttempt((attempt) => attempt + 1);
+              retrySync();
+            }}
+            style={logicalStyle({ paddingVertical: 10, paddingHorizontal: 16 })}
+            testID="retry-profile-transfer"
+          >
+            <Text style={logicalStyle({ color: colors.primary, fontWeight: '800' })}>{tx('إعادة المحاولة')}</Text>
+          </Pressable>
+        </View>
+      ) : ready ? children : (
+        <View
+          testID="diary-load-recovery"
+          style={logicalStyle({ flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: colors.background })}
+        >
+          {store.status !== 'error' && <ActivityIndicator color={colors.primary} />}
+          <Text style={logicalStyle({ color: colors.foreground, textAlign: 'center', fontWeight: '800', fontSize: 20 })}>
+            {store.status === 'error' ? tx('تعذر فتح بيانات يومياتك') : tx('جارٍ فتح سجلك…')}
+          </Text>
+          <Text style={logicalStyle({ color: colors.mutedForeground, textAlign: 'center', lineHeight: 22 })}>
+            {store.status === 'error'
+              ? tx('لم نحذف بياناتك أو نستبدلها بسجل فارغ. أعد المحاولة؛ لا تتابع من جهاز آخر حتى يظهر سجلّك.')
+              : tx('ننتظر قراءة نسخة الجهاز قبل عرض اليوميات أو مزامنتها.')}
+          </Text>
+          {(store.status === 'error' || loadSlow) && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={retrySync}
+              style={logicalStyle({ paddingVertical: 12, paddingHorizontal: 20, borderRadius: 14, backgroundColor: colors.primary })}
+              testID="diary-load-retry"
+            >
+              <Text style={logicalStyle({ color: colors.primaryForeground, fontWeight: '800' })}>{tx('إعادة المحاولة')}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
     </View>
   </MacroContext.Provider>;
 }
 
 export function useMacro() {
+  useUiLanguage();
   const value = useContext(MacroContext);
   if (!value) throw new Error('useMacro must be used inside MacroProvider');
   return value;

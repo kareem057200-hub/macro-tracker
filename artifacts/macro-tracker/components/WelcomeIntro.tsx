@@ -1,3 +1,5 @@
+'use no memo';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -9,6 +11,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  StatusBar,
   Text,
   useWindowDimensions,
   View,
@@ -17,7 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@/components/SafeFeather';
-import { useColors } from '@/hooks/useColors';
+import palette from '@/constants/colors';
 
 export const WELCOME_INTRO_KEY = 'makroz.welcomeIntro.v1';
 
@@ -26,27 +29,28 @@ type Slide = { image: number; kicker: string; title: string; body: string };
 const SLIDES: Slide[] = [
   {
     image: require('@/assets/images/intro-meals.jpg'),
-    kicker: 'وجباتك اليومية',
-    title: 'سجّل أكلك بثواني',
-    body: 'امسح المنتج أو ابحث عنه أو أضفه يدويًا، وتابع السعرات والبروتين والكارب والدهون لحظة بلحظة.',
+    get kicker() { return tx('وجباتك اليومية'); },
+    get title() { return tx('سجّل أكلك بثواني'); },
+    get body() { return tx('امسح المنتج أو ابحث عنه أو أضفه يدويًا، وتابع السعرات والبروتين والكارب والدهون لحظة بلحظة.'); },
   },
   {
     image: require('@/assets/images/intro-training.jpg'),
-    kicker: 'ماء وتمارين',
-    title: 'عادات صغيرة، أثر كبير',
-    body: 'تابع شرب الماء، وسجّل تمارينك وجلساتك، واسأل المستشار متى ما احتجت رأي سريع.',
+    get kicker() { return tx('ماء وتمارين'); },
+    get title() { return tx('عادات صغيرة، أثر كبير'); },
+    get body() { return tx('تابع شرب الماء، وسجّل تمارينك وجلساتك، واسأل المستشار متى ما احتجت رأي سريع.'); },
   },
   {
     image: require('@/assets/images/intro-progress.jpg'),
-    kicker: 'تقدّمك',
-    title: 'شوف الفرق مع الوقت',
-    body: 'سجلك اليومي وقياسات جسمك في مكان واحد. بعدها نجهز أهدافك حسب بياناتك الشخصية.',
+    get kicker() { return tx('تقدّمك'); },
+    get title() { return tx('شوف الفرق مع الوقت'); },
+    get body() { return tx('سجلك اليومي وقياسات جسمك في مكان واحد. بعدها نجهز أهدافك حسب بياناتك الشخصية.'); },
   },
 ];
 
 type Status = 'loading' | 'show' | 'hidden';
 
 export function WelcomeIntro() {
+  useUiLanguage();
   const pathname = usePathname() ?? '';
   const onAuthRoute = /^\/?(sign-in|sign-up|forgot-password)/.test(pathname.replace(/^\/\(auth\)/, ''));
   const [status, setStatus] = useState<Status>('loading');
@@ -71,7 +75,7 @@ export function WelcomeIntro() {
 }
 
 function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () => void }) {
-  const colors = useColors();
+  useUiLanguage();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [index, setIndex] = useState(0);
@@ -81,6 +85,18 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
   const dir = useRef(1);
 
   const compact = height < 700;
+  const lightPalette = palette.themes.forest.light;
+  const colors = {
+    background: lightPalette.background,
+    card: lightPalette.card,
+    foreground: lightPalette.foreground,
+    mutedForeground: lightPalette.mutedForeground,
+    primary: lightPalette.primary,
+    primaryForeground: lightPalette.primaryForeground,
+    protein: lightPalette.protein,
+    border: lightPalette.border,
+    muted: lightPalette.muted,
+  };
   const webTop = Platform.OS === 'web' ? 67 : 0;
   const webBottom = Platform.OS === 'web' ? 34 : 0;
   const imageH = Math.min(height * (compact ? 0.36 : 0.44), width * 1.1);
@@ -95,7 +111,7 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start();
-    AccessibilityInfo.announceForAccessibility?.(`${index + 1} من ${SLIDES.length}. ${slide.title}`);
+    AccessibilityInfo.announceForAccessibility?.(tx('{0} من {1}. {2}', index + 1, SLIDES.length, slide.title));
   }, [index, anim, slide.title]);
 
   const go = (next: number) => {
@@ -123,91 +139,92 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
 
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => (index > 0 ? go(index - 1) : undefined)}>
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <View style={[styles.hero, { height: imageH + insets.top + webTop }]}>
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: anim, transform: [{ scale: imgScale }] }]}>
-            <Image source={slide.image} style={styles.heroImg} resizeMode="cover" accessibilityIgnoresInvertColors accessible accessibilityLabel={slide.kicker} />
+      <View style={logicalStyle([styles.root, { backgroundColor: colors.background }])}>
+        <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+        <View style={logicalStyle([styles.hero, { height: imageH + insets.top + webTop }])}>
+          <Animated.View style={logicalStyle([StyleSheet.absoluteFill, { opacity: anim, transform: [{ scale: imgScale }] }])}>
+            <Image source={slide.image} style={logicalStyle(styles.heroImg)} resizeMode="cover" accessibilityIgnoresInvertColors accessible accessibilityLabel={slide.kicker} />
           </Animated.View>
-          <View style={[styles.heroFade, { backgroundColor: colors.background }]} />
-          <View style={[styles.topBar, { top: insets.top + webTop + 8 }]}>
+          <View style={logicalStyle([styles.heroFade, { backgroundColor: colors.background }])} />
+          <View style={logicalStyle([styles.topBar, { top: insets.top + webTop + 8 }])}>
             {!last ? (
               <Pressable
                 onPress={finish}
                 disabled={saving}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="تخطي المقدمة"
+                accessibilityLabel={tx('تخطي المقدمة')}
                 testID="intro-skip"
-                style={({ pressed }) => [styles.skip, { backgroundColor: colors.card, opacity: pressed ? 0.7 : 0.92 }]}
+                style={logicalStyle(({ pressed }) => [styles.skip, { backgroundColor: colors.card, opacity: pressed ? 0.7 : 0.92 }])}
               >
-                <Text style={[styles.skipText, { color: colors.foreground }]}>تخطي</Text>
+                <Text style={logicalStyle([styles.skipText, { color: colors.foreground }])}>{tx('تخطي')}</Text>
               </Pressable>
             ) : <View />}
-            <View style={[styles.brand, { backgroundColor: colors.card }]}>
-              <Text style={[styles.brandText, { color: colors.primary }]}>ماكروز</Text>
+            <View style={logicalStyle([styles.brand, { backgroundColor: colors.card }])}>
+              <Text style={logicalStyle([styles.brandText, { color: colors.primary }])}>{tx('ماكروز')}</Text>
             </View>
           </View>
         </View>
 
-        <View style={[styles.body, { paddingBottom: insets.bottom + webBottom + 16 }]}>
-          <Animated.View style={{ opacity: anim, transform: [{ translateX }] }}>
-            <Text style={[styles.kicker, { color: colors.protein }]}>
-              {`${index + 1} من ${SLIDES.length}  ·  ${slide.kicker}`}
+        <View style={logicalStyle([styles.body, { paddingBottom: insets.bottom + webBottom + 16 }])}>
+          <Animated.View style={logicalStyle({ opacity: anim, transform: [{ translateX }] })}>
+            <Text style={logicalStyle([styles.kicker, { color: colors.protein }])}>
+              {tx('{0} من {1}  ·  {2}', index + 1, SLIDES.length, slide.kicker)}
             </Text>
-            <Text style={[styles.title, compact && styles.titleCompact, { color: colors.foreground }]} accessibilityRole="header">
+            <Text style={logicalStyle([styles.title, compact && styles.titleCompact, { color: colors.foreground }])} accessibilityRole="header">
               {slide.title}
             </Text>
-            <Text style={[styles.text, compact && styles.textCompact, { color: colors.mutedForeground }]}>{slide.body}</Text>
+            <Text style={logicalStyle([styles.text, compact && styles.textCompact, { color: colors.mutedForeground }])}>{slide.body}</Text>
           </Animated.View>
 
-          <View style={{ flex: 1 }} />
+          <View style={logicalStyle({ flex: 1 })} />
 
           {(readFailed || saveError) && (
-            <View style={[styles.notice, { backgroundColor: colors.muted, borderColor: colors.border }]} accessibilityLiveRegion="polite">
-              <Text style={[styles.noticeText, { color: colors.foreground }]}>
+            <View style={logicalStyle([styles.notice, { backgroundColor: colors.muted, borderColor: colors.border }])} accessibilityLiveRegion="polite">
+              <Text style={logicalStyle([styles.noticeText, { color: colors.foreground }])}>
                 {saveError
-                  ? 'ما قدرنا نحفظ إنك شفت المقدمة على هذا الجهاز. جرّب مرة ثانية أو كمّل الآن وقد تظهر لك مرة أخرى.'
-                  : 'تعذّر قراءة إعدادات الجهاز، لذلك نعرض المقدمة احتياطًا.'}
+                  ? tx('ما قدرنا نحفظ إنك شفت المقدمة على هذا الجهاز. جرّب مرة ثانية أو كمّل الآن وقد تظهر لك مرة أخرى.')
+                  : tx('تعذّر قراءة إعدادات الجهاز، لذلك نعرض المقدمة احتياطًا.')}
               </Text>
               {saveError && (
-                <View style={styles.noticeRow}>
-                  <Pressable onPress={finish} accessibilityRole="button" style={[styles.noticeBtn, { borderColor: colors.primary }]} testID="intro-retry">
-                    <Text style={[styles.noticeBtnText, { color: colors.primary }]}>إعادة المحاولة</Text>
+                <View style={logicalStyle(styles.noticeRow)}>
+                  <Pressable onPress={finish} accessibilityRole="button" style={logicalStyle([styles.noticeBtn, { borderColor: colors.primary }])} testID="intro-retry">
+                    <Text style={logicalStyle([styles.noticeBtnText, { color: colors.primary }])}>{tx('إعادة المحاولة')}</Text>
                   </Pressable>
-                  <Pressable onPress={onDone} accessibilityRole="button" style={[styles.noticeBtn, { borderColor: colors.border }]} testID="intro-continue">
-                    <Text style={[styles.noticeBtnText, { color: colors.foreground }]}>كمّل بدون حفظ</Text>
+                  <Pressable onPress={onDone} accessibilityRole="button" style={logicalStyle([styles.noticeBtn, { borderColor: colors.border }])} testID="intro-continue">
+                    <Text style={logicalStyle([styles.noticeBtnText, { color: colors.foreground }])}>{tx('كمّل بدون حفظ')}</Text>
                   </Pressable>
                 </View>
               )}
             </View>
           )}
 
-          <View style={styles.dots} accessible accessibilityRole="progressbar" accessibilityLabel={`الخطوة ${index + 1} من ${SLIDES.length}`}>
+          <View style={logicalStyle(styles.dots)} accessible accessibilityRole="progressbar" accessibilityLabel={tx('الخطوة {0} من {1}', index + 1, SLIDES.length)}>
             {SLIDES.map((_, i) => (
               <View
                 key={i}
-                style={[
+                style={logicalStyle([
                   styles.dot,
                   { backgroundColor: i === index ? colors.primary : colors.border, width: i === index ? 28 : 8 },
-                ]}
+                ])}
               />
             ))}
           </View>
 
-          <View style={styles.actions}>
+          <View style={logicalStyle(styles.actions)}>
             <Pressable
               onPress={last ? finish : () => go(index + 1)}
               disabled={saving}
               accessibilityRole="button"
-              accessibilityLabel={last ? 'ابدأ استخدام التطبيق' : 'التالي'}
+              accessibilityLabel={last ? tx('ابدأ استخدام التطبيق') : tx('التالي')}
               testID={last ? 'intro-start' : 'intro-next'}
-              style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+              style={logicalStyle(({ pressed }) => [styles.primary, { backgroundColor: colors.primary, transform: [{ scale: pressed ? 0.98 : 1 }] }])}
             >
               {saving ? (
                 <ActivityIndicator color={colors.primaryForeground} />
               ) : (
                 <>
-                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{last ? 'يلا نبدأ' : 'التالي'}</Text>
+                  <Text style={logicalStyle([styles.primaryText, { color: colors.primaryForeground }])}>{last ? tx('يلا نبدأ') : tx('التالي')}</Text>
                   <Feather name="arrow-left" size={20} color={colors.primaryForeground} />
                 </>
               )}
@@ -217,9 +234,9 @@ function IntroModal({ readFailed, onDone }: { readFailed: boolean; onDone: () =>
                 onPress={() => go(index - 1)}
                 disabled={saving}
                 accessibilityRole="button"
-                accessibilityLabel="السابق"
+                accessibilityLabel={tx('السابق')}
                 testID="intro-prev"
-                style={({ pressed }) => [styles.secondary, { borderColor: colors.border, backgroundColor: pressed ? colors.muted : colors.card }]}
+                style={logicalStyle(({ pressed }) => [styles.secondary, { borderColor: colors.border, backgroundColor: pressed ? colors.muted : colors.card }])}
               >
                 <Feather name="arrow-right" size={20} color={colors.foreground} />
               </Pressable>
@@ -237,7 +254,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   hero: { width: '100%', overflow: 'hidden' },
   heroImg: { width: '100%', height: '100%' },
-  heroFade: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 28, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  heroFade: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 32, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skip: { minHeight: 44, minWidth: 64, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: 'Inter_600SemiBold', fontSize: 15 },

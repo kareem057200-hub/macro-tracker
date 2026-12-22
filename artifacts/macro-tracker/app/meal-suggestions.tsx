@@ -1,10 +1,16 @@
+'use no memo';
+import { tx, txArray, useUiLanguage, uiLocale, mealLabel , logicalStyle} from '@/lib/i18n';
 import { Feather } from '@/components/SafeFeather';
+import { useAuth } from '@clerk/expo';
+import { useCreateAiRecipe, type AiRecipeReply } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, Card, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionButton, Card, Field, Heading, Page, SectionTitle, SmallTag } from '@/components/MacroUI';
+import { MotivationBanner } from '@/components/MotivationBanner';
 import { useMacro, type DiaryEntry } from '@/context/MacroContext';
 import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
+import { groupEntriesByMeal, suggestedPortionGrams } from '@/lib/meal-suggestion-utils';
 import { useColors } from '@/hooks/useColors';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
@@ -27,7 +33,7 @@ type FoodOption = {
   score: number;
 };
 
-const DEFAULT_MEAL_NAMES = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
+const DEFAULT_MEAL_NAMES = txArray(['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة']);
 
 function sumEntries(entries: DiaryEntry[]): Totals {
   return entries.reduce(
@@ -56,6 +62,19 @@ function qualityForFood(food: FoodProduct): NutritionQuality {
   return food.nutritionConfidence ?? 'medium';
 }
 
+function aiMealError(error: unknown): string {
+  const status = error && typeof error === 'object' && 'status' in error
+    && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : undefined;
+  if (status === 401) return tx('سجّل الدخول لاستخدام اقتراح الوجبات.');
+  if (status === 402) return tx('اقتراح الوجبات بالذكاء الاصطناعي متاح للمشتركين.');
+  if (status === 429) return tx('هناك طلب ذكاء اصطناعي آخر قيد المعالجة. انتظر قليلًا ثم أعد المحاولة.');
+  if (status === 422) return tx('لم أجد وصفة مناسبة بهذا المكوّن ضمن المتبقي. جرّب مكوّنًا آخر أو غيّر الكمية.');
+  if (status === 502 || status === 503) return tx('تعذر إعداد اقتراح مناسب الآن. حاول مجددًا بعد قليل.');
+  return tx('تعذر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.');
+}
+
 function fitScore(actual: Totals, target: Totals): number {
   const measures: Array<[number, number, number, number]> = [
     [actual.calories, target.calories, 0.45, 150],
@@ -72,7 +91,7 @@ function fitScore(actual: Totals, target: Totals): number {
 }
 
 function formatDate(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString('ar-SA', {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), {
     day: 'numeric',
     month: 'short',
   });
@@ -90,38 +109,41 @@ function amount(value: number): string {
 }
 
 function qualityLabel(quality: NutritionQuality): string {
-  if (quality === 'high') return 'مصدر موثوق';
-  if (quality === 'medium') return 'راجع الملصق';
-  if (quality === 'manual') return 'إدخال يدوي';
-  return 'تحذير غذائي';
+  if (quality === 'high') return tx('مصدر موثوق');
+  if (quality === 'medium') return tx('راجع الملصق');
+  if (quality === 'manual') return tx('إدخال يدوي');
+  return tx('تحذير غذائي');
 }
 
 function MacroNumbers({
   totals,
   target,
   compact = false,
+  hideCalories = false,
 }: {
   totals: Totals;
   target?: Totals;
   compact?: boolean;
+  hideCalories?: boolean;
 }) {
+  useUiLanguage();
   const colors = useColors();
   const metrics: Array<{ label: string; key: keyof Totals; tint: string }> = [
-    { label: 'سعرة', key: 'calories', tint: colors.primary },
-    { label: 'بروتين', key: 'protein', tint: colors.protein },
-    { label: 'كربوهيدرات', key: 'carbs', tint: colors.carbs },
-    { label: 'دهون', key: 'fat', tint: colors.fat },
+    { label: tx('سعرة'), key: 'calories', tint: colors.primary },
+    { label: tx('بروتين'), key: 'protein', tint: colors.protein },
+    { label: tx('كربوهيدرات'), key: 'carbs', tint: colors.carbs },
+    { label: tx('دهون'), key: 'fat', tint: colors.fat },
   ];
   return (
-    <View style={styles.macroNumbers}>
-      {metrics.map(({ label, key, tint }) => (
-        <View key={key} style={[styles.metricCell, compact && styles.metricCellCompact]}>
-          <View style={[styles.metricDot, { backgroundColor: tint }]} />
-          <Text style={[styles.metricValue, compact && styles.metricValueCompact, { color: colors.foreground }]}>
+    <View style={logicalStyle(styles.macroNumbers)}>
+      {metrics.filter(({ key }) => !hideCalories || key !== 'calories').map(({ label, key, tint }) => (
+        <View key={key} style={logicalStyle([styles.metricCell, compact && styles.metricCellCompact])}>
+          <View style={logicalStyle([styles.metricDot, { backgroundColor: tint }])} />
+          <Text style={logicalStyle([styles.metricValue, compact && styles.metricValueCompact, { color: colors.foreground }])}>
             {amount(Math.round(totals[key] * 10) / 10)}
             {target ? ` / ${amount(Math.round(target[key] * 10) / 10)}` : ''}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{label}</Text>
+          <Text style={logicalStyle([styles.metricLabel, { color: colors.mutedForeground }])}>{label}</Text>
         </View>
       ))}
     </View>
@@ -129,10 +151,15 @@ function MacroNumbers({
 }
 
 export default function MealSuggestionsScreen() {
+  const language = useUiLanguage();
   const colors = useColors();
+  const { userId } = useAuth();
+  const aiRecipeMutation = useCreateAiRecipe({ mutation: { gcTime: 0 } });
   const {
     entries,
     customFoods,
+    productLibrary,
+    ready,
     goals,
     mealCountGoal,
     setMealCountGoal,
@@ -141,8 +168,12 @@ export default function MealSuggestionsScreen() {
   } = useMacro();
   const [addedOptionIds, setAddedOptionIds] = useState<string[]>([]);
   const [addedMessage, setAddedMessage] = useState('');
+  const [recipeConsent, setRecipeConsent] = useState(false);
+  const [ingredientPreference, setIngredientPreference] = useState('');
+  const [recipeResult, setRecipeResult] = useState<{ key: string; reply: AiRecipeReply } | null>(null);
+  const [recipeProblem, setRecipeProblem] = useState<{ key: string; message: string } | null>(null);
   const currentDate = selectedDiaryDate;
-  const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString('ar-SA', {
+  const selectedDateLabel = new Date(`${currentDate}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -170,20 +201,21 @@ export default function MealSuggestionsScreen() {
     carbs: Math.max(selectedTotals.carbs - goals.carbs, 0),
     fat: Math.max(selectedTotals.fat - goals.fat, 0),
   };
+  const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
+  const recipeRequestKey = JSON.stringify({
+    date: currentDate, remaining, ingredientPreference: ingredientPreference.trim(), language, userId,
+  });
+  const suggestedRecipe = recipeResult?.key === recipeRequestKey ? recipeResult.reply.recipe : null;
+  const currentRecipeProblem = recipeProblem?.key === recipeRequestKey ? recipeProblem.message : '';
+  const recipeRequestPending = aiRecipeMutation.isPending;
+  const canGenerateRecipe = ready && recipeConsent && remaining.calories > 0 && !recipeRequestPending;
 
   const mealGroups = useMemo(() => {
     const cutoffDate = new Date(`${currentDate}T12:00:00`);
     cutoffDate.setDate(cutoffDate.getDate() - 30);
     const cutoffKey = localDateKey(cutoffDate);
-    const groups = new Map<string, DiaryEntry[]>();
-    for (const entry of entries) {
-      if (entry.date < cutoffKey || entry.date > currentDate || !entry.meal.trim()) continue;
-      const key = `${entry.date}::${entry.meal.trim()}`;
-      groups.set(key, [...(groups.get(key) ?? []), entry]);
-    }
-    return [...groups.entries()]
-      .map(([id, items]) => {
-        const [date, name] = id.split('::');
+    return groupEntriesByMeal(entries, cutoffKey, currentDate)
+      .map(({ id, date, name, entries: items }) => {
         const totals = sumEntries(items);
         return {
           id,
@@ -212,6 +244,7 @@ export default function MealSuggestionsScreen() {
     for (const food of customFoods) uniqueFoods.set(food.id, food);
     for (const entry of entries) uniqueFoods.set(entry.food.id, entry.food);
 
+    if (mealBudget.calories <= 0) return [];
     return [...uniqueFoods.values()]
       .filter((food) => (
         food.nutritionBasis !== '100ml' &&
@@ -219,8 +252,8 @@ export default function MealSuggestionsScreen() {
         !(food.source === 'Open Food Facts' && food.nutritionConfidence === 'low')
       ))
       .map((food) => {
-        const estimatedGrams = Math.round((mealBudget.calories / food.calories * 100) / 5) * 5;
-        const grams = Math.max(30, Math.min(250, estimatedGrams || 100));
+        const grams = suggestedPortionGrams(food.calories, food.fat, food.carbs, mealBudget.calories);
+        if (grams === null) return null;
         const scale = grams / 100;
         const totals = {
           calories: Math.round(food.calories * scale),
@@ -237,72 +270,120 @@ export default function MealSuggestionsScreen() {
           score: fitScore(totals, mealBudget),
         };
       })
+      .filter((option): option is FoodOption => option !== null)
       .sort((left, right) => left.score - right.score)
       .slice(0, 4);
   }, [customFoods, entries, mealBudget.calories, mealBudget.protein, mealBudget.carbs, mealBudget.fat]);
 
   const nextDefaultMeal = DEFAULT_MEAL_NAMES.find((name) => !selectedMealNames.includes(name));
-  let nextMealName = nextDefaultMeal ?? `وجبة إضافية ${selectedMealNames.length + 1}`;
+  let nextMealName = nextDefaultMeal ?? tx('وجبة إضافية {0}', selectedMealNames.length + 1);
   if (!nextDefaultMeal) {
     let suffix = selectedMealNames.length + 1;
     while (selectedMealNames.includes(`وجبة إضافية ${suffix}`)) suffix += 1;
-    nextMealName = `وجبة إضافية ${suffix}`;
+    nextMealName = tx('وجبة إضافية {0}', suffix);
   }
-  const noRemainingMacros = Object.values(remaining).every((value) => value <= 0);
-
   const addMealSuggestion = (option: MealOption) => {
     addFoods(option.entries.map((entry) => ({ food: entry.food, grams: entry.grams })), nextMealName);
     setAddedOptionIds((current) => [...current, option.id]);
-    setAddedMessage(`أُضيفت الوجبة باسم «${nextMealName}» إلى سجل ${selectedDateLabel}.`);
+    setAddedMessage(tx('أُضيفت الوجبة باسم «{0}» إلى سجل {1}.', nextMealName, selectedDateLabel));
   };
 
   const addFoodSuggestion = (option: FoodOption) => {
     addFoods([{ food: option.food, grams: option.grams }], nextMealName);
     setAddedOptionIds((current) => [...current, `food:${option.id}`]);
-    setAddedMessage(`أُضيف ${option.food.name} بكمية ${option.grams} ${foodAmountUnit(option.food)} إلى «${nextMealName}».`);
+    setAddedMessage(tx('أُضيف {0} بكمية {1} {2} إلى «{3}».', option.food.name, option.grams, foodAmountUnit(option.food), nextMealName));
+  };
+
+  const requestAiRecipe = async () => {
+    if (!canGenerateRecipe) return;
+    setRecipeProblem(null);
+    try {
+      const reply = await aiRecipeMutation.mutateAsync({
+        data: {
+          sessionConsent: true,
+          language,
+          remaining,
+          ingredientPreference: ingredientPreference.trim() || undefined,
+        },
+      });
+      setRecipeResult({ key: recipeRequestKey, reply });
+    } catch (error) {
+      setRecipeProblem({ key: recipeRequestKey, message: aiMealError(error) });
+    }
+  };
+
+  const addAiRecipe = (recipe: AiRecipeReply['recipe']) => {
+    const items = recipe.ingredients.map((ingredient) => ({
+      grams: ingredient.grams,
+      food: {
+        id: `usda-fdc-${ingredient.foodId}`,
+        name: ingredient.name,
+        brand: 'USDA FoodData Central',
+        calories: ingredient.calories,
+        protein: ingredient.protein,
+        carbs: ingredient.carbs,
+        fat: ingredient.fat,
+        fiber: ingredient.fiber ?? undefined,
+        sugar: ingredient.sugar ?? undefined,
+        sodium: ingredient.sodium ?? undefined,
+        potassium: ingredient.potassium ?? undefined,
+        serving: ingredient.portion,
+        nutritionBasis: '100g' as const,
+        nutritionComplete: true as const,
+        nutritionIsApproximate: false,
+        nutritionConfidence: 'high' as const,
+        nutritionConfidenceReason: tx('قيم مرجعية ثابتة من USDA FoodData Central.'),
+        source: 'USDA FoodData Central' as const,
+        sourceId: ingredient.sourceId,
+        sourceUrl: ingredient.sourceUrl,
+      },
+    }));
+    addFoods(items, nextMealName, currentDate);
+    setAddedMessage(tx('أُضيفت مكونات الوصفة إلى «{0}» في سجل {1}.', nextMealName, selectedDateLabel));
   };
 
   return (
-    <Page>
-      <View style={styles.topBar}>
+    <Page keyboardAware>
+      <View style={logicalStyle(styles.topBar)}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="رجوع"
+          accessibilityLabel={tx('رجوع')}
           onPress={() => router.back()}
-          style={styles.backButton}
+          style={logicalStyle(styles.backButton)}
         >
           <Feather name="arrow-right" size={20} color={colors.foreground} />
         </Pressable>
-        <View style={styles.headingWrap}>
-          <Heading title="اقتراحات وجباتك" subtitle="قارن وجباتك وخطط لما تبقّى من اليوم" />
+        <View style={logicalStyle(styles.headingWrap)}>
+          <Heading title={tx('نختار وجبتك الجاية ✨')} subtitle={tx('قارن وجباتك وخطط لما تبقّى من اليوم')} />
         </View>
       </View>
+      <MotivationBanner topic="food" compact />
 
-      <Card style={styles.mealCountCard}>
-        <View style={styles.mealCountInfo}>
-          <Text style={[styles.mealCountTitle, { color: colors.foreground }]}>كم وجبة تخطط لها اليوم؟</Text>
-          <Text style={[styles.mealCountCaption, { color: colors.mutedForeground }]}>
-            سجّلت {selectedMealNames.length} من {mealCountGoal} · متبقي {remainingMeals}
+      <Card style={logicalStyle(styles.mealCountCard)}>
+        <View style={logicalStyle(styles.mealCountInfo)}>
+          <Text style={logicalStyle([styles.mealCountTitle, { color: colors.foreground }])}>{tx('كم وجبة تخطط لها اليوم؟')}</Text>
+          <Text style={logicalStyle([styles.mealCountCaption, { color: colors.mutedForeground }])}>
+            {tx('سجّلت ')}{selectedMealNames.length} {tx(' من ')}{mealCountGoal} {tx(' · متبقي ')}{remainingMeals}
           </Text>
         </View>
-        <View style={styles.stepper}>
+        <View style={logicalStyle(styles.stepper)}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="تقليل عدد الوجبات المستهدف"
+            accessibilityLabel={tx('تقليل عدد الوجبات المستهدف')}
             onPress={() => setMealCountGoal(mealCountGoal - 1)}
             disabled={mealCountGoal <= 1}
-            style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal <= 1 ? 0.45 : 1 }]}
+            style={logicalStyle([styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal <= 1 ? 0.45 : 1 }])}
             testID="decrease-meal-goal"
           >
             <Feather name="minus" size={16} color={colors.secondaryForeground} />
           </Pressable>
-          <Text style={[styles.mealCountNumber, { color: colors.foreground }]}>{mealCountGoal}</Text>
+          <Text style={logicalStyle([styles.mealCountNumber, { color: colors.foreground }])}>{mealCountGoal}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="زيادة عدد الوجبات المستهدف"
+            accessibilityLabel={tx('زيادة عدد الوجبات المستهدف')}
             onPress={() => setMealCountGoal(mealCountGoal + 1)}
             disabled={mealCountGoal >= 8}
-            style={[styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal >= 8 ? 0.45 : 1 }]}
+            style={logicalStyle([styles.stepperButton, { backgroundColor: colors.secondary, opacity: mealCountGoal >= 8 ? 0.45 : 1 }])}
             testID="increase-meal-goal"
           >
             <Feather name="plus" size={16} color={colors.secondaryForeground} />
@@ -310,45 +391,170 @@ export default function MealSuggestionsScreen() {
         </View>
       </Card>
 
-      <Card style={styles.budgetCard}>
-        <View style={styles.sectionHeading}>
-          <SmallTag label={remainingMeals > 0 ? `${remainingMeals} وجبات متبقية` : 'وجبة إضافية اختيارية'} active />
-          <View style={styles.alignEnd}>
-            <SectionTitle>ميزانية الوجبة القادمة</SectionTitle>
-            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
+      <Card style={logicalStyle(styles.budgetCard)}>
+        <View style={logicalStyle(styles.sectionHeading)}>
+          <SmallTag label={remainingMeals > 0 ? tx('{0} وجبات متبقية', remainingMeals) : tx('وجبة إضافية اختيارية')} active />
+          <View style={logicalStyle(styles.alignEnd)}>
+            <SectionTitle>{tx('ميزانية الوجبة القادمة')}</SectionTitle>
+            <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
               {remainingMeals > 0
-                ? `تقسيم المتبقي على ${remainingMeals} وجبات`
-                : 'تقسيم المتبقي على وجبة إضافية واحدة'}
+                ? tx('تقسيم المتبقي على {0} وجبات', remainingMeals)
+                : tx('تقسيم المتبقي على وجبة إضافية واحدة')}
             </Text>
           </View>
         </View>
         <MacroNumbers totals={mealBudget} />
         {Object.values(overGoals).some((value) => value > 0) ? (
-          <Text style={[styles.overGoalNote, { color: colors.destructive }]}>
-            تجاوزت بعض أهداف هذا اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.
-          </Text>
+          <Text style={logicalStyle([styles.overGoalNote, { color: colors.destructive }])}>
+            {tx('تجاوزت بعض أهداف هذا اليوم. الاقتراحات تعرض المتبقي كصفر بدل اقتراح المزيد منها.')}</Text>
         ) : null}
         {noRemainingMacros ? (
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-            وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.
-          </Text>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+            {tx('وصلت إلى أهدافك المسجلة لهذا اليوم؛ المقارنات أدناه للرجوع فقط.')}</Text>
         ) : null}
       </Card>
 
+      <View style={logicalStyle(styles.section)}>
+        <View style={logicalStyle(styles.sectionTitleRow)}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+            {tx('وصفة جديدة لا تعتمد على سجل وجباتك')}</Text>
+          <SectionTitle>{tx('وش تاكل بعد؟')}</SectionTitle>
+        </View>
+        <Card style={logicalStyle(styles.aiCard)}>
+          <View style={logicalStyle(styles.aiHeader)}>
+            <View style={logicalStyle([styles.aiIcon, { backgroundColor: colors.accent }])}>
+              <Feather name="zap" size={18} color={colors.accentForeground} />
+            </View>
+            <View style={logicalStyle(styles.aiHeaderCopy)}>
+              <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>
+                {tx('ابتكر وجبة تناسب يومك ✨')}</Text>
+              <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+                {tx('وصفة جديدة من الذكاء الاصطناعي ضمن السعرات والماكروز المتبقية.')}</Text>
+            </View>
+          </View>
+          <MacroNumbers totals={remaining} compact />
+          <Field
+            label={tx('مكوّن تفضله (اختياري)')}
+            placeholder={tx('مثال: بيض أو بيض مع طماطم')}
+            value={ingredientPreference}
+            onChangeText={setIngredientPreference}
+            maxLength={120}
+            returnKeyType="done"
+            testID="ai-recipe-ingredient-preference"
+          />
+          <Text style={logicalStyle([styles.aiDescription, { color: colors.mutedForeground }])}>
+            {tx('لا نستخدم أطعمتك السابقة. تُحسب القيم من مراجع USDA للأطعمة، والوصفة نفسها ينشئها الذكاء الاصطناعي.')}</Text>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: recipeConsent }}
+            accessibilityLabel={tx('أسمح بإعداد الاقتراح من هدفي اليومي ومكوّني المفضل')}
+            onPress={() => setRecipeConsent((current) => !current)}
+            style={logicalStyle(styles.aiConsentRow)}
+            testID="ai-recipe-consent"
+          >
+            <View style={logicalStyle([
+              styles.aiConsentBox,
+              { borderColor: recipeConsent ? colors.primary : colors.border, backgroundColor: recipeConsent ? colors.primary : 'transparent' },
+            ])}>
+              {recipeConsent ? <Feather name="check" size={14} color={colors.primaryForeground} /> : null}
+            </View>
+            <Text style={logicalStyle([styles.aiConsentText, { color: colors.foreground }])}>
+              {tx('يستخدم هذا الاقتراح هدفك اليومي والمكوّن المفضل عبر OpenAI من خلال Replit. لا يُرسل سجل وجباتك، وقد يستخدم ذلك رصيد AI.')}</Text>
+          </Pressable>
+          <ActionButton
+            title={recipeRequestPending ? tx('جارٍ إعداد الوصفة') : tx('اقترح وصفة بالذكاء الاصطناعي')}
+            onPress={requestAiRecipe}
+            disabled={!canGenerateRecipe}
+            icon={recipeRequestPending
+              ? <ActivityIndicator size="small" color={colors.primaryForeground} />
+              : <Feather name="zap" size={16} color={colors.primaryForeground} />}
+            testID="request-ai-recipe"
+          />
+          {currentRecipeProblem ? (
+            <Text accessibilityRole="alert" style={logicalStyle([styles.aiError, { color: colors.destructive }])}>
+              {currentRecipeProblem}</Text>
+          ) : null}
+          {suggestedRecipe ? (
+            <View style={logicalStyle([styles.aiSuggestion, { backgroundColor: colors.card, borderColor: colors.primary }])}>
+              <View style={logicalStyle(styles.aiSuggestionHeader)}>
+                <SmallTag label={tx('وصفة مولّدة بالذكاء الاصطناعي')} active />
+                <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground, flex: 1 }])}>
+                  {suggestedRecipe.title}</Text>
+              </View>
+              <Text style={logicalStyle([styles.aiReason, { color: colors.mutedForeground }])}>
+                {suggestedRecipe.summary}</Text>
+              <View style={logicalStyle([styles.recipeCalories, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
+                <View style={logicalStyle(styles.recipeCaloriesCopy)}>
+                  <Text style={logicalStyle([styles.recipeCaloriesLabel, { color: colors.secondaryForeground }])}>
+                    {tx('السعرات في الوصفة')}</Text>
+                  <Text style={logicalStyle([styles.recipeCaloriesNote, { color: colors.mutedForeground }])}>
+                    {tx('حصة واحدة')}</Text>
+                </View>
+                <Text style={logicalStyle([styles.recipeCaloriesValue, { color: colors.primary }])}>
+                  {Math.round(suggestedRecipe.totals.calories)} <Text style={logicalStyle([styles.recipeCaloriesUnit, { color: colors.secondaryForeground }])}>{tx('سعرة')}</Text>
+                </Text>
+              </View>
+              <Text style={logicalStyle([styles.recipeSubheading, { color: colors.foreground }])}>
+                {tx('المكونات · حصة واحدة')}</Text>
+              {suggestedRecipe.ingredients.map((ingredient) => (
+                <View key={ingredient.foodId} style={logicalStyle([styles.recipeIngredient, { borderBottomColor: colors.border }])}>
+                  <View style={logicalStyle([styles.recipeAmountBadge, { backgroundColor: colors.secondary }])}>
+                    <Text style={logicalStyle([styles.recipeIngredientAmount, { color: colors.secondaryForeground }])}>
+                      {amount(ingredient.grams)} {tx('غ')}</Text>
+                  </View>
+                  <View style={logicalStyle(styles.recipeIngredientCopy)}>
+                    <Text style={logicalStyle([styles.recipeIngredientName, { color: colors.foreground }])}>
+                      {ingredient.name}</Text>
+                    {ingredient.preparation ? (
+                      <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+                        {ingredient.preparation}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+              <Text style={logicalStyle([styles.recipeSubheading, { color: colors.foreground }])}>
+                {tx('طريقة التحضير')}</Text>
+              {suggestedRecipe.steps.map((step, index) => (
+                <View key={`${index}-${step}`} style={logicalStyle(styles.recipeStep)}>
+                  <View style={logicalStyle([styles.recipeStepMarker, { backgroundColor: colors.accent }])}>
+                    <Text style={logicalStyle([styles.recipeStepNumber, { color: colors.accentForeground }])}>{index + 1}</Text>
+                  </View>
+                  <Text style={logicalStyle([styles.recipeStepText, { color: colors.foreground }])}>{step}</Text>
+                </View>
+              ))}
+              <MacroNumbers totals={suggestedRecipe.totals} target={remaining} compact hideCalories />
+              <View style={logicalStyle([styles.recipeSourceNote, { backgroundColor: colors.background, borderColor: colors.border }])}>
+                <Feather name="database" size={14} color={colors.primary} />
+                <Text style={logicalStyle([styles.aiNotice, { color: colors.mutedForeground }])}>
+                  {tx('القيم الغذائية للمكونات من USDA FoodData Central.')} {suggestedRecipe.safetyNote}</Text>
+              </View>
+              <ActionButton
+                title={tx('أضف مكونات الوصفة إلى {0}', nextMealName)}
+                onPress={() => addAiRecipe(suggestedRecipe)}
+                disabled={noRemainingMacros}
+                secondary
+                icon={<Feather name="plus" size={16} color={colors.secondaryForeground} />}
+                testID="add-ai-recipe-to-diary"
+              />
+            </View>
+          ) : null}
+        </Card>
+      </View>
+
       {selectedDateMealGroups.length > 0 ? (
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>مقارنة كل وجبة بميزانية الوجبة القادمة</Text>
-            <SectionTitle>وجبات اليوم المحدد</SectionTitle>
+        <View style={logicalStyle(styles.section)}>
+          <View style={logicalStyle(styles.sectionTitleRow)}>
+            <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('مقارنة كل وجبة بميزانية الوجبة القادمة')}</Text>
+            <SectionTitle>{tx('وجبات اليوم المحدد')}</SectionTitle>
           </View>
           {selectedDateMealGroups.map((meal) => (
-            <Card key={meal.id} style={styles.mealOptionCard}>
-              <View style={styles.mealOptionHeader}>
-                <Text style={[styles.mealCalories, { color: colors.foreground }]}>{Math.round(meal.totals.calories)} سعرة</Text>
-                <View style={styles.mealOptionName}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
-                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    {meal.entries.length} أصناف · {qualityLabel(meal.quality)}
+            <Card key={meal.id} style={logicalStyle(styles.mealOptionCard)}>
+              <View style={logicalStyle(styles.mealOptionHeader)}>
+                <Text style={logicalStyle([styles.mealCalories, { color: colors.foreground }])}>{Math.round(meal.totals.calories)} {tx(' سعرة')}</Text>
+                <View style={logicalStyle(styles.mealOptionName)}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{mealLabel(meal.name)}</Text>
+                  <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+                    {meal.entries.length} {tx(' أصناف · ')}{qualityLabel(meal.quality)}
                   </Text>
                 </View>
               </View>
@@ -358,38 +564,37 @@ export default function MealSuggestionsScreen() {
         </View>
       ) : null}
 
-      <View style={styles.section}>
-        <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>وجبات فعلية من آخر 30 يومًا</Text>
-          <SectionTitle>اقتراحات من سجلّك</SectionTitle>
+      <View style={logicalStyle(styles.section)}>
+        <View style={logicalStyle(styles.sectionTitleRow)}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('وجبات فعلية من آخر 30 يومًا')}</Text>
+          <SectionTitle>{tx('وجبات سابقة للمقارنة')}</SectionTitle>
         </View>
         {mealSuggestions.length > 0 ? mealSuggestions.map((meal, index) => {
           const alreadyAdded = addedOptionIds.includes(meal.id);
           return (
-            <Card key={meal.id} style={styles.suggestionCard}>
-              <View style={styles.suggestionHeader}>
-                <View style={[styles.rankBadge, { backgroundColor: colors.accent }]}>
-                  <Text style={[styles.rankText, { color: colors.accentForeground }]}>{index + 1}</Text>
+            <Card key={meal.id} style={logicalStyle(styles.suggestionCard)}>
+              <View style={logicalStyle(styles.suggestionHeader)}>
+                <View style={logicalStyle([styles.rankBadge, { backgroundColor: colors.accent }])}>
+                  <Text style={logicalStyle([styles.rankText, { color: colors.accentForeground }])}>{index + 1}</Text>
                 </View>
-                <View style={styles.suggestionInfo}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]}>{meal.name}</Text>
-                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    {meal.date === currentDate ? 'من سجل اليوم المحدد' : `سجل ${formatDate(meal.date)}`}
+                <View style={logicalStyle(styles.suggestionInfo)}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])}>{mealLabel(meal.name)}</Text>
+                  <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+                    {meal.date === currentDate ? tx('من سجل اليوم المحدد') : tx('سجل {0}', formatDate(meal.date))}
                     {' · '}
-                    {meal.entries.length} أصناف
-                  </Text>
+                    {meal.entries.length} {tx(' أصناف')}</Text>
                 </View>
                 <QualityPill quality={meal.quality} />
               </View>
-              <Text style={[styles.foodNames, { color: colors.mutedForeground }]} numberOfLines={2}>
+              <Text style={logicalStyle([styles.foodNames, { color: colors.mutedForeground }])} numberOfLines={2}>
                 {meal.entries.map((entry) => entry.food.name).join(' · ')}
               </Text>
               <MacroNumbers totals={meal.totals} target={mealBudget} compact />
-              <Text style={[styles.fitCaption, { color: meal.score <= 0.55 ? colors.protein : colors.mutedForeground }]}>
-                {meal.score <= 0.55 ? 'قريبة من مستهدف الوجبة' : 'قارن الكميات مع المتبقي قبل الإضافة'}
+              <Text style={logicalStyle([styles.fitCaption, { color: meal.score <= 0.55 ? colors.protein : colors.mutedForeground }])}>
+                {meal.score <= 0.55 ? tx('قريبة من مستهدف الوجبة') : tx('قارن الكميات مع المتبقي قبل الإضافة')}
               </Text>
               <ActionButton
-                title={noRemainingMacros ? 'اكتملت أهداف هذا اليوم' : alreadyAdded ? 'أُضيفت كما سُجلت' : `أضفها كما سُجلت إلى ${nextMealName}`}
+                title={noRemainingMacros ? tx('اكتملت أهداف هذا اليوم') : alreadyAdded ? tx('أُضيفت كما سُجلت') : tx('أضفها كما سُجلت إلى {0}', nextMealName)}
                 onPress={() => addMealSuggestion(meal)}
                 disabled={alreadyAdded || noRemainingMacros}
                 secondary
@@ -399,18 +604,18 @@ export default function MealSuggestionsScreen() {
             </Card>
           );
         }) : (
-          <Card style={styles.emptyCard}>
+          <Card style={logicalStyle(styles.emptyCard)}>
             <Feather name="archive" size={22} color={colors.mutedForeground} />
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {excludedLowConfidenceMeals > 0 ? 'ما فيه اقتراح موثوق كفاية' : 'لا توجد وجبات سابقة للمقارنة'}
+            <Text style={logicalStyle([styles.emptyTitle, { color: colors.foreground }])}>
+              {excludedLowConfidenceMeals > 0 ? tx('ما فيه اقتراح موثوق كفاية') : tx('لا توجد وجبات سابقة للمقارنة')}
             </Text>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+            <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
               {excludedLowConfidenceMeals > 0
-                ? 'استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.'
-                : 'سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة لهذا التاريخ لتبدأ المقارنة.'}
+                ? tx('استبعدنا الوجبات التي تحمل تحذيرًا في بيانات الماكروز. راجع المنتجات أو سجّل وجبة ببيانات مكتملة.')
+                : tx('سنقترح وجبات من سجلك الحقيقي، بدل اختراع أرقام أو وصفات. أضف وجبة لهذا التاريخ لتبدأ المقارنة.')}
             </Text>
             <ActionButton
-              title="أضف أصنافًا من المكتبة"
+              title={tx('أضف أصنافًا من المكتبة')}
               onPress={() => router.push('/(tabs)/search')}
               icon={<Feather name="search" size={16} color={colors.primaryForeground} />}
               testID="add-food-for-suggestions"
@@ -418,36 +623,35 @@ export default function MealSuggestionsScreen() {
           </Card>
         )}
         {excludedLowConfidenceMeals > 0 ? (
-          <Text style={[styles.cautionText, { color: colors.mutedForeground }]}>
-            لم نضع {excludedLowConfidenceMeals} وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة عند مقارنة سجل هذا اليوم.
-          </Text>
+          <Text style={logicalStyle([styles.cautionText, { color: colors.mutedForeground }])}>
+            {tx('لم نضع ')}{excludedLowConfidenceMeals} {tx(' وجبات في الاقتراحات بسبب تحذيرات على بيانات الماكروز؛ ما زالت ظاهرة عند مقارنة سجل هذا اليوم.')}</Text>
         ) : null}
       </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>من أطعمة أضفتها أو سجلتها فقط</Text>
-          <SectionTitle>أصناف قد تناسب المتبقي</SectionTitle>
+      <View style={logicalStyle(styles.section)}>
+        <View style={logicalStyle(styles.sectionTitleRow)}>
+          <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>{tx('من أطعمة أضفتها أو سجلتها فقط')}</Text>
+          <SectionTitle>{tx('أطعمة من مكتبتك قد تناسب المتبقي')}</SectionTitle>
         </View>
         {foodSuggestions.length > 0 ? foodSuggestions.map((option, index) => {
           const optionKey = `food:${option.id}`;
           const alreadyAdded = addedOptionIds.includes(optionKey);
           return (
-            <Card key={option.id} style={styles.foodOptionCard}>
-              <View style={styles.suggestionHeader}>
-                <View style={styles.suggestionInfo}>
-                  <Text style={[styles.mealTitle, { color: colors.foreground }]} numberOfLines={2}>{option.food.name}</Text>
-                  <Text style={[styles.sectionCaption, { color: colors.mutedForeground }]}>
-                    كمية مقترحة {option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
+            <Card key={option.id} style={logicalStyle(styles.foodOptionCard)}>
+              <View style={logicalStyle(styles.suggestionHeader)}>
+                <View style={logicalStyle(styles.suggestionInfo)}>
+                  <Text style={logicalStyle([styles.mealTitle, { color: colors.foreground }])} numberOfLines={2}>{option.food.name}</Text>
+                  <Text style={logicalStyle([styles.sectionCaption, { color: colors.mutedForeground }])}>
+                    {tx('كمية مقترحة ')}{option.grams} {foodAmountUnit(option.food)} · {qualityLabel(option.quality)}
                   </Text>
                 </View>
-                <View style={[styles.rankBadge, { backgroundColor: colors.secondary }]}>
-                  <Text style={[styles.rankText, { color: colors.secondaryForeground }]}>{index + 1}</Text>
+                <View style={logicalStyle([styles.rankBadge, { backgroundColor: colors.secondary }])}>
+                  <Text style={logicalStyle([styles.rankText, { color: colors.secondaryForeground }])}>{index + 1}</Text>
                 </View>
               </View>
               <MacroNumbers totals={option.totals} target={mealBudget} compact />
               <ActionButton
-                title={noRemainingMacros ? 'اكتملت أهداف هذا اليوم' : alreadyAdded ? `أُضيف إلى ${nextMealName}` : `أضف إلى ${nextMealName}`}
+                title={noRemainingMacros ? tx('اكتملت أهداف هذا اليوم') : alreadyAdded ? tx('أُضيف إلى {0}', nextMealName) : tx('أضف إلى {0}', nextMealName)}
                 onPress={() => addFoodSuggestion(option)}
                 disabled={alreadyAdded || noRemainingMacros}
                 secondary
@@ -457,33 +661,36 @@ export default function MealSuggestionsScreen() {
             </Card>
           );
         }) : (
-          <Card style={styles.emptyCard}>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              أضف منتجات ببيانات مكتملة إلى سجلّك لتظهر هنا اقتراحات محسوبة من قيمها.
-            </Text>
-            <ActionButton
-              title="افتح مكتبة المنتجات"
-              onPress={() => router.push('/(tabs)/search')}
-              secondary
-              icon={<Feather name="search" size={16} color={colors.secondaryForeground} />}
-            />
+          <Card style={logicalStyle(styles.emptyCard)}>
+            <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>
+              {mealBudget.calories <= 0
+                ? tx('لا توجد سعرات متبقية لاقتراح كمية مناسبة.')
+                : tx('لا توجد كمية مناسبة من الأطعمة المسجلة ضمن السعرات المتبقية.')}</Text>
+            {mealBudget.calories > 0 ? (
+              <ActionButton
+                title={tx('افتح مكتبة المنتجات')}
+                onPress={() => router.push('/(tabs)/search')}
+                secondary
+                icon={<Feather name="search" size={16} color={colors.secondaryForeground} />}
+              />
+            ) : null}
           </Card>
         )}
       </View>
 
       {addedMessage ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.addedMessage, { color: colors.protein }]}>
+        <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.addedMessage, { color: colors.protein }])}>
           {addedMessage}
         </Text>
       ) : null}
-      <Text style={[styles.footerNote, { color: colors.mutedForeground }]}>
-        الاقتراحات حسابية من بيانات وجباتك ومنتجاتك، وليست خطة طبية. أوزان الأطعمة مبنية على طريقة تسجيل المنتج في المكتبة.
-      </Text>
+      <Text style={logicalStyle([styles.footerNote, { color: colors.mutedForeground }])}>
+        {tx('الوصفة الرئيسية ينشئها الذكاء الاصطناعي ولا تعتمد على سجل وجباتك. راجع المكونات والكميات قبل الإضافة؛ هذه ليست خطة طبية.')}</Text>
     </Page>
   );
 }
 
 function QualityPill({ quality }: { quality: NutritionQuality }) {
+  useUiLanguage();
   const colors = useColors();
   const dotColor = quality === 'high'
     ? colors.protein
@@ -491,9 +698,9 @@ function QualityPill({ quality }: { quality: NutritionQuality }) {
       ? colors.destructive
       : colors.carbs;
   return (
-    <View style={styles.qualityPill}>
-      <View style={[styles.qualityDot, { backgroundColor: dotColor }]} />
-      <Text style={[styles.qualityText, { color: colors.mutedForeground }]}>{qualityLabel(quality)}</Text>
+    <View style={logicalStyle(styles.qualityPill)}>
+      <View style={logicalStyle([styles.qualityDot, { backgroundColor: dotColor }])} />
+      <Text style={logicalStyle([styles.qualityText, { color: colors.mutedForeground }])}>{qualityLabel(quality)}</Text>
     </View>
   );
 }
@@ -523,6 +730,36 @@ const styles = StyleSheet.create({
   overGoalNote: { fontSize: 11, lineHeight: 17, textAlign: 'right' },
   section: { gap: 10 },
   sectionTitleRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  aiCard: { gap: 14 },
+  aiHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  aiIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  aiHeaderCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
+  aiDescription: { fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  aiConsentRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9 },
+  aiConsentBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  aiConsentText: { flex: 1, fontSize: 11, lineHeight: 18, textAlign: 'right' },
+  aiNotice: { fontSize: 10, lineHeight: 16, textAlign: 'right' },
+  aiError: { fontSize: 11, lineHeight: 18, fontWeight: '700', textAlign: 'right' },
+  aiSuggestion: { gap: 12, padding: 14, borderRadius: 20, borderWidth: 1 },
+  aiSuggestionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  aiReason: { fontSize: 12, lineHeight: 20, textAlign: 'right' },
+  recipeCalories: { minHeight: 74, borderRadius: 17, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  recipeCaloriesCopy: { alignItems: 'flex-end', gap: 4 },
+  recipeCaloriesLabel: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  recipeCaloriesNote: { fontSize: 10, textAlign: 'right' },
+  recipeCaloriesValue: { fontSize: 28, lineHeight: 34, fontWeight: '900', fontVariant: ['tabular-nums'], writingDirection: 'ltr' },
+  recipeCaloriesUnit: { fontSize: 11, fontWeight: '700' },
+  recipeSubheading: { fontSize: 13, fontWeight: '800', textAlign: 'right', marginTop: 3 },
+  recipeIngredient: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  recipeAmountBadge: { minWidth: 62, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, alignItems: 'center' },
+  recipeIngredientCopy: { flex: 1, alignItems: 'flex-end', gap: 2 },
+  recipeIngredientName: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  recipeIngredientAmount: { fontSize: 12, fontWeight: '800', minWidth: 56, textAlign: 'left', writingDirection: 'ltr' },
+  recipeStep: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9, paddingVertical: 3 },
+  recipeStepMarker: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  recipeStepNumber: { fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  recipeStepText: { flex: 1, fontSize: 12, lineHeight: 20, textAlign: 'right', paddingTop: 2 },
+  recipeSourceNote: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1 },
   mealOptionCard: { gap: 12 },
   mealOptionHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   mealOptionName: { flex: 1, alignItems: 'flex-end', gap: 3 },

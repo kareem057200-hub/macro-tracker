@@ -19,3 +19,9 @@ Fresh edits after a local load must survive an initial cloud fetch, while unchan
 **Why:** Local-first startup exposes editing before the first remote GET completes. Blind replacement then loses new writes; blindly merging all legacy records restores deleted data.
 
 **How to apply:** Test a new entry during a delayed first GET separately from old-device recovery, and guard retries against superseded local reads.
+
+Authenticated account snapshots must not be conditionally cached. A `304 Not Modified` has no JSON body, while the mobile sync client expects a snapshot and treats an empty response as a sync failure.
+
+**Why:** Production requests repeatedly returned `304` for account-sync reads and no write requests followed.
+
+**How to apply:** Mark account-sync responses `private, no-store`, ignore conditional validators on snapshot GETs, and test with `If-None-Match` so the route still returns a full `200` response.

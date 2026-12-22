@@ -1,9 +1,29 @@
 import * as AuthSession from 'expo-auth-session';
+import { Platform } from 'react-native';
+import {
+  googleAuthDiagnosticMessage,
+  googleAuthResultDiagnostic,
+} from '@/lib/auth-errors';
+// Dependency-free bridge (keeps this module runnable in node tests); lib/i18n.tsx installs the translator.
+const tx = (source: string, ...values: unknown[]): string => {
+  const t = (globalThis as { __macrosTx?: (s: string, ...v: unknown[]) => string }).__macrosTx;
+  return t ? t(source, ...values) : source.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < values.length ? String(values[Number(i)]) : m));
+};
 
-export function googleRedirectUri(screen: 'sign-in' | 'sign-up') {
-  // A route gives Expo Go its /--/ separator. OAuth parameters must not be
-  // attached to the experience/manifest URL itself.
-  return AuthSession.makeRedirectUri({ scheme: 'macro-tracker', path: screen });
+export const GOOGLE_OAUTH_SCHEME = 'macro-tracker';
+export const GOOGLE_OAUTH_CALLBACK_PATH = 'oauth-native-callback';
+
+export function googleRedirectUri() {
+  if (Platform.OS === 'web') {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    if (domain) return `https://${domain}/api/auth/oauth-callback`;
+    return AuthSession.makeRedirectUri();
+  }
+
+  return AuthSession.makeRedirectUri({
+    scheme: GOOGLE_OAUTH_SCHEME,
+    path: GOOGLE_OAUTH_CALLBACK_PATH,
+  });
 }
 
 type GoogleResult = {
@@ -12,19 +32,14 @@ type GoogleResult = {
   signUp?: { status: string | null; missingFields: string[]; unverifiedFields: string[] };
 };
 
-export function googleAuthFeedback(result: GoogleResult): string {
-  const browserResult = result.authSessionResult?.type;
-  if (browserResult === 'cancel' || browserResult === 'dismiss') {
-    return 'أُغلقت نافذة Google قبل اكتمال الدخول. حاول مجددًا وانتظر حتى تعود إلى التطبيق تلقائيًا.';
-  }
+export function googleAuthFeedback(result: GoogleResult, showDiagnostic = true): string {
+  const diagnostic = googleAuthResultDiagnostic(result);
+  const message = googleAuthDiagnosticMessage(diagnostic.stage, diagnostic.code, showDiagnostic);
   if (result.signIn?.status === 'needs_second_factor' || result.signIn?.status === 'needs_client_trust') {
-    return 'حسابك يحتاج تحققًا إضافيًا. استخدم تسجيل الدخول بالبريد لإكمال التحقق.';
+    return `${message} ${tx('استخدم تسجيل الدخول بالبريد لإكمال التحقق.')}`;
   }
   if (result.signUp?.status === 'missing_requirements') {
-    return 'لم يكتمل إنشاء الحساب لأن هناك بيانات أو تحققًا إضافيًا مطلوبًا. يمكنك إكمال التسجيل بالبريد الإلكتروني.';
+    return `${message} ${tx('يمكنك إكمال التسجيل بالبريد الإلكتروني.')}`;
   }
-  if (!result.authSessionResult) {
-    return 'خدمة تسجيل الدخول لم تجهز بعد. انتظر قليلًا ثم حاول مجددًا.';
-  }
-  return 'تعذر إكمال العودة من Google. أعد فتح التطبيق من رمز QR الحالي ثم حاول مجددًا، أو سجّل بالبريد الإلكتروني.';
+  return message;
 }

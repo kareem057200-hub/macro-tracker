@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SubscriptionStatusMode } from './subscriptionStatusMode';
+import type { SubscriptionStatusVerificationIssue } from './subscriptionStatusVerificationIssue';
 
 export interface SubscriptionStatus {
   configured: boolean;
@@ -13,4 +14,6 @@ export interface SubscriptionStatus {
   active: boolean;
   /** @nullable */
   expiresAt: string | null;
+  /** Server-verified reason access is inactive; never grants access. */
+  verificationIssue?: SubscriptionStatusVerificationIssue;
 }

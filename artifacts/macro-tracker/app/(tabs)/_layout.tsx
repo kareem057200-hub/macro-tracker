@@ -9,52 +9,56 @@ import { Redirect, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { SymbolView } from 'expo-symbols';
 import { useMacro } from '@/context/MacroContext';
+import { useThemePreference } from '@/context/ThemeContext';
+import { useI18n , logicalStyle} from '@/lib/i18n';
 
-// IMPORTANT: iOS 26 uses NativeTabs for native tabs with liquid glass support.
-// NativeTabs intentionally does NOT use custom design tokens — liquid glass
-// is a system-level appearance provided by iOS and cannot be overridden.
-// Custom brand colors are applied only on the ClassicTabLayout path (older iOS / Android / web).
+// iOS 26 keeps its native liquid-glass surface, while the selected tab tint
+// follows the active app theme. Classic tabs also theme their full surface.
 function NativeTabLayout() {
+  const { t } = useI18n();
+  const colors = useColors();
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={colors.primary}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'house', selected: 'house.fill' }}
         />
-        <NativeTabs.Trigger.Label>اليوم</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tabs.today')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="search">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'magnifyingglass', selected: 'magnifyingglass' }}
         />
-        <NativeTabs.Trigger.Label>المنتجات</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tabs.products')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'calendar', selected: 'calendar' }}
         />
-        <NativeTabs.Trigger.Label>السجل</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tabs.history')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }}
         />
-        <NativeTabs.Trigger.Label>ملفك الشخصي</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tabs.profile')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="coach">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'message', selected: 'message.fill' }}
         />
-        <NativeTabs.Trigger.Label>المستشار</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tabs.coach')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
 
 function ClassicTabLayout() {
+  const { t } = useI18n();
   const colors = useColors();
   const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const { colorMode } = useThemePreference();
+  const isDark = colorMode === 'dark' || (colorMode === 'system' && colorScheme === 'dark');
   const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
 
@@ -66,25 +70,26 @@ function ClassicTabLayout() {
         headerShown: false,
         tabBarStyle: {
           position: 'absolute',
-          backgroundColor: isIOS ? 'transparent' : colors.background,
+          backgroundColor: isIOS ? 'transparent' : colors.card,
           borderTopWidth: isWeb ? 1 : 0,
           borderTopColor: colors.border,
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          ...(isWeb ? { height: 84 } : { height: 68, paddingTop: 7, paddingBottom: 7 }),
+          ...(Platform.OS === 'android' ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
             <BlurView
               intensity={100}
               tint={isDark ? 'dark' : 'light'}
-              style={StyleSheet.absoluteFill}
+              style={logicalStyle(StyleSheet.absoluteFill)}
             />
           ) : isWeb ? (
             <View
-              style={[
+              style={logicalStyle([
                 StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
+                { backgroundColor: colors.card },
+              ])}
             />
           ) : null,
       }}
@@ -92,7 +97,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'اليوم',
+          title: t('tabs.today'),
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="house" tintColor={color} size={24} />
@@ -104,7 +109,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          title: 'المنتجات',
+          title: t('tabs.products'),
           tabBarIcon: ({ color }) =>
             isIOS ? <SymbolView name="magnifyingglass" tintColor={color} size={24} /> : <Feather name="search" size={22} color={color} />,
         }}
@@ -112,7 +117,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="history"
         options={{
-          title: 'السجل',
+          title: t('tabs.history'),
           tabBarIcon: ({ color }) =>
             isIOS ? <SymbolView name="calendar" tintColor={color} size={24} /> : <Feather name="calendar" size={22} color={color} />,
         }}
@@ -120,7 +125,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'ملفك الشخصي',
+          title: t('tabs.profile'),
           tabBarIcon: ({ color }) =>
             isIOS ? <SymbolView name="person.crop.circle" tintColor={color} size={24} /> : <Feather name="user" size={22} color={color} />,
         }}
@@ -128,7 +133,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="coach"
         options={{
-          title: 'المستشار',
+          title: t('tabs.coach'),
           tabBarIcon: ({ color }) =>
             isIOS ? <SymbolView name="message" tintColor={color} size={24} /> : <Feather name="message-circle" size={22} color={color} />,
         }}
@@ -143,7 +148,7 @@ export default function TabLayout() {
   useEffect(() => { if (ready && personalProfile) startupMark('interactive'); }, [ready, personalProfile]);
   if (!ready) {
     return (
-      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+      <View style={logicalStyle([styles.loading, { backgroundColor: colors.background }])}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );

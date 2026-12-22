@@ -1,7 +1,11 @@
+'use no memo';
+import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
 import React, { type ReactNode } from 'react';
 import { Feather } from '@/components/SafeFeather';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useColors } from '@/hooks/useColors';
+import { appFont } from '@/lib/typography';
 
 export function AccountAuthShell({
   title,
@@ -12,45 +16,48 @@ export function AccountAuthShell({
   subtitle: string;
   children: ReactNode;
 }) {
+  useUiLanguage();
+  const colors = useColors();
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={logicalStyle([styles.safe, { backgroundColor: colors.background }])}>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.brand}>
-          <View style={styles.logo}>
-            <Feather name="activity" size={22} color="#FFFFFF" />
+        <View style={logicalStyle(styles.brand)}>
+          <View style={logicalStyle([styles.logo, { backgroundColor: colors.primary }])}>
+            <Feather name="activity" size={22} color={colors.primaryForeground} />
           </View>
-          <Text style={styles.brandName}>ماكروز</Text>
-          <Text style={styles.brandTag}>صحتك، بمتابعتك</Text>
+          <Text style={logicalStyle([styles.brandName, { color: colors.foreground }])}>{tx('ماكروز')}</Text>
+          <Text style={logicalStyle([styles.brandTag, { color: colors.mutedForeground }])}>{tx('صحتك، بمتابعتك')}</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+        <View style={logicalStyle([styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.foreground }])}>
+          <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{title}</Text>
+          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>{subtitle}</Text>
           {children}
         </View>
 
-        <Text style={styles.privacy}>
-          حسابك يحفظ بيانات التتبع لتستعيدها عند تغيير جهازك.
-        </Text>
+        <Text style={logicalStyle([styles.privacy, { color: colors.mutedForeground }])}>
+          {tx('حسابك يحفظ بيانات التتبع لتستعيدها عند تغيير جهازك.')}</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-export const authStyles = StyleSheet.create({
+export function authStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
   fieldGroup: { gap: 7 },
-  label: { color: '#26352B', fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  label: { color: colors.foreground, fontFamily: appFont('bold'), fontSize: 13, textAlign: 'right' },
   input: {
     minHeight: 50,
     borderWidth: 1,
-    borderColor: '#DDE4DC',
+    borderColor: colors.input,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    color: '#19271D',
+    backgroundColor: colors.card,
+    color: colors.foreground,
     paddingHorizontal: 15,
+    fontFamily: appFont('regular'),
     fontSize: 15,
   },
   button: {
@@ -58,41 +65,60 @@ export const authStyles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#227A4A',
+    backgroundColor: colors.primary,
     paddingHorizontal: 16,
   },
-  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  buttonText: { color: colors.primaryForeground, fontFamily: appFont('bold'), fontSize: 15 },
+  disabledButton: {
+    backgroundColor: colors.muted,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  disabledButtonText: { color: colors.mutedForeground },
+  guestButton: {
+    minHeight: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  guestButtonText: { color: colors.foreground, fontFamily: appFont('bold'), fontSize: 13 },
   secondaryButton: {
     minHeight: 50,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: '#DDE4DC',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row-reverse',
     gap: 9,
     paddingHorizontal: 16,
   },
-  secondaryButtonText: { color: '#26352B', fontSize: 14, fontWeight: '700' },
+  secondaryButtonText: { color: colors.foreground, fontFamily: appFont('bold'), fontSize: 14 },
   error: {
-    color: '#B42318',
-    backgroundColor: '#FFF1F0',
+    color: colors.destructive,
+    backgroundColor: colors.muted,
     borderRadius: 12,
     padding: 11,
     fontSize: 12,
     textAlign: 'right',
     lineHeight: 19,
+    fontFamily: appFont('regular'),
   },
-  helper: { color: '#718076', fontSize: 12, textAlign: 'right', lineHeight: 18 },
-  separator: { color: '#8B978E', textAlign: 'center', fontSize: 12 },
+  helper: { color: colors.mutedForeground, fontFamily: appFont('regular'), fontSize: 12, textAlign: 'right', lineHeight: 18 },
+  separator: { color: colors.mutedForeground, fontFamily: appFont('regular'), textAlign: 'center', fontSize: 12 },
   linkRow: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 5, marginTop: 4 },
-  linkText: { color: '#6D7A70', fontSize: 13 },
-  linkAction: { color: '#227A4A', fontSize: 13, fontWeight: '800' },
-});
+  linkText: { color: colors.mutedForeground, fontFamily: appFont('regular'), fontSize: 13 },
+  linkAction: { color: colors.primary, fontFamily: appFont('bold'), fontSize: 13 },
+  });
+}
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F4F6F1' },
+  safe: { flex: 1 },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -107,25 +133,23 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#227A4A',
     marginBottom: 3,
   },
-  brandName: { color: '#1B2A1F', fontSize: 22, fontWeight: '900' },
-  brandTag: { color: '#748176', fontSize: 12 },
+  brandName: { fontFamily: appFont('bold'), fontSize: 22 },
+  brandTag: { fontFamily: appFont('regular'), fontSize: 12 },
   card: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 22,
     gap: 16,
     borderWidth: 1,
-    borderColor: '#E7ECE5',
-    shadowColor: '#193522',
+    borderColor: 'transparent',
+    shadowColor: '#20231e',
     shadowOpacity: 0.06,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 9 },
     elevation: 2,
   },
-  title: { color: '#1B2A1F', fontSize: 22, fontWeight: '900', textAlign: 'right' },
-  subtitle: { color: '#748176', fontSize: 13, textAlign: 'right', lineHeight: 20 },
-  privacy: { color: '#869187', fontSize: 11, textAlign: 'center', lineHeight: 17 },
+  title: { fontFamily: appFont('bold'), fontSize: 22, textAlign: 'right' },
+  subtitle: { fontFamily: appFont('regular'), fontSize: 13, textAlign: 'right', lineHeight: 20 },
+  privacy: { fontFamily: appFont('regular'), fontSize: 11, textAlign: 'center', lineHeight: 17 },
 });

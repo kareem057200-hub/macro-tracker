@@ -38,6 +38,9 @@ export function clerkProxyMiddleware(): RequestHandler {
 
   const secretKey = process.env.CLERK_SECRET_KEY;
   if (!secretKey) {
+    console.warn(
+      "[clerkProxy] CLERK_SECRET_KEY is missing in production; proxy requests are bypassed.",
+    );
     return (_req, _res, next) => next();
   }
 
