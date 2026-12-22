@@ -21,6 +21,12 @@ import {
   createFoodConfirmationToken,
   verifyFoodConfirmationToken,
 } from "../src/lib/verified-food-confirmation-token";
+import {
+  matchStoredFoodProduct,
+  packageSizeForIdentity,
+  resolveStoredFoodProduct,
+  type StoredFoodCandidate,
+} from "../src/lib/stored-food-match";
 
 type GeminiNutrition = {
   productMatch: 'exact' | 'uncertain' | 'no_match';
@@ -117,6 +123,92 @@ const valid = {
   notes: "تقدير تقريبي؛ راجع القيم قبل الحفظ.",
   missingDetails: [],
 };
+
+const storedFood = (overrides: Partial<StoredFoodCandidate> = {}): StoredFoodCandidate => ({
+  barcode: null,
+  productName: 'U Pro Protein Milk',
+  brand: 'U Pro',
+  packageSize: '425 ml',
+  basis: '100ml',
+  calories: 87,
+  protein: 9.5,
+  carbs: 10,
+  fat: 0.05,
+  fiber: null,
+  sugar: 0,
+  sodium: null,
+  potassium: null,
+  sourceType: 'label',
+  ...overrides,
+});
+
+test('stored product matching prioritizes an exact barcode', () => {
+  const product = storedFood({ barcode: '5060811380604' });
+  const match = matchStoredFoodProduct([product], {
+    barcode: '5060811380604',
+    productName: 'A different OCR name',
+    brand: 'Different brand',
+    packageSize: '425 ml',
+  });
+  assert.deepEqual(match, { product, needsPackageReview: false });
+});
+
+test('a matching barcode does not override two known, different package sizes', () => {
+  assert.equal(matchStoredFoodProduct([
+    storedFood({ barcode: '5060811380604' }),
+  ], {
+    barcode: '5060811380604',
+    productName: 'OCR product',
+    brand: '',
+    packageSize: '320 ml',
+  }), null);
+});
+
+test('stored product matching rejects a known package-size mismatch', () => {
+  assert.equal(matchStoredFoodProduct([storedFood()], {
+    productName: 'U Pro Protein Milk 320 ml',
+    brand: 'U Pro',
+  }), null);
+});
+
+test('stored product matching fills an exact name, brand, and equivalent package size', () => {
+  const product = storedFood({ packageSize: '1 kg' });
+  const match = matchStoredFoodProduct([product], {
+    productName: 'U Pro Protein Milk 1000 g',
+    brand: 'U Pro',
+    packageSize: '1000g',
+  });
+  assert.deepEqual(match, { product, needsPackageReview: false });
+});
+
+test('stored product matching marks unknown package size for review', () => {
+  const product = storedFood();
+  const match = matchStoredFoodProduct([product], {
+    productName: 'U Pro Protein Milk',
+    brand: 'U Pro',
+  });
+  assert.deepEqual(match, { product, needsPackageReview: true });
+});
+
+test('package-size inference does not treat a protein claim as the package amount', () => {
+  assert.equal(
+    packageSizeForIdentity(undefined, 'U Pro Milk 40g protein 425 ml'),
+    '425 ml',
+  );
+});
+
+test('stored product matching refuses unknown-size variants with conflicting macros', () => {
+  const candidates = [
+    storedFood({ packageSize: '320 ml' }),
+    storedFood({ packageSize: '425 ml', carbs: 12 }),
+  ];
+  const identity = {
+    productName: 'U Pro Protein Milk',
+    brand: 'U Pro',
+  };
+  assert.equal(matchStoredFoodProduct(candidates, identity), null);
+  assert.deepEqual(resolveStoredFoodProduct(candidates, identity), { status: 'conflict' });
+});
 let server: Server;
 let url: string;
 let requestId = 0;
@@ -383,6 +475,12 @@ test('product web search uses independent queries and the package language', asy
   assert.equal(productSearchCalls.length, 1);
   assert.match(productSearchCalls[0].url, /gemini-4-hydrogen:generateContent/);
   assert.deepEqual(productSearchCalls[0].body.tools, [{ google_search: {} }]);
+  const generationConfig = productSearchCalls[0].body.generationConfig as {
+    responseJsonSchema?: { type?: string; properties?: Record<string, { type?: unknown }> };
+  };
+  assert.equal(generationConfig.responseJsonSchema?.type, 'object');
+  assert.deepEqual(generationConfig.responseJsonSchema?.properties?.calories?.type, ['number', 'null']);
+  assert.match(JSON.stringify(productSearchCalls[0].body.systemInstruction), /repeat productName, brand and packageSize exactly/);
   const headers = new Headers(productSearchCalls[0].headers);
   assert.equal(headers.get('x-goog-api-key'), 'test-gemini-key');
   assert.match(JSON.stringify(productSearchCalls[0].body), /القيم الغذائية/);

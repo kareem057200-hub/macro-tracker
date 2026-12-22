@@ -38,6 +38,7 @@ import {
   nutritionMetaForSave,
   productPhotoAnalysisPayload,
   rankProductMatches,
+  confidentProductMatch,
 } from '@/lib/manual-food-analysis';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { compressImageForUpload } from '@/lib/image-compress';
@@ -110,6 +111,7 @@ export default function ManualFoodScreen() {
   const [expandedCatalogMatches, setExpandedCatalogMatches] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [selectedCatalogFood, setSelectedCatalogFood] = useState<FoodProduct | null>(null);
+  const [catalogPackageReviewRequired, setCatalogPackageReviewRequired] = useState(false);
   const [editedAfterAnalysis, setEditedAfterAnalysis] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [accountRequired, setAccountRequired] = useState(false);
@@ -125,6 +127,7 @@ export default function ManualFoodScreen() {
   const clearCatalogSelection = () => {
     if (!selectedCatalogFood) return;
     setSelectedCatalogFood(null);
+    setCatalogPackageReviewRequired(false);
     setAnalysis(null);
   };
 
@@ -166,6 +169,7 @@ export default function ManualFoodScreen() {
     setCatalogMatches([]);
     setCatalogMessage('');
     setSelectedCatalogFood(null);
+    setCatalogPackageReviewRequired(false);
     setExpandedWebSources(false);
     setExpandedCatalogMatches(false);
     setWebLookup('idle');
@@ -187,12 +191,14 @@ export default function ManualFoodScreen() {
     setBasis(next);
   };
 
-  const chooseCatalogFood = (food: FoodProduct) => {
+  const chooseCatalogFood = (food: FoodProduct, needsPackageReview = false) => {
     if (food.nutritionBasis === 'serving') return;
     cancelPendingAnalysis();
     setSaveError('');
+    setCatalogMessage('');
     setEditedAfterAnalysis(false);
     setSelectedCatalogFood(food);
+    setCatalogPackageReviewRequired(needsPackageReview);
     setAnalysis(null);
     setName(food.name);
     setBrand(food.brand);
@@ -202,7 +208,7 @@ export default function ManualFoodScreen() {
     setFat(String(food.fat));
     setBasis(food.nutritionBasis ?? '100g');
     setReferenceAmount('100');
-    setAmount(defaultConsumedAmount(food.packageQuantity, food.nutritionBasis ?? '100g'));
+    setAmount(needsPackageReview ? '100' : defaultConsumedAmount(food.packageQuantity, food.nutritionBasis ?? '100g'));
   };
 
   const choosePhoto = async (source: 'camera' | 'library') => {
@@ -260,46 +266,73 @@ export default function ManualFoodScreen() {
     }
   };
 
-  const searchCatalogByName = async (searchName: string, searchBrand: string, token: number) => {
+  const searchCatalogByName = async (
+    searchName: string,
+    searchBrand: string,
+    token: number,
+    identity: { barcode?: string; packageSize?: string } = {},
+  ): Promise<{ food: FoodProduct; needsPackageReview: boolean } | null> => {
     const queries = buildProductSearchQueries(searchName, searchBrand);
     if (queries.length === 0) {
       setCatalogMessage(tx('اكتب اسم المنتج أو العلامة للبحث في المكتبة.'));
-      return;
+      return null;
     }
 
     setCatalogSearching(true);
     setCatalogMessage('');
     setCatalogMatches([]);
     try {
-      const searches = await Promise.allSettled(
-        queries.flatMap((query) => [
+      const searches = await Promise.allSettled([
+        ...queries.flatMap((query) => [
           searchFoods(query, 1, 'saudi'),
           searchFoods(query, 1, 'global'),
         ]),
-      );
-      if (!gateRef.current.isCurrent(token)) return;
+        ...(identity.barcode
+          ? [searchFoods(identity.barcode, 1, 'saudi'), searchFoods(identity.barcode, 1, 'global')]
+          : []),
+      ]);
+      if (!gateRef.current.isCurrent(token)) return null;
       const successfulSearches = searches.filter((result) => result.status === 'fulfilled');
       const foundProducts = searches.flatMap((result) =>
         result.status === 'fulfilled' ? result.value.foods : [],
       );
-      const completeProducts = rankProductMatches(
-        foundProducts.filter(
-          (food): food is FoodProduct => isCompleteFood(food) && food.nutritionBasis !== 'serving',
-        ),
+      const sourceProducts = foundProducts.filter(
+        (food): food is FoodProduct => isCompleteFood(food) && food.nutritionBasis !== 'serving',
+      );
+      const rankedProducts = rankProductMatches(
+        sourceProducts,
         searchName,
         searchBrand,
-      ).slice(0, 6);
-      setCatalogMatches(completeProducts);
+      );
+      const exactBarcode = identity.barcode
+        ? sourceProducts.filter((food) => food.barcode?.replace(/\D/g, '') === identity.barcode?.replace(/\D/g, ''))
+        : [];
+      const productKeys = new Set<string>();
+      const completeProducts = [...exactBarcode, ...rankedProducts].filter((food) => {
+        const key = food.barcode || food.id;
+        if (productKeys.has(key)) return false;
+        productKeys.add(key);
+        return true;
+      });
+      setCatalogMatches(completeProducts.slice(0, 6));
       setExpandedCatalogMatches(false);
-      cacheProductResults(completeProducts);
+      cacheProductResults(completeProducts.slice(0, 6));
+      const match = confidentProductMatch(completeProducts, {
+        name: searchName,
+        brand: searchBrand,
+        barcode: identity.barcode,
+        packageSize: identity.packageSize,
+      });
       setCatalogMessage(successfulSearches.length === 0
         ? tx('تعذر الاتصال بمصادر المنتجات. تحقق من الإنترنت وحاول مرة أخرى.')
         : completeProducts.length > 0
           ? tx('وجدنا منتجات قريبة؛ طابق الاسم والعلامة والحجم قبل اختيارها.')
           : tx('لم نجد تطابقًا موثوقًا. أعد تصوير الاسم أو الملصق بوضوح.'));
+      return match;
     } catch {
-      if (!gateRef.current.isCurrent(token)) return;
+      if (!gateRef.current.isCurrent(token)) return null;
       setCatalogMessage(tx('تعذر الاتصال بمصادر المنتجات. تحقق من الإنترنت وحاول مرة أخرى.'));
+      return null;
     } finally {
       if (gateRef.current.isCurrent(token)) setCatalogSearching(false);
     }
@@ -324,6 +357,7 @@ export default function ManualFoodScreen() {
       setCatalogMatches([]);
       setCatalogMessage('');
       setSelectedCatalogFood(null);
+      setCatalogPackageReviewRequired(false);
       setExpandedWebSources(false);
       setExpandedCatalogMatches(false);
       const result = await analyzeMutation.mutateAsync({
@@ -356,10 +390,19 @@ export default function ManualFoodScreen() {
         && next.name.trim()
         && (result.status !== 'ready' || result.sourceType === 'unknown')
       ) {
-        await Promise.all([
-          searchCatalogByName(next.name, next.brand, token),
+        const [catalogMatch, foundOnWeb] = await Promise.all([
+          searchCatalogByName(next.name, next.brand, token, {
+            barcode: typeof params.barcode === 'string' ? params.barcode : undefined,
+            packageSize: result.packageSize || (typeof params.packageSize === 'string' ? params.packageSize : undefined),
+          }),
           lookupProductOnWeb(next.name, next.brand, token),
         ]);
+        if (!foundOnWeb && catalogMatch && gateRef.current.isCurrent(token)) {
+          chooseCatalogFood(catalogMatch.food, catalogMatch.needsPackageReview);
+          setCatalogMessage(catalogMatch.needsPackageReview
+            ? ''
+            : tx('عبّينا القيم من مكتبة المنتجات؛ راجعها قبل الحفظ.'));
+        }
       }
     } catch (error) {
       if (!gateRef.current.isCurrent(token)) return;
@@ -369,7 +412,7 @@ export default function ManualFoodScreen() {
     }
   };
 
-  const lookupProductOnWeb = async (searchName: string, searchBrand: string, token: number) => {
+  const lookupProductOnWeb = async (searchName: string, searchBrand: string, token: number): Promise<boolean> => {
     setWebLookup('searching');
     setWebLookupMessage('');
     try {
@@ -384,7 +427,7 @@ export default function ManualFoodScreen() {
           identificationOnly: true,
         },
       });
-      if (!gateRef.current.isCurrent(token)) return;
+      if (!gateRef.current.isCurrent(token)) return false;
       if (result.status === 'ready' && (result.sourceType === 'web' || result.sourceType === 'label')) {
         const values = fieldsFromAnalysis(result, { name: searchName, brand: searchBrand, calories: '', protein: '', carbs: '', fat: '', basis: '100g' });
         setAnalysis(result);
@@ -397,17 +440,19 @@ export default function ManualFoodScreen() {
         setFat(values.fat);
         setWebLookup('found');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        return;
+        return true;
       }
       // Not verified: say so plainly and keep the sources so the user can check them.
       setAnalysis((previous) => previous
         ? { ...previous, notes: result.notes, webSources: result.webSources, missingDetails: result.missingDetails }
         : result);
       setWebLookup('notFound');
+      return false;
     } catch (error) {
-      if (!gateRef.current.isCurrent(token)) return;
+      if (!gateRef.current.isCurrent(token)) return false;
       setWebLookupMessage(readAiError(error));
       setWebLookup('error');
+      return false;
     }
   };
 
@@ -859,7 +904,9 @@ export default function ManualFoodScreen() {
           ) : null}
           {selectedCatalogFood ? (
             <Text style={logicalStyle([styles.analysisNote, { color: colors.primary }])}>
-              {selectedCatalogFood.packageQuantity
+              {catalogPackageReviewRequired
+                ? tx('تأكد من حجم العبوة')
+                : selectedCatalogFood.packageQuantity
                 ? tx('تم اختيار بيانات المكتبة. عُبئت كمية العبوة إن أمكن؛ عدّلها إذا أكلت جزءًا منها.')
                 : tx('تم اختيار بيانات المكتبة. لم يتضح وزن العبوة؛ أدخل الكمية التي أكلتها قبل الحفظ.')}</Text>
           ) : null}

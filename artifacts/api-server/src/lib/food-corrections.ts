@@ -1,6 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import { db, foodCorrectionsTable, verifiedFoodProductsTable, type FoodCorrectionValues } from '@workspace/db';
+import {
+  matchStoredFoodProduct,
+  resolveStoredFoodProduct,
+  type StoredFoodCandidate,
+  type StoredFoodIdentity,
+  type StoredFoodMatch,
+  type StoredFoodMatchResolution,
+} from './stored-food-match';
 import {
   makeVerifiedProductKey,
   normalizeIdentityPart,
@@ -31,22 +39,38 @@ export async function queueCorrection(
   });
 }
 
-/** Returns only admin-approved corrections matching the exact product identity. */
-export async function findApprovedCorrection(input: VerifiedFoodProductInput) {
+/** Returns only admin-approved corrections that obey the same package matching rules. */
+export async function findApprovedCorrection(
+  input: VerifiedFoodProductInput,
+): Promise<StoredFoodMatch<StoredFoodCandidate> | null> {
   const barcode = normalizeProductBarcode(input.barcode);
-  const key = correctionKey(input);
-  const where = barcode
-    ? or(eq(verifiedFoodProductsTable.barcode, barcode), eq(verifiedFoodProductsTable.normalizedKey, key))
-    : eq(verifiedFoodProductsTable.normalizedKey, key);
-  const [row] = await db.select().from(verifiedFoodProductsTable).where(and(
+  if (barcode) {
+    const barcodeRows = await db.select().from(verifiedFoodProductsTable).where(and(
+      eq(verifiedFoodProductsTable.sourceType, 'admin'),
+      eq(verifiedFoodProductsTable.barcode, barcode),
+    ));
+    return matchStoredFoodProduct(barcodeRows, input);
+  }
+  if (!input.brand.trim()) return null;
+  const brandRows = await db.select().from(verifiedFoodProductsTable).where(and(
     eq(verifiedFoodProductsTable.sourceType, 'admin'),
-    where,
-  )).limit(1);
-  if (!row) return null;
-  const sameName = normalizeIdentityPart(row.productName) === normalizeIdentityPart(input.productName);
-  const sameBrand = normalizeIdentityPart(row.brand) === normalizeIdentityPart(input.brand);
-  if (!sameName || !sameBrand || (barcode && row.barcode !== barcode)) return null;
-  return row;
+    sql`lower(${verifiedFoodProductsTable.brand}) = lower(${input.brand.trim()})`,
+  ));
+  return matchStoredFoodProduct(brandRows, input);
+}
+
+/** Finds previously confirmed values without crossing package sizes or conflicting variants. */
+export async function findStoredProduct(input: StoredFoodIdentity): Promise<StoredFoodMatchResolution> {
+  const barcode = normalizeProductBarcode(input.barcode);
+  if (barcode) {
+    const barcodeRows = await db.select().from(verifiedFoodProductsTable)
+      .where(eq(verifiedFoodProductsTable.barcode, barcode));
+    return resolveStoredFoodProduct(barcodeRows, input);
+  }
+  if (!input.brand.trim()) return { status: 'no_match' };
+  const brandRows = await db.select().from(verifiedFoodProductsTable)
+    .where(sql`lower(${verifiedFoodProductsTable.brand}) = lower(${input.brand.trim()})`);
+  return resolveStoredFoodProduct(brandRows, input);
 }
 
 /** Approves once and replaces any stored version of this exact product atomically. */

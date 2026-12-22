@@ -75,7 +75,14 @@ router.get('/food-corrections/approved', async (req, res): Promise<void> => {
     barcode: parsed.data.barcode,
   });
   res.json(GetApprovedFoodCorrectionResponse.parse(
-    row ? { calories: row.calories, protein: row.protein, carbs: row.carbs, fat: row.fat } : null,
+    row && !row.needsPackageReview
+      ? {
+          calories: row.product.calories,
+          protein: row.product.protein,
+          carbs: row.product.carbs,
+          fat: row.product.fat,
+        }
+      : null,
   ));
 });
 

@@ -2578,5 +2578,7 @@
  "تعذر الإرسال. راجع القيم وحاول مرة أخرى.": "Could not send. Check the values and try again.",
  "وصلنا تصحيحك وبنراجعه.": "Correction received; it will be reviewed.",
  "سجّل الدخول لإرسال التصحيح.": "Sign in to submit a correction.",
- "أرسل التصحيح": "Submit correction"
+ "أرسل التصحيح": "Submit correction",
+ "تأكد من حجم العبوة": "Check the package size",
+ "عبّينا القيم من مكتبة المنتجات؛ راجعها قبل الحفظ.": "Values were filled from the product library. Review them before saving."
 }

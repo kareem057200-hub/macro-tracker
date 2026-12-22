@@ -23,7 +23,8 @@ import {
   makeVerifiedProductKey,
   saveVerifiedFoodProduct,
 } from '../lib/verified-food-products';
-import { findApprovedCorrection, queueCorrection } from '../lib/food-corrections';
+import { findApprovedCorrection, findStoredProduct, queueCorrection } from '../lib/food-corrections';
+import { packageSizeForIdentity } from '../lib/stored-food-match';
 import {
   createFoodConfirmationToken,
   verifyFoodConfirmationToken,
@@ -78,12 +79,15 @@ async function searchProductNutritionFromWeb(
   productName?: string;
   brand?: string;
   packageSize?: string;
+  needsPackageReview?: boolean;
+  blockedByConflict?: boolean;
 }> {
+  const requestedPackageSize = packageSizeForIdentity(identity.packageSize, productName);
   const cached = await findVerifiedFoodProduct({
     productName,
     brand,
     barcode: identity.barcode,
-    packageSize: identity.packageSize,
+    packageSize: requestedPackageSize,
   });
   if (cached) {
     const sourceUrl = cached.sourceUrl ?? undefined;
@@ -119,9 +123,61 @@ async function searchProductNutritionFromWeb(
     };
   }
 
+  const storedMatch = await findStoredProduct({
+    productName,
+    brand,
+    barcode: identity.barcode,
+    packageSize: requestedPackageSize,
+  });
+  if (storedMatch.status === 'conflict') {
+    return {
+      sources: [],
+      nutrition: null,
+      productName,
+      brand,
+      blockedByConflict: true,
+    };
+  }
+  if (storedMatch.status === 'match') {
+    const stored = storedMatch.product;
+    const packageSize = storedMatch.needsPackageReview ? undefined : stored.packageSize ?? undefined;
+    const sourceUrl = stored.sourceUrl ?? undefined;
+    const snippet = storedMatch.needsPackageReview
+      ? language === 'en'
+        ? `A saved match is for ${stored.packageSize || 'an unspecified package'}; check the package size before use.`
+        : `التطابق المحفوظ لعبوة ${stored.packageSize || 'غير محددة'}؛ تأكد من حجم العبوة.`
+      : language === 'en'
+        ? 'Previously saved after a user confirmed the exact product and package.'
+        : 'حُفظت سابقًا بعد تأكيد مستخدم للمنتج والعبوة المطابقين.';
+    return {
+      sources: sourceUrl
+        ? [{ title: stored.sourceId || stored.productName, url: sourceUrl, snippet }]
+        : [],
+      productName: stored.productName,
+      brand: stored.brand,
+      packageSize,
+      needsPackageReview: storedMatch.needsPackageReview,
+      nutrition: {
+        sourceId: stored.sourceId || stored.productName,
+        sourceUrl,
+        sourceType: stored.sourceType === 'label' ? 'label' : 'web',
+        packageSize,
+        basis: stored.basis === '100ml' ? '100ml' : '100g',
+        calories: stored.calories,
+        protein: stored.protein,
+        carbs: stored.carbs,
+        fat: stored.fat,
+        fiber: stored.fiber,
+        sugar: stored.sugar,
+        sodium: stored.sodium,
+        potassium: stored.potassium,
+      },
+    };
+  }
+
   const result = await searchProductWithGemini(productName, brand, language, {
     barcode: identity.barcode,
-    packageSize: identity.packageSize,
+    packageSize: requestedPackageSize,
     signal,
   });
   await recordAiUsage(req, {
@@ -179,9 +235,36 @@ function productWebAnalysisResponse(
 ) {
   const english = language === 'en';
   const nutrition = web.nutrition;
-  const resolvedPackageSize = nutrition?.packageSize || web.packageSize || packageSize;
+  const resolvedPackageSize = web.needsPackageReview
+    ? packageSize
+    : nutrition?.packageSize || web.packageSize || packageSize;
   const complete = nutrition ? hasCoreNutrition(nutrition) : false;
-  const missingCoreValues = nutrition
+  const baseNotes = web.blockedByConflict
+    ? english
+      ? 'Saved variants for this name and brand have conflicting nutrition values. Confirm the package size or barcode; no values were filled.'
+      : 'توجد قيم غذائية متعارضة لأحجام مختلفة من هذا الاسم والعلامة. تأكد من حجم العبوة أو امسح الباركود؛ لم نعبّئ أي قيم.'
+    : !productName
+    ? english
+      ? 'The product name is not clear enough. Take a clearer front photo or scan its barcode.'
+      : 'اسم المنتج غير واضح بما يكفي. التقط صورة أوضح للواجهة أو امسح الباركود.'
+    : nutrition?.sourceType === 'label'
+      ? english
+        ? 'These values came from a nutrition label saved after a user confirmed this exact product.'
+        : 'هذه القيم من ملصق تغذية حُفظ بعد تأكيد مستخدم لهذا المنتج نفسه.'
+      : nutrition
+        ? english
+          ? 'These values came from a matching web source. Review the product, flavor, serving basis, and linked source before saving.'
+          : 'استخرجنا هذه القيم من مصدر ويب مطابق. راجع اسم المنتج والنكهة وأساس الحصة والرابط قبل الحفظ.'
+        : web.sources.length > 0
+          ? english
+            ? `We found web pages about "${productName}", but none had matching, verifiable calories. We will not guess the numbers: review the links, photograph the nutrition label, or scan the barcode.`
+            : `وجدنا صفحات عن «${productName}» لكن ما فيها سعرات مطابقة يمكن التحقق منها. لن نخمّن الأرقام: راجع الروابط، أو صوّر ملصق التغذية، أو امسح الباركود.`
+          : english
+            ? `We searched the web for "${productName}" and could not find reliable calories for it. We will not guess the numbers: choose a matching product, photograph the nutrition label, or scan the barcode.`
+            : `بحثنا في الإنترنت عن «${productName}» وما حصلنا سعرات موثوقة له. لن نخمّن الأرقام: اختر منتجًا مطابقًا، أو صوّر ملصق التغذية، أو امسح الباركود.`;
+  const missingCoreValues = web.blockedByConflict
+    ? [english ? 'Confirm the exact package size or scan the barcode' : 'تأكد من حجم العبوة أو امسح الباركود']
+    : nutrition
     ? [
         ...(nutrition.calories === null ? [english ? 'Calories' : 'السعرات'] : []),
         ...(nutrition.protein === null ? [english ? 'Protein' : 'البروتين'] : []),
@@ -209,27 +292,11 @@ function productWebAnalysisResponse(
     sourceId: nutrition?.sourceId,
     sourceUrl: nutrition?.sourceUrl,
     webSources: web.sources,
-    notes: !productName
-      ? english
-        ? 'The product name is not clear enough. Take a clearer front photo or scan its barcode.'
-        : 'اسم المنتج غير واضح بما يكفي. التقط صورة أوضح للواجهة أو امسح الباركود.'
-      : nutrition?.sourceType === 'label'
-        ? english
-          ? 'These values came from a nutrition label saved after a user confirmed this exact product.'
-          : 'هذه القيم من ملصق تغذية حُفظ بعد تأكيد مستخدم لهذا المنتج نفسه.'
-        : nutrition
-        ? english
-          ? 'These values came from a matching web source. Review the product, flavor, serving basis, and linked source before saving.'
-          : 'استخرجنا هذه القيم من مصدر ويب مطابق. راجع اسم المنتج والنكهة وأساس الحصة والرابط قبل الحفظ.'
-        : web.sources.length > 0
-          ? english
-            ? `We found web pages about "${productName}", but none had matching, verifiable calories. We will not guess the numbers: review the links, photograph the nutrition label, or scan the barcode.`
-            : `وجدنا صفحات عن «${productName}» لكن ما فيها سعرات مطابقة يمكن التحقق منها. لن نخمّن الأرقام: راجع الروابط، أو صوّر ملصق التغذية، أو امسح الباركود.`
-          : english
-            ? `We searched the web for "${productName}" and could not find reliable calories for it. We will not guess the numbers: choose a matching product, photograph the nutrition label, or scan the barcode.`
-            : `بحثنا في الإنترنت عن «${productName}» وما حصلنا سعرات موثوقة له. لن نخمّن الأرقام: اختر منتجًا مطابقًا، أو صوّر ملصق التغذية، أو امسح الباركود.`,
+    notes: web.needsPackageReview
+      ? `${baseNotes} ${english ? 'Check the package size before saving.' : 'تأكد من حجم العبوة قبل الحفظ.'}`
+      : baseNotes,
     missingDetails: complete ? [] : missingCoreValues,
-    ...(nutrition && complete && (nutrition.sourceType === 'label' || nutrition.sourceType === 'web')
+    ...(nutrition && complete && !web.needsPackageReview && (nutrition.sourceType === 'label' || nutrition.sourceType === 'web')
       ? {
           confirmationToken: tokenForNutrition({
             productName: web.productName ?? productName,
@@ -455,14 +522,20 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           const approved = await findApprovedCorrection({
             productName: result.productName,
             brand: result.brand,
+            barcode,
+            packageSize: packageSize?.trim() || undefined,
           }).catch(() => null);
           if (approved) {
+            const corrected = approved.product;
             Object.assign(result, {
-              calories: approved.calories,
-              protein: approved.protein,
-              carbs: approved.carbs,
-              fat: approved.fat,
+              calories: corrected.calories,
+              protein: corrected.protein,
+              carbs: corrected.carbs,
+              fat: corrected.fat,
             });
+            if (approved.needsPackageReview) {
+              result.notes = `${result.notes} ${requestLanguage(req) === 'en' ? 'Check the package size before saving.' : 'تأكد من حجم العبوة قبل الحفظ.'}`.slice(0, 500);
+            }
           }
         }
         const usedIndependentAiEstimate = /تقديرين مستقلين|التقديران المستقلان|two independent (?:chatgpt )?estimates/i.test(result?.notes ?? '');
@@ -586,7 +659,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
             barcode,
             packageSize: searchPackageSize,
           })
-        : { sources: [], nutrition: null };
+        : { sources: [], nutrition: null, blockedByConflict: false, needsPackageReview: false };
       const response = productWebAnalysisResponse(
         web.productName ?? searchName,
         web.brand ?? searchBrand,
@@ -688,7 +761,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
         packageSize: packageSize?.trim() || result.packageSize?.trim(),
       }).catch((error: unknown) => {
         req.log.warn({ category: error instanceof Error ? error.name : 'product-search' }, 'Web lookup failed; keeping the photo reading');
-        return { sources: [], nutrition: null };
+        return { sources: [], nutrition: null, needsPackageReview: false, blockedByConflict: false };
       });
       if (result.sourceType === 'label') {
         res.json({
@@ -734,7 +807,7 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           sourceId: nutrition.sourceId,
           sourceUrl: nutrition.sourceUrl,
           webSources: web.sources,
-          ...(complete
+          ...(complete && !web.needsPackageReview
             ? {
                 confirmationToken: tokenForNutrition({
                   productName: result.productName,
@@ -745,14 +818,36 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
                 }),
               }
             : {}),
-          notes: nutrition.sourceType === 'label'
+        notes: `${nutrition.sourceType === 'label'
             ? english
               ? 'Values came from a label previously confirmed for this exact product. Review them before saving.'
               : 'القيم من ملصق سبق تأكيده لهذا المنتج نفسه. راجعها قبل الحفظ.'
             : english
               ? 'Values were extracted from a matching web source. Review the product, flavor, serving basis, and link before saving.'
-              : 'استخرجنا القيم من مصدر ويب مطابق. راجع اسم المنتج والنكهة وأساس الحصة والرابط قبل الحفظ.',
+            : 'استخرجنا القيم من مصدر ويب مطابق. راجع اسم المنتج والنكهة وأساس الحصة والرابط قبل الحفظ.'}${web.needsPackageReview ? ` ${english ? 'Check the package size before saving.' : 'تأكد من حجم العبوة قبل الحفظ.'}` : ''}`,
           missingDetails,
+        });
+        return;
+      }
+
+      if (web.blockedByConflict) {
+        res.json({
+          ...result,
+          status: 'needs_details',
+          calories: null,
+          protein: null,
+          carbs: null,
+          fat: null,
+          fiber: null,
+          sugar: null,
+          sodium: null,
+          potassium: null,
+          sourceType: 'unknown',
+          confirmationToken: undefined,
+          notes: english
+            ? 'Saved package variants have conflicting nutrition. Confirm the exact package or scan its barcode.'
+            : 'توجد قيم متعارضة لأحجام العبوة. تأكد من الحجم أو امسح الباركود.',
+          missingDetails: [english ? 'Confirm the package size or barcode' : 'تأكد من حجم العبوة أو امسح الباركود'],
         });
         return;
       }

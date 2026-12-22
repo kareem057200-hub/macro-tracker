@@ -108,6 +108,156 @@ export function rankProductMatches<T extends { id: string; barcode?: string; nam
     .sort((a, b) => score(b) - score(a));
 }
 
+export type ConfidentProductMatch<T> = {
+  food: T;
+  needsPackageReview: boolean;
+};
+
+type MatchableFood = {
+  barcode?: string;
+  name: string;
+  brand: string;
+  packageQuantity?: string;
+  nutritionBasis?: NutritionBasis | 'serving';
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number | null;
+  sugar?: number | null;
+  sodium?: number | null;
+  potassium?: number | null;
+};
+
+function matchWords(value: string, omitPackageSize = false) {
+  let text = value
+    .replace(/[٠-٩۰-۹]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10))
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+  if (omitPackageSize) {
+    text = text.replace(/\d+(?:[.,]\d+)?\s*(?:fl\s*oz|fluid\s*ounces?|كيلوجرام|كيلوغرام|كيلو|كغ|kg|kgs?|lbs?|pounds?|ounces?|oz|grams?|gram|gr|g|جم|جرام|غرام|غ|lit(?:er|re)s?|l|ml|cl|ملل|مل|مليلتر|لتر)(?!\s*(?:protein|بروتين|carb|كارب|carbohydrate|sugar|سكر|fat|دهون|fiber|fibre|الياف|صوديوم|sodium|calories?|سعرات))/gi, ' ');
+  }
+  return text.toLocaleLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .sort();
+}
+
+function packageSizeForMatch(value: string | undefined, productName: string) {
+  const explicit = value?.trim();
+  const digits = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+  const normalized = (explicit || productName)
+    .replace(/[٠-٩۰-۹]/g, (digit) => String(digits.indexOf(digit) % 10))
+    .replace(/[٫،]/g, '.');
+  const match = normalized.match(
+    /(\d+(?:[.,٫]\d+)?)\s*(fl\s*oz|fluid\s*ounces?|كيلوجرام|كيلوغرام|كيلو|كغ|kg|kgs?|lbs?|pounds?|ounces?|oz|grams?|gram|gr|g|جم|جرام|غرام|غ|lit(?:er|re)s?|l|ml|cl|ملل|مل|مليلتر|لتر)(?!\s*(?:protein|بروتين|carb|كارب|carbohydrate|sugar|سكر|fat|دهون|fiber|fibre|الياف|صوديوم|sodium|calories?|سعرات))/i,
+  );
+  if (!match) return null;
+  const amount = Number(match[1].replace(/[٫,]/g, '.'));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const unit = match[2].toLocaleLowerCase();
+  if (/^(?:كيلوجرام|كيلوغرام|كيلو|كغ)$/.test(unit)) return { amount: amount * 1000, unit: 'g' };
+  if (/^(?:جم|جرام|غرام|غ|gram|grams?)$/.test(unit)) return { amount, unit: 'g' };
+  if (/^(?:ملل|مل|مليلتر)$/.test(unit)) return { amount, unit: 'ml' };
+  if (/^(?:l|liter|litre|liters|litres|لتر)$/.test(unit)) return { amount: amount * 1000, unit: 'ml' };
+  if (unit === 'cl') return { amount: amount * 10, unit: 'ml' };
+  if (/^(?:ml)$/.test(unit)) return { amount, unit: 'ml' };
+  if (/^(?:fl\s*oz|fluid\s*ounces?)$/.test(unit)) return { amount: amount * 29.5735295625, unit: 'ml' };
+  if (/^(?:lb|lbs|pound|pounds)$/.test(unit)) return { amount: amount * 453.59237, unit: 'g' };
+  if (/^(?:oz|ounce|ounces)$/.test(unit)) return { amount: amount * 28.349523125, unit: 'g' };
+  const parsed = { amount: amount * (/^(?:kg|kgs?)$/.test(unit) ? 1000 : 1), unit: 'g' as const };
+  return parsed.amount <= 10_000 ? parsed : null;
+}
+
+function productValuesConflict<T extends MatchableFood>(foods: T[]) {
+  const keys = ['calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodium', 'potassium'] as const;
+  return foods.some((food, index) => index > 0 && (
+    (food.nutritionBasis ?? '100g') !== (foods[0]?.nutritionBasis ?? '100g')
+    || foods.slice(0, index).some((other) => keys.some((key) => {
+      const current = food[key];
+      const previous = other[key];
+      return typeof current === 'number' && typeof previous === 'number' && Math.abs(current - previous) > 0.01;
+    }))
+  ));
+}
+
+function preferredFood<T extends MatchableFood>(foods: T[]) {
+  const rank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  return [...foods].sort((first, second) =>
+    (rank[(first as T & { nutritionConfidence?: string }).nutritionConfidence ?? 'medium'] ?? 3)
+    - (rank[(second as T & { nutritionConfidence?: string }).nutritionConfidence ?? 'medium'] ?? 3),
+  )[0] ?? null;
+}
+
+/** Barcode first; otherwise require name + brand, and guard unknown package sizes against conflicts. */
+export function confidentProductMatch<T extends MatchableFood>(
+  foods: T[],
+  identity: { name: string; brand: string; barcode?: string; packageSize?: string },
+): ConfidentProductMatch<T> | null {
+  const barcode = identity.barcode?.replace(/\D/g, '') ?? '';
+  if (barcode) {
+    const barcodeMatches = foods.filter((food) => food.barcode?.replace(/\D/g, '') === barcode);
+    if (barcodeMatches.length) {
+      if (productValuesConflict(barcodeMatches)) return null;
+      const requestedSize = packageSizeForMatch(identity.packageSize, identity.name);
+      const compatible = barcodeMatches.filter((food) => {
+        const storedSize = packageSizeForMatch(food.packageQuantity, food.name);
+        return !(requestedSize && storedSize
+          && (requestedSize.unit !== storedSize.unit || Math.abs(requestedSize.amount - storedSize.amount) > 0.01));
+      });
+      if (!compatible.length) return null;
+      const exactSize = requestedSize ? compatible.filter((food) => {
+        const storedSize = packageSizeForMatch(food.packageQuantity, food.name);
+        return storedSize && requestedSize.unit === storedSize.unit
+          && Math.abs(requestedSize.amount - storedSize.amount) <= 0.01;
+      }) : [];
+      const food = preferredFood(exactSize.length ? exactSize : compatible);
+      return food ? { food, needsPackageReview: exactSize.length === 0 } : null;
+    }
+  }
+
+  const wantedName = matchWords(identity.name, true);
+  const wantedBrand = matchWords(identity.brand);
+  if (!wantedName.length || !wantedBrand.length) return null;
+  const named = foods.filter((food) => {
+    const foodName = matchWords(food.name, true);
+    const foodBrand = matchWords(food.brand);
+    return wantedName.length === foodName.length
+      && wantedName.every((word, index) => word === foodName[index])
+      && wantedBrand.every((word) => foodBrand.includes(word));
+  });
+  if (!named.length) return null;
+
+  const requestedSize = packageSizeForMatch(identity.packageSize, identity.name);
+  const compatible = named.filter((food) => {
+    const storedSize = packageSizeForMatch(food.packageQuantity, food.name);
+    return !(requestedSize && storedSize
+      && (requestedSize.unit !== storedSize.unit || Math.abs(requestedSize.amount - storedSize.amount) > 0.01));
+  });
+  if (!compatible.length) return null;
+
+  const exactSize = requestedSize ? compatible.filter((food) => {
+    const storedSize = packageSizeForMatch(food.packageQuantity, food.name);
+    return storedSize && requestedSize.unit === storedSize.unit
+      && Math.abs(requestedSize.amount - storedSize.amount) <= 0.01;
+  }) : [];
+  if (exactSize.length) {
+    if (productValuesConflict(exactSize)) return null;
+    const food = preferredFood(exactSize);
+    return food ? { food, needsPackageReview: false } : null;
+  }
+
+  const unknownSize = compatible.filter((food) =>
+    !requestedSize || !packageSizeForMatch(food.packageQuantity, food.name),
+  );
+  if (!unknownSize.length || productValuesConflict(unknownSize)) return null;
+  const food = preferredFood(unknownSize);
+  return food ? { food, needsPackageReview: true } : null;
+}
+
 const numberField = (value: number | null | undefined, usable: boolean) =>
   usable && typeof value === 'number' && Number.isFinite(value) && value >= 0 ? String(value) : '';
 

@@ -1,6 +1,7 @@
 - [Food database licensing](food-database-licensing.md) — Confirm reuse and compatibility terms before combining another food catalog with Open Food Facts.
 - [Product photo catalog search](product-photo-search.md) — Search shorter brand and product phrases; one long combined query can miss products that are in Open Food Facts.
 - [Nutrition recommendations](nutrition-recommendations.md) — Use sourced or user-recorded nutrition only; keep confidence visible and don't invent macros.
+- [Product identity matching](product-identity-matching.md) — Respect barcode, exact package size, and variant conflicts; unknown sizes require a warning and user review.
 - [Locale-safe nutrition responses](locale-safe-nutrition.md) — Localize authored nutrition text only; preserve food names, source IDs and numeric values, and partition text caches by locale.
 - [Native media permissions](native-media-permissions.md) — Media plugins share Android microphone permission; disabling it in the image picker can block voice recording.
 - [Expo push testing](expo-push-prerequisites.md) — A web preview is not proof of push delivery; test with a configured, installed Expo build.

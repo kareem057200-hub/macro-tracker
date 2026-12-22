@@ -71,9 +71,20 @@ function rowId(key: string) {
 export async function findVerifiedFoodProduct(
   input: VerifiedFoodProductInput,
 ): Promise<VerifiedFoodProductRow | null> {
-  const clauses = [];
   const barcode = normalizeProductBarcode(input.barcode);
-  if (barcode) clauses.push(eq(verifiedFoodProductsTable.barcode, barcode));
+  if (barcode) {
+    const barcodeMatches = await db.select().from(verifiedFoodProductsTable)
+      .where(eq(verifiedFoodProductsTable.barcode, barcode))
+      .limit(2);
+    const row = barcodeMatches.length === 1 ? barcodeMatches[0] : null;
+    if (!row) return null;
+    const expectedPackage = normalizePackageSize(input.packageSize ?? '');
+    const storedPackage = normalizePackageSize(row.packageSize ?? '');
+    if (!expectedPackage || !storedPackage || expectedPackage !== storedPackage) return null;
+    return row;
+  }
+
+  const clauses = [];
   const key = makeVerifiedProductKey(input);
   if (key) clauses.push(eq(verifiedFoodProductsTable.normalizedKey, key));
   const fallbackKey = makeVerifiedProductFallbackKey(input);
@@ -88,16 +99,10 @@ export async function findVerifiedFoodProduct(
   if (!row) return null;
 
   const expectedName = normalizeIdentityPart(input.productName);
-  const expectedBrand = normalizeIdentityPart(input.brand);
   const expectedPackage = normalizePackageSize(input.packageSize ?? '');
   const exactName = !expectedName || normalizeIdentityPart(row.productName) === expectedName;
-  const exactBrand = !expectedBrand || normalizeIdentityPart(row.brand) === expectedBrand;
   const exactPackage = !expectedPackage || normalizePackageSize(row.packageSize ?? '') === expectedPackage;
-  if (barcode && row.barcode === barcode) {
-    if (!exactName || !exactBrand || (expectedPackage && !exactPackage)) return null;
-  } else if (!key || row.normalizedKey !== key) {
-    return null;
-  }
+  if (!key || row.normalizedKey !== key || !exactName || !exactPackage) return null;
   return row;
 }
 
