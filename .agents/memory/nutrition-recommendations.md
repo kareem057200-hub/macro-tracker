@@ -32,3 +32,10 @@ When a meal photo clearly shows a nutrition label, copy its readable core values
 **Why:** The user expects to log food without supplying grams and showed package-label values that should take precedence over a generic visual estimate.
 
 **How to apply:** Treat visible label values as sourced from the user's image, not as generated nutrition; mark visually estimated serving amounts as low confidence and keep review-before-save.
+
+
+For packaged and restaurant food data, preserve the source's serving basis: per portion, entire package, or whole meal. Convert to per-100 g/ml only when the exact serving weight or package volume is known; restaurant macros must describe the entire listed meal, not an assumed 100 g.
+
+**Why:** The owner clarified that some packaged-food values describe one serving while others describe the full package, and restaurant entries should represent the complete meal.
+
+**How to apply:** Verify each label's basis and serving quantity before storing or scaling values. Never infer missing macros or treat a package total as a per-100 value; leave the entry incomplete or omit it until the source is verified.
