@@ -3,7 +3,7 @@ import { tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@
 import { Feather } from '@/components/SafeFeather';
 import { AppText as Text } from '@/components/AppTypography';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
 import { MacroDistributionCard } from '@/components/MacroDistributionCard';
@@ -21,6 +21,7 @@ export default function HistoryScreen() {
   const { entries } = useMacro();
   const { isFavorite, toggleFavorite } = useFavorites();
   const dayKeys = [...new Set(entries.map((entry) => entry.date))].sort((a, b) => b.localeCompare(a));
+  const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({});
 
   return (
     <Page>
@@ -52,6 +53,7 @@ export default function HistoryScreen() {
               items: dayEntries.filter((entry) => entry.meal === meal),
             }))
             .filter((meal) => meal.items.length > 0);
+          const isExpanded = Boolean(expandedDays[date]);
           return (
             <Card key={date} style={logicalStyle(styles.dayCard)}>
               <View style={logicalStyle(styles.dayHeader)}>
@@ -72,7 +74,20 @@ export default function HistoryScreen() {
               <Text style={logicalStyle([styles.itemCount, { color: colors.mutedForeground }])}>
                 {dayEntries.length} {dayEntries.length === 1 ? tx('منتج مسجل') : tx('منتجات مسجلة')}
               </Text>
-              <View style={logicalStyle(styles.mealList)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isExpanded }}
+                accessibilityLabel={isExpanded ? tx('إخفاء التفاصيل') : tx('عرض التفاصيل')}
+                onPress={() => setExpandedDays((current) => ({ ...current, [date]: !current[date] }))}
+                testID={`toggle-history-day-${date}`}
+                style={logicalStyle(styles.dayToggle)}
+              >
+                <Text style={logicalStyle([styles.toggleHint, { color: colors.primary }])}>
+                  {isExpanded ? tx('إخفاء التفاصيل') : tx('عرض التفاصيل')}
+                </Text>
+                <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
+              </Pressable>
+              {isExpanded ? <View style={logicalStyle(styles.mealList)}>
                 {meals.map((meal) => (
                   <View key={meal.name} style={logicalStyle([styles.mealGroup, { borderTopColor: colors.border }])}>
                     <View style={logicalStyle(styles.mealHeading)}>
@@ -112,7 +127,7 @@ export default function HistoryScreen() {
                     ))}
                   </View>
                 ))}
-              </View>
+              </View> : null}
             </Card>
           );
         })
@@ -174,6 +189,8 @@ const styles = StyleSheet.create({
   macroRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 4 },
   macroStat: { fontSize: 11, fontWeight: '600', textAlign: 'right', writingDirection: 'rtl' },
   itemCount: { textAlign: 'right', fontSize: 11 },
+  dayToggle: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 32 },
+  toggleHint: { fontSize: 11, fontWeight: '700' },
   mealList: { gap: 12 },
   mealGroup: { borderTopWidth: 1, paddingTop: 13, gap: 10 },
   mealHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },

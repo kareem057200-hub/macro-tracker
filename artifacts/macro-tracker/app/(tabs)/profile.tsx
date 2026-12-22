@@ -518,9 +518,29 @@ export default function ProgressScreen() {
   };
 
   const updateGoalMacro = (key: 'protein' | 'carbs' | 'fat', value: string) => {
+    const nextProtein = key === 'protein' ? value : proteinGoal;
+    const nextCarbs = key === 'carbs' ? value : carbsGoal;
+    const nextFat = key === 'fat' ? value : fatGoal;
+
     if (key === 'protein') setProteinGoal(value);
     if (key === 'carbs') setCarbsGoal(value);
     if (key === 'fat') setFatGoal(value);
+
+    const parsedProtein = parseDecimalInput(nextProtein);
+    const parsedCarbs = parseDecimalInput(nextCarbs);
+    const parsedFat = parseDecimalInput(nextFat);
+    if (
+      parsedProtein !== null && Number.isFinite(parsedProtein) && parsedProtein >= 0
+      && parsedCarbs !== null && Number.isFinite(parsedCarbs) && parsedCarbs >= 0
+      && parsedFat !== null && Number.isFinite(parsedFat) && parsedFat >= 0
+    ) {
+      const nextCalories = Math.round(calculateMacroCalories({
+        protein: parsedProtein,
+        carbs: parsedCarbs,
+        fat: parsedFat,
+      }));
+      if (nextCalories > 0) setCalories(String(nextCalories));
+    }
   };
 
   const saveNutritionGoals = () => {
@@ -1398,7 +1418,7 @@ export default function ProgressScreen() {
             value={calories}
             onChangeText={setCalories}
             keyboardType="number-pad"
-            hint={tx('أدخل هدف السعرات بنفسك.')}
+            hint={tx('تُحسب تلقائيًا من الماكروز، ويمكنك تعديلها يدويًا.')}
             testID="goal-calories"
           />
           <Field label={tx('البروتين (غ)')} value={proteinGoal} onChangeText={(value) => updateGoalMacro('protein', value)} keyboardType="number-pad" testID="goal-protein" />
@@ -1411,7 +1431,7 @@ export default function ProgressScreen() {
           </Text>
         ) : null}
         <Text style={logicalStyle([styles.cardSubtitle, { color: colors.mutedForeground, textAlign: 'right' }])}>
-          {tx('السعرات والماكروز أهداف مستقلة؛ قد يختلف مجموع طاقة الماكروز عن هدف السعرات الذي أدخلته.')}
+          {tx('عند تعديل البروتين أو الكربوهيدرات أو الدهون تُحدَّث السعرات تلقائيًا (4 للبروتين والكارب، و9 للدهون).')}
         </Text>
         <ActionButton title={tx('حفظ الأهداف')} onPress={saveNutritionGoals} icon={<Feather name="check" size={17} color={colors.primaryForeground} />} testID="save-goals" />
         {inputError?.section === 'goals' ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.inlineError, { color: colors.destructive }])} testID="goals-input-error">{inputError.message}</Text> : null}

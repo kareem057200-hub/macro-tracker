@@ -25,12 +25,6 @@ function NativeTabLayout() {
         />
         <NativeTabs.Trigger.Label>{t('tabs.today')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="search">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'magnifyingglass', selected: 'magnifyingglass' }}
-        />
-        <NativeTabs.Trigger.Label>{t('tabs.products')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'calendar', selected: 'calendar' }}
@@ -112,6 +106,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="search"
         options={{
+          href: null,
           title: t('tabs.products'),
           tabBarIcon: ({ color }) =>
             isIOS ? <SymbolView name="magnifyingglass" tintColor={color} size={24} /> : <Feather name="search" size={22} color={color} />,

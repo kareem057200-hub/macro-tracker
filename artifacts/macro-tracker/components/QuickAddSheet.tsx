@@ -1,12 +1,16 @@
-import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Feather } from '@/components/SafeFeather';
 import { AppText as Text } from '@/components/AppTypography';
 import { useColors } from '@/hooks/useColors';
-import { logicalStyle, tx, useUiLanguage } from '@/lib/i18n';
+import { useMacro, todayKey, type MealName } from '@/context/MacroContext';
+import { logicalStyle, mealLabel, tx, txArray, uiLocale, useUiLanguage } from '@/lib/i18n';
+import { previousMealDays } from '@/lib/repeat-meal-options';
+
+const MEAL_ORDER: MealName[] = txArray(['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة']);
 
 type QuickAddSheetProps = {
   visible: boolean;
@@ -118,6 +122,7 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
   useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const [repeatPickerVisible, setRepeatPickerVisible] = useState(false);
 
   const navigate = (action: () => void) => {
     Haptics.selectionAsync().catch(() => {});
@@ -126,6 +131,7 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
   };
 
   return (
+    <>
     <Modal
       visible={visible}
       transparent
@@ -289,11 +295,11 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
               onPress={() => navigate(() => router.push('/recipes'))}
             />
             <SheetTile
-              icon="clock"
-              title={tx('السجل')}
-              subtitle={tx('وجبات سابقة')}
-              testID="quick-add-history"
-              onPress={() => navigate(() => router.push('/(tabs)/history'))}
+              icon="repeat"
+              title={tx('تكرار سابق')}
+              subtitle={tx('اختر يومًا ووجبة')}
+              testID="quick-add-repeat-meal"
+              onPress={() => setRepeatPickerVisible(true)}
             />
           </View>
 
@@ -328,6 +334,133 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
               </Text>
             </Text>
           </Pressable>
+        </View>
+      </View>
+    </Modal>
+    <RepeatMealPicker
+      visible={repeatPickerVisible}
+      onClose={() => setRepeatPickerVisible(false)}
+      onSelect={(date, meal) => {
+        setRepeatPickerVisible(false);
+        navigate(() => router.push({ pathname: '/repeat-meal', params: { date, meal } }));
+      }}
+    />
+    </>
+  );
+}
+
+function RepeatMealPicker({
+  visible,
+  onClose,
+  onSelect,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelect: (date: string, meal: MealName) => void;
+}) {
+  useUiLanguage();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { entries } = useMacro();
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const today = todayKey();
+
+  const previousDays = useMemo(() => {
+    return previousMealDays(entries, today).map(({ date, entries: dayEntries }) => ({ date, dayEntries }));
+  }, [entries, today]);
+
+  const selectedMeals = useMemo(() => {
+    if (!selectedDate) return [];
+    const dayEntries = previousDays.find((day) => day.date === selectedDate)?.dayEntries ?? [];
+    const customMeals = [...new Set(dayEntries.map((entry) => entry.meal))]
+      .filter((meal) => !MEAL_ORDER.includes(meal));
+    return [...MEAL_ORDER, ...customMeals]
+      .map((meal) => {
+        const items = dayEntries.filter((entry) => entry.meal === meal);
+        return {
+          name: meal,
+          items,
+          calories: Math.round(items.reduce((sum, entry) => sum + entry.calories, 0)),
+          protein: Math.round(items.reduce((sum, entry) => sum + entry.protein, 0)),
+        };
+      })
+      .filter((meal) => meal.items.length > 0);
+  }, [previousDays, selectedDate]);
+
+  const resetAndClose = () => {
+    setSelectedDate(null);
+    onClose();
+  };
+
+  const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  const back = () => setSelectedDate(null);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={selectedDate ? back : resetAndClose}>
+      <View style={logicalStyle(styles.overlay)}>
+        <Pressable style={logicalStyle(styles.backdrop)} onPress={resetAndClose} accessibilityLabel={tx('إغلاق')} />
+        <View style={logicalStyle([
+          styles.sheet,
+          { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: Math.max(insets.bottom + 14, 24) },
+        ])}>
+          <View style={logicalStyle([styles.handle, { backgroundColor: colors.border }])} />
+          <View style={logicalStyle(styles.headerRow)}>
+            {selectedDate ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={tx('رجوع')} onPress={back} testID="quick-add-repeat-back"
+                style={logicalStyle([styles.closeButton, { backgroundColor: colors.muted }])}>
+                <Feather name="arrow-right" size={18} color={colors.foreground} />
+              </Pressable>
+            ) : null}
+            <Text style={logicalStyle([styles.sectionTitle, { color: colors.foreground, flex: 1 }])}>
+              {selectedDate ? formatDate(selectedDate) : tx('اختر يومًا سابقًا')}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tx('إغلاق')} onPress={resetAndClose} testID="quick-add-repeat-close"
+              style={logicalStyle([styles.closeButton, { backgroundColor: colors.muted }])}>
+              <Feather name="x" size={18} color={colors.foreground} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.repeatList} showsVerticalScrollIndicator={false}>
+            {!selectedDate ? (
+              previousDays.length === 0 ? (
+                <Text style={logicalStyle([styles.repeatEmpty, { color: colors.mutedForeground }])}>
+                  {tx('لا توجد وجبات مسجلة في الأيام السابقة.')}
+                </Text>
+              ) : previousDays.map(({ date, dayEntries }) => (
+                <Pressable key={date} accessibilityRole="button" testID={`quick-add-repeat-day-${date}`}
+                  onPress={() => setSelectedDate(date)}
+                  style={logicalStyle(({ pressed }) => [styles.repeatRow, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: pressed ? 0.75 : 1 }])}>
+                  <View style={logicalStyle(styles.repeatCopy)}>
+                    <Text style={logicalStyle([styles.repeatTitle, { color: colors.foreground }])}>{formatDate(date)}</Text>
+                    <Text style={logicalStyle([styles.repeatSubtitle, { color: colors.mutedForeground }])}>
+                      {tx('{0} عناصر مسجلة', dayEntries.length)}
+                    </Text>
+                  </View>
+                  <Feather name="chevron-left" size={18} color={colors.mutedForeground} />
+                </Pressable>
+              ))
+            ) : selectedMeals.map((meal) => (
+              <Pressable key={meal.name} accessibilityRole="button" accessibilityLabel={tx('كرر {0}', mealLabel(meal.name))}
+                testID={`quick-add-repeat-meal-${meal.name}`} onPress={() => {
+                  const date = selectedDate;
+                  setSelectedDate(null);
+                  if (date) onSelect(date, meal.name);
+                }}
+                style={logicalStyle(({ pressed }) => [styles.repeatRow, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: pressed ? 0.75 : 1 }])}>
+                <View style={logicalStyle(styles.repeatCopy)}>
+                  <Text style={logicalStyle([styles.repeatTitle, { color: colors.foreground }])}>{mealLabel(meal.name)}</Text>
+                  <Text style={logicalStyle([styles.repeatSubtitle, { color: colors.mutedForeground }])}>
+                    {tx('{0} عناصر · بروتين {1} غ', meal.items.length, meal.protein)}
+                  </Text>
+                </View>
+                <Text style={logicalStyle([styles.repeatCalories, { color: colors.primary }])}>{meal.calories} {tx('سعرة')}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -464,4 +597,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
   },
+  repeatList: { gap: 9, paddingBottom: 4 },
+  repeatEmpty: { textAlign: 'center', fontSize: 13, paddingVertical: 24 },
+  repeatRow: { minHeight: 64, borderRadius: 16, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  repeatCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
+  repeatTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
+  repeatSubtitle: { fontSize: 11, textAlign: 'right' },
+  repeatCalories: { fontSize: 12, fontWeight: '800' },
 });

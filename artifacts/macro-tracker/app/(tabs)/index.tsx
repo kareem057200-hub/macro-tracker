@@ -569,10 +569,12 @@ function NutritionPager({
               ) : null}
               <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', gap: 7 })}>
               {(expandedNutrients ? [...rows, ...extraRows] : rows).map(({ key, label, unit, total: nutrient, tint, dailyValue }) => {
-                const value = !ready || entries.length === 0 || !nutrient.complete || nutrient.value === null
+                const hasData = ready && entries.length > 0 && nutrient.knownEntries > 0 && nutrient.value !== null;
+                const isPartial = hasData && !nutrient.complete;
+                const value = !hasData
                   ? '—'
-                  : `${nutrient.value.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
-                const showReference = typeof dailyValue === 'number' && nutrient.complete && nutrient.value !== null && entries.length > 0;
+                  : `${nutrient.value!.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} ${unit}`;
+                const showReference = hasData && typeof dailyValue === 'number' && dailyValue > 0;
                 const progress = showReference ? Math.min(nutrient.value! / dailyValue!, 1) : 0;
                 return (
                   <View
@@ -592,10 +594,15 @@ function NutritionPager({
                       <Text numberOfLines={1} style={logicalStyle({ flex: 1, color: colors.foreground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
                         {label}
                       </Text>
-                      <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 12, fontWeight: '800', textAlign: 'left' })}>
+                      <Text style={logicalStyle({ color: hasData ? colors.secondaryForeground : colors.mutedForeground, fontSize: 12, fontWeight: '800', textAlign: 'left' })}>
                         {value}
                       </Text>
                     </View>
+                    {isPartial ? (
+                      <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 9.5, textAlign: 'right' })}>
+                        {tx('من {0}/{1} منتجات', nutrient.knownEntries, nutrient.totalEntries)}
+                      </Text>
+                    ) : null}
                     <View style={logicalStyle({ height: 3, borderRadius: 3, backgroundColor: colors.muted, overflow: 'hidden', flexDirection: 'row-reverse' })}>
                       <View style={logicalStyle({ width: `${progress * 100}%`, height: 3, borderRadius: 3, backgroundColor: tint })} />
                     </View>

@@ -755,14 +755,14 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
         protein: Math.round(food.protein * scale * 10) / 10,
         carbs: Math.round(food.carbs * scale * 10) / 10,
         fat: Math.round(food.fat * scale * 10) / 10,
-        fiber: food.fiber === undefined ? null : Math.round(food.fiber * scale * 10) / 10,
-        sugar: food.sugar === undefined ? null : Math.round(food.sugar * scale * 10) / 10,
-        sodium: food.sodium === undefined ? null : Math.round(food.sodium * scale * 10) / 10,
-        potassium: food.potassium === undefined ? null : Math.round(food.potassium * scale * 10) / 10,
-        iron: food.iron === undefined ? null : Math.round(food.iron * scale * 10) / 10,
-        vitaminB12: food.vitaminB12 === undefined ? null : Math.round(food.vitaminB12 * scale * 10) / 10,
-        calcium: food.calcium === undefined ? null : Math.round(food.calcium * scale * 10) / 10,
-        vitaminD: food.vitaminD === undefined ? null : Math.round(food.vitaminD * scale * 10) / 10,
+        fiber: typeof food.fiber === 'number' && Number.isFinite(food.fiber) && food.fiber >= 0 ? Math.round(food.fiber * scale * 10) / 10 : null,
+        sugar: typeof food.sugar === 'number' && Number.isFinite(food.sugar) && food.sugar >= 0 ? Math.round(food.sugar * scale * 10) / 10 : null,
+        sodium: typeof food.sodium === 'number' && Number.isFinite(food.sodium) && food.sodium >= 0 ? Math.round(food.sodium * scale * 10) / 10 : null,
+        potassium: typeof food.potassium === 'number' && Number.isFinite(food.potassium) && food.potassium >= 0 ? Math.round(food.potassium * scale * 10) / 10 : null,
+        iron: typeof food.iron === 'number' && Number.isFinite(food.iron) && food.iron >= 0 ? Math.round(food.iron * scale * 10) / 10 : null,
+        vitaminB12: typeof food.vitaminB12 === 'number' && Number.isFinite(food.vitaminB12) && food.vitaminB12 >= 0 ? Math.round(food.vitaminB12 * scale * 10) / 10 : null,
+        calcium: typeof food.calcium === 'number' && Number.isFinite(food.calcium) && food.calcium >= 0 ? Math.round(food.calcium * scale * 10) / 10 : null,
+        vitaminD: typeof food.vitaminD === 'number' && Number.isFinite(food.vitaminD) && food.vitaminD >= 0 ? Math.round(food.vitaminD * scale * 10) / 10 : null,
       };
     });
     setEntries((current) => [...newEntries, ...current]);
