@@ -25,15 +25,29 @@ jobs:
         run: pnpm exec tsc -p tsconfig.json --noEmit
       - name: Test OTA and Clerk proxy safeguards
         run: pnpm run test:ota-safety
+      # Build 39 lacks native modules added for the 1.1.0 store builds.
+      # Keep that older runtime on its embedded bundle.
+      - name: Restore embedded bundle for Android build 39
+        run: npx -y eas-cli@27.7.2 update:roll-back-to-embedded --channel=production --runtime-version="715f2597dccead786449735f29525894ed710a9c" --platform=android --message="Restore Android build 39 embedded update" --json
+      - name: Prepare static config for Android build 40
+        run: node scripts/prepare-ota-config.cjs
+        env:
+          EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "372516ca29298b293a04d7f8afaf192158df4fdd"
+      - name: Verify Android build 40 OTA runtime and proxy
+        run: node scripts/verify-ota-config.cjs
+        env:
+          EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "372516ca29298b293a04d7f8afaf192158df4fdd"
+      - name: Publish Android build 40 OTA update
+        run: npx -y eas-cli@27.7.2 update --non-interactive --json --auto --message="Reviewed production OTA update for Android 1.1.0 build 40" --channel="production" --platform="android"
       # OTA manifests must carry the native Clerk proxy as well as the installed runtime.
-      # Keep the runtime aligned with the current Google Play build.
-      - name: Prepare static config for installed Android build
+      # Build 41 is the newest production AAB; keep its fingerprint explicit.
+      - name: Prepare static config for Android build 41
         run: node scripts/prepare-ota-config.cjs
         env:
           EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "0e63451cb0791ba351bf01117a53a726e72f9689"
-      - name: Verify resolved Android OTA runtime and proxy
+      - name: Verify Android build 41 OTA runtime and proxy
         run: node scripts/verify-ota-config.cjs
         env:
           EXPO_PUBLIC_ANDROID_RUNTIME_VERSION: "0e63451cb0791ba351bf01117a53a726e72f9689"
-      - name: Publish Android OTA update
-        run: npx -y eas-cli@27.7.2 update --non-interactive --json --auto --message="Reviewed production OTA update" --channel="production" --platform="android"
+      - name: Publish Android build 41 OTA update
+        run: npx -y eas-cli@27.7.2 update --non-interactive --json --auto --message="Reviewed production OTA update for Android 1.1.0 build 41" --channel="production" --platform="android"
