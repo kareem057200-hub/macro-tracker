@@ -19,7 +19,7 @@ run = "pnpm --filter @workspace/macro-tracker run dev"
 build = [ "pnpm", "--filter", "@workspace/macro-tracker", "run", "build" ]
 
 [services.production.run]
-args = [ "pnpm", "--filter", "@workspace/macro-tracker", "run", "serve" ]
+args = [ "node", "artifacts/macro-tracker/server/serve.js" ]
 env = { PORT = "18775" }
 
 [services.env]
