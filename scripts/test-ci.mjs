@@ -42,6 +42,7 @@ const tsxMobileTests = [
   'tests/exercise-library.test.mjs',
   'tests/diary-store.test.mjs',
   'tests/recipes.test.mjs',
+  'tests/meal-draft.test.mjs',
   'tests/saudi-dishes.test.mjs',
 ];
 run('pnpm', ['--filter', '@workspace/macro-tracker', 'run', 'test'], 'mobile TypeScript-backed tests via tsx');

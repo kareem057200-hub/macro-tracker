@@ -21,7 +21,7 @@ import {
 import { useColors } from '@/hooks/useColors';
 import { useRamadanMode } from '@/context/RamadanModeContext';
 import { orderedMealNames } from '@/lib/ramadan-mode';
-import { foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { defaultFoodAmount, foodAmountUnit, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { isValidDateKey, macrosFor } from '@/lib/meal-draft';
 import { parseDecimalInput } from '@/lib/number-input';
 import { rateProductNutrition } from '@/lib/product-nutrition-rating';
@@ -38,7 +38,7 @@ const QUICK_AMOUNTS = [30, 50, 100, 150, 200, 250];
 export function ProductDetailSheet({
   food,
   favorite,
-  initialGrams = 100,
+  initialGrams,
   onToggleFavorite,
   onClose,
   onAdd,
@@ -86,7 +86,7 @@ function SheetBody({
 }: {
   food: FoodSearchProduct;
   favorite: boolean;
-  initialGrams: number;
+  initialGrams?: number;
   onToggleFavorite: () => void;
   onClose: () => void;
   onAdd: (food: FoodProduct, grams: number) => void;
@@ -98,12 +98,15 @@ function SheetBody({
   const { enabled: ramadanMode } = useRamadanMode();
   const mealOptions = orderedMealNames(ramadanMode);
   const insets = useSafeAreaInsets();
-  const [text, setText] = useState(String(initialGrams));
+  const [text, setText] = useState(String(initialGrams ?? defaultFoodAmount(food)));
   const amount = parseDecimalInput(text) ?? NaN;
   const valid = Number.isFinite(amount) && amount > 0 && amount <= 5000;
   const targetValid = !diaryTarget || (isValidDateKey(diaryTarget.date) && !!diaryTarget.meal.trim());
   const complete = food.nutritionComplete !== false;
   const unit = foodAmountUnit(complete ? food : {});
+  const quickAmounts = 'nutritionBasis' in food && food.nutritionBasis === 'serving'
+    ? [0.5, 1, 2]
+    : QUICK_AMOUNTS;
   const scaled = complete && valid ? macrosFor(food, amount) : null;
   const market = foodMarketLabel(food);
   const origin = foodOriginLabel(food);
@@ -155,6 +158,7 @@ function SheetBody({
             {market ? <MetaLine icon="shopping-bag" text={market} /> : null}
             {origin ? <MetaLine icon="map-pin" text={origin} /> : null}
             {food.barcode ? <MetaLine icon="hash" text={tx('باركود {0}', food.barcode)} /> : null}
+            {food.packageQuantity ? <MetaLine icon="package" text={tx('حجم العبوة: {0}', food.packageQuantity)} /> : null}
             {food.nutritionConfidenceReason ? (
               <MetaLine
                 icon="info"
@@ -214,7 +218,7 @@ function SheetBody({
                   style={logicalStyle([styles.qtyInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: valid ? colors.border : colors.destructive }])}
                 />
                 <View style={logicalStyle(styles.quickRow)}>
-                  {QUICK_AMOUNTS.map((value) => (
+                  {quickAmounts.map((value) => (
                     <Pressable
                       key={value}
                       onPress={() => setText(String(value))}

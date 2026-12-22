@@ -2270,6 +2270,8 @@ components:
         barcode: { type: string, maxLength: 500 }
         image: { type: string, maxLength: 2000 }
         serving: { type: string, maxLength: 500 }
+        servingUnit: { type: string, maxLength: 80 }
+        packageQuantity: { type: string, maxLength: 100 }
         calories: { type: number, minimum: 0 }
         protein: { type: number, minimum: 0 }
         carbs: { type: number, minimum: 0 }
@@ -2286,7 +2288,7 @@ components:
         nutritionComplete: { type: boolean }
         nutritionConfidence: { type: string, enum: [high, medium, low] }
         nutritionConfidenceReason: { type: string, maxLength: 2000 }
-        nutritionBasis: { type: string, enum: [100g, 100ml] }
+        nutritionBasis: { type: string, enum: [100g, 100ml, serving] }
         missingNutrition: { type: array, items: { type: string } }
     FavoriteEntry:
       type: object

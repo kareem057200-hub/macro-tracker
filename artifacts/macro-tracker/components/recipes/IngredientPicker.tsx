@@ -34,7 +34,7 @@ export function IngredientPicker({
     const seen = new Set<string>();
     const all: FoodProduct[] = [];
     for (const f of [...pickFrom.customFoods, ...pickFrom.entries.map((e) => e.food), ...pickFrom.productLibrary]) {
-      if (!isComplete(f) || isRecipeFood(f)) continue;
+      if (!isComplete(f) || isRecipeFood(f) || f.nutritionBasis === 'serving') continue;
       const key = f.barcode || f.id;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -57,7 +57,7 @@ export function IngredientPicker({
     try {
       const page = await searchFoods(q, 1);
       if (!mountedRef.current || id !== reqRef.current) return;
-      setResults(page.foods.filter(isComplete));
+      setResults(page.foods.filter((food): food is FoodProduct => isComplete(food) && food.nutritionBasis !== 'serving'));
     } catch (err) {
       if (!mountedRef.current || id !== reqRef.current) return;
       setError(err instanceof Error ? err.message : tx('تعذر الوصول للكتالوج.'));

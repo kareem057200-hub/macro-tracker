@@ -12,4 +12,5 @@ export type FavoriteFoodNutritionBasis = typeof FavoriteFoodNutritionBasis[keyof
 export const FavoriteFoodNutritionBasis = {
   '100g': '100g',
   '100ml': '100ml',
+  serving: 'serving',
 } as const;

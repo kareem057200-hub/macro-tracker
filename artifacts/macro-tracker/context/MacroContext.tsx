@@ -19,7 +19,7 @@ import { DiaryStore, importGuestDiary, type SyncFailureStage } from '@/lib/diary
 import { useColors } from '@/hooks/useColors';
 import { startupMark } from '@/lib/startup-metrics';
 import { buildWorkoutSets, MAX_SETS } from '@/lib/workout-set-targets';
-import type { FoodProduct, FoodSearchProduct } from '@/lib/foods';
+import { foodAmountScale, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { compactDiaryEntries, compactDiaryFood, shouldSaveAsCustomFood } from '@/lib/diary-food';
 import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
 import { macrosFor } from '@/lib/meal-draft';
@@ -744,7 +744,7 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
       grams,
     }));
     const newEntries = namedItems.map(({ food, grams }): DiaryEntry => {
-      const scale = grams / 100;
+      const scale = foodAmountScale(food, grams);
       return {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         date,
@@ -818,16 +818,16 @@ export function MacroProvider({ children, userId, offlineMode = false }: { child
 
     setEntries((current) => current.map((entry) => {
       if (entry.id !== id) return entry;
-      const scale = amount / 100;
+      const scale = foodAmountScale(entry.food, amount);
       const micronutrient = (value: number | undefined) =>
         value === undefined ? null : Math.round(value * scale * 10) / 10;
       const food = {
         ...entry.food,
         ...(normalizedNutrition ? {
-          calories: normalizedNutrition.calories * 100 / amount,
-          protein: normalizedNutrition.protein * 100 / amount,
-          carbs: normalizedNutrition.carbs * 100 / amount,
-          fat: normalizedNutrition.fat * 100 / amount,
+          calories: normalizedNutrition.calories * (entry.food.nutritionBasis === 'serving' ? 1 : 100) / amount,
+          protein: normalizedNutrition.protein * (entry.food.nutritionBasis === 'serving' ? 1 : 100) / amount,
+          carbs: normalizedNutrition.carbs * (entry.food.nutritionBasis === 'serving' ? 1 : 100) / amount,
+          fat: normalizedNutrition.fat * (entry.food.nutritionBasis === 'serving' ? 1 : 100) / amount,
         } : {}),
         ...(renamed && normalizedName !== undefined ? { name: normalizedName } : {}),
       };

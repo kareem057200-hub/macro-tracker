@@ -1,12 +1,12 @@
-import { txArray, uiLocale } from '@/lib/i18n';
+import { displayLocale, localizedArray } from '@/lib/translation-runtime';
 import type { DiaryEntry } from '@/context/MacroContext';
-import type { FoodProduct } from '@/lib/foods';
+import { foodAmountScale, type FoodProduct } from '@/lib/foods';
 
 export type DraftItem = { id: string; food: FoodProduct; grams: number };
 export type MacroTotals = { calories: number; protein: number; carbs: number; fat: number };
 
 export const DEFAULT_MEALS = ['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة'];
-export const WEEKDAY_NAMES = txArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
+export const WEEKDAY_NAMES = localizedArray(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
 
 export function draftId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -14,7 +14,7 @@ export function draftId(): string {
 
 /** Same rounding rules as MacroContext.addFoods, so previews match saved entries. */
 export function macrosFor(food: FoodProduct, grams: number): MacroTotals {
-  const scale = grams / 100;
+  const scale = foodAmountScale(food, grams);
   return {
     calories: Math.round(food.calories * scale),
     protein: Math.round(food.protein * scale * 10) / 10,
@@ -59,7 +59,7 @@ export function isValidDateKey(key: string): boolean {
 
 export function formatDateKey(key: string, withYear = false): string {
   if (!isValidDateKey(key)) return key;
-  return dateFromKey(key).toLocaleDateString(uiLocale(), {
+  return dateFromKey(key).toLocaleDateString(displayLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

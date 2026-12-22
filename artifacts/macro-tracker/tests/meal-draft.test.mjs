@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { yesterdayMealOptions } from '../lib/repeat-meal-options.ts';
+import { macrosFor } from '../lib/meal-draft.ts';
 
 const food = { id: 'rice', name: 'Rice', calories: 130, protein: 2.7, carbs: 28, fat: 0.3 };
 const entry = (date, meal, id, calories, protein) => ({
@@ -28,4 +29,13 @@ test('quick-repeat options reject invalid dates and do not return empty meal gro
   assert.deepEqual(yesterdayMealOptions([], 'not-a-date'), []);
   assert.deepEqual(yesterdayMealOptions([entry('2026-12-19', 'العشاء', 'd1', 400, 20)], '2026-12-20')
     .map(({ meal }) => meal), ['العشاء']);
+});
+
+test('serving-based foods scale by servings while gram and milliliter foods scale per 100', () => {
+  const meal = { id: 'meal', name: 'وجبة', calories: 835, protein: 23.6, carbs: 96.1, fat: 39.9, nutritionBasis: 'serving' };
+  assert.deepEqual(macrosFor(meal, 1), { calories: 835, protein: 23.6, carbs: 96.1, fat: 39.9 });
+  assert.deepEqual(macrosFor(meal, 0.5), { calories: 418, protein: 11.8, carbs: 48.1, fat: 20 });
+  assert.deepEqual(macrosFor({ ...meal, nutritionBasis: '100ml' }, 400), {
+    calories: 3340, protein: 94.4, carbs: 384.4, fat: 159.6,
+  });
 });

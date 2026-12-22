@@ -20,6 +20,7 @@ export function compactDiaryFood(food: FoodProduct): FoodProduct {
     ...(food.vitaminD === undefined ? {} : { vitaminD: food.vitaminD }),
     ...(food.saturatedFat === undefined ? {} : { saturatedFat: food.saturatedFat }),
     ...(food.barcode === undefined ? {} : { barcode: food.barcode }),
+    ...(food.servingUnit === undefined ? {} : { servingUnit: food.servingUnit }),
     ...(food.nutritionIsApproximate === undefined ? {} : { nutritionIsApproximate: food.nutritionIsApproximate }),
     ...(food.nutritionConfidence === undefined ? {} : { nutritionConfidence: food.nutritionConfidence }),
     ...(food.nutritionConfidenceReason === undefined ? {} : { nutritionConfidenceReason: food.nutritionConfidenceReason }),

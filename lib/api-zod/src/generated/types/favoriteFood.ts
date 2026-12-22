@@ -32,6 +32,10 @@ export interface FavoriteFood {
   image?: string;
   /** @maxLength 500 */
   serving?: string;
+  /** @maxLength 80 */
+  servingUnit?: string;
+  /** @maxLength 100 */
+  packageQuantity?: string;
   /** @minimum 0 */
   calories?: number;
   /** @minimum 0 */

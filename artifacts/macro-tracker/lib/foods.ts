@@ -1,9 +1,11 @@
 import { displayTranslation } from './translation-runtime';
 import { matchesLocalFoodSearch } from './food-search-normalization';
 import { saudiDishFoods } from './saudi-dishes';
+import { officialSaudiFoods } from './official-saudi-foods';
 
 export type FoodCatalog = 'saudi' | 'global';
 export type FoodServingOption = { label: string; grams: number };
+export type FoodNutritionBasis = '100g' | '100ml' | 'serving';
 
 export type FoodProduct = {
   id: string;
@@ -31,6 +33,8 @@ export type FoodProduct = {
   barcode?: string;
   image?: string;
   serving?: string;
+  /** Unit used when nutritionBasis is "serving", e.g. piece, cup, or meal. */
+  servingUnit?: string;
   servingOptions?: FoodServingOption[];
   packageQuantity?: string;
   catalog?: FoodCatalog;
@@ -40,7 +44,7 @@ export type FoodProduct = {
   nutritionIsApproximate?: boolean;
   nutritionConfidence?: 'high' | 'medium' | 'low';
   nutritionConfidenceReason?: string;
-  nutritionBasis?: '100g' | '100ml';
+  nutritionBasis?: FoodNutritionBasis;
   nutritionComplete?: true;
   source: 'Open Food Facts' | 'USDA FoodData Central' | 'manual';
   sourceId?: string;
@@ -67,8 +71,19 @@ export type IncompleteFoodProduct = {
 };
 export type FoodSearchProduct = FoodProduct | IncompleteFoodProduct;
 
-export function foodAmountUnit(food: { nutritionBasis?: '100g' | '100ml' }): 'غ' | 'مل' | 'g' | 'ml' {
-  return displayTranslation(food.nutritionBasis === '100ml' ? 'مل' : 'غ') as 'غ' | 'مل' | 'g' | 'ml';
+export function foodAmountUnit(food: { nutritionBasis?: FoodNutritionBasis; servingUnit?: string }): string {
+  if (food.nutritionBasis === 'serving') return displayTranslation(food.servingUnit || 'حصة');
+  return displayTranslation(food.nutritionBasis === '100ml' ? 'مل' : 'غ');
+}
+
+export function foodAmountScale(food: { nutritionBasis?: FoodNutritionBasis }, amount: number): number {
+  return food.nutritionBasis === 'serving' ? amount : amount / 100;
+}
+
+export function defaultFoodAmount(
+  food: { nutritionBasis?: FoodNutritionBasis } | IncompleteFoodProduct,
+): number {
+  return 'nutritionBasis' in food && food.nutritionBasis === 'serving' ? 1 : 100;
 }
 
 type Nutriments = Record<string, number | string | undefined>;
@@ -103,7 +118,7 @@ const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { expiresAt: number; result: FoodSearchPage }>();
 
 export function searchLocalSaudiDishes(term: string): FoodProduct[] {
-  return saudiDishFoods.filter((food) => matchesLocalFoodSearch(term, food));
+  return [...saudiDishFoods, ...officialSaudiFoods].filter((food) => matchesLocalFoodSearch(term, food));
 }
 
 export type FoodSearchPage = {
@@ -499,6 +514,9 @@ export async function searchFoods(
 }
 
 export async function getFoodByBarcode(barcode: string): Promise<FoodSearchProduct | null> {
+  const officialMatch = officialSaudiFoods.find((food) => food.barcode === barcode);
+  if (officialMatch) return officialMatch;
+
   const data = (await fetchJson(
     `${PRODUCT_API}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`,
   )) as { status?: number; product?: ApiProduct };

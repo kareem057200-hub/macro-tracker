@@ -320,7 +320,7 @@ export default function MealSuggestionsScreen() {
       .filter(([, food]) => !foodMatchesAllergies(food.name, allergies))
       .map(([key, food]) => ({ key, food }))
       .filter((food) => (
-        food.food.nutritionBasis !== '100ml' &&
+        food.food.nutritionBasis === '100g' &&
         food.food.calories > 0 &&
         !(food.food.source === 'Open Food Facts' && food.food.nutritionConfidence === 'low')
       ))

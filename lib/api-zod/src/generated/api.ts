@@ -1322,6 +1322,10 @@ export const syncAccountFavoritesBodyEntriesItemFoodOneImageMax = 2000;
 
 export const syncAccountFavoritesBodyEntriesItemFoodOneServingMax = 500;
 
+export const syncAccountFavoritesBodyEntriesItemFoodOneServingUnitMax = 80;
+
+export const syncAccountFavoritesBodyEntriesItemFoodOnePackageQuantityMax = 100;
+
 export const syncAccountFavoritesBodyEntriesItemFoodOneCaloriesMin = 0;
 
 export const syncAccountFavoritesBodyEntriesItemFoodOneProteinMin = 0;
@@ -1358,6 +1362,8 @@ export const SyncAccountFavoritesBody = zod.object({
   "barcode": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneBarcodeMax).optional(),
   "image": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneImageMax).optional(),
   "serving": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneServingMax).optional(),
+  "servingUnit": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneServingUnitMax).optional(),
+  "packageQuantity": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOnePackageQuantityMax).optional(),
   "calories": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneCaloriesMin).optional(),
   "protein": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneProteinMin).optional(),
   "carbs": zod.number().min(syncAccountFavoritesBodyEntriesItemFoodOneCarbsMin).optional(),
@@ -1374,7 +1380,7 @@ export const SyncAccountFavoritesBody = zod.object({
   "nutritionComplete": zod.boolean().optional(),
   "nutritionConfidence": zod.enum(['high', 'medium', 'low']).optional(),
   "nutritionConfidenceReason": zod.string().max(syncAccountFavoritesBodyEntriesItemFoodOneNutritionConfidenceReasonMax).optional(),
-  "nutritionBasis": zod.enum(['100g', '100ml']).optional(),
+  "nutritionBasis": zod.enum(['100g', '100ml', 'serving']).optional(),
   "missingNutrition": zod.array(zod.string()).optional()
 }),zod.null()])
 })).max(syncAccountFavoritesBodyEntriesMax)
@@ -1399,6 +1405,10 @@ export const syncAccountFavoritesResponseEntriesItemFoodOneBarcodeMax = 500;
 export const syncAccountFavoritesResponseEntriesItemFoodOneImageMax = 2000;
 
 export const syncAccountFavoritesResponseEntriesItemFoodOneServingMax = 500;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOneServingUnitMax = 80;
+
+export const syncAccountFavoritesResponseEntriesItemFoodOnePackageQuantityMax = 100;
 
 export const syncAccountFavoritesResponseEntriesItemFoodOneCaloriesMin = 0;
 
@@ -1434,6 +1444,8 @@ export const SyncAccountFavoritesResponse = zod.object({
   "barcode": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneBarcodeMax).optional(),
   "image": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneImageMax).optional(),
   "serving": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneServingMax).optional(),
+  "servingUnit": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneServingUnitMax).optional(),
+  "packageQuantity": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOnePackageQuantityMax).optional(),
   "calories": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneCaloriesMin).optional(),
   "protein": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneProteinMin).optional(),
   "carbs": zod.number().min(syncAccountFavoritesResponseEntriesItemFoodOneCarbsMin).optional(),
@@ -1450,7 +1462,7 @@ export const SyncAccountFavoritesResponse = zod.object({
   "nutritionComplete": zod.boolean().optional(),
   "nutritionConfidence": zod.enum(['high', 'medium', 'low']).optional(),
   "nutritionConfidenceReason": zod.string().max(syncAccountFavoritesResponseEntriesItemFoodOneNutritionConfidenceReasonMax).optional(),
-  "nutritionBasis": zod.enum(['100g', '100ml']).optional(),
+  "nutritionBasis": zod.enum(['100g', '100ml', 'serving']).optional(),
   "missingNutrition": zod.array(zod.string()).optional()
 }),zod.null()])
 }))

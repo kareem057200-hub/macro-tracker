@@ -1572,6 +1572,7 @@ export type FavoriteFoodNutritionBasis = typeof FavoriteFoodNutritionBasis[keyof
 export const FavoriteFoodNutritionBasis = {
   '100g': '100g',
   '100ml': '100ml',
+  serving: 'serving',
 } as const;
 
 export interface FavoriteFood {
@@ -1595,6 +1596,10 @@ export interface FavoriteFood {
   image?: string;
   /** @maxLength 500 */
   serving?: string;
+  /** @maxLength 80 */
+  servingUnit?: string;
+  /** @maxLength 100 */
+  packageQuantity?: string;
   /** @minimum 0 */
   calories?: number;
   /** @minimum 0 */

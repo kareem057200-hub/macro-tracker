@@ -9,6 +9,11 @@ export const STORAGE_KEY = 'macros.ui-language.v1';
 
 // Module-level mirror so non-React code (API client, alerts) can read the current language.
 let currentLanguage: AppLanguage = 'ar';
+function setCurrentLanguage(language: AppLanguage) {
+  currentLanguage = language;
+  (globalThis as { __macrosLocale?: AppLanguage }).__macrosLocale = language;
+}
+setCurrentLanguage(currentLanguage);
 export function getCurrentLanguage(): AppLanguage { return currentLanguage; }
 
 /**
@@ -135,7 +140,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((value) => {
         if (!alive) return;
-        if (value === 'en' || value === 'ar') { currentLanguage = value; setLanguageState(value); }
+        if (value === 'en' || value === 'ar') { setCurrentLanguage(value); setLanguageState(value); }
       })
       .catch(() => { if (alive) setPersistError('read'); })
       .finally(() => { if (alive) setReady(true); });
@@ -144,14 +149,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = useCallback((lang: AppLanguage) => {
     const previous = currentLanguage;
-    currentLanguage = lang;
+    setCurrentLanguage(lang);
     setLanguageState(lang);
     listeners.forEach((l) => l());
     AsyncStorage.setItem(STORAGE_KEY, lang)
       .then(() => setPersistError(null))
       .catch(() => {
         // Keep UI and storage consistent: revert now and tell the user, never silently on next launch.
-        currentLanguage = previous;
+        setCurrentLanguage(previous);
         setLanguageState(previous);
         listeners.forEach((l) => l());
         setPersistError('write');

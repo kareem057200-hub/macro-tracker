@@ -51,6 +51,7 @@ test('invalid recipes never become empty or fabricated nutrition', () => {
   assert.throws(() => calculateRecipe([], 4, 250));
   assert.throws(() => calculateRecipe([...ingredients(), ingredients()[0]], 4, 250));
   assert.throws(() => calculateRecipe([{ id: 'bad', amount: 100, food: { ...milk, calories: NaN } }], 4, 250));
+  assert.throws(() => calculateRecipe([{ id: 'serving', amount: 1, food: { ...milk, nutritionBasis: 'serving' } }], 4, 250), /وحدة المكوّن غير صالحة/);
   assert.throws(() => makeRecipeFood('id', ' ', definition()));
   assert.throws(() => calculateRecipe(ingredients(), 4, 1), /وزن الوصفة النهائي صغير جدًا/);
   assert.equal(isRecipeFood({ ...milk, recipe: {} }), false);
@@ -124,4 +125,31 @@ test('existing cloud contract retains ingredient metadata and recipe tombstones'
   await store.sync();
   assert.deepEqual(cloud.snapshot.customFoods, []);
   assert.equal(cloud.snapshot._deleted.customFoods.includes(recipe.id), true);
+});
+
+test('cloud diary accepts an exact serving-basis restaurant portion', () => {
+  const food = {
+    id: 'official-mcdonalds-sa-big-mac',
+    name: 'بيغ ماك',
+    brand: "McDonald's السعودية",
+    source: 'manual',
+    nutritionBasis: 'serving',
+    serving: 'السندويتش كامل (225 غ)',
+    servingUnit: 'سندويتش',
+    calories: 603,
+    protein: 22.6,
+    carbs: 52.7,
+    fat: 31.1,
+  };
+  const snapshot = {
+    entries: [{
+      id: 'meal-1', date: '2026-12-22', meal: 'الغداء', food, grams: 1,
+      calories: 603, protein: 22.6, carbs: 52.7, fat: 31.1,
+    }],
+    customFoods: [], weightLogs: [], bodyLogs: [], waterLogs: {},
+    waterGoal: 2000, mealCountGoal: 4, personalProfile: null,
+    goals: { calories: 2000, protein: 130, carbs: 220, fat: 65 },
+    workoutPlans: [], workoutSessions: [], activeWorkout: null,
+  };
+  assert.equal(validDiary(snapshot), true);
 });

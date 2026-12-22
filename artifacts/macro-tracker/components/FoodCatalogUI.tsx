@@ -9,6 +9,9 @@ import type { FoodSearchProduct } from '@/lib/foods';
 
 export function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') {
+    if (food.nutritionConfidence === 'high' && food.nutritionConfidenceReason?.startsWith('مصدر رسمي:')) {
+      return tx('موقع الشركة الرسمي');
+    }
     return food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
       ? tx('إدخال بمساعدة AI')
       : tx('إدخال يدوي');
@@ -33,6 +36,7 @@ export function foodOriginLabel(food: FoodSearchProduct): string {
 }
 
 export function basisLabel(food: FoodSearchProduct): string {
+  if ('nutritionBasis' in food && food.nutritionBasis === 'serving') return food.serving || tx('حصة');
   return 'nutritionBasis' in food && food.nutritionBasis === '100ml' ? tx('100 مل') : tx('100 غ');
 }
 
@@ -79,6 +83,8 @@ export function isConfirmedFood(food: FoodSearchProduct) {
   if (food.source === 'USDA FoodData Central') return true;
   return food.source === 'manual'
     && (
+      food.nutritionConfidenceReason?.startsWith('مصدر رسمي:')
+      ||
       food.nutritionConfidenceReason?.startsWith('بحث ويب موثق:')
       || food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
     );

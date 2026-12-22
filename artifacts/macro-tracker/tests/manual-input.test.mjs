@@ -64,8 +64,8 @@ test('sign-in and sign-up errors never expose raw Clerk messages', () => {
 test('diary food snapshots retain nutrition provenance but omit product-only details', () => {
   const compact = compactDiaryFood({
     id: 'off-123', name: 'Food', brand: 'Brand', calories: 200, protein: 10, carbs: 20, fat: 5,
-    image: 'https://example.test/image.jpg', serving: '1 pack', packageQuantity: '250 g',
-    catalog: 'global', marketCountries: ['Saudi Arabia'], nutritionBasis: '100g',
+    image: 'https://example.test/image.jpg', serving: '1 pack', servingUnit: 'عبوة', packageQuantity: '250 g',
+    catalog: 'global', marketCountries: ['Saudi Arabia'], nutritionBasis: 'serving',
     nutritionConfidence: 'low', nutritionConfidenceReason: 'راجع الملصق',
     nutritionComplete: true, source: 'Open Food Facts', sourceUrl: 'https://example.test/product',
     recipe: { ingredients: [], servings: 1, yieldGrams: 100, notes: '' },
@@ -75,6 +75,8 @@ test('diary food snapshots retain nutrition provenance but omit product-only det
   assert.equal(compact.sourceUrl, 'https://example.test/product');
   assert.equal('image' in compact, false);
   assert.equal('serving' in compact, false);
+  assert.equal(compact.servingUnit, 'عبوة');
+  assert.equal(compact.nutritionBasis, 'serving');
   assert.equal('packageQuantity' in compact, false);
   assert.equal('catalog' in compact, false);
   assert.equal('recipe' in compact, false);

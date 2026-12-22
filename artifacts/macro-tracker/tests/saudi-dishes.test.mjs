@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchLocalSaudiDishes } from '../lib/foods.ts';
+import { getFoodByBarcode, searchLocalSaudiDishes } from '../lib/foods.ts';
+import { officialSaudiFoods } from '../lib/official-saudi-foods.ts';
 
 test('finds Saudi dishes with Arabic spellings and everyday aliases offline', () => {
   const cases = [
@@ -28,8 +29,8 @@ test('finds Saudi dishes with Arabic spellings and everyday aliases offline', ()
 
 test('keeps every local dish sourced, adjustable, and visibly approximate', () => {
   const foods = searchLocalSaudiDishes('مندي');
-  assert.equal(foods.length, 1);
-  const mandi = foods[0];
+  const mandi = foods.find((food) => food.id === 'SAUDI-FRONTIERS-2025-CHICKEN-MANDI');
+  assert.ok(mandi);
   assert.equal(mandi.source, 'manual');
   assert.equal(mandi.nutritionIsApproximate, true);
   assert.equal(mandi.nutritionConfidence, 'low');
@@ -47,4 +48,83 @@ test('does not guess values absent from sources', () => {
     assert.equal(food.nutritionConfidence, 'low');
     assert.match(food.nutritionConfidenceReason, /غير محدد/);
   }
+});
+
+test('official Saudi restaurant and grocery records preserve their exact source serving', () => {
+  const bigMac = officialSaudiFoods.find((food) => food.id === 'official-mcdonalds-sa-big-mac');
+  assert.ok(bigMac);
+  assert.equal(bigMac.nutritionBasis, 'serving');
+  assert.equal(bigMac.servingUnit, 'سندويتش');
+  assert.equal(bigMac.serving, 'السندويتش كامل (225 غ)');
+  assert.equal(bigMac.calories, 603);
+  assert.match(bigMac.sourceUrl, /^https:\/\/www\.mcdonalds\.com\/sa\//);
+
+  const milk = officialSaudiFoods.find((food) => food.id === 'official-almarai-protein-milk-vanilla-400ml');
+  assert.ok(milk);
+  assert.equal(milk.nutritionBasis, 'serving');
+  assert.equal(milk.serving, 'العبوة كاملة (400 مل)');
+  assert.equal(milk.calories, 288);
+  assert.equal(milk.protein, 34);
+  assert.equal(milk.packageQuantity, '400 مل');
+
+  const fiveGuysFries = officialSaudiFoods.find((food) => food.id === 'official-fiveguys-little-fries');
+  assert.ok(fiveGuysFries);
+  assert.equal(fiveGuysFries.serving, 'الحصة كاملة (256 غ)');
+  assert.deepEqual(
+    { calories: fiveGuysFries.calories, protein: fiveGuysFries.protein, carbs: fiveGuysFries.carbs, fat: fiveGuysFries.fat },
+    { calories: 694, protein: 10, carbs: 74, fat: 41 },
+  );
+
+  const pizzaSlice = officialSaudiFoods.find((food) => food.id === 'official-pizzahut-medium-pan-super-supreme-slice');
+  assert.ok(pizzaSlice);
+  assert.equal(pizzaSlice.servingUnit, 'شريحة');
+  assert.equal(pizzaSlice.nutritionBasis, 'serving');
+  assert.match(pizzaSlice.sourceUrl, /pizzahut-me\.com/);
+
+  const pudding = officialSaudiFoods.find((food) => food.id === 'official-arla-protein-pudding-chocolate-200g');
+  assert.ok(pudding);
+  assert.equal(pudding.nutritionBasis, 'serving');
+  assert.equal(pudding.serving, 'العبوة كاملة (200 غ)');
+  assert.equal(pudding.protein, 20);
+  assert.equal(pudding.nutritionIsApproximate, false);
+  assert.equal(pudding.nutritionConfidence, 'high');
+  assert.match(pudding.sourceUrl, /^https:\/\/mea\.arla\.com\//);
+
+  assert.ok(searchLocalSaudiDishes('ماك تشيكن').some((food) => food.id === 'official-mcdonalds-sa-mcchicken'));
+  assert.ok(searchLocalSaudiDishes('بودينغ أرلا شوكولاتة').some((food) => food.id === pudding.id));
+  const nadaCoffee = searchLocalSaudiDishes('حليب ندى بروتين قهوة')
+    .find((food) => food.id === 'official-nada-protein-coffee-milk-320ml');
+  assert.ok(nadaCoffee);
+  assert.equal(nadaCoffee.nutritionBasis, 'serving');
+  assert.equal(nadaCoffee.serving, 'العبوة كاملة (320 مل)');
+  assert.deepEqual(
+    { calories: nadaCoffee.calories, protein: nadaCoffee.protein, carbs: nadaCoffee.carbs, fat: nadaCoffee.fat },
+    { calories: 278.4, protein: 30.4, carbs: 32, fat: 0.16 },
+  );
+});
+
+test('official manufacturer GTIN scans resolve to the complete whole-package label', async () => {
+  const codes = [
+    ['5711953195228', 'official-arla-protein-yoghurt-strawberry-150g'],
+    ['5711953195235', 'official-arla-protein-yoghurt-blueberry-150g'],
+    ['5711953195242', 'official-arla-protein-yoghurt-peach-passionfruit-150g'],
+    ['4100290056124', 'official-arla-protein-pudding-chocolate-200g'],
+    ['4100290056162', 'official-arla-protein-pudding-salted-caramel-200g'],
+    ['5711953210129', 'official-arla-protein-pudding-creme-brulee-200g'],
+    ['4100290056209', 'official-arla-protein-pudding-hazelnut-latte-200g'],
+  ];
+  for (const [barcode, expectedId] of codes) {
+    assert.equal((await getFoodByBarcode(barcode))?.id, expectedId);
+  }
+
+  const food = await getFoodByBarcode('5711953195228');
+  assert.ok(food);
+  assert.equal(food.name, 'زبادي أرلا بروتين فراولة');
+  assert.equal(food.nutritionBasis, 'serving');
+  assert.equal(food.servingUnit, 'عبوة');
+  assert.equal(food.packageQuantity, '150 غ');
+  assert.deepEqual(
+    { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
+    { calories: 99, protein: 15, carbs: 8.4, fat: 0.6 },
+  );
 });

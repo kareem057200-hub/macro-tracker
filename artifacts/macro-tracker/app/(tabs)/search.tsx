@@ -15,7 +15,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { useFavorites } from '@/context/FavoritesContext';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
-import { foodAmountUnit, getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { defaultFoodAmount, foodAmountUnit, getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { withSavedFoodName } from '@/lib/food-name-alias';
 import { isBarcodeSearchQuery, matchesLocalFoodSearch, normalizeBarcodeDigits } from '@/lib/food-search-normalization';
 import { draftId, formatDateKey, isValidDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
@@ -116,7 +116,7 @@ export default function CatalogScreen() {
   useEffect(() => {
     if (!selectedFood) return;
     setDetail(withSavedFoodName(selectedFood, customFoods));
-    setDetailGrams(100);
+    setDetailGrams(defaultFoodAmount(selectedFood));
     setDetailFromBarcode(true);
     setBarcodeDate(selectedDiaryDate);
     setBarcodeMeal('الغداء');
@@ -222,7 +222,7 @@ export default function CatalogScreen() {
     setPageCount(0);
   };
 
-  const openDetail = (food: FoodSearchProduct, grams = 100) => {
+  const openDetail = (food: FoodSearchProduct, grams = defaultFoodAmount(food)) => {
     setDetailFromBarcode(false);
     setDetailError('');
     setDetail(withSavedFoodName(food, customFoods));
@@ -285,7 +285,7 @@ export default function CatalogScreen() {
         <View style={logicalStyle(styles.header)}>
           <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('مكتبة الأغذية')}</Text>
           <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
-            {tx('منتجات البقالة بقيمها لكل 100 غ أو 100 مل · ابحث بالعربي أو English')}</Text>
+            {tx('منتجات البقالة والمطاعم · ابحث بالعربي أو English')}</Text>
         </View>
 
         <View style={logicalStyle(styles.searchRow)}>

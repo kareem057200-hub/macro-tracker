@@ -188,6 +188,7 @@ export default function ManualFoodScreen() {
   };
 
   const chooseCatalogFood = (food: FoodProduct) => {
+    if (food.nutritionBasis === 'serving') return;
     cancelPendingAnalysis();
     setSaveError('');
     setEditedAfterAnalysis(false);
@@ -282,7 +283,9 @@ export default function ManualFoodScreen() {
         result.status === 'fulfilled' ? result.value.foods : [],
       );
       const completeProducts = rankProductMatches(
-        foundProducts.filter(isCompleteFood),
+        foundProducts.filter(
+          (food): food is FoodProduct => isCompleteFood(food) && food.nutritionBasis !== 'serving',
+        ),
         searchName,
         searchBrand,
       ).slice(0, 6);

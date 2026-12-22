@@ -1,6 +1,7 @@
 type RecordValue = Record<string, any>;
 const object = (x: unknown): x is RecordValue => !!x && typeof x === 'object' && !Array.isArray(x);
 const text = (x: unknown) => typeof x === 'string' && x.length <= 5000;
+const shortText = (x: unknown) => typeof x === 'string' && x.length <= 100;
 const id = (x: unknown) => text(x) && (x as string).length > 0;
 const number = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1e8;
 const date = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) &&
@@ -8,7 +9,10 @@ const date = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test
 const nutrients = (x: RecordValue) => ['calories', 'protein', 'carbs', 'fat'].every(k => number(x[k]));
 const food = (x: unknown): boolean => object(x) && id(x.id) && text(x.name) && text(x.brand) &&
   nutrients(x) && ['manual', 'Open Food Facts', 'USDA FoodData Central'].includes(x.source) &&
-  (x.nutritionBasis === undefined || ['100g', '100ml'].includes(x.nutritionBasis));
+  (x.nutritionBasis === undefined || ['100g', '100ml', 'serving'].includes(x.nutritionBasis)) &&
+  (x.serving === undefined || shortText(x.serving)) &&
+  (x.servingUnit === undefined || shortText(x.servingUnit)) &&
+  (x.packageQuantity === undefined || shortText(x.packageQuantity));
 const array = (x: unknown, predicate: (value: any) => boolean): boolean =>
   Array.isArray(x) && x.length <= 50000 && x.every(predicate);
 const measurements = (x: unknown) => object(x) && Object.keys(x).every(k =>
