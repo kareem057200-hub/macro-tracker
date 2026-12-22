@@ -68,7 +68,7 @@ export default function PrivacyPolicyScreen() {
           {tx('استخدام التحليل')}
         </Text>
         <Text style={logicalStyle([styles.bodyText, { color: colors.mutedForeground }])}>
-          {tx('تُعالج طلبات الذكاء الاصطناعي عبر خدمات Replit وOpenAI لتقديم النتيجة. تجنّب إدخال معلومات لا ترغب بمشاركتها.')}
+          {tx('تُعالج طلبات الذكاء الاصطناعي عبر خدمات Replit وOpenAI. وقد يُرسل اسم الصنف وعلامته إلى Google Gemini مع بحث Google للعثور على معلومات غذائية منشورة. تجنّب إدخال معلومات لا ترغب بمشاركتها.')}
         </Text>
         <Text style={logicalStyle([styles.bodyText, { color: colors.mutedForeground }])}>
           {tx('النتائج إرشادية وليست تشخيصًا أو بديلًا عن المختص.')}

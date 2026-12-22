@@ -342,6 +342,9 @@ export default function RecipesScreen() {
               </Card>
             ) : null}
 
+            {recipes.length > 0 ? (
+              <ActionButton title={tx('شارك كل وصفاتي')} secondary testID="share-all-recipes" onPress={() => router.push('/share-recipe')} />
+            ) : null}
             <View style={logicalStyle(styles.row)}>
               <View style={logicalStyle([styles.searchBox, { backgroundColor: colors.card, borderColor: colors.input }])}>
                 <Feather name="search" size={18} color={colors.mutedForeground} />
@@ -466,8 +469,8 @@ export default function RecipesScreen() {
               <Text style={logicalStyle([styles.body, { color: colors.mutedForeground, textAlign: 'center' }])}>{tx('لا وصفة تطابق «')}{query.trim()}».</Text>
             ) : (
               filtered.map((recipe) => (
+                <View key={recipe.id} style={{ gap: 6 }}>
                 <RecipeCard
-                  key={recipe.id}
                   recipe={recipe}
                   panel={addPanel?.recipeId === recipe.id ? addPanel : null}
                   addError={addPanel?.recipeId === recipe.id ? addError : ''}
@@ -480,6 +483,9 @@ export default function RecipesScreen() {
                   onCancelDelete={() => setConfirmDelete(null)}
                   onDelete={() => confirmDeleteNow(recipe.id)}
                 />
+                <ActionButton title={tx('شارك بطاقة الوصفة')} secondary testID={`share-recipe-${recipe.id}`}
+                  onPress={() => router.push({ pathname: '/share-recipe', params: { id: recipe.id } })} />
+                </View>
               ))
             )}
           </>

@@ -1,6 +1,7 @@
 import { openai } from '@workspace/integrations-openai-ai-server';
 import { batchProcess } from '@workspace/integrations-openai-ai-server/batch';
 import type { FoodNutritionAnalysis, FoodNutritionMealAnalysis } from '@workspace/api-zod';
+import { lookupBrandedFood } from './branded-food-search';
 import { normalizeFoodText } from './reference-nutrition';
 import {
   calculateMeal,
@@ -785,7 +786,7 @@ export async function estimateMeal(
 أضف الزيت فقط عندما يذكره المستخدم أو توجد دلائل مرئية لطهي زيتي؛ زيت الطبخ يؤثر على التقدير.
 للأطباق والسلطات المختلطة: حلّل الصورة أو الوصف إلى كل المكونات التي يمكن تمييزها، وقدّر كل مكون مدعوم على حدة. لا ترفض الوجبة لمجرد أن مكونًا أو صلصة لا يملك مرجعًا؛ أعد المكونات المدعومة فقط، واكتب أسماء ما استبعدته في omittedComponents. يجب أن يشمل omittedComponents كل مكوّن واضح لم تطابقه items، حتى إذا ظهر اسمه أيضًا في identifiedFoods. إذا لم يوجد أي مكون يمكن مطابقته بأمان، أعد items فارغة لكن احتفظ بالأسماء التي تعرفت عليها في identifiedFoods؛ لن تُحسب لها قيم غذائية بلا مرجع موثوق.
 إذا كان اسم الطبق معروفًا لكن لا تظهر مكوناته، لا تخترع وصفة له. لا تولد سعرات أو ماكروز أو معرفات أو مصادر غير القائمة، ولا تحول طبقًا مجهولًا إلى طبق مختلف لمجرد إرجاع أرقام.
-اكتب أسماء omittedComponents بلغة المستخدم (${language}).` },
+اكتب أسماء omittedComponents بلغة المستخدم (${language}).\nإذا ذكر المستخدم أو أظهرت الصورة صنفًا واحدًا من مطعم أو مقهى أو علامة تجارية ظاهرة بالاسم (مثل شاورما من شاورمر، دونات من دانكن، آيس لاتيه من بارنز)، أضف brandedItem: {"brand":"اسم العلامة","name":"اسم الصنف مع الحجم إن ذُكر","quantity":1}. وإلا أعد brandedItem=null. لا تخمّن العلامة.` },
       { role: 'user', content: [
         { type: 'text', text: JSON.stringify({ description: details }) },
         ...(imageBase64 ? [{ type: 'image_url' as const, image_url: { url: `data:${imageMimeType};base64,${imageBase64}`, detail: 'high' as const } }] : []),
@@ -799,6 +800,7 @@ export async function estimateMeal(
     identifiedFoods?: unknown;
     meals?: unknown;
     nutritionLabel?: unknown;
+    brandedItem?: { brand?: unknown; name?: unknown; quantity?: unknown } | null;
   };
   const groups = imageBase64 ? parseDetectedMeals(parsed.meals, language) : null;
   if (groups && groups.length > 1) {
@@ -806,6 +808,15 @@ export async function estimateMeal(
   }
   const label = imageBase64 ? nutritionLabelAnalysis(parsed.nutritionLabel, language) : null;
   if (label) return label;
+  const branded = parsed.brandedItem;
+  if (branded && typeof branded.brand === 'string' && typeof branded.name === 'string') {
+    const found = await lookupBrandedFood(
+      { brand: branded.brand, name: branded.name, quantity: Number(branded.quantity) || 1 },
+      language,
+      signal,
+    );
+    if (found) return found;
+  }
   if (groups?.length === 1) {
     const group = groups[0];
     const groupDetails = [details, group.position, group.name].filter(Boolean).join('؛ ');

@@ -54,6 +54,7 @@ run('node', ['--test', ...mobileTests], 'mobile JavaScript tests');
 
 const apiTestScripts = [
   'test:reference-nutrition',
+  'test:branded-food-search',
   'test:favorites',
   'test:account-sync-cache',
   'test:subscription-entitlements',

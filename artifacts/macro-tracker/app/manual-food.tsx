@@ -85,7 +85,7 @@ export default function ManualFoodScreen() {
   const { enabled: ramadanMode } = useRamadanMode();
   const mealOptions = orderedMealNames(ramadanMode) as MealName[];
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string; packageSize?: string }>();
+  const params = useLocalSearchParams<{ barcode?: string; name?: string; brand?: string; packageSize?: string; mode?: string }>();
   const { isSignedIn } = useAuth();
   const { addFood, cacheProductResults } = useMacro();
   const analyzeMutation = useAnalyzeFoodNutrition();
@@ -538,10 +538,10 @@ export default function ManualFoodScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Heading
-          title={params.name ? tx('أكمل بيانات المنتج') : tx('أضف بيانات المنتج')}
+          title={params.name ? tx('أكمل بيانات المنتج') : params.mode === 'label' ? tx('صوّر ملصق العبوة') : tx('أضف بيانات المنتج')}
           subtitle={params.name
             ? tx('بيانات الماكروز ناقصة؛ انقلها من الملصق لأي كمية مكتوبة عليه.')
-            : tx('صوّر المنتج أو الملصق؛ سنبحث عن الماكروز ونملأها للمراجعة.')}
+            : params.mode === 'label' ? tx('صوّر جدول القيم الغذائية ونملأ الأرقام للمراجعة.') : tx('صوّر المنتج أو الملصق؛ سنبحث عن الماكروز ونملأها للمراجعة.')}
         />
         {params.barcode ? (
           <Card style={logicalStyle(styles.barcodeCard)}>
@@ -556,9 +556,9 @@ export default function ManualFoodScreen() {
               <Feather name="zap" size={17} color={colors.primary} />
             </View>
             <View style={logicalStyle(styles.aiHeadingText)}>
-              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{tx('صوّر المنتج أو الملصق')}</Text>
+              <Text style={logicalStyle([styles.aiTitle, { color: colors.foreground }])}>{params.mode === 'label' ? tx('صوّر ملصق العبوة') : tx('صوّر المنتج أو الملصق')}</Text>
               <Text style={logicalStyle([styles.aiHint, { color: colors.mutedForeground }])}>
-                {tx('صورة واحدة تكفي. نقرأ القيم إذا ظهر الملصق، أو نتعرّف على المنتج ونبحث عنه تلقائيًا.')}</Text>
+                {params.mode === 'label' ? tx('خلّ جدول القيم كامل وواضح في الصورة.') : tx('صورة واحدة تكفي. نقرأ القيم إذا ظهر الملصق، أو نتعرّف على المنتج ونبحث عنه تلقائيًا.')}</Text>
             </View>
           </View>
           {productPhotoUri ? (

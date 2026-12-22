@@ -222,6 +222,7 @@ function RootLayoutNav() {
         <Stack.Screen name="meal-suggestions" options={{ headerShown: false }} />
         <Stack.Screen name="shopping-list" options={{ headerShown: false }} />
         <Stack.Screen name="share-achievement" options={{ headerShown: false }} />
+        <Stack.Screen name="share-recipe" options={{ headerShown: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false }} />
         <Stack.Screen name="reminders" options={{ headerShown: false }} />
         <Stack.Screen name="nutrition-tips" options={{ headerShown: false }} />

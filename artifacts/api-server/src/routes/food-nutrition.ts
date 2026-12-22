@@ -662,6 +662,9 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
       const web = await searchProductNutritionFromWeb(req, result.productName, result.brand, requestLanguage(req), controller.signal, {
         barcode,
         packageSize: packageSize?.trim() || result.packageSize?.trim(),
+      }).catch((error: unknown) => {
+        req.log.warn({ category: error instanceof Error ? error.name : 'product-search' }, 'Web lookup failed; keeping the photo reading');
+        return { sources: [], nutrition: null };
       });
       if (result.sourceType === 'label') {
         res.json({

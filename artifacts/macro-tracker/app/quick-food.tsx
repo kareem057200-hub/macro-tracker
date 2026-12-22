@@ -436,7 +436,7 @@ export default function QuickFoodScreen() {
 
   const selectEntryMethod = (method: EntryMethod) => {
     if (method === 'barcode') return router.push('/scan');
-    if (method === 'product') return router.push('/manual-food');
+    if (method === 'product') return router.push({ pathname: '/manual-food', params: { mode: 'label' } });
     if (method === 'library') return router.push('/(tabs)/search');
     switchMode(method);
   };
@@ -625,11 +625,11 @@ export default function QuickFoodScreen() {
     </View>
   );
   const entryMethods: { key: EntryMethod; title: string; description: string; icon: string }[] = [
-    { key: 'photo', title: tx('صورة الوجبة'), description: tx('صوّر طبقك لتقدير مكوناته'), icon: 'camera' },
+    { key: 'photo', title: tx('صورة الوجبة أو المنتج'), description: tx('صوّر طبقك أو منتجك'), icon: 'camera' },
     { key: 'voice', title: tx('بالصوت'), description: tx('قل لنا وش أكلت'), icon: 'mic' },
     { key: 'text', title: tx('اكتب وصفًا'), description: tx('اكتب الوجبة ومكوناتها'), icon: 'edit-3' },
     { key: 'barcode', title: tx('امسح باركود'), description: tx('ابحث عن منتج معبأ'), icon: 'maximize' },
-    { key: 'product', title: tx('صورة منتج أو ملصق'), description: tx('استخراج بيانات العبوة'), icon: 'package' },
+    { key: 'product', title: tx('ملصق العبوة'), description: tx('صوّر جدول القيم الغذائية'), icon: 'package' },
     { key: 'library', title: tx('مكتبة الأغذية'), description: tx('اختر من المنتجات المحفوظة'), icon: 'search' },
   ];
 
