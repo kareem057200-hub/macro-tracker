@@ -24,7 +24,10 @@ import {
   saveVerifiedFoodProduct,
 } from '../lib/verified-food-products';
 import { findApprovedCorrection, findStoredProduct, queueCorrection } from '../lib/food-corrections';
-import { packageSizeForIdentity } from '../lib/stored-food-match';
+import {
+  packageSizeForIdentity,
+  type StoredFoodMatchResolution,
+} from '../lib/stored-food-match';
 import {
   createFoodConfirmationToken,
   verifyFoodConfirmationToken,
@@ -123,13 +126,21 @@ async function searchProductNutritionFromWeb(
     };
   }
 
-  const storedMatch = await findStoredProduct({
-    productName,
-    brand,
-    barcode: identity.barcode,
-    packageSize: requestedPackageSize,
-  });
-  if (storedMatch.status === 'conflict') {
+  let storedMatch: StoredFoodMatchResolution | undefined;
+  try {
+    storedMatch = await findStoredProduct({
+      productName,
+      brand,
+      barcode: identity.barcode,
+      packageSize: requestedPackageSize,
+    });
+  } catch (error) {
+    req.log.warn(
+      { category: error instanceof Error ? error.name : 'stored-product-lookup' },
+      'Saved product lookup failed; continuing with grounded web search',
+    );
+  }
+  if (storedMatch?.status === 'conflict') {
     return {
       sources: [],
       nutrition: null,
@@ -138,7 +149,7 @@ async function searchProductNutritionFromWeb(
       blockedByConflict: true,
     };
   }
-  if (storedMatch.status === 'match') {
+  if (storedMatch?.status === 'match') {
     const stored = storedMatch.product;
     const packageSize = storedMatch.needsPackageReview ? undefined : stored.packageSize ?? undefined;
     const sourceUrl = stored.sourceUrl ?? undefined;

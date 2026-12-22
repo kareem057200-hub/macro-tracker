@@ -164,6 +164,17 @@ test('a matching barcode does not override two known, different package sizes', 
   }), null);
 });
 
+test('an exact barcode and requested package select the matching size among conflicting variants', () => {
+  const matching = storedFood({ barcode: '5060811380604', packageSize: '425 ml' });
+  const otherVariant = storedFood({ barcode: '5060811380604', packageSize: '320 ml', carbs: 8 });
+  assert.deepEqual(matchStoredFoodProduct([matching, otherVariant], {
+    barcode: '5060811380604',
+    productName: 'U Pro Protein Milk',
+    brand: 'U Pro',
+    packageSize: '425 ml',
+  }), { product: matching, needsPackageReview: false });
+});
+
 test('stored product matching rejects a known package-size mismatch', () => {
   assert.equal(matchStoredFoodProduct([storedFood()], {
     productName: 'U Pro Protein Milk 320 ml',

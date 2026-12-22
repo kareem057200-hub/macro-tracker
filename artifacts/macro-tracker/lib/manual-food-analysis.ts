@@ -201,7 +201,6 @@ export function confidentProductMatch<T extends MatchableFood>(
   if (barcode) {
     const barcodeMatches = foods.filter((food) => food.barcode?.replace(/\D/g, '') === barcode);
     if (barcodeMatches.length) {
-      if (productValuesConflict(barcodeMatches)) return null;
       const requestedSize = packageSizeForMatch(identity.packageSize, identity.name);
       const compatible = barcodeMatches.filter((food) => {
         const storedSize = packageSizeForMatch(food.packageQuantity, food.name);
@@ -214,7 +213,9 @@ export function confidentProductMatch<T extends MatchableFood>(
         return storedSize && requestedSize.unit === storedSize.unit
           && Math.abs(requestedSize.amount - storedSize.amount) <= 0.01;
       }) : [];
-      const food = preferredFood(exactSize.length ? exactSize : compatible);
+      const candidatesToUse = exactSize.length ? exactSize : compatible;
+      if (productValuesConflict(candidatesToUse)) return null;
+      const food = preferredFood(candidatesToUse);
       return food ? { food, needsPackageReview: exactSize.length === 0 } : null;
     }
   }

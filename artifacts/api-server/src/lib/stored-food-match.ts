@@ -152,7 +152,6 @@ export function resolveStoredFoodProduct<T extends StoredFoodCandidate>(
       candidate.barcode?.replace(/\D/g, '') === barcode,
     );
     if (barcodeMatches.length) {
-      if (valuesConflict(barcodeMatches)) return { status: 'conflict' };
       const requestedSize = knownPackageSize(identity.packageSize, identity.productName);
       const barcodeCandidatesWithMatchingSize = barcodeMatches.filter((candidate) => {
         const storedSize = knownPackageSize(candidate.packageSize, candidate.productName);
@@ -169,6 +168,7 @@ export function resolveStoredFoodProduct<T extends StoredFoodCandidate>(
             return storedSize && sizesEqual(requestedSize!, storedSize);
           })
         : barcodeCandidatesWithMatchingSize;
+      if (valuesConflict(candidatesToUse)) return { status: 'conflict' };
       const product = preferred(candidatesToUse);
       return product ? { status: 'match', product, needsPackageReview: !exactSize } : { status: 'no_match' };
     }

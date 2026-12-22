@@ -35,6 +35,17 @@ test('does not fill an exact barcode when both known package sizes differ', () =
   }), null);
 });
 
+test('an exact barcode and requested package select the matching size among conflicting variants', () => {
+  const matching = { ...food, barcode: '5060811380604', packageQuantity: '425 ml' };
+  const otherVariant = { ...food, barcode: '5060811380604', packageQuantity: '320 ml', carbs: 8 };
+  assert.deepEqual(confidentProductMatch([matching, otherVariant], {
+    name: 'Protein Milk',
+    brand: 'Brand',
+    barcode: '5060811380604',
+    packageSize: '425 ml',
+  }), { food: matching, needsPackageReview: false });
+});
+
 test('does not autofill when known package sizes differ', () => {
   assert.equal(confidentProductMatch([food], {
     name: 'لبنة قليلة الدسم 200 g',
