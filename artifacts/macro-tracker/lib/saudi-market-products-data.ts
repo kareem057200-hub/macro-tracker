@@ -1313,14 +1313,14 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "100 غ (عبوة 2 كغ)",
     "caloriesRaw": "85",
     "proteinRaw": "18.1",
-    "carbsRaw": ">1",
+    "carbsRaw": "<1",
     "fatRaw": "1.4",
     "fiberRaw": "0",
-    "sugarRaw": ">1",
+    "sugarRaw": "<1",
     "sodiumRaw": "290",
     "barcodeRaw": "",
-    "note": "لكل 100 غ: صفحة 2 كغ تعرض كربوهيدرات وسكريات أكبر من 1 غ، خلاف صفحة 1 كغ؛ أبقيت القيمة غير مكتملة لحين مطابقة الملصق.",
-    "sourceMention": "noon Minutes KSA",
+    "note": "أكد المستخدم أن عبوتي 1 كغ و2 كغ هما المنتج نفسه وبالماكروز نفسها. صفحة noon لعبوة 2 كغ تعرض قيماً متعارضة؛ أبقيت الكربوهيدرات والسكر أقل من 1 غ حسب تأكيد المستخدم وصفحة 1 كغ، ولم أحولها إلى صفر.",
+    "sourceMention": "تأكيد المستخدم وصفحة noon Minutes KSA",
     "sourceUrl": "https://minutes.noon.com/saudi-en/now-product/ZBD61856AA84A4451FE3FZ-1/"
   },
   {

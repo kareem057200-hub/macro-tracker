@@ -52,6 +52,7 @@ test('uses verified Saudi package nutrition and keeps serving bases explicit', (
   assert.deepEqual(dariOneKilo?.missingNutrition, ['الكربوهيدرات']);
   assert.deepEqual(dariTwoKilo?.missingNutrition, ['الكربوهيدرات']);
   assert.notEqual(dariOneKilo?.sourceUrl, dariTwoKilo?.sourceUrl);
+  assert.match(dariTwoKilo?.nutritionConfidenceReason ?? '', /أكد المستخدم/);
 
   const sauce = food('Freshly بافلو حار');
   assert.equal(sauce?.nutritionComplete, true);
