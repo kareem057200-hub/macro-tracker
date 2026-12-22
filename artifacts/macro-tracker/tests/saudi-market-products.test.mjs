@@ -5,8 +5,8 @@ import { saudiMarketFoodByBarcode, saudiMarketProducts } from '../lib/saudi-mark
 
 test('imports all unique Saudi grocery catalog entries without filling unknown macros', () => {
   assert.equal(saudiMarketProducts.length, 174);
-  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete !== false).length, 121);
-  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete === false).length, 53);
+  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete !== false).length, 122);
+  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete === false).length, 52);
   assert.equal(new Set(saudiMarketProducts.map((food) => food.id)).size, saudiMarketProducts.length);
 
   for (const food of saudiMarketProducts.filter((item) => item.nutritionComplete === false)) {
@@ -71,9 +71,14 @@ test('uses verified Saudi package nutrition and keeps serving bases explicit', (
   assert.match(arlaDrink?.sourceUrl ?? '', /arla\.nl/);
 
   const nadaCoffee = food('ندى Power Milk قهوة 40غ');
-  assert.equal(nadaCoffee?.nutritionComplete, false);
-  assert.deepEqual(nadaCoffee?.missingNutrition, ['السعرات']);
-  assert.match(nadaCoffee?.nutritionConfidenceReason ?? '', /قيمة 87 سعرة/);
+  assert.equal(nadaCoffee?.nutritionComplete, true);
+  assert.equal(nadaCoffee?.nutritionBasis, '100ml');
+  assert.equal(nadaCoffee?.calories, 87);
+  assert.equal(nadaCoffee?.protein, 9.5);
+  assert.equal(nadaCoffee?.carbs, 10);
+  assert.equal(nadaCoffee?.sugar, 10);
+  assert.equal(nadaCoffee?.nutritionConfidence, 'medium');
+  assert.match(nadaCoffee?.nutritionConfidenceReason ?? '', /الصفحة الرسمية المباشرة لا تعرض الطاقة/);
 });
 
 test('uses official manufacturer tables and identifies derived calories', () => {

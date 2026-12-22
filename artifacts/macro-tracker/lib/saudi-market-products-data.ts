@@ -96,7 +96,7 @@ export const saudiMarketCatalogRows = [
     "brand": "",
     "category": "حليب بروتيني",
     "packageBasis": "100 مل (425 مل)",
-    "caloriesRaw": "—",
+    "caloriesRaw": "87",
     "proteinRaw": "9.5",
     "carbsRaw": "10",
     "fatRaw": "~0.05",
@@ -104,9 +104,10 @@ export const saudiMarketCatalogRows = [
     "sugarRaw": "10",
     "sodiumRaw": "43",
     "barcodeRaw": "",
-    "note": "جدول الموقع الرسمي يعرض كربوهيدرات 10 غ وسكريات 10 غ وصوديوم 43 ملغ لكل 100 مل، لكنه لا يعرض الطاقة. قيمة 87 سعرة المذكورة لم تظهر في الجدول عند التحقق وتحتاج صورة الملصق.",
+    "note": "لكل 100 مل: سكريات طبيعية 10 غ، سكر مضاف 0 غ، وصوديوم 43 ملغ. السعرات 87 حسب لقطة بحث تشير إلى بيانات ندى؛ الصفحة الرسمية المباشرة لا تعرض الطاقة. للعبوة 425 مل: نحو 370 سعرة و40.4 غ بروتين.",
     "sourceMention": "Nada",
-    "sourceUrl": "https://nada.com.sa/en/product/power-milk-425ml-coffee"
+    "sourceUrl": "https://nada.com.sa/en/product/power-milk-425ml-coffee",
+    "nutritionConfidenceOverride": "medium"
   },
   {
     "name": "ندى Power Milk شوكوالتة 40غ",
