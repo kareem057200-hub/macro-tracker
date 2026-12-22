@@ -23,6 +23,7 @@ import {
   makeVerifiedProductKey,
   saveVerifiedFoodProduct,
 } from '../lib/verified-food-products';
+import { findApprovedCorrection, queueCorrection } from '../lib/food-corrections';
 import {
   createFoodConfirmationToken,
   verifyFoodConfirmationToken,
@@ -274,6 +275,15 @@ router.post('/openai/food-nutrition/confirm', async (req, res): Promise<void> =>
   if (!authorized) return;
 
   try {
+    const existing = await findVerifiedFoodProduct(confirmation);
+    const coreValues = ['calories', 'protein', 'carbs', 'fat'] as const;
+    if (existing && coreValues.some((key) => Math.abs(existing[key] - confirmation[key]) > 0.5)) {
+      await queueCorrection(confirmation,
+        { calories: existing.calories, protein: existing.protein, carbs: existing.carbs, fat: existing.fat },
+        { calories: confirmation.calories, protein: confirmation.protein, carbs: confirmation.carbs, fat: confirmation.fat });
+      res.json(ConfirmVerifiedFoodProductResponse.parse({ saved: true, productName: existing.productName }));
+      return;
+    }
     const saved = await saveVerifiedFoodProduct(confirmation);
     if (!saved) {
       res.status(400).json({ error: 'أدخل الباركود أو اسم العلامة وحجم العبوة لتأكيد المنتج.' });
@@ -441,6 +451,20 @@ router.post("/openai/food-nutrition", async (req, res): Promise<void> => {
           requestLanguage(req),
         );
         if (abort.signal.aborted) return;
+        if (result?.brand) {
+          const approved = await findApprovedCorrection({
+            productName: result.productName,
+            brand: result.brand,
+          }).catch(() => null);
+          if (approved) {
+            Object.assign(result, {
+              calories: approved.calories,
+              protein: approved.protein,
+              carbs: approved.carbs,
+              fat: approved.fat,
+            });
+          }
+        }
         const usedIndependentAiEstimate = /تقديرين مستقلين|التقديران المستقلان|two independent (?:chatgpt )?estimates/i.test(result?.notes ?? '');
         if (
           isCacheableCalculatedMeal(result) && !hasImage && !usedIndependentAiEstimate

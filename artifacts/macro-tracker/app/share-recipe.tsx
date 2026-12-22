@@ -1,3 +1,4 @@
+'use no memo';
 import { Feather } from '@/components/SafeFeather';
 import { ActionButton, Heading, Page } from '@/components/MacroUI';
 import { AppText as Text } from '@/components/AppTypography';

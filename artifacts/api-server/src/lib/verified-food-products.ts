@@ -24,7 +24,7 @@ export type VerifiedFoodProductConfirmation = VerifiedFoodProductInput & {
   sourceUrl?: string;
 };
 
-function normalizeIdentityPart(value: string) {
+export function normalizeIdentityPart(value: string) {
   return value
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')

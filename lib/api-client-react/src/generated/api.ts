@@ -26,6 +26,7 @@ import type {
   AdminAccessAdjustmentInput,
   AdminAccessAdjustmentResult,
   AdminAccessCoupon,
+  AdminFoodCorrection,
   AdminLoginInput,
   AdminOverview,
   AdminSessionStatus,
@@ -54,10 +55,15 @@ import type {
   FavoritesSyncInput,
   FavoritesSyncResponse,
   FoodAudioInput,
+  FoodCorrectionInput,
+  FoodCorrectionReviewResult,
+  FoodCorrectionSubmission,
   FoodNutritionAnalysis,
   FoodNutritionAnalysisInput,
+  FoodNutritionValues,
   FoodTranscript,
   GetAdminUsersParams,
+  GetApprovedFoodCorrectionParams,
   HealthStatus,
   NotificationBroadcastInput,
   NotificationCampaign,
@@ -399,6 +405,480 @@ export function useGetRecipeCollection<TData = Awaited<ReturnType<typeof getReci
 
 
 
+
+export const getGetPublicRecipeCollectionPageUrl = (code: string,) => {
+
+
+
+
+  return `/api/u/${code}`
+}
+
+/**
+ * @summary Render a public HTML page for a shared recipe collection
+ */
+export const getPublicRecipeCollectionPage = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getGetPublicRecipeCollectionPageUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicRecipeCollectionPageQueryKey = (code: string,) => {
+    return [
+    `/api/u/${code}`
+    ] as const;
+    }
+
+
+export const getGetPublicRecipeCollectionPageQueryOptions = <TData = Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>, TError = ErrorType<string>>(code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicRecipeCollectionPageQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>> = ({ signal }) => getPublicRecipeCollectionPage(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicRecipeCollectionPageQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>>
+export type GetPublicRecipeCollectionPageQueryError = ErrorType<string>
+
+
+/**
+ * @summary Render a public HTML page for a shared recipe collection
+ */
+
+export function useGetPublicRecipeCollectionPage<TData = Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>, TError = ErrorType<string>>(
+ code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicRecipeCollectionPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicRecipeCollectionPageQueryOptions(code,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitFoodCorrectionUrl = () => {
+
+
+
+
+  return `/api/food-corrections`
+}
+
+/**
+ * @summary Submit corrected nutrition values for admin review
+ */
+export const submitFoodCorrection = async (foodCorrectionInput: FoodCorrectionInput, options?: Parameters<typeof customFetch>[1]): Promise<FoodCorrectionSubmission> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FoodCorrectionSubmission>(getSubmitFoodCorrectionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(foodCorrectionInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitFoodCorrectionMutationKey = () => ['submitFoodCorrection'] as const;
+
+export const getSubmitFoodCorrectionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitFoodCorrection>>, TError,SubmitFoodCorrectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitFoodCorrection>>, TError,SubmitFoodCorrectionMutationVariables, TContext> => {
+
+const mutationKey = getSubmitFoodCorrectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitFoodCorrection>>, SubmitFoodCorrectionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitFoodCorrection(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitFoodCorrectionMutationResult = NonNullable<Awaited<ReturnType<typeof submitFoodCorrection>>>
+    export type SubmitFoodCorrectionMutationBody = BodyType<FoodCorrectionInput>
+    export type SubmitFoodCorrectionMutationError = ErrorType<void>
+    export type SubmitFoodCorrectionMutationVariables = {data: BodyType<FoodCorrectionInput>}
+
+    /**
+ * @summary Submit corrected nutrition values for admin review
+ */
+export const useSubmitFoodCorrection = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitFoodCorrection>>, TError,SubmitFoodCorrectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitFoodCorrection>>,
+        TError,
+        SubmitFoodCorrectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitFoodCorrectionMutationOptions(options));
+    }
+
+export const getGetApprovedFoodCorrectionUrl = (params: GetApprovedFoodCorrectionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/food-corrections/approved?${stringifiedParams}` : `/api/food-corrections/approved`
+}
+
+/**
+ * @summary Get approved nutrition values for an exact food identity
+ */
+export const getApprovedFoodCorrection = async (params: GetApprovedFoodCorrectionParams, options?: Parameters<typeof customFetch>[1]): Promise<FoodNutritionValues | null> => {
+
+  return customFetch<FoodNutritionValues | null>(getGetApprovedFoodCorrectionUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApprovedFoodCorrectionQueryKey = (params?: GetApprovedFoodCorrectionParams,) => {
+    return [
+    `/api/food-corrections/approved`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetApprovedFoodCorrectionQueryOptions = <TData = Awaited<ReturnType<typeof getApprovedFoodCorrection>>, TError = ErrorType<unknown>>(params: GetApprovedFoodCorrectionParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApprovedFoodCorrection>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApprovedFoodCorrectionQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApprovedFoodCorrection>>> = ({ signal }) => getApprovedFoodCorrection(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApprovedFoodCorrection>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApprovedFoodCorrectionQueryResult = NonNullable<Awaited<ReturnType<typeof getApprovedFoodCorrection>>>
+export type GetApprovedFoodCorrectionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get approved nutrition values for an exact food identity
+ */
+
+export function useGetApprovedFoodCorrection<TData = Awaited<ReturnType<typeof getApprovedFoodCorrection>>, TError = ErrorType<unknown>>(
+ params: GetApprovedFoodCorrectionParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApprovedFoodCorrection>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApprovedFoodCorrectionQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminFoodCorrectionsUrl = () => {
+
+
+
+
+  return `/api/admin/food-corrections`
+}
+
+/**
+ * @summary List pending user-submitted food corrections
+ */
+export const getAdminFoodCorrections = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminFoodCorrection[]> => {
+
+  return customFetch<AdminFoodCorrection[]>(getGetAdminFoodCorrectionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminFoodCorrectionsQueryKey = () => {
+    return [
+    `/api/admin/food-corrections`
+    ] as const;
+    }
+
+
+export const getGetAdminFoodCorrectionsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFoodCorrections>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminFoodCorrections>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminFoodCorrectionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminFoodCorrections>>> = ({ signal }) => getAdminFoodCorrections({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminFoodCorrections>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminFoodCorrectionsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminFoodCorrections>>>
+export type GetAdminFoodCorrectionsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List pending user-submitted food corrections
+ */
+
+export function useGetAdminFoodCorrections<TData = Awaited<ReturnType<typeof getAdminFoodCorrections>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminFoodCorrections>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminFoodCorrectionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApproveAdminFoodCorrectionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/food-corrections/${id}/approve`
+}
+
+/**
+ * @summary Approve a pending food correction
+ */
+export const approveAdminFoodCorrection = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<FoodCorrectionReviewResult> => {
+
+  return customFetch<FoodCorrectionReviewResult>(getApproveAdminFoodCorrectionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApproveAdminFoodCorrectionMutationKey = () => ['approveAdminFoodCorrection'] as const;
+
+export const getApproveAdminFoodCorrectionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAdminFoodCorrection>>, TError,ApproveAdminFoodCorrectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveAdminFoodCorrection>>, TError,ApproveAdminFoodCorrectionMutationVariables, TContext> => {
+
+const mutationKey = getApproveAdminFoodCorrectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveAdminFoodCorrection>>, ApproveAdminFoodCorrectionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveAdminFoodCorrection(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveAdminFoodCorrectionMutationResult = NonNullable<Awaited<ReturnType<typeof approveAdminFoodCorrection>>>
+
+    export type ApproveAdminFoodCorrectionMutationError = ErrorType<void>
+    export type ApproveAdminFoodCorrectionMutationVariables = {id: string}
+
+    /**
+ * @summary Approve a pending food correction
+ */
+export const useApproveAdminFoodCorrection = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAdminFoodCorrection>>, TError,ApproveAdminFoodCorrectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveAdminFoodCorrection>>,
+        TError,
+        ApproveAdminFoodCorrectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveAdminFoodCorrectionMutationOptions(options));
+    }
+
+export const getRejectAdminFoodCorrectionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/food-corrections/${id}/reject`
+}
+
+/**
+ * @summary Reject a pending food correction
+ */
+export const rejectAdminFoodCorrection = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<FoodCorrectionReviewResult> => {
+
+  return customFetch<FoodCorrectionReviewResult>(getRejectAdminFoodCorrectionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRejectAdminFoodCorrectionMutationKey = () => ['rejectAdminFoodCorrection'] as const;
+
+export const getRejectAdminFoodCorrectionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectAdminFoodCorrection>>, TError,RejectAdminFoodCorrectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectAdminFoodCorrection>>, TError,RejectAdminFoodCorrectionMutationVariables, TContext> => {
+
+const mutationKey = getRejectAdminFoodCorrectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectAdminFoodCorrection>>, RejectAdminFoodCorrectionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  rejectAdminFoodCorrection(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectAdminFoodCorrectionMutationResult = NonNullable<Awaited<ReturnType<typeof rejectAdminFoodCorrection>>>
+
+    export type RejectAdminFoodCorrectionMutationError = ErrorType<void>
+    export type RejectAdminFoodCorrectionMutationVariables = {id: string}
+
+    /**
+ * @summary Reject a pending food correction
+ */
+export const useRejectAdminFoodCorrection = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectAdminFoodCorrection>>, TError,RejectAdminFoodCorrectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rejectAdminFoodCorrection>>,
+        TError,
+        RejectAdminFoodCorrectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRejectAdminFoodCorrectionMutationOptions(options));
+    }
 
 export const getGenerateWorkoutPlanUrl = () => {
 

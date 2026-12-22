@@ -10,7 +10,7 @@ import {
   type RecipeCollection,
 } from '@workspace/api-client-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Card, Field } from '@/components/MacroUI';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
@@ -325,6 +325,17 @@ export function RecipeSharing({ recipes }: { recipes: RecipeFood[] }) {
                   <Text style={logicalStyle([shared.err, { color: colors.destructive }])}>{ownError}</Text>
                   <ActionButton title={tx('إعادة المحاولة')} secondary onPress={() => void loadOwn()} testID="own-collection-retry" />
                 </View>
+              ) : null}
+              {own ? (
+                <ActionButton
+                  title={tx('شارك رابط حسابي')}
+                  testID="share-account-link"
+                  onPress={() => {
+                    const domain = process.env.EXPO_PUBLIC_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+                    if (!domain) return;
+                    void Share.share({ message: `https://${domain}/api/u/${encodeURIComponent(own.code)}` }).catch(() => undefined);
+                  }}
+                />
               ) : null}
               {own ? (
                 <View style={logicalStyle([s.status, { backgroundColor: colors.muted }])}>

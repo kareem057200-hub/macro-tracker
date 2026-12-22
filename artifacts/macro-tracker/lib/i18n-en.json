@@ -2568,5 +2568,15 @@
  "شارك بطاقة الوصفة": "Share recipe card",
  "شارك كل وصفاتي": "Share all my recipes",
  "صوّر جدول القيم الغذائية ونملأ الأرقام للمراجعة.": "Photograph the nutrition table and we fill in the numbers for review.",
- "خلّ جدول القيم كامل وواضح في الصورة.": "Keep the whole nutrition table clear in the photo."
+ "خلّ جدول القيم كامل وواضح في الصورة.": "Keep the whole nutrition table clear in the photo.",
+ "شارك رابط حسابي": "Share my account link",
+ "القيم لكل 100 مل": "Values per 100 ml",
+ "القيم لكل 100 غ": "Values per 100 g",
+ "راجع حدود القيم الغذائية ثم حاول مجددًا.": "Check the nutrition value limits and try again.",
+ "السعرات غلط؟ صحّحها": "Wrong calories? Suggest a correction",
+ "أدخل القيم الأربع بأرقام غير سالبة.": "Enter all four values as non-negative numbers.",
+ "تعذر الإرسال. راجع القيم وحاول مرة أخرى.": "Could not send. Check the values and try again.",
+ "وصلنا تصحيحك وبنراجعه.": "Correction received; it will be reviewed.",
+ "سجّل الدخول لإرسال التصحيح.": "Sign in to submit a correction.",
+ "أرسل التصحيح": "Submit correction"
 }

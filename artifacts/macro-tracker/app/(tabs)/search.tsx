@@ -1,5 +1,6 @@
 'use no memo';
 import { tx, useUiLanguage , logicalStyle} from '@/lib/i18n';
+import { getApprovedFoodCorrection } from '@workspace/api-client-react';
 import { Feather } from '@/components/SafeFeather';
 import { AppText as Text } from '@/components/AppTypography';
 import * as Haptics from 'expo-haptics';
@@ -96,6 +97,23 @@ export default function CatalogScreen() {
   const [barcodeDate, setBarcodeDate] = useState(selectedDiaryDate);
   const [barcodeMeal, setBarcodeMeal] = useState('الغداء');
   const [detailError, setDetailError] = useState('');
+  const checkedCorrection = useRef('');
+  useEffect(() => {
+    if (!detail) {
+      checkedCorrection.current = '';
+      return;
+    }
+    if (checkedCorrection.current === detail.id) return;
+    checkedCorrection.current = detail.id;
+    void getApprovedFoodCorrection({
+      name: detail.name,
+      brand: detail.brand,
+      ...(detail.barcode ? { barcode: detail.barcode } : {}),
+    }).then((values) => {
+      if (!values) return;
+      setDetail((current) => current?.id === detail.id ? { ...current, ...values } as FoodSearchProduct : current);
+    }).catch(() => undefined);
+  }, [detail]);
   const barcodeAddedRef = useRef(false);
   const [detailGrams, setDetailGrams] = useState(100);
   const [draft, setDraft] = useState<DraftItem[]>([]);

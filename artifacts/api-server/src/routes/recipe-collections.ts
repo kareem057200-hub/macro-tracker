@@ -83,4 +83,51 @@ router.delete('/account/recipe-collection', async (req, res) => {
     res.json({ deleted: true });
   } catch { res.status(503).json({ error: 'تعذر إلغاء النشر. حاول مرة أخرى.' }); }
 });
+
+const escapeHtml = (value: unknown) =>
+  String(value ?? '').replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+
+type PublicRecipe = {
+  name?: string;
+  recipe?: {
+    servings?: number;
+    ingredients?: Array<{ amount: number; food: Record<string, number> & { name?: string } }>;
+  };
+};
+
+/** Public page for a collection the owner explicitly chose to publish. */
+router.get('/u/:code', async (req, res): Promise<void> => {
+  const code = req.params.code.trim().toUpperCase();
+  if (!/^[A-Z0-9-]{2,20}$/.test(code)) {
+    res.status(404).type('html').send('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ماكروز</title><h1>الحساب غير موجود</h1></html>');
+    return;
+  }
+  const [row] = await db.select(publicSelect)
+    .from(recipeCollectionsTable)
+    .where(eq(recipeCollectionsTable.code, code))
+    .limit(1);
+  const cards = ((row?.recipes ?? []) as PublicRecipe[]).map((item) => {
+    const ingredients = item.recipe?.ingredients ?? [];
+    const servings = Number.isFinite(item.recipe?.servings) && (item.recipe?.servings ?? 0) > 0
+      ? item.recipe!.servings!
+      : 1;
+    const perServing = (key: string) => Math.round(
+      ingredients.reduce((sum, ingredient) =>
+        sum + (Number.isFinite(ingredient.food[key]) ? ingredient.food[key] : 0) * ingredient.amount / 100, 0,
+      ) / servings,
+    );
+    return `<article><h2>${escapeHtml(item.name)}</h2><p><b>${perServing('calories')}</b> سعرة للحصة</p>`
+      + `<p>بروتين ${perServing('protein')} · كربوهيدرات ${perServing('carbs')} · دهون ${perServing('fat')}</p>`
+      + `<ul>${ingredients.map((ingredient) => `<li>${escapeHtml(ingredient.food.name)} (${escapeHtml(ingredient.amount)})</li>`).join('')}</ul></article>`;
+  }).join('');
+  const title = escapeHtml(row?.title ?? 'ماكروز');
+  const content = row
+    ? `<h1>${title}</h1><p>${row.recipes.length} وصفة · للاستيراد في ماكروز استخدم الرمز <strong>${escapeHtml(row.code)}</strong></p>${cards}`
+    : '<h1>الحساب غير موجود</h1>';
+  res.status(row ? 200 : 404).type('html').send(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{font-family:system-ui;background:#171614;color:#f3ecdd;margin:0 auto;max-width:520px;padding:20px}article{background:#211f1b;border-radius:18px;padding:16px;margin:12px 0}b{color:#e0b860;font-size:26px}</style></head>
+<body>${content}</body></html>`);
+});
+
 export default router;

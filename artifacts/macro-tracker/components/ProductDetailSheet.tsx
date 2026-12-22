@@ -8,6 +8,7 @@ import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/MacroUI';
 import { AppText as Text } from '@/components/AppTypography';
+import { FoodCorrectionForm } from '@/components/FoodCorrectionForm';
 import { DateStepper } from '@/components/MealDraftEditor';
 import {
   ConfidenceBadge,
@@ -276,6 +277,9 @@ function SheetBody({
                     ))}
                   </View>
                 </View>
+              ) : null}
+              {complete && food.nutritionBasis !== 'serving' ? (
+                <FoodCorrectionForm food={food as FoodProduct} />
               ) : null}
               {error ? <Text accessibilityRole="alert" testID="detail-add-error" style={logicalStyle([styles.warn, { color: colors.destructive }])}>{error}</Text> : null}
               <ActionButton

@@ -5,6 +5,9 @@ type CatalogRow = (typeof saudiMarketCatalogRows)[number] & {
   sourceUrl?: string;
   nutritionCaloriesDerived?: boolean;
   nutritionConfidenceOverride?: 'high' | 'medium' | 'low';
+  fiberRaw?: string;
+  sugarRaw?: string;
+  sodiumRaw?: string;
 };
 
 const brands = [
@@ -111,6 +114,18 @@ function nutritionBasis(row: CatalogRow): FoodProduct['nutritionBasis'] {
   return 'serving';
 }
 
+function per100Factor(row: CatalogRow): number {
+  if (nutritionBasis(row) !== 'serving') return 1;
+  const servingAmount = row.packageBasis.match(/(\d+(?:[.,]\d+)?)\s*(?:غ|مل)/);
+  if (!servingAmount) return 1;
+  const amount = Number(servingAmount[1].replace(',', '.'));
+  return amount > 0 ? 100 / amount : 1;
+}
+
+function per100Value(value: number | null, factor: number): number | undefined {
+  return value === null ? undefined : Number((value * factor).toFixed(4));
+}
+
 function servingUnit(row: CatalogRow): string {
   const basis = row.packageBasis;
   for (const unit of ['شريحة', 'قطعة', 'حبة', 'كوب', 'بار', 'كيس', 'عبوة', 'حصة']) {
@@ -145,6 +160,12 @@ const rawRecords = saudiMarketCatalogRows.map((row: CatalogRow, index) => {
     protein: parseExactNumber(row.proteinRaw),
     carbs: parseExactNumber(row.carbsRaw),
     fat: parseExactNumber(row.fatRaw),
+  };
+  const extraFactor = per100Factor(row);
+  const optionalNutrients = {
+    fiber: per100Value(row.fiberRaw ? parseExactNumber(row.fiberRaw) : null, extraFactor),
+    sugar: per100Value(row.sugarRaw ? parseExactNumber(row.sugarRaw) : null, extraFactor),
+    sodium: per100Value(row.sodiumRaw ? parseExactNumber(row.sodiumRaw) : null, extraFactor),
   };
   const missingNutrition = [
     values.calories === null ? 'السعرات' : '',
@@ -186,6 +207,9 @@ const rawRecords = saudiMarketCatalogRows.map((row: CatalogRow, index) => {
   return {
     ...common,
     ...values as { calories: number; protein: number; carbs: number; fat: number },
+    ...(optionalNutrients.fiber === undefined ? {} : { fiber: optionalNutrients.fiber }),
+    ...(optionalNutrients.sugar === undefined ? {} : { sugar: optionalNutrients.sugar }),
+    ...(optionalNutrients.sodium === undefined ? {} : { sodium: optionalNutrients.sodium }),
     nutritionBasis: nutritionBasis(row),
     ...(nutritionBasis(row) === 'serving'
       ? { serving: row.packageBasis, servingUnit: servingUnit(row) }

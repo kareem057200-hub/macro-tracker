@@ -85,6 +85,163 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RecipeCollection"
+  /u/{code}:
+    get:
+      operationId: getPublicRecipeCollectionPage
+      tags: [account]
+      summary: Render a public HTML page for a shared recipe collection
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 20
+            pattern: "^[A-Za-z0-9-]+$"
+      responses:
+        "200":
+          description: Publicly shared recipe collection page
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: Collection not found
+          content:
+            text/html:
+              schema:
+                type: string
+  /food-corrections:
+    post:
+      operationId: submitFoodCorrection
+      tags: [food]
+      summary: Submit corrected nutrition values for admin review
+      security:
+        - ClerkBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodCorrectionInput"
+      responses:
+        "200":
+          description: Correction queued for review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodCorrectionSubmission"
+        "400":
+          description: Invalid correction values
+        "401":
+          description: Authentication required
+        "429":
+          description: Submission limit reached
+  /food-corrections/approved:
+    get:
+      operationId: getApprovedFoodCorrection
+      tags: [food]
+      summary: Get approved nutrition values for an exact food identity
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: brand
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 120
+        - name: barcode
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 14
+      responses:
+        "200":
+          description: Approved values or null when no correction exists
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: "#/components/schemas/FoodNutritionValues"
+                  - type: "null"
+  /admin/food-corrections:
+    get:
+      operationId: getAdminFoodCorrections
+      tags: [admin]
+      summary: List pending user-submitted food corrections
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Pending corrections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminFoodCorrection"
+        "401":
+          description: Admin session required
+  /admin/food-corrections/{id}/approve:
+    post:
+      operationId: approveAdminFoodCorrection
+      tags: [admin]
+      summary: Approve a pending food correction
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Correction approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodCorrectionReviewResult"
+        "401":
+          description: Admin session required
+        "404":
+          description: Pending correction not found
+  /admin/food-corrections/{id}/reject:
+    post:
+      operationId: rejectAdminFoodCorrection
+      tags: [admin]
+      summary: Reject a pending food correction
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Correction rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodCorrectionReviewResult"
+        "401":
+          description: Admin session required
+        "404":
+          description: Pending correction not found
   /openai/workout-plan:
     post:
       operationId: generateWorkoutPlan
@@ -2741,4 +2898,61 @@ components:
         expiresAt:
           type: string
           format: date-time
+    FoodNutritionValues:
+      type: object
+      additionalProperties: false
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories: { type: number, minimum: 0, maximum: 900 }
+        protein: { type: number, minimum: 0, maximum: 100 }
+        carbs: { type: number, minimum: 0, maximum: 100 }
+        fat: { type: number, minimum: 0, maximum: 100 }
+    FoodCorrectionInput:
+      type: object
+      additionalProperties: false
+      required: [productName, basis, values]
+      properties:
+        productName: { type: string, minLength: 1, maxLength: 120 }
+        brand: { type: string, maxLength: 120 }
+        barcode: { type: string, maxLength: 14, pattern: "^(?:[0-9]{8}|[0-9]{12,14})$" }
+        packageSize: { type: string, maxLength: 80 }
+        basis: { type: string, enum: [100g, 100ml] }
+        oldValues:
+          anyOf:
+            - $ref: "#/components/schemas/FoodNutritionValues"
+            - type: "null"
+        values:
+          $ref: "#/components/schemas/FoodNutritionValues"
+    FoodCorrectionSubmission:
+      type: object
+      additionalProperties: false
+      required: [pending]
+      properties:
+        pending: { type: boolean }
+    AdminFoodCorrection:
+      type: object
+      additionalProperties: false
+      required: [id, productName, brand, barcode, packageSize, basis, oldValues, newValues, status, createdAt, reviewedAt]
+      properties:
+        id: { type: string }
+        productName: { type: string }
+        brand: { type: string }
+        barcode: { type: ["string", "null"] }
+        packageSize: { type: ["string", "null"] }
+        basis: { type: string, enum: [100g, 100ml] }
+        oldValues:
+          anyOf:
+            - $ref: "#/components/schemas/FoodNutritionValues"
+            - type: "null"
+        newValues:
+          $ref: "#/components/schemas/FoodNutritionValues"
+        status: { type: string, enum: [pending, approved, rejected] }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+    FoodCorrectionReviewResult:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
 

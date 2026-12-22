@@ -4,9 +4,9 @@ import { getFoodByBarcode, searchLocalSaudiDishes } from '../lib/foods.ts';
 import { saudiMarketFoodByBarcode, saudiMarketProducts } from '../lib/saudi-market-products.ts';
 
 test('imports all unique Saudi grocery catalog entries without filling unknown macros', () => {
-  assert.equal(saudiMarketProducts.length, 173);
-  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete !== false).length, 116);
-  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete === false).length, 57);
+  assert.equal(saudiMarketProducts.length, 174);
+  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete !== false).length, 121);
+  assert.equal(saudiMarketProducts.filter((food) => food.nutritionComplete === false).length, 53);
   assert.equal(new Set(saudiMarketProducts.map((food) => food.id)).size, saudiMarketProducts.length);
 
   for (const food of saudiMarketProducts.filter((item) => item.nutritionComplete === false)) {
@@ -14,6 +14,65 @@ test('imports all unique Saudi grocery catalog entries without filling unknown m
     assert.ok(food.missingNutrition.length > 0);
     assert.equal(food.nutritionConfidence, 'low');
   }
+});
+
+test('uses verified Saudi package nutrition and keeps serving bases explicit', () => {
+  const food = (name) => saudiMarketProducts.find((item) => item.name === name);
+
+  const grenadeBar = food('Grenade كيك عيد ميالد');
+  assert.equal(grenadeBar?.barcode, '5060221204606');
+  assert.equal(grenadeBar?.nutritionComplete, true);
+  assert.equal(grenadeBar?.nutritionBasis, 'serving');
+  assert.equal(grenadeBar?.calories, 218);
+  assert.equal(grenadeBar?.protein, 21);
+  assert.equal(grenadeBar?.carbs, 21);
+  assert.equal(grenadeBar?.fat, 8.1);
+  assert.equal(grenadeBar?.fiber, 4.5);
+  assert.match(grenadeBar?.sourceUrl ?? '', /greenspotsa\.com/);
+
+  const grenadeSpread = food('Grenade سبريد كراميل مملح');
+  assert.equal(grenadeSpread?.barcode, '5060811380604');
+  assert.equal(grenadeSpread?.nutritionBasis, '100g');
+  assert.equal(grenadeSpread?.protein, 20);
+  assert.equal(grenadeSpread?.carbs, 35);
+  assert.equal(grenadeSpread?.fiber, 2.8);
+  assert.equal(grenadeSpread?.sugar, 5.1);
+
+  const fish = food('الكبير فيليه سمك بالبقسماط 330غ');
+  assert.equal(fish?.nutritionComplete, true);
+  assert.equal(fish?.calories, 184);
+  assert.equal(fish?.protein, 16);
+  assert.equal(fish?.fiber, 1.2);
+  assert.equal(fish?.sodium, 538);
+
+  const dariOneKilo = food('Dari صدور دجاج طرية 1 كغ');
+  const dariTwoKilo = food('Dari صدور دجاج طرية 2 كغ');
+  assert.equal(dariOneKilo?.nutritionComplete, false);
+  assert.equal(dariTwoKilo?.nutritionComplete, false);
+  assert.deepEqual(dariOneKilo?.missingNutrition, ['الكربوهيدرات']);
+  assert.deepEqual(dariTwoKilo?.missingNutrition, ['الكربوهيدرات']);
+  assert.notEqual(dariOneKilo?.sourceUrl, dariTwoKilo?.sourceUrl);
+
+  const sauce = food('Freshly بافلو حار');
+  assert.equal(sauce?.nutritionComplete, true);
+  assert.equal(sauce?.nutritionBasis, 'serving');
+  assert.equal(sauce?.calories, 4);
+  assert.equal(sauce?.nutritionConfidence, 'medium');
+  assert.match(sauce?.nutritionConfidenceReason ?? '', /محسوبة من الماكروز/);
+  assert.equal(sauce?.sodium, 2800);
+
+  const arlaDrink = food('Arla شيك بروتين فراولة وتوت 20غ');
+  assert.equal(arlaDrink?.nutritionComplete, true);
+  assert.equal(arlaDrink?.barcode, '5711953207129');
+  assert.equal(arlaDrink?.nutritionBasis, '100ml');
+  assert.equal(arlaDrink?.protein, 8);
+  assert.equal(arlaDrink?.sugar, 3.5);
+  assert.match(arlaDrink?.sourceUrl ?? '', /arla\.nl/);
+
+  const nadaCoffee = food('ندى Power Milk قهوة 40غ');
+  assert.equal(nadaCoffee?.nutritionComplete, false);
+  assert.deepEqual(nadaCoffee?.missingNutrition, ['السعرات']);
+  assert.match(nadaCoffee?.nutritionConfidenceReason ?? '', /قيمة 87 سعرة/);
 });
 
 test('uses official manufacturer tables and identifies derived calories', () => {

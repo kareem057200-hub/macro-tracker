@@ -15,6 +15,7 @@ import { localizeJsonResponses, requestLanguage } from "../lib/request-language"
 import oauthCallbackRouter from "./oauth-callback";
 import accountDeleteRouter from "./account-delete";
 import appFeedbackRouter from "./app-feedback";
+import foodCorrectionsRouter from "./food-corrections";
 
 const router: IRouter = Router();
 localizeJsonResponses(router);
@@ -97,5 +98,6 @@ router.use(appContentRouter);
 router.use(accountSyncRouter);
 router.use(accountDeleteRouter);
 router.use(appFeedbackRouter);
+router.use(foodCorrectionsRouter);
 
 export default router;

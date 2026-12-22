@@ -1991,8 +1991,117 @@ export interface AccessCouponRedemption {
   expiresAt: string;
 }
 
+export interface FoodNutritionValues {
+  /**
+     * @minimum 0
+     * @maximum 900
+     */
+  calories: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  protein: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  carbs: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  fat: number;
+}
+
+export type FoodCorrectionInputBasis = typeof FoodCorrectionInputBasis[keyof typeof FoodCorrectionInputBasis];
+
+
+export const FoodCorrectionInputBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export interface FoodCorrectionInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  productName: string;
+  /** @maxLength 120 */
+  brand?: string;
+  /**
+     * @maxLength 14
+     * @pattern ^(?:[0-9]{8}|[0-9]{12,14})$
+     */
+  barcode?: string;
+  /** @maxLength 80 */
+  packageSize?: string;
+  basis: FoodCorrectionInputBasis;
+  oldValues?: FoodNutritionValues | null;
+  values: FoodNutritionValues;
+}
+
+export interface FoodCorrectionSubmission {
+  pending: boolean;
+}
+
+export type AdminFoodCorrectionBasis = typeof AdminFoodCorrectionBasis[keyof typeof AdminFoodCorrectionBasis];
+
+
+export const AdminFoodCorrectionBasis = {
+  '100g': '100g',
+  '100ml': '100ml',
+} as const;
+
+export type AdminFoodCorrectionStatus = typeof AdminFoodCorrectionStatus[keyof typeof AdminFoodCorrectionStatus];
+
+
+export const AdminFoodCorrectionStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AdminFoodCorrection {
+  id: string;
+  productName: string;
+  brand: string;
+  /** @nullable */
+  barcode: string | null;
+  /** @nullable */
+  packageSize: string | null;
+  basis: AdminFoodCorrectionBasis;
+  oldValues: FoodNutritionValues | null;
+  newValues: FoodNutritionValues;
+  status: AdminFoodCorrectionStatus;
+  createdAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+}
+
+export interface FoodCorrectionReviewResult {
+  ok: boolean;
+}
+
 export type DeleteRecipeCollection200 = {
   deleted: boolean;
+};
+
+export type GetApprovedFoodCorrectionParams = {
+/**
+ * @minLength 1
+ * @maxLength 120
+ */
+name: string;
+/**
+ * @maxLength 120
+ */
+brand: string;
+/**
+ * @maxLength 14
+ */
+barcode?: string;
 };
 
 export type DeleteAccount200 = {

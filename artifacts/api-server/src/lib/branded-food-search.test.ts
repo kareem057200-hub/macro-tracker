@@ -16,4 +16,5 @@ test('grounded result is converted per 100 g; ungrounded or implausible results 
   assert.equal(found?.portionGrams, 600);
   assert.equal(await lookupBrandedFood(item, 'ar', undefined, reply(good, false)), null);
   assert.equal(await lookupBrandedFood(item, 'ar', undefined, reply({ ...good, calories: 900 })), null);
+  assert.equal(await lookupBrandedFood(item, 'ar', undefined, reply(good, false)), null);
 });

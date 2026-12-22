@@ -61,6 +61,213 @@ export const GetRecipeCollectionResponse = zod.object({
 
 
 /**
+ * @summary Render a public HTML page for a shared recipe collection
+ */
+export const getPublicRecipeCollectionPagePathCodeMin = 2;
+export const getPublicRecipeCollectionPagePathCodeMax = 20;
+
+
+export const getPublicRecipeCollectionPagePathCodeRegExp = new RegExp('^[A-Za-z0-9-]+$');
+
+
+export const GetPublicRecipeCollectionPageParams = zod.object({
+  "code": zod.coerce.string().min(getPublicRecipeCollectionPagePathCodeMin).max(getPublicRecipeCollectionPagePathCodeMax).regex(getPublicRecipeCollectionPagePathCodeRegExp)
+})
+
+export const GetPublicRecipeCollectionPageResponse = zod.unknown()
+
+
+/**
+ * @summary Submit corrected nutrition values for admin review
+ */
+export const submitFoodCorrectionBodyProductNameMax = 120;
+
+export const submitFoodCorrectionBodyBrandMax = 120;
+
+export const submitFoodCorrectionBodyBarcodeMax = 14;
+
+
+export const submitFoodCorrectionBodyBarcodeRegExp = new RegExp('^(?:[0-9]{8}|[0-9]{12,14})$');
+export const submitFoodCorrectionBodyPackageSizeMax = 80;
+
+export const submitFoodCorrectionBodyOldValuesOneCaloriesMin = 0;
+export const submitFoodCorrectionBodyOldValuesOneCaloriesMax = 900;
+
+export const submitFoodCorrectionBodyOldValuesOneProteinMin = 0;
+export const submitFoodCorrectionBodyOldValuesOneProteinMax = 100;
+
+export const submitFoodCorrectionBodyOldValuesOneCarbsMin = 0;
+export const submitFoodCorrectionBodyOldValuesOneCarbsMax = 100;
+
+export const submitFoodCorrectionBodyOldValuesOneFatMin = 0;
+export const submitFoodCorrectionBodyOldValuesOneFatMax = 100;
+
+export const submitFoodCorrectionBodyValuesCaloriesMin = 0;
+export const submitFoodCorrectionBodyValuesCaloriesMax = 900;
+
+export const submitFoodCorrectionBodyValuesProteinMin = 0;
+export const submitFoodCorrectionBodyValuesProteinMax = 100;
+
+export const submitFoodCorrectionBodyValuesCarbsMin = 0;
+export const submitFoodCorrectionBodyValuesCarbsMax = 100;
+
+export const submitFoodCorrectionBodyValuesFatMin = 0;
+export const submitFoodCorrectionBodyValuesFatMax = 100;
+
+
+
+export const SubmitFoodCorrectionBody = zod.object({
+  "productName": zod.string().min(1).max(submitFoodCorrectionBodyProductNameMax),
+  "brand": zod.string().max(submitFoodCorrectionBodyBrandMax).optional(),
+  "barcode": zod.string().max(submitFoodCorrectionBodyBarcodeMax).regex(submitFoodCorrectionBodyBarcodeRegExp).optional(),
+  "packageSize": zod.string().max(submitFoodCorrectionBodyPackageSizeMax).optional(),
+  "basis": zod.enum(['100g', '100ml']),
+  "oldValues": zod.union([zod.object({
+  "calories": zod.number().min(submitFoodCorrectionBodyOldValuesOneCaloriesMin).max(submitFoodCorrectionBodyOldValuesOneCaloriesMax),
+  "protein": zod.number().min(submitFoodCorrectionBodyOldValuesOneProteinMin).max(submitFoodCorrectionBodyOldValuesOneProteinMax),
+  "carbs": zod.number().min(submitFoodCorrectionBodyOldValuesOneCarbsMin).max(submitFoodCorrectionBodyOldValuesOneCarbsMax),
+  "fat": zod.number().min(submitFoodCorrectionBodyOldValuesOneFatMin).max(submitFoodCorrectionBodyOldValuesOneFatMax)
+}),zod.null()]).optional(),
+  "values": zod.object({
+  "calories": zod.number().min(submitFoodCorrectionBodyValuesCaloriesMin).max(submitFoodCorrectionBodyValuesCaloriesMax),
+  "protein": zod.number().min(submitFoodCorrectionBodyValuesProteinMin).max(submitFoodCorrectionBodyValuesProteinMax),
+  "carbs": zod.number().min(submitFoodCorrectionBodyValuesCarbsMin).max(submitFoodCorrectionBodyValuesCarbsMax),
+  "fat": zod.number().min(submitFoodCorrectionBodyValuesFatMin).max(submitFoodCorrectionBodyValuesFatMax)
+})
+})
+
+export const SubmitFoodCorrectionResponse = zod.object({
+  "pending": zod.boolean()
+})
+
+
+/**
+ * @summary Get approved nutrition values for an exact food identity
+ */
+export const getApprovedFoodCorrectionQueryNameMax = 120;
+
+export const getApprovedFoodCorrectionQueryBrandMax = 120;
+
+export const getApprovedFoodCorrectionQueryBarcodeMax = 14;
+
+
+
+export const GetApprovedFoodCorrectionQueryParams = zod.object({
+  "name": zod.coerce.string().min(1).max(getApprovedFoodCorrectionQueryNameMax),
+  "brand": zod.coerce.string().max(getApprovedFoodCorrectionQueryBrandMax),
+  "barcode": zod.coerce.string().max(getApprovedFoodCorrectionQueryBarcodeMax).optional()
+})
+
+export const getApprovedFoodCorrectionResponseOneCaloriesMin = 0;
+export const getApprovedFoodCorrectionResponseOneCaloriesMax = 900;
+
+export const getApprovedFoodCorrectionResponseOneProteinMin = 0;
+export const getApprovedFoodCorrectionResponseOneProteinMax = 100;
+
+export const getApprovedFoodCorrectionResponseOneCarbsMin = 0;
+export const getApprovedFoodCorrectionResponseOneCarbsMax = 100;
+
+export const getApprovedFoodCorrectionResponseOneFatMin = 0;
+export const getApprovedFoodCorrectionResponseOneFatMax = 100;
+
+
+
+export const GetApprovedFoodCorrectionResponse = zod.union([zod.object({
+  "calories": zod.number().min(getApprovedFoodCorrectionResponseOneCaloriesMin).max(getApprovedFoodCorrectionResponseOneCaloriesMax),
+  "protein": zod.number().min(getApprovedFoodCorrectionResponseOneProteinMin).max(getApprovedFoodCorrectionResponseOneProteinMax),
+  "carbs": zod.number().min(getApprovedFoodCorrectionResponseOneCarbsMin).max(getApprovedFoodCorrectionResponseOneCarbsMax),
+  "fat": zod.number().min(getApprovedFoodCorrectionResponseOneFatMin).max(getApprovedFoodCorrectionResponseOneFatMax)
+}),zod.null()])
+
+
+/**
+ * @summary List pending user-submitted food corrections
+ */
+export const getAdminFoodCorrectionsResponseOldValuesOneCaloriesMin = 0;
+export const getAdminFoodCorrectionsResponseOldValuesOneCaloriesMax = 900;
+
+export const getAdminFoodCorrectionsResponseOldValuesOneProteinMin = 0;
+export const getAdminFoodCorrectionsResponseOldValuesOneProteinMax = 100;
+
+export const getAdminFoodCorrectionsResponseOldValuesOneCarbsMin = 0;
+export const getAdminFoodCorrectionsResponseOldValuesOneCarbsMax = 100;
+
+export const getAdminFoodCorrectionsResponseOldValuesOneFatMin = 0;
+export const getAdminFoodCorrectionsResponseOldValuesOneFatMax = 100;
+
+export const getAdminFoodCorrectionsResponseNewValuesCaloriesMin = 0;
+export const getAdminFoodCorrectionsResponseNewValuesCaloriesMax = 900;
+
+export const getAdminFoodCorrectionsResponseNewValuesProteinMin = 0;
+export const getAdminFoodCorrectionsResponseNewValuesProteinMax = 100;
+
+export const getAdminFoodCorrectionsResponseNewValuesCarbsMin = 0;
+export const getAdminFoodCorrectionsResponseNewValuesCarbsMax = 100;
+
+export const getAdminFoodCorrectionsResponseNewValuesFatMin = 0;
+export const getAdminFoodCorrectionsResponseNewValuesFatMax = 100;
+
+
+
+export const GetAdminFoodCorrectionsResponseItem = zod.object({
+  "id": zod.string(),
+  "productName": zod.string(),
+  "brand": zod.string(),
+  "barcode": zod.string().nullable(),
+  "packageSize": zod.string().nullable(),
+  "basis": zod.enum(['100g', '100ml']),
+  "oldValues": zod.union([zod.object({
+  "calories": zod.number().min(getAdminFoodCorrectionsResponseOldValuesOneCaloriesMin).max(getAdminFoodCorrectionsResponseOldValuesOneCaloriesMax),
+  "protein": zod.number().min(getAdminFoodCorrectionsResponseOldValuesOneProteinMin).max(getAdminFoodCorrectionsResponseOldValuesOneProteinMax),
+  "carbs": zod.number().min(getAdminFoodCorrectionsResponseOldValuesOneCarbsMin).max(getAdminFoodCorrectionsResponseOldValuesOneCarbsMax),
+  "fat": zod.number().min(getAdminFoodCorrectionsResponseOldValuesOneFatMin).max(getAdminFoodCorrectionsResponseOldValuesOneFatMax)
+}),zod.null()]),
+  "newValues": zod.object({
+  "calories": zod.number().min(getAdminFoodCorrectionsResponseNewValuesCaloriesMin).max(getAdminFoodCorrectionsResponseNewValuesCaloriesMax),
+  "protein": zod.number().min(getAdminFoodCorrectionsResponseNewValuesProteinMin).max(getAdminFoodCorrectionsResponseNewValuesProteinMax),
+  "carbs": zod.number().min(getAdminFoodCorrectionsResponseNewValuesCarbsMin).max(getAdminFoodCorrectionsResponseNewValuesCarbsMax),
+  "fat": zod.number().min(getAdminFoodCorrectionsResponseNewValuesFatMin).max(getAdminFoodCorrectionsResponseNewValuesFatMax)
+}),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+})
+export const GetAdminFoodCorrectionsResponse = zod.array(GetAdminFoodCorrectionsResponseItem)
+
+
+/**
+ * @summary Approve a pending food correction
+ */
+export const approveAdminFoodCorrectionPathIdMax = 100;
+
+
+
+export const ApproveAdminFoodCorrectionParams = zod.object({
+  "id": zod.coerce.string().min(1).max(approveAdminFoodCorrectionPathIdMax)
+})
+
+export const ApproveAdminFoodCorrectionResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Reject a pending food correction
+ */
+export const rejectAdminFoodCorrectionPathIdMax = 100;
+
+
+
+export const RejectAdminFoodCorrectionParams = zod.object({
+  "id": zod.coerce.string().min(1).max(rejectAdminFoodCorrectionPathIdMax)
+})
+
+export const RejectAdminFoodCorrectionResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
  * @summary Generate or revise a subscriber weekly workout proposal
  */
 export const generateWorkoutPlanBodyMessageMax = 1500;
