@@ -1,128 +1,218 @@
-import type { IncompleteFoodProduct } from './foods';
+import type { FoodProduct, FoodSearchProduct, IncompleteFoodProduct } from './foods';
+import { restaurantRowsPart1 } from './saudi-restaurant-rows-1';
 
-type MissingKey = 'protein' | 'carbs' | 'fat';
+type Quality = 'official' | 'secondary' | 'partialOfficial' | 'partial';
 type RestaurantRow = readonly [
-  id: string, name: string, brand: string, calories: number,
-  protein: number, carbs: number, fat: number, serving: string,
-  servingUnit: string, sourceUrl: string, sourceId: string,
-  aliases: readonly string[], missing: readonly MissingKey[], sourceNote: string,
+  id: string,
+  name: string,
+  brand: number,
+  calories: number,
+  protein: number,
+  carbs: number,
+  fat: number,
+  serving: string,
+  unit: number,
+  source: number,
+  sourceId: string,
+  aliases: readonly string[],
+  quality: Quality,
+  missingMask: number,
+  note: string,
 ];
 
-const BASE_ALIASES = ['مطاعم', 'مطعم', 'restaurant', 'restaurants'];
-const restaurantRows: readonly RestaurantRow[] = [
-  ["kilo-albaik-4pc-chicken-meal","البيك — وجبة دجاج 4 قطع","البيك (Albaik)",1378,30,0,0,"وجبة كاملة (4 قطع دجاج)","وجبة","https://kiloappsa.com/ar/","kilo-albaik-4pc-meal",["البيك","بيك","albaik","al baik","بروست","دجاج"],["carbs","fat"],"مصدر كيلو يذكر 1,378 سعرة و30غ بروتين (ملاحظة: بعض المواقع المقارنة تذكر قرابة 1,480 سعرة للوجبة الكاملة)."],
-  ["kilo-albaik-8pc-spicy-meal","البيك — وجبة دجاج 8 قطع حراق","البيك (Albaik)",2890,0,0,0,"وجبة عائلية (8 قطع دجاج حراق)","وجبة","https://kiloappsa.com/ar/restaurants/albaik/","kilo-albaik-8pc-spicy",["البيك","بيك","albaik","al baik","حراق","سبايسي","بروست"],["protein","carbs","fat"],""],
-  ["ns-albaik-8pc-regular-meal","البيك — وجبة دجاج 8 قطع عادي","البيك (Albaik)",2448,160,150,0,"وجبة عائلية (8 قطع دجاج عادي)","وجبة","https://www.nutritionsolver.com/restaurants/albaik-nutrition-calculator/","ns-albaik-8pc-regular",["البيك","بيك","albaik","al baik","عادي","بروست"],["fat"],""],
-  ["kilo-albaik-value-shrimp-meal","البيك — وجبة الجمبري الاقتصادية","البيك (Albaik)",1140,60,0,0,"وجبة جمبري","وجبة","https://kiloappsa.com/ar/","kilo-albaik-shrimp-meal",["البيك","بيك","albaik","al baik","جمبري","روبيان","shrimp"],["carbs","fat"],""],
-  ["kilo-albaik-big-baik","البيك — بيج بيك","البيك (Albaik)",867,30,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-albaik-big-baik",["البيك","بيك","albaik","al baik","big baik","بيق بيك"],["carbs","fat"],""],
-  ["kilo-albaik-big-baik-cheese","البيك — بيج بيك بالجبن","البيك (Albaik)",1035,0,0,0,"ساندويتش واحد بالجبن","ساندويتش","https://kiloappsa.com/ar/restaurants/albaik/","kilo-albaik-big-baik-cheese",["البيك","بيك","albaik","al baik","big baik","جبن"],["protein","carbs","fat"],""],
-  ["kilo-albaik-spicy-fillet-sandwich","البيك — ساندويتش فيليه الدجاج الحراق","البيك (Albaik)",421,25,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-albaik-spicy-fillet",["البيك","بيك","albaik","al baik","فيليه","حراق","fillet"],["carbs","fat"],""],
-  ["kilo-albaik-regular-fillet-burger","البيك — برجر فيليه الدجاج العادي","البيك (Albaik)",334,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/restaurants/albaik/","kilo-albaik-regular-fillet",["البيك","بيك","albaik","al baik","فيليه","برجر"],["protein","carbs","fat"],""],
-  ["kilo-albaik-nuggets-7pc","البيك — مسحب 7 قطع (بدون بطاطس)","البيك (Albaik)",511,0,0,0,"7 قطع مسحب فقط","حصة","https://kiloappsa.com/ar/restaurants/albaik/","kilo-albaik-nuggets-7pc",["البيك","بيك","albaik","al baik","مسحب","ناجتس","nuggets"],["protein","carbs","fat"],""],
-  ["kilo-albaik-chips","البيك — شيبس (بطاطس)","البيك (Albaik)",380,10,0,0,"عبوة بطاطس","عبوة","https://kiloappsa.com/ar/","kilo-albaik-chips",["البيك","بيك","albaik","al baik","بطاطس","شيبس","fries"],["carbs","fat"],""],
-  ["kilo-albaik-shawarma-garlic","البيك — شاورما بالثوم","البيك (Albaik)",323,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/restaurants/albaik/","kilo-albaik-shawarma",["البيك","بيك","albaik","al baik","شاورما","ثوم"],["protein","carbs","fat"],""],
-  ["kilo-albaik-shrimp-sandwich","البيك — ساندويتش جمبري","البيك (Albaik)",540,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/restaurants/albaik/","kilo-albaik-shrimp-sandwich",["البيك","بيك","albaik","al baik","جمبري","روبيان"],["protein","carbs","fat"],""],
-  ["kilo-kfc-mighty-zinger","كنتاكي — مايتي زنجر","كنتاكي السعودية (KFC)",920,56,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kfc/","kilo-kfc-mighty-zinger",["كنتاكي","كي اف سي","kfc","مايتي","زنجر","mighty zinger"],["carbs","fat"],""],
-  ["kilo-kfc-family-fries","كنتاكي — بطاطا عائلية","كنتاكي السعودية (KFC)",771,12,0,0,"عبوة عائلية","عبوة","https://kiloappsa.com/restaurants/kfc/","kilo-kfc-family-fries",["كنتاكي","كي اف سي","kfc","بطاطس","fries"],["carbs","fat"],""],
-  ["kilo-kfc-twister","كنتاكي — تويستر ساندويتش","كنتاكي السعودية (KFC)",683,35,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kfc/","kilo-kfc-twister",["كنتاكي","كي اف سي","kfc","تويستر","twister"],["carbs","fat"],""],
-  ["kilo-kfc-zinger-sandwich","كنتاكي — زنجر ساندويتش","كنتاكي السعودية (KFC)",613,32,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kfc/","kilo-kfc-zinger",["كنتاكي","كي اف سي","kfc","زنجر","zinger"],["carbs","fat"],""],
-  ["kilo-kfc-spicy-strips-6pc","كنتاكي — ستربس حار 6 قطع","كنتاكي السعودية (KFC)",240,23,0,0,"6 قطع ستربس","حصة","https://kiloappsa.com/restaurants/kfc/","kilo-kfc-strips-6pc",["كنتاكي","كي اف سي","kfc","ستربس","strips","حار"],["carbs","fat"],""],
-  ["kilo-kudu-beef-combo","كودو — وجبة كودو لحم","كودو (Kudu)",1106,42,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/ar/","kilo-kudu-beef-combo",["كودو","kudu","لحم","beef"],["carbs","fat"],""],
-  ["kilo-kudu-beef-sandwich","كودو — ساندويتش كودو لحم","كودو (Kudu)",715,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-beef-sandwich",["كودو","kudu","لحم"],["protein","carbs","fat"],""],
-  ["kilo-kudu-chicken-sandwich","كودو — ساندويتش كودو دجاج","كودو (Kudu)",609,35,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-kudu-chicken-sandwich",["كودو","kudu","دجاج","chicken"],["carbs","fat"],""],
-  ["kilo-kudu-spicy-chicken-sandwich","كودو — ساندويتش كودو دجاج حار","كودو (Kudu)",690,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-spicy-chicken",["كودو","kudu","دجاج","حار"],["protein","carbs","fat"],""],
-  ["kilo-kudu-spicy-chicken-combo","كودو — وجبة كودو دجاج حار","كودو (Kudu)",1081,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-spicy-chicken-combo",["كودو","kudu","دجاج","حار"],["protein","carbs","fat"],""],
-  ["kilo-kudu-club-sandwich","كودو — كلوب ساندوتش","كودو (Kudu)",885,39,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-kudu-club",["كودو","kudu","كلوب","club"],["carbs","fat"],""],
-  ["kilo-kudu-club-combo","كودو — وجبة كلوب ساندوتش","كودو (Kudu)",1094,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-club-combo",["كودو","kudu","كلوب"],["protein","carbs","fat"],""],
-  ["kilo-kudu-philly-steak","كودو — فيلي ستيك","كودو (Kudu)",763,50,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-kudu-philly-steak",["كودو","kudu","فيلي","ستيك","philly"],["carbs","fat"],""],
-  ["kilo-kudu-philly-steak-combo","كودو — وجبة فيلي ستيك","كودو (Kudu)",1154,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-philly-steak-combo",["كودو","kudu","فيلي","ستيك"],["protein","carbs","fat"],""],
-  ["kilo-kudu-korean-kick","كودو — كوريان كيك","كودو (Kudu)",937,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-korean-kick",["كودو","kudu","korean kick"],["protein","carbs","fat"],""],
-  ["kilo-kudu-korean-kick-combo","كودو — وجبة كوريان كيك","كودو (Kudu)",1328,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-korean-kick-combo",["كودو","kudu","korean kick"],["protein","carbs","fat"],""],
-  ["kilo-kudu-legend","كودو — ليجند","كودو (Kudu)",1191,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-legend",["كودو","kudu","legend"],["protein","carbs","fat"],""],
-  ["kilo-kudu-legend-combo","كودو — وجبة ليجند","كودو (Kudu)",1582,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-legend-combo",["كودو","kudu","legend"],["protein","carbs","fat"],""],
-  ["kilo-kudu-murabaa","كودو — مربعة","كودو (Kudu)",1032,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-murabaa",["كودو","kudu","murabaa"],["protein","carbs","fat"],""],
-  ["kilo-kudu-murabaa-combo","كودو — وجبة مربعة","كودو (Kudu)",1424,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-murabaa-combo",["كودو","kudu","murabaa"],["protein","carbs","fat"],""],
-  ["kilo-kudu-quattro-chicken","كودو — كواترو دجاج","كودو (Kudu)",697,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-quattro",["كودو","kudu","quattro"],["protein","carbs","fat"],""],
-  ["kilo-kudu-quattro-chicken-combo","كودو — وجبة كواترو دجاج","كودو (Kudu)",1088,0,0,0,"وجبة كاملة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-quattro-chicken-combo",["كودو","kudu","quattro"],["protein","carbs","fat"],""],
-  ["kilo-kudu-smokey","كودو — سموكي","كودو (Kudu)",959,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-smokey",["كودو","kudu","smokey"],["protein","carbs","fat"],""],
-  ["kilo-kudu-lafino-philly-steak","كودو — لافينو فيلي ستيك","كودو (Kudu)",1341,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-lafino-philly",["كودو","kudu","lafino","لافينو"],["protein","carbs","fat"],""],
-  ["kilo-kudu-chicken-burger","كودو — برجر دجاج","كودو (Kudu)",599,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-chicken-burger",["كودو","kudu","برجر"],["protein","carbs","fat"],""],
-  ["kilo-kudu-tortilla","كودو — تورتيلا كودو","كودو (Kudu)",847,0,0,0,"ساندويتش تورتيلا","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-tortilla",["كودو","kudu","تورتيلا","tortilla"],["protein","carbs","fat"],""],
-  ["kilo-kudu-muthalatha","كودو — مثلثة","كودو (Kudu)",798,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-muthalatha",["كودو","kudu","muthalatha"],["protein","carbs","fat"],""],
-  ["kilo-kudu-lafino-chicken","كودو — لافينو دجاج","كودو (Kudu)",575,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-lafino-chicken",["كودو","kudu","lafino","لافينو"],["protein","carbs","fat"],""],
-  ["kilo-kudu-kudulicious-chicken","كودو — كودوليشس دجاج","كودو (Kudu)",423,0,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-kudulicious",["كودو","kudu","kudulicious"],["protein","carbs","fat"],""],
-  ["kilo-kudu-grilled-chicken-meal","كودو — وجبة الدجاج المشوي","كودو (Kudu)",587,0,0,0,"وجبة","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-grilled-chicken-meal",["كودو","kudu","مشوي","دايت"],["protein","carbs","fat"],""],
-  ["kilo-kudu-diet-grilled-chicken-meal","كودو — وجبة الدجاج المشوي دايت","كودو (Kudu)",333,0,0,0,"وجبة دايت","وجبة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-diet-grilled-chicken",["كودو","kudu","دايت","مشوي","صحي"],["protein","carbs","fat"],""],
-  ["kilo-kudu-caesar-salad","كودو — سلطة سيزر الدجاج","كودو (Kudu)",571,0,0,0,"صحن سلطة","صحن","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-caesar-salad",["كودو","kudu","سلطة","سيزر"],["protein","carbs","fat"],""],
-  ["kilo-kudu-chicken-salad","كودو — سلطة كودو بالدجاج","كودو (Kudu)",178,0,0,0,"صحن سلطة","صحن","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-chicken-salad",["كودو","kudu","سلطة"],["protein","carbs","fat"],""],
-  ["kilo-kudu-salad","كودو — سلطة كودو","كودو (Kudu)",50,3,0,0,"صحن سلطة","صحن","https://kiloappsa.com/ar/","kilo-kudu-salad",["كودو","kudu","سلطة"],["carbs","fat"],""],
-  ["kilo-kudu-chicken-bites-6pc","كودو — بايتس دجاج (عادي أو حار) 6 قطع","كودو (Kudu)",350,0,0,0,"6 قطع","حصة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-bites-6pc",["كودو","kudu","بايتس","دجاج"],["protein","carbs","fat"],""],
-  ["kilo-kudu-nuggets","كودو — ناجتس دجاج","كودو (Kudu)",294,0,0,0,"حصة","حصة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-nuggets",["كودو","kudu","ناجتس"],["protein","carbs","fat"],""],
-  ["kilo-kudu-medium-fries","كودو — بطاطس وسط","كودو (Kudu)",355,0,0,0,"حجم وسط","عبوة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-medium-fries",["كودو","kudu","بطاطس","fries"],["protein","carbs","fat"],""],
-  ["kilo-kudu-cheese-fries","كودو — بطاطس بالجبن","كودو (Kudu)",350,0,0,0,"حصة","عبوة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-cheese-fries",["كودو","kudu","بطاطس","جبن"],["protein","carbs","fat"],""],
-  ["kilo-kudu-hash-brown","كودو — هاش براون","كودو (Kudu)",107,0,0,0,"قطعة واحدة","قطعة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-hash-brown",["كودو","kudu","هاش براون","فطور"],["protein","carbs","fat"],""],
-  ["kilo-kudu-san-sebastian","كودو — تشيز كيك سان سيباستيان","كودو (Kudu)",299,0,0,0,"قطعة واحدة","قطعة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-san-sebastian",["كودو","kudu","تشيز كيك","حلى"],["protein","carbs","fat"],""],
-  ["kilo-kudu-brownies-cheesecake","كودو — تشيز كيك براونيز","كودو (Kudu)",306,0,0,0,"قطعة واحدة","قطعة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-brownies-cheesecake",["كودو","kudu","تشيز كيك","براونيز"],["protein","carbs","fat"],""],
-  ["kilo-kudu-dressing","كودو — صوص كودو","كودو (Kudu)",228,0,0,0,"حصة صوص","حصة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-dressing",["كودو","kudu","صوص","dressing"],["protein","carbs","fat"],""],
-  ["kilo-kudu-cheddar-sauce","كودو — صوص جبن شيدر","كودو (Kudu)",112,0,0,0,"حصة صوص","حصة","https://kiloappsa.com/restaurants/kudu/","kilo-kudu-cheddar-sauce",["كودو","kudu","صوص","جبن","شيدر"],["protein","carbs","fat"],""],
-  ["kilo-herfy-grilled-chicken","هرفي — الدجاج المشوي","هرفي (Herfy)",1097,31,0,0,"وجبة / حصة","وجبة","https://kiloappsa.com/ar/","kilo-herfy-grilled-chicken",["هرفي","herfy","دجاج","مشوي"],["carbs","fat"],""],
-  ["kilo-herfy-shawaya-burger","هرفي — برجر الشواية","هرفي (Herfy)",550,30,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-herfy-shawaya-burger",["هرفي","herfy","برجر","شواية"],["carbs","fat"],""],
-  ["kilo-herfy-cheese-burger","هرفي — تشيز برجر","هرفي (Herfy)",450,24,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-herfy-cheese-burger",["هرفي","herfy","برجر","تشيز"],["carbs","fat"],""],
-  ["kilo-herfy-chicken-wrap","هرفي — راب الدجاج","هرفي (Herfy)",450,25,0,0,"راب واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-herfy-chicken-wrap",["هرفي","herfy","راب","تورتيلا"],["carbs","fat"],""],
-  ["kilo-herfy-chicken-caesar-salad","هرفي — سلطة سيزر الدجاج","هرفي (Herfy)",176,20,0,0,"صحن سلطة","صحن","https://kiloappsa.com/ar/","kilo-herfy-caesar-salad",["هرفي","herfy","سلطة","سيزر"],["carbs","fat"],""],
-  ["mn-chicken-shawarma-sandwich","ماما نورة — ساندوتش شاورما الدجاج","ماما نورة (Mama Noura)",369,0,0,0,"ساندويتش واحد","ساندويتش","https://mamanoura.com/","mn-chicken-shawarma",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","دجاج"],["protein","carbs","fat"],"السعرات من موقع ماما نورة الرسمي وكيلو (تظهر أيضًا 319 سعرة مع 20غ بروتين في الصفحة الرئيسية لكيلو)."],
-  ["mn-beef-shawarma-sandwich","ماما نورة — ساندوتش شاورما اللحم","ماما نورة (Mama Noura)",287,0,0,0,"ساندويتش واحد","ساندويتش","https://mamanoura.com/","mn-beef-shawarma",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","لحم"],["protein","carbs","fat"],""],
-  ["kilo-mn-saroukh-chicken-shawarma","ماما نورة — صاروخ شاورما دجاج","ماما نورة (Mama Noura)",690,0,0,0,"صاروخ واحد","ساندويتش","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-saroukh",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","صاروخ"],["protein","carbs","fat"],""],
-  ["kilo-mn-arabic-shawarma-4pc","ماما نورة — صحن شاورما عربي 4 قطع","ماما نورة (Mama Noura)",995,0,0,0,"4 قطع عربي","صحن","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-arabic-4pc",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","عربي"],["protein","carbs","fat"],""],
-  ["kilo-mn-arabic-shawarma-8pc","ماما نورة — صحن شاورما عربي 8 قطع","ماما نورة (Mama Noura)",1990,0,0,0,"8 قطع عربي","صحن","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-arabic-8pc",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","عربي"],["protein","carbs","fat"],""],
-  ["kilo-mn-chicken-shawarma-plate-medium","ماما نورة — طبق شاورما دجاج وسط","ماما نورة (Mama Noura)",2267,113,0,0,"طبق وسط","طبق","https://kiloappsa.com/ar/","kilo-mn-chicken-plate-medium",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","دجاج","طبق"],["carbs","fat"],""],
-  ["kilo-mn-beef-shawarma-plate-medium","ماما نورة — طبق شاورما لحم وسط","ماما نورة (Mama Noura)",1128,45,0,0,"طبق وسط","طبق","https://kiloappsa.com/ar/","kilo-mn-beef-plate-medium",["ماما نورة","ماما نوره","mama noura","mamanoura","شاورما","لحم","طبق"],["carbs","fat"],""],
-  ["kilo-mn-broast","ماما نورة — بروست","ماما نورة (Mama Noura)",1680,50,0,0,"وجبة بروست","وجبة","https://kiloappsa.com/ar/","kilo-mn-broast",["ماما نورة","ماما نوره","mama noura","mamanoura","بروست","دجاج"],["carbs","fat"],""],
-  ["kilo-mn-baba-ghanoush","ماما نورة — بابا غنوج","ماما نورة (Mama Noura)",212,5,0,0,"حصة / صحن","صحن","https://kiloappsa.com/ar/","kilo-mn-baba-ghanoush",["ماما نورة","ماما نوره","mama noura","mamanoura","بابا غنوج","مقبلات"],["carbs","fat"],""],
-  ["kilo-mn-cheese-pie","ماما نورة — فطيرة الجبن","ماما نورة (Mama Noura)",284,0,0,0,"فطيرة واحدة","حبة","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-cheese-pie",["ماما نورة","ماما نوره","mama noura","mamanoura","فطيرة","جبن"],["protein","carbs","fat"],""],
-  ["kilo-mn-falafel-large","ماما نورة — فلافل كبير","ماما نورة (Mama Noura)",856,0,0,0,"حصة كبيرة","صحن","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-falafel-large",["ماما نورة","ماما نوره","mama noura","mamanoura","فلافل"],["protein","carbs","fat"],""],
-  ["kilo-mn-falafel-small","ماما نورة — فلافل صغير","ماما نورة (Mama Noura)",428,0,0,0,"حصة صغيرة","صحن","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-falafel-small",["ماما نورة","ماما نوره","mama noura","mamanoura","فلافل"],["protein","carbs","fat"],""],
-  ["kilo-mn-hummus-plate","ماما نورة — صحن حمص","ماما نورة (Mama Noura)",756,0,0,0,"صحن","صحن","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-hummus",["ماما نورة","ماما نوره","mama noura","mamanoura","حمص","مقبلات"],["protein","carbs","fat"],""],
-  ["kilo-mn-bread","ماما نورة — خبز","ماما نورة (Mama Noura)",158,0,0,0,"رغيف واحد","حبة","https://kiloappsa.com/ar/restaurants/mama-noura/","kilo-mn-bread",["ماما نورة","ماما نوره","mama noura","mamanoura","خبز"],["protein","carbs","fat"],""],
-  ["kilo-mcd-big-tasty","ماكدونالدز — بيج تايستي","McDonald's السعودية",834,45,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-mcd-big-tasty",["ماكدونالدز","ماك","mcdonalds","mcdonald","بيج تايستي","big tasty"],["carbs","fat"],""],
-  ["kilo-mcd-mcroyale","ماكدونالدز — ماك رويال","McDonald's السعودية",516,30,0,0,"ساندويتش واحد","ساندويتش","https://kiloappsa.com/ar/","kilo-mcd-mcroyale",["ماكدونالدز","ماك","mcdonalds","mcdonald","ماك رويال","mcroyale"],["carbs","fat"],""],
-  ["kilo-mcd-spicy-mcchicken","ماكدونالدز — سبايسي ماك تشيكن","McDonald's السعودية",477,0,0,0,"ساندويتش واحد","ساندويتش","https://iamdieter.com/en/places/mcdonalds-saudi/","mcd-spicy-mcchicken",["ماكدونالدز","ماك","mcdonalds","mcdonald","سبايسي ماك تشيكن","حار"],["protein","carbs","fat"],""],
-  ["kilo-mcd-double-cheeseburger","ماكدونالدز — دبل تشيز برجر","McDonald's السعودية",462,0,0,0,"ساندويتش واحد","ساندويتش","https://iamdieter.com/en/places/mcdonalds-saudi/","mcd-double-cheeseburger",["ماكدونالدز","ماك","mcdonalds","mcdonald","دبل تشيز","برجر"],["protein","carbs","fat"],""],
-  ["kilo-mcd-filet-o-fish","ماكدونالدز — فيليه أو فيش","McDonald's السعودية",346,0,0,0,"ساندويتش واحد","ساندويتش","https://iamdieter.com/en/places/mcdonalds-saudi/","mcd-filet-o-fish",["ماكدونالدز","ماك","mcdonalds","mcdonald","سمك","فيليه","filet o fish"],["protein","carbs","fat"],""],
-  ["kilo-mcd-apple-pie","ماكدونالدز — فطيرة التفاح","McDonald's السعودية",229,2,0,0,"فطيرة واحدة","قطعة","https://kiloappsa.com/ar/","kilo-mcd-apple-pie",["ماكدونالدز","ماك","mcdonalds","mcdonald","فطيرة تفاح","apple pie","حلى"],["carbs","fat"],""],
+const sources = [
+  'https://voltragym.com/guides/saudi-restaurants-calories/',
+  'https://kiloappsa.com/ar/restaurants/kfc/',
+  'https://kiloappsa.com/restaurants/albaik/',
+  'https://www.mynetdiary.com/food/calories-in-albaik-chicken-nugget-piece-by-albaik-serving-29003406-0.html',
+  'https://www.mynetdiary.com/food/calories-in-albaik-chicken-big-baik-sandwich-spicy-by-albaik-serving-28995493-0.html',
+  'https://www.mynetdiary.com/food/calories-in-albaik-drumstick-by-albaik-serving-28995470-0.html',
+  'https://www.mynetdiary.com/food/calories-in-albaik-fish-fillet-nugget-piece-by-albaik-serving-28995476-0.html',
+  'https://www.mynetdiary.com/food/calories-in-albaik-coleslaw-by-albaik-serving-29003412-0.html',
+  'https://kiloappsa.com/restaurants/mcdonalds/',
+  'https://nutrola.app/ar/blog/kudu-saudi-calories',
+  'https://kiloappsa.com/restaurants/kudu/',
+  'https://nutrola.app/ar/blog/shawarmer-saudi-calories',
+  'https://mamanoura.com/menu/grills?lang=en',
+  'https://kiloappsa.com/restaurants/altazaj/',
+  'https://voltragym.com/guides/kuwait-restaurants-protein/',
+  'https://www.eatthismuch.com/calories/krispy-kreme-original-glazed-doughnut-542500',
+  'https://simplemacros.com/restaurants/dunkin/',
+  'https://nutraiq.app/food/dunkin/medium-hot-latte-with-whole-milk',
+  'https://caloriecap.com/dunkin/iced-latte?size=medium',
+  'https://tools.myfooddata.com/nutrition-facts/100207414/wt1',
+  'https://images.kktestkitchen.com/ecomm/nutrition/11060-nutrition.pdf',
+  'https://images.kktestkitchen.com/ecomm/nutrition/11240-nutrition.pdf',
+  'https://images.kktestkitchen.com/ecomm/nutrition/11329-nutrition.pdf',
+  'https://images.kktestkitchen.com/ecomm/nutrition/11464-nutrition.pdf',
+  'https://images.kktestkitchen.com/ecomm/nutrition/11070-nutrition.pdf',
+  'https://simplemacros.com/restaurants/krispy-kreme/',
+  'https://www.starbucks.com/menu/product/407/hot/nutrition',
+  'https://www.starbucks.com/menu/product/420/iced/nutrition',
+  'https://www.starbucks.com/menu/product/418/hot/nutrition',
+  'https://www.starbucks.com/menu/product/2123113/iced/nutrition',
+  'https://simplemacros.com/restaurants/tim-hortons/',
+  'http://dp.dominos.sa/nutritional_facts.pdf',
+  'https://assets.ctfassets.net/xh7rnnohssst/20RRZU3eQoxVwkSNlIQZ1Q/cbd1e618776926dd7be6f12d38b840f0/nutritional-information-saudi-en-18082021.pdf',
+  'https://littlecaesars.com/static/usnutritionguide.pdf',
+  'https://malaysia.texaschicken.com/nutritionalinformation.pdf',
+  'https://eu-west-3-146514239214-prod-bk-fz.s3.eu-west-3.amazonaws.com/en-PT/alergenos_%26_nutricional/2026/MANTEL+NUTRICIONAL+ESP+ING+07+OCTUBRE+2026.pdf',
+  'https://www.hardees.com/nutritional-info',
+  'https://www.subway.com/en-cy/-/media/Cyprus/Documents/Nutrition/MED-Nutritional-Information-C2-2026-ENG.pdf',
+  'https://allergensandnutritions.popeyesuk.com/nutritional-information-table',
+  'https://iamdieter.com/en/shawarma-house-saudi-menu-calories/',
+  'https://hungerstation.com/sa-en/restaurants/regions/riyadh/shubra/shawarma-house-15955',
+  'https://hungerstation.com/sa-en/restaurants/regions/jeddah/al-faisaliyah/protein-and-carbs-89205',
+  'https://nutrola.app/ar/blog/al-tazaj-uae-calories',
+  'https://arabicmenu.org/raydan-menu/',
+  'https://arabicmenu.org/harat-menu/',
+  'https://www.shakeshack.com.sg/wp-content/uploads/2023/10/Nurition-9.26.23-PDF.pdf',
+  'https://store.daveshotchicken.com/wp-content/uploads/2026/06/DHC-Nutrition-Chart_FOODS.pdf',
+  'https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf',
+  'https://www.pandaexpress.com/nutritioninformation',
+  'https://www.pfchangs.com/nutrition/menu-nutritionals-to-go',
+  'https://tgifridays.com/wp-content/uploads/2026/02/TGI-Fridays-SYSTEM-ANI-Document-Q1-2026-Rollout-post-02.17.2027v1.pdf',
+  'https://www.myfooddiary.com/foods/7291052/raising-canes-chicken-finger',
+  'https://www.myfooddiary.com/foods/7291058/raising-canes-chicken-sandwich',
+  'https://www.myfooddiary.com/foods/7291066/raising-canes-3-finger-combo',
+  'https://www.myfooddiary.com/foods/7291067/raising-canes-box-combo',
+  'https://www.myfooddiary.com/foods/7291068/raising-canes-caniac-combo',
+  'https://www.wendys.com/en-gb/menu-items/wendys-single',
+  'https://www.wendys.com/en-gb/menu-items/spicy-chicken',
+  'https://www.wendys.com/en-gb/menu-items/medium-fries',
+  'https://www.wendys.com/en-gb/menu-items/baconator',
+  'https://www.wendys.com/en-gb/menu-items/baconator-fries',
+  'https://www.cinnabon.com/-/media/cinnabon/nutrition/nutritional-guide-domestic-042025.pdf?v=1&d=20250630T084309Z',
+  'https://www.caffenero.com/uk/menu/coffee/product/mocha',
+  'https://www.caffenero.com/uk/menu/drinks/hot-drinks/product/hot-chocolate',
+  'https://www.caffenero.com/us/menu/coffee',
+  'https://www.caffenero.com/us/menu/food/all-day-breakfast',
+  'https://www.pret.co.uk/en-GB/products/UK006647/8oz-flat-white',
+  'https://www.pret.co.uk/en-GB/products/UK000765/all-butter-croissant',
+  'https://www.pret.co.uk/en-GB/products/UK000962/pole-and-line-caught-tuna-baguette?category=Sandwiches,%20baguettes,%20wraps%20and%20flatbreads',
+  'https://www.pret.co.uk/en-GB/products/UK006823/chicken-caesar-bacon-baguette',
+  'https://www.pret.co.uk/en-GB/products/UK001921/posh-cheddar-and-pickle-baguette',
+  'https://costacoffemenu.co.uk/costa-flat-white-price/',
+  'https://costacoffemenu.co.uk/costa-mocha-menu/',
+  'https://www.paul-uk.com/paul-all-butter-croissants-x-4',
+  'https://www.paul-uk.com/paul-pain-au-chocolat-x-4',
+] as const;
+
+const servingUnits = [
+  'ساندويتش', 'وجبة', 'قطعة', 'عبوة', 'صحن', 'حصة', 'كوب', 'طبق', 'حبة', 'راب',
+  'طلب كامل', 'بيتزا كاملة', 'ساندوتش', 'طلب', 'دجاجة', 'نصف دجاجة', 'لفة',
+  'سلايدر', '10 قطع', '4 قطع', 'علبة',
+] as const;
+
+const brandTable: readonly (readonly [string, readonly string[]])[] = [
+  ['كنتاكي السعودية (KFC)', ['كنتاكي', 'كي اف سي', 'kfc']],
+  ['هرفي (Herfy)', ['هرفي', 'herfy']],
+  ['البيك (Albaik)', ['البيك', 'بيك', 'albaik', 'al baik']],
+  ["McDonald's السعودية", ['ماكدونالدز', 'ماك', 'mcdonalds', 'mcdonald']],
+  ['كودو (Kudu)', ['كودو', 'kudu']],
+  ['شاورمر (Shawarmer)', ['شاورمر', 'shawarmer', 'شاورما']],
+  ['ماما نورة (Mama Noura)', ['ماما نورة', 'ماما نوره', 'mama noura', 'mamanoura']],
+  ['الطازج (AlTazaj)', ['الطازج', 'طازج', 'altazaj', 'al tazaj']],
+  ['كالو (Calo)', ['كالو', 'calo', 'دايت', 'وجبات']],
+  ['بيك (PICK)', ['بيك صحي', 'pick', 'بروتين', 'دايت']],
+  ['كريسبي كريم (Krispy Kreme)', ['كريسبي كريم', 'كريم', 'krispy kreme', 'دونات', 'donut']],
+  ["دانكن (Dunkin')", ['دانكن', 'دانكن دونتس', 'dunkin', 'دونات', 'donut']],
+  ['ستاربكس (Starbucks)', ['ستاربكس', 'قهوة', 'لاتيه', 'starbucks']],
+  ['تيم هورتنز (Tim Hortons)', ['تيم هورتنز', 'تيم هورتونز', 'دونات', 'قهوة', 'tim hortons']],
+  ["دومينوز بيتزا (Domino's)", ['دومينوز', 'دومينوز بيتزا', 'بيتزا', 'dominos', "domino's"]],
+  ["بابا جونز (Papa John's)", ['بابا جونز', 'بيتزا', 'papa johns', "papa john's"]],
+  ['ليتل سيزرز (Little Caesars)', ['ليتل سيزرز', 'سيزرز', 'بيتزا', 'little caesars']],
+  ['تكساس تشيكن (Texas Chicken)', ['تكساس', 'تكساس تشيكن', 'دجاج', 'texas chicken']],
+  ['برجر كنج (Burger King)', ['برجر كنج', 'كنج', 'وابر', 'برجر', 'burger king', 'bk']],
+  ["هارديز (Hardee's)", ['هارديز', 'سوبر ستار', 'برجر', 'hardees', "hardee's"]],
+  ['صب واي (Subway)', ['صب واي', 'صبواي', 'ساندويتش', 'subway']],
+  ['بوب آيز (Popeyes)', ['بوب آيز', 'بوب ايز', 'بوبايز', 'دجاج', 'popeyes']],
+  ['بيت الشاورما (Shawarma House)', ['بيت الشاورما', 'شاورما', 'shawarma house']],
+  ['بروتين وكارب (Protein & Carbs)', ['بروتين وكارب', 'جدة', 'صحي', 'أرز', 'سمك', 'protein and carbs']],
+  ['ريدان (Raydan)', ['ريدان', 'مضغوط', 'مندي', 'أرز', 'raydan']],
+  ['حارات (Harat)', ['حارات', 'كبسة', 'سمك', 'harat']],
+  ['شيك شاك (Shake Shack)', ['شيك شاك', 'برجر', 'shake shack']],
+  ["ديفز هوت تشيكن (Dave's Hot Chicken)", ['ديفز', 'ديفز هوت تشيكن', 'دجاج', 'daves', "dave's"]],
+  ['وينجزتوب (Wingstop)', ['وينجزتوب', 'أجنحة', 'دجاج', 'wingstop']],
+  ['باندا إكسبرس (Panda Express)', ['باندا', 'باندا إكسبرس', 'آسيوي', 'أرز', 'panda express']],
+  ["بي إف تشانغز (P.F. Chang's)", ['بي إف تشانغز', 'بي اف تشانغز', 'تشانغز', 'آسيوي', "p.f. chang's", 'pf changs']],
+  ['تي جي آي فرايديز (TGI Fridays)', ['تي جي آي فرايديز', 'فرايديز', 'tgi fridays', 'fridays']],
+  ["ريزينج كينز (Raising Cane's)", ['ريزينج كينز', 'كينز', 'دجاج', 'raising canes', "raising cane's"]],
+  ["وينديز (Wendy's)", ['وينديز', 'برجر', 'wendys', "wendy's"]],
+  ['سينابون (Cinnabon)', ['سينابون', 'رول', 'حلى', 'قهوة', 'cinnabon']],
+  ['كافيه نيرو (Caffè Nero)', ['كافيه نيرو', 'نيرو', 'قهوة', 'كوفي', 'caffe nero']],
+  ['بريت أ مانجيه (Pret A Manger)', ['بريت أ مانجيه', 'بريت', 'قهوة', 'كوفي', 'pret']],
+  ['كوستا كوفي (Costa Coffee)', ['كوستا', 'كوستا كوفي', 'قهوة', 'كوفي', 'costa']],
+  ['بول (PAUL)', ['بول', 'مخبوزات', 'كرواسون', 'كوفي', 'paul']],
 ];
 
-const ARABIC_NUTRIENTS: Record<MissingKey, string> = {
-  protein: 'البروتين',
-  carbs: 'الكربوهيدرات',
-  fat: 'الدهون',
-};
+const baseAliases = ['مطاعم', 'مطعم', 'restaurant', 'restaurants'];
+const uniqueRestaurantRows = new Map<string, RestaurantRow>();
+for (const row of restaurantRowsPart1) {
+  uniqueRestaurantRows.set(row[0], row as RestaurantRow);
+}
+const restaurantRows = [...uniqueRestaurantRows.values()];
+const missingFields = [[1, 'البروتين'], [2, 'الكربوهيدرات'], [4, 'الدهون']] as const;
+const officialReason = 'مصدر رسمي: القيم الغذائية الكاملة من المصدر الرسمي المرتبط.';
+const secondaryReason = 'مصدر ثانوي: القيم الكاملة من مصدر غذائي غير رسمي؛ راجع المصدر لاحتمال اختلافها عن ملصق المطعم.';
 
-export const saudiRestaurantFoods: IncompleteFoodProduct[] = restaurantRows.map(([
-  id, name, brand, calories, protein, carbs, fat, serving, servingUnit,
-  sourceUrl, sourceId, aliases, missing, sourceNote,
-]) => {
-  const missingNutrition = missing.map((key) => ARABIC_NUTRIENTS[key]);
-  const missingCopy = missing.length
-    ? `الماكروز غير المتوفرة: ${missingNutrition.join('، ')}.`
-    : '';
-  return {
-    id, name, brand, calories,
-    ...(missing.includes('protein') ? {} : { protein }),
-    ...(missing.includes('carbs') ? {} : { carbs }),
-    ...(missing.includes('fat') ? {} : { fat }),
-    nutritionBasis: 'serving', serving, servingUnit,
-    catalog: 'saudi', marketCountry: 'Saudi Arabia', source: 'manual',
-    sourceId, sourceUrl,
-    searchAliases: [...BASE_ALIASES, ...aliases],
-    nutritionComplete: false,
-    nutritionIsApproximate: true,
-    nutritionConfidence: 'low',
-    nutritionConfidenceReason: [
-      'مصدر ثانوي: البيانات من موقع غير رسمي وليست مراجعة من موقع المطعم. راجع الرابط قبل الاعتماد.',
-      sourceNote,
-      missingCopy,
-    ].filter(Boolean).join(' '),
-    missingNutrition,
+function reasonFor(row: RestaurantRow, missingNutrition: string[]): string {
+  const quality = row[12];
+  const note = row[14];
+  if (quality === 'official') return note.startsWith('مصدر رسمي:') ? note : note ? `مصدر رسمي: ${note}` : officialReason;
+  if (quality === 'secondary') return note.startsWith('مصدر ثانوي:') ? note : note ? `مصدر ثانوي: ${note}` : secondaryReason;
+  const noteCopy = note ? ` ${note}` : '';
+  if (quality === 'partialOfficial') {
+    return `مصدر رسمي جزئي: السعرات من صفحة الشركة الرسمية.${noteCopy} الماكروز غير المتوفرة: ${missingNutrition.join('، ')}.`;
+  }
+  return `مصدر ثانوي: السجل لا يحتوي كامل الماكروز.${noteCopy} السعرات من المصدر المرتبط، والماكروز غير المتوفرة: ${missingNutrition.join('، ')}. لا نعاملها كصفر.`;
+}
+
+export const saudiRestaurantFoods: FoodSearchProduct[] = restaurantRows.map((row) => {
+  const [id, name, brandIndex, calories, protein, carbs, fat, serving, unitIndex, sourceIndex, sourceId, aliases, quality, missingMask] = row;
+  const [brand, commonAliases] = brandTable[brandIndex];
+  const missingNutrition = missingFields
+    .filter(([bit]) => (missingMask & bit) !== 0)
+    .map(([, label]) => label);
+  const shared = {
+    id,
+    name,
+    brand,
+    nutritionBasis: 'serving' as const,
+    serving,
+    servingUnit: servingUnits[unitIndex],
+    catalog: 'saudi' as const,
+    marketCountry: 'Saudi Arabia' as const,
+    source: 'manual' as const,
+    sourceId,
+    sourceUrl: sources[sourceIndex],
+    searchAliases: [...baseAliases, ...commonAliases, ...aliases],
   };
+  if (quality === 'partial' || quality === 'partialOfficial') {
+    const incomplete: IncompleteFoodProduct = {
+      ...shared,
+      calories,
+      ...((missingMask & 1) === 0 ? { protein } : {}),
+      ...((missingMask & 2) === 0 ? { carbs } : {}),
+      ...((missingMask & 4) === 0 ? { fat } : {}),
+      nutritionComplete: false,
+      nutritionIsApproximate: true,
+      nutritionConfidence: 'low',
+      nutritionConfidenceReason: reasonFor(row, missingNutrition),
+      missingNutrition,
+    };
+    return incomplete;
+  }
+  const complete: FoodProduct = {
+    ...shared,
+    calories,
+    protein,
+    carbs,
+    fat,
+    nutritionComplete: true,
+    nutritionIsApproximate: quality !== 'official',
+    nutritionConfidence: quality === 'official' ? 'high' : 'medium',
+    nutritionConfidenceReason: reasonFor(row, []),
+  };
+  return complete;
 });
