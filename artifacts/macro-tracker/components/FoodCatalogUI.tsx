@@ -9,6 +9,9 @@ import type { FoodSearchProduct } from '@/lib/foods';
 
 export function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') {
+    if (food.nutritionConfidenceReason?.startsWith('مصدر ثانوي:')) {
+      return tx('مصدر ثانوي غير رسمي');
+    }
     if (food.sourceUrl && food.nutritionConfidenceReason?.startsWith('مصدر رسمي:')) {
       return tx('موقع الشركة الرسمي');
     }
@@ -191,7 +194,14 @@ export function ProductTile({
         <Text numberOfLines={2} style={logicalStyle([styles.tileName, { color: colors.foreground }])}>{food.name}</Text>
         <Text numberOfLines={1} style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>{food.brand || tx('علامة غير مذكورة')}</Text>
         {incomplete ? (
-          <Text numberOfLines={2} style={logicalStyle([styles.tileMissing, { color: colors.destructive }])}>{tx('قيم ناقصة · أكملها من الملصق')}</Text>
+          <View style={logicalStyle({ gap: 3 })}>
+            <Text numberOfLines={2} style={logicalStyle([styles.tileMissing, { color: colors.destructive }])}>{tx('قيم ناقصة · أكملها من الملصق')}</Text>
+            {food.calories !== undefined ? (
+              <Text numberOfLines={1} style={logicalStyle([styles.tileBrand, { color: colors.mutedForeground }])}>
+                {food.nutritionIsApproximate ? '≈ ' : ''}{food.calories} {tx('سعرة / ')}{basisLabel(food)}
+              </Text>
+            ) : null}
+          </View>
         ) : (
           <View style={logicalStyle(styles.tileKcalRow)}>
             <Text style={logicalStyle([styles.tileKcal, { color: colors.primary }])}>

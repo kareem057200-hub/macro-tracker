@@ -4,12 +4,23 @@ type OfficialFoodValues = Pick<
   FoodProduct,
   | 'id' | 'name' | 'brand' | 'calories' | 'protein' | 'carbs' | 'fat'
   | 'nutritionBasis' | 'serving' | 'servingUnit' | 'packageQuantity' | 'barcode'
-  | 'sourceUrl' | 'sourceId' | 'nutritionConfidenceReason'
+  | 'sourceUrl' | 'sourceId' | 'nutritionConfidenceReason' | 'searchAliases'
 >;
 
+const RESTAURANT_BRAND_ALIASES: Record<string, string[]> = {
+  'Pizza Hut السعودية': ['مطاعم', 'مطعم', 'restaurant', 'restaurants', 'بيتزا هت', 'بيتزا', 'pizza hut'],
+  "McDonald's السعودية": ['مطاعم', 'مطعم', 'restaurant', 'restaurants', 'ماكدونالدز', 'ماك', 'mcdonalds', 'mcdonald'],
+  'Five Guys': ['مطاعم', 'مطعم', 'restaurant', 'restaurants', 'فايف قايز', 'فايف جايز', 'five guys'],
+};
+
 function verified(values: OfficialFoodValues): FoodProduct {
+  const brandAliases = RESTAURANT_BRAND_ALIASES[values.brand];
+  const mergedAliases = brandAliases || values.searchAliases
+    ? Array.from(new Set([...(brandAliases ?? []), ...(values.searchAliases ?? [])]))
+    : undefined;
   return {
     ...values,
+    ...(mergedAliases ? { searchAliases: mergedAliases } : {}),
     source: 'manual',
     catalog: 'saudi',
     marketCountry: 'Saudi Arabia',

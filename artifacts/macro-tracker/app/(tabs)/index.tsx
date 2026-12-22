@@ -28,6 +28,8 @@ import { yesterdayMealOptions, type YesterdayMealOption } from '@/lib/repeat-mea
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { StepActivityCard } from '@/components/StepActivity';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { QuickAddSheet } from '@/components/QuickAddSheet';
 import { calculateFoodLoggingStreak } from '@/lib/logging-streak';
 import { useFavorites } from '@/context/FavoritesContext';
 import { normalizeFoodDisplayName } from '@/lib/food-name-alias';
@@ -688,6 +690,8 @@ export default function TodayScreen() {
   const [dismissedWeightSuggestionId, setDismissedWeightSuggestionId] = useState('');
   const [weightSuggestionReady, setWeightSuggestionReady] = useState(false);
   const [workoutNow, setWorkoutNow] = useState(Date.now());
+  const insets = useSafeAreaInsets();
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const entryNameDraftRef = useRef('');
   const entryAmountDraftRef = useRef('');
   const entryNutritionDraftRef = useRef<DiaryNutritionDraft>({
@@ -991,7 +995,8 @@ export default function TodayScreen() {
   };
 
   return (
-    <Page keyboardAware>
+    <View style={{ flex: 1 }}>
+      <Page keyboardAware>
       <View style={logicalStyle(styles.topline)}>
           <View style={logicalStyle([styles.brandMark, { backgroundColor: colors.accent }])}>
           <Feather name="activity" size={19} color={colors.accentForeground} />
@@ -1260,7 +1265,7 @@ export default function TodayScreen() {
           icon="plus"
           label={tx('سجّل وجبتك')}
           sub={tx('اختر طريقة التسجيل التي تناسبك')}
-          onPress={() => router.push('/quick-food')}
+          onPress={() => setQuickAddOpen(true)}
           testID="add-meal"
         />
         <QuickTile
@@ -1567,7 +1572,30 @@ export default function TodayScreen() {
           </Card>
         );
       })}
-    </Page>
+      </Page>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tx('إضافة وجبة سريعة')}
+        testID="quick-add-fab"
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          setQuickAddOpen(true);
+        }}
+        style={logicalStyle(({ pressed }) => [
+          styles.quickAddFab,
+          {
+            backgroundColor: colors.primary,
+            shadowColor: colors.foreground,
+            bottom: (Platform.OS === 'web' ? 84 : 68) + Math.max(insets.bottom, 8) + 12,
+            opacity: pressed ? 0.88 : 1,
+            transform: [{ scale: pressed ? 0.94 : 1 }],
+          },
+        ])}
+      >
+        <Feather name="plus" size={28} color={colors.primaryForeground} />
+      </Pressable>
+      <QuickAddSheet visible={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
+    </View>
   );
 }
 
@@ -1708,4 +1736,18 @@ const styles = StyleSheet.create({
   entryNutritionField: { flex: 1, gap: 4 },
   entryNutritionInput: { minHeight: 40, fontSize: 14 },
   amountAction: { minHeight: 36, paddingHorizontal: 13, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  quickAddFab: {
+    position: 'absolute',
+    right: 18,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 7,
+    zIndex: 20,
+  },
 });

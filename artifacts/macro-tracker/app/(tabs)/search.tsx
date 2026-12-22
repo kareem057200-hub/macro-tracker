@@ -36,6 +36,7 @@ const KEYWORD_SHORTCUTS = [
   { get label() { return tx('تونة'); }, query: 'تونة', icon: 'anchor' },
   { get label() { return tx('مشروبات'); }, query: 'مشروبات', icon: 'coffee' },
   { get label() { return tx('بروتين'); }, query: 'protein', icon: 'zap' },
+  { get label() { return tx('مطاعم'); }, query: 'مطاعم', icon: 'shopping-bag' },
   { get label() { return tx('سناكات'); }, query: 'snack', icon: 'package' },
 ] as const;
 

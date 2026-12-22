@@ -4,7 +4,7 @@ import { Feather } from '@/components/SafeFeather';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/MacroUI';
 import { AppText as Text } from '@/components/AppTypography';
@@ -111,6 +111,7 @@ function SheetBody({
   const scaled = complete && valid ? macrosFor(food, amount) : null;
   const market = foodMarketLabel(food);
   const origin = foodOriginLabel(food);
+  const sourceUrl = food.sourceUrl?.startsWith('https://') ? food.sourceUrl : undefined;
   const nutritionRating = food.barcode && complete ? rateProductNutrition(food) : null;
   const ratingLabel = nutritionRating?.level === 'positive'
     ? tx('خيار جيد بحسب البيانات المتاحة')
@@ -167,6 +168,25 @@ function SheetBody({
                   ? tx('Missing nutrition data: {0}. Add the values from the product label before adding this item.', food.missingNutrition.map((item) => tx(item)).join(', '))
                   : tx(food.nutritionConfidenceReason)}
               />
+            ) : null}
+            {sourceUrl ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={tx('فتح رابط مصدر القيم الغذائية')}
+                testID="product-source-link"
+                onPress={() => {
+                  void Linking.openURL(sourceUrl).catch((error) => {
+                    console.warn('Could not open the nutrition source', error);
+                  });
+                }}
+              >
+                <MetaLine
+                  icon="external-link"
+                  text={tx(food.nutritionConfidenceReason?.startsWith('مصدر ثانوي:')
+                    ? 'فتح المصدر الثانوي'
+                    : 'فتح المصدر')}
+                />
+              </Pressable>
             ) : null}
           </View>
 
@@ -295,6 +315,26 @@ function SheetBody({
               <Text style={logicalStyle([styles.missingTitle, { color: colors.destructive }])}>{tx('القيم الغذائية غير مكتملة')}</Text>
               <Text style={logicalStyle([styles.missingText, { color: colors.mutedForeground }])}>
                 {tx('غير متوفر في المصدر: ')}{food.missingNutrition.map((item) => tx(item)).join(tx('، ')) || tx('بعض الماكروز')}{tx('. لا نعرضها كصفر؛ أكملها من الملصق قبل التسجيل.')}</Text>
+              {food.calories !== undefined ? (
+                <Text style={logicalStyle([styles.missingText, { color: colors.foreground }])}>
+                  {food.nutritionIsApproximate ? '≈ ' : ''}{food.calories} {tx('سعرة')} / {food.serving || tx('الحصة')}
+                </Text>
+              ) : null}
+              {food.protein !== undefined ? (
+                <Text style={logicalStyle([styles.missingText, { color: colors.foreground }])}>
+                  {food.nutritionIsApproximate ? '≈ ' : ''}{food.protein} {tx('غ بروتين')}
+                </Text>
+              ) : null}
+              {food.carbs !== undefined ? (
+                <Text style={logicalStyle([styles.missingText, { color: colors.foreground }])}>
+                  {food.nutritionIsApproximate ? '≈ ' : ''}{food.carbs} {tx('غ كربوهيدرات')}
+                </Text>
+              ) : null}
+              {food.fat !== undefined ? (
+                <Text style={logicalStyle([styles.missingText, { color: colors.foreground }])}>
+                  {food.nutritionIsApproximate ? '≈ ' : ''}{food.fat} {tx('غ دهون')}
+                </Text>
+              ) : null}
               <ActionButton
                 title={tx('أكمل القيم من الملصق')}
                 onPress={() => {

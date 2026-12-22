@@ -52,7 +52,7 @@ export function saveFoodNameAlias(
   const key = foodAliasKey(food);
   const existing = customFoods.find((saved) => foodAliasKey(saved) === key);
   const libraryFood = productLibrary.find((saved) => foodAliasKey(saved) === key);
-  const source = existing ?? (libraryFood && 'calories' in libraryFood ? libraryFood : food);
+  const source = existing ?? (libraryFood && libraryFood.nutritionComplete !== false ? libraryFood : food);
   const alias = { ...source, name };
   return {
     customFoods: [alias, ...customFoods.filter((saved) => foodAliasKey(saved) !== key)],

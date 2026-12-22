@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getFoodByBarcode, searchLocalSaudiDishes } from '../lib/foods.ts';
 import { officialSaudiFoods } from '../lib/official-saudi-foods.ts';
+import { saudiRestaurantFoods } from '../lib/saudi-restaurants.ts';
 
 test('finds Saudi dishes with Arabic spellings and everyday aliases offline', () => {
   const cases = [
@@ -127,4 +128,39 @@ test('official manufacturer GTIN scans resolve to the complete whole-package lab
     { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
     { calories: 99, protein: 15, carbs: 8.4, fat: 0.6 },
   );
+});
+
+test('adds secondary-source Saudi restaurant entries without treating missing macros as zero', () => {
+  assert.equal(saudiRestaurantFoods.length, 80);
+  assert.equal(new Set(saudiRestaurantFoods.map((food) => food.id)).size, 80);
+
+  for (const food of saudiRestaurantFoods) {
+    assert.equal(food.nutritionComplete, false);
+    assert.equal(food.nutritionIsApproximate, true);
+    assert.equal(food.nutritionConfidence, 'low');
+    assert.match(food.nutritionConfidenceReason, /^مصدر ثانوي:/);
+    assert.match(food.sourceUrl, /^https:\/\//);
+    assert.ok(food.sourceId);
+    assert.ok(food.serving);
+    assert.equal(food.nutritionBasis, 'serving');
+    assert.ok(food.missingNutrition.length > 0);
+    assert.equal(typeof food.calories, 'number');
+
+    for (const [missingLabel, field] of [
+      ['البروتين', 'protein'],
+      ['الكربوهيدرات', 'carbs'],
+      ['الدهون', 'fat'],
+    ]) {
+      if (food.missingNutrition.includes(missingLabel)) {
+        assert.equal(food[field], undefined, `${food.id} must not store missing ${field} as zero`);
+      } else {
+        assert.equal(typeof food[field], 'number', `${food.id} should retain sourced ${field}`);
+      }
+    }
+  }
+
+  const searchable = new Set(searchLocalSaudiDishes('مطاعم').map((food) => food.id));
+  for (const food of saudiRestaurantFoods) {
+    assert.ok(searchable.has(food.id), `${food.id} should be in the app's local food search`);
+  }
 });

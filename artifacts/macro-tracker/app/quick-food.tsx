@@ -23,7 +23,7 @@ import { useMacro, type MealName } from '@/context/MacroContext';
 import { useRamadanMode } from '@/context/RamadanModeContext';
 import { useColors } from '@/hooks/useColors';
 import { useFoodVoiceRecorder, MAX_FOOD_RECORDING_MS, type VoiceResult } from '@/hooks/useFoodVoiceRecorder';
-import { foodAmountUnit, type FoodProduct } from '@/lib/foods';
+import { defaultFoodAmount, foodAmountUnit, searchLocalSaudiDishes, type FoodProduct } from '@/lib/foods';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseDecimalInput } from '@/lib/number-input';
 import { createRequestGate } from '@/lib/manual-food-analysis';
@@ -80,6 +80,13 @@ export default function QuickFoodScreen() {
   const [mode, setMode] = useState<Mode | null>(initialMode);
   const [description, setDescription] = useState('');
   const [photoNote, setPhotoNote] = useState('');
+  const photoCatalogMatches = useMemo(() => {
+    const query = photoNote.trim();
+    if (query.length < 2) return [];
+    return searchLocalSaudiDishes(query)
+      .filter((item): item is FoodProduct => item.nutritionComplete !== false)
+      .slice(0, 5);
+  }, [photoNote]);
   const [photoContext, setPhotoContext] = useState<QuickMealContext>({});
   const [photoUri, setPhotoUri] = useState('');
   const [photoBase64, setPhotoBase64] = useState('');
@@ -820,14 +827,68 @@ export default function QuickFoodScreen() {
                 </View>
               ))}
               <Field
-                label={tx('ملاحظة (اختياري)')}
+                label={tx('اسم الوجبة أو ملاحظة (اختياري)')}
                 value={photoNote}
                 onChangeText={(v) => { setPhotoNote(v); resetAnalysis(); }}
-                placeholder={tx('مثال: الأرز نصف الصحن، بدون صوص')}
+                placeholder={tx('مثال: ماكدونالدز، بيتزا، أو الأرز نصف الصحن')}
                 multiline
                 maxLength={1200}
                 testID="quick-food-photo-note"
               />
+              {photoCatalogMatches.length > 0 ? (
+                <Card style={logicalStyle({ gap: 8, padding: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary })}>
+                  <Text style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '800', textAlign: 'right' })}>
+                    {tx('مطابقات من الكتالوج (أضفها فوراً)')}
+                  </Text>
+                  {photoCatalogMatches.map((item) => {
+                    const amount = defaultFoodAmount(item);
+                    const unit = foodAmountUnit(item);
+                    const sourceSummary = item.nutritionConfidenceReason?.startsWith('مصدر ثانوي:')
+                      ? tx('مصدر ثانوي · راجع المصدر')
+                      : `${item.protein} ${tx('غ بروتين')}`;
+                    return (
+                      <Pressable
+                        key={item.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={tx('إضافة {0}', item.name)}
+                        onPress={() => {
+                          Haptics.selectionAsync().catch(() => {});
+                          addFood(item, meal, amount, diaryDateRef.current, { saveAsCustom: false });
+                          setSavedMessage(tx('تمت إضافة «{0}» ({1} سعرة) إلى {2}', item.name, item.calories, mealLabel(meal)));
+                          setSavedMeal({ date: diaryDateRef.current, meal });
+                        }}
+                        style={logicalStyle(({ pressed }) => ({
+                          flexDirection: 'row-reverse',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          paddingVertical: 8,
+                          paddingHorizontal: 10,
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                          backgroundColor: colors.card,
+                          opacity: pressed ? 0.78 : 1,
+                        }))}
+                      >
+                        <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
+                          <Text numberOfLines={1} style={logicalStyle({ color: colors.foreground, fontSize: 13, fontWeight: '700', textAlign: 'right' })}>
+                            {item.name}
+                          </Text>
+                          <Text numberOfLines={1} style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, textAlign: 'right' })}>
+                            {item.brand} · {item.calories} {tx('سعرة')} · {sourceSummary} / {amount} {unit}
+                          </Text>
+                        </View>
+                        <View style={logicalStyle({ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.primary })}>
+                          <Text style={logicalStyle({ color: colors.primaryForeground, fontSize: 11, fontWeight: '800' })}>
+                            {tx('إضافة')}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </Card>
+              ) : null}
             </>
           ) : null}
 

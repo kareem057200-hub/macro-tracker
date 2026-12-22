@@ -3,6 +3,7 @@ import { matchesLocalFoodSearch } from './food-search-normalization';
 import { saudiDishFoods } from './saudi-dishes';
 import { officialSaudiFoods } from './official-saudi-foods';
 import { saudiMarketFoodByBarcode, saudiMarketProducts } from './saudi-market-products';
+import { saudiRestaurantFoods } from './saudi-restaurants';
 
 export type FoodCatalog = 'saudi' | 'global';
 export type FoodServingOption = { label: string; grams: number };
@@ -59,6 +60,10 @@ export type IncompleteFoodProduct = {
   id: string;
   name: string;
   brand: string;
+  calories?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
   barcode?: string;
   barcodeAliases?: string[];
   searchAliases?: string[];
@@ -71,6 +76,9 @@ export type IncompleteFoodProduct = {
   originCountries?: string[];
   sourceId?: string;
   sourceUrl?: string;
+  nutritionBasis?: FoodNutritionBasis;
+  serving?: string;
+  servingUnit?: string;
   nutritionComplete: false;
   nutritionConfidence: 'low';
   nutritionConfidenceReason: string;
@@ -126,7 +134,7 @@ const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { expiresAt: number; result: FoodSearchPage }>();
 
 export function searchLocalSaudiDishes(term: string): FoodSearchProduct[] {
-  return [...saudiDishFoods, ...officialSaudiFoods, ...saudiMarketProducts]
+  return [...saudiDishFoods, ...officialSaudiFoods, ...saudiRestaurantFoods, ...saudiMarketProducts]
     .filter((food) => matchesLocalFoodSearch(term, food));
 }
 
