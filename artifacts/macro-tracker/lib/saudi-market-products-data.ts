@@ -268,7 +268,7 @@ export const saudiMarketCatalogRows = [
     "name": "المراعي طازج قليل الدسم",
     "brand": "",
     "category": "حليب وزبادي شرب",
-    "packageBasis": "250 مل (عبوة 1 لتر)",
+    "packageBasis": "250 مل",
     "caloriesRaw": "~*107",
     "proteinRaw": "8",
     "carbsRaw": "—",
