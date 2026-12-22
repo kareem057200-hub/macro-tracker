@@ -36,11 +36,12 @@ function tokenVariants(token: string): string[] {
 
 export function matchesLocalFoodSearch(
   query: string,
-  food: { id?: string; name: string; brand: string; barcode?: string; searchAliases?: string[] },
+  food: { id?: string; name: string; brand: string; barcode?: string; barcodeAliases?: string[]; searchAliases?: string[] },
 ): boolean {
   if (isBarcodeSearchQuery(query)) {
     const barcode = normalizeBarcodeDigits(query);
-    return normalizeBarcodeDigits(food.barcode ?? '') === barcode;
+    return [food.barcode, ...(food.barcodeAliases ?? [])]
+      .some((candidate) => normalizeBarcodeDigits(candidate ?? '') === barcode);
   }
 
   const queryTokens = normalizeFoodSearchText(query).split(/\s+/).filter(Boolean);

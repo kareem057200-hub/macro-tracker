@@ -2,6 +2,7 @@ import { displayTranslation } from './translation-runtime';
 import { matchesLocalFoodSearch } from './food-search-normalization';
 import { saudiDishFoods } from './saudi-dishes';
 import { officialSaudiFoods } from './official-saudi-foods';
+import { saudiMarketFoodByBarcode, saudiMarketProducts } from './saudi-market-products';
 
 export type FoodCatalog = 'saudi' | 'global';
 export type FoodServingOption = { label: string; grams: number };
@@ -31,6 +32,8 @@ export type FoodProduct = {
   vitaminB12?: number;
   vitaminD?: number;
   barcode?: string;
+  barcodeAliases?: string[];
+  searchAliases?: string[];
   image?: string;
   serving?: string;
   /** Unit used when nutritionBasis is "serving", e.g. piece, cup, or meal. */
@@ -57,16 +60,21 @@ export type IncompleteFoodProduct = {
   name: string;
   brand: string;
   barcode?: string;
+  barcodeAliases?: string[];
+  searchAliases?: string[];
   image?: string;
   packageQuantity?: string;
-  source: 'Open Food Facts';
+  source: 'Open Food Facts' | 'manual';
   catalog?: FoodCatalog;
   marketCountry?: 'Saudi Arabia';
   marketCountries?: string[];
   originCountries?: string[];
+  sourceId?: string;
+  sourceUrl?: string;
   nutritionComplete: false;
   nutritionConfidence: 'low';
   nutritionConfidenceReason: string;
+  nutritionIsApproximate?: boolean;
   missingNutrition: string[];
 };
 export type FoodSearchProduct = FoodProduct | IncompleteFoodProduct;
@@ -117,8 +125,9 @@ export const OPEN_FOOD_FACTS_TIMEOUT_MS = 12_000;
 const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { expiresAt: number; result: FoodSearchPage }>();
 
-export function searchLocalSaudiDishes(term: string): FoodProduct[] {
-  return [...saudiDishFoods, ...officialSaudiFoods].filter((food) => matchesLocalFoodSearch(term, food));
+export function searchLocalSaudiDishes(term: string): FoodSearchProduct[] {
+  return [...saudiDishFoods, ...officialSaudiFoods, ...saudiMarketProducts]
+    .filter((food) => matchesLocalFoodSearch(term, food));
 }
 
 export type FoodSearchPage = {
@@ -483,11 +492,18 @@ export async function searchFoods(
   const mergeLocalFoods = (remote: FoodSearchPage): FoodSearchPage => {
     if (localFoods.length === 0) return remote;
     const remoteIds = new Set(remote.foods.map((food) => food.id));
+    const localBarcodes = new Set(localFoods.flatMap((food) => [
+      food.barcode,
+      ...('barcodeAliases' in food ? food.barcodeAliases ?? [] : []),
+    ]).filter((barcode): barcode is string => Boolean(barcode)));
     const uniqueLocal = localFoods.filter((food) => !remoteIds.has(food.id));
-    const total = remote.total + uniqueLocal.length;
+    const uniqueRemote = remote.foods.filter((food) =>
+      !localBarcodes.has(food.barcode ?? '') && !uniqueLocal.some((local) => local.id === food.id),
+    );
+    const total = uniqueRemote.length + uniqueLocal.length;
     return {
       ...remote,
-      foods: [...uniqueLocal, ...remote.foods],
+      foods: [...uniqueLocal, ...uniqueRemote],
       total,
       pageCount: Math.max(remote.pageCount, Math.ceil(total / PAGE_SIZE)),
     };
@@ -514,6 +530,9 @@ export async function searchFoods(
 }
 
 export async function getFoodByBarcode(barcode: string): Promise<FoodSearchProduct | null> {
+  const localMarketMatch = saudiMarketFoodByBarcode.get(barcode);
+  if (localMarketMatch) return { ...localMarketMatch, barcode };
+
   const officialMatch = officialSaudiFoods.find((food) => food.barcode === barcode);
   if (officialMatch) return officialMatch;
 

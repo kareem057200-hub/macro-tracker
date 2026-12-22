@@ -38,6 +38,7 @@ for (const workspace of [
 const mobileDir = join(root, 'artifacts/macro-tracker');
 const tsxMobileTests = [
   'tests/food-catalog.test.mjs',
+  'tests/saudi-market-products.test.mjs',
   'tests/food-search-normalization.test.mjs',
   'tests/exercise-library.test.mjs',
   'tests/diary-store.test.mjs',

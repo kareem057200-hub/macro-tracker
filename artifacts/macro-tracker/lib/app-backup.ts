@@ -27,6 +27,9 @@ function safeFavorite(value: unknown): FoodSearchProduct | null {
     brand: value.brand,
     source: value.source,
     barcode: optionalString(value.barcode, 64),
+    barcodeAliases: Array.isArray(value.barcodeAliases)
+      ? value.barcodeAliases.filter((item): item is string => typeof item === 'string' && /^\d{8,14}$/.test(item)).slice(0, 10)
+      : undefined,
     image: typeof value.image === 'string' && value.image.startsWith('https://') ? value.image.slice(0, 2000) : undefined,
     serving: optionalString(value.serving, 160),
     servingUnit: optionalString(value.servingUnit, 40),
