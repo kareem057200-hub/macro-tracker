@@ -23,7 +23,7 @@ import { useMacro, type MealName } from '@/context/MacroContext';
 import { useRamadanMode } from '@/context/RamadanModeContext';
 import { useColors } from '@/hooks/useColors';
 import { useFoodVoiceRecorder, MAX_FOOD_RECORDING_MS, type VoiceResult } from '@/hooks/useFoodVoiceRecorder';
-import { defaultFoodAmount, foodAmountUnit, searchLocalSaudiDishes, type FoodProduct } from '@/lib/foods';
+import { defaultFoodAmount, foodAmountUnit, searchLocalSaudiDishes, searchRestaurantFoods, type FoodProduct } from '@/lib/foods';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseDecimalInput } from '@/lib/number-input';
 import { createRequestGate } from '@/lib/manual-food-analysis';
@@ -80,13 +80,20 @@ export default function QuickFoodScreen() {
   const [mode, setMode] = useState<Mode | null>(initialMode);
   const [description, setDescription] = useState('');
   const [photoNote, setPhotoNote] = useState('');
-  const photoCatalogMatches = useMemo(() => {
-    const query = photoNote.trim();
-    if (query.length < 2) return [];
-    return searchLocalSaudiDishes(query)
-      .filter((item): item is FoodProduct => item.nutritionComplete !== false)
-      .slice(0, 5);
+  const [debouncedPhotoNote, setDebouncedPhotoNote] = useState('');
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebouncedPhotoNote(photoNote), 180);
+    return () => clearTimeout(timeout);
   }, [photoNote]);
+  const photoCatalogMatches = useMemo(() => {
+    const query = debouncedPhotoNote.trim();
+    if (query.length < 2) return [];
+    const unique = new Map<string, FoodProduct>();
+    for (const item of [...searchLocalSaudiDishes(query), ...searchRestaurantFoods(query)]) {
+      if (item.nutritionComplete !== false && !unique.has(item.id)) unique.set(item.id, item);
+    }
+    return [...unique.values()].slice(0, 5);
+  }, [debouncedPhotoNote]);
   const [photoContext, setPhotoContext] = useState<QuickMealContext>({});
   const [photoUri, setPhotoUri] = useState('');
   const [photoBase64, setPhotoBase64] = useState('');

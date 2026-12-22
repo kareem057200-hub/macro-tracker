@@ -38,6 +38,35 @@ test('Open Food Facts requests abort at the configured deadline with a localized
   });
 });
 
+test('external cancellation aborts an in-flight product request distinctly from a timeout', async () => {
+  const controller = new AbortController();
+  await withMockFetch((_url, { signal }) => new Promise((_, reject) => {
+    const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort', abort, { once: true });
+  }), async () => {
+    const request = fetchJson('https://foods.example.test/cancel', 10_000, controller.signal);
+    setTimeout(() => controller.abort(), 5);
+    await assert.rejects(request, (error) => error?.name === 'AbortError');
+  });
+});
+
+test('Saudi product search retries one transient connection failure', async () => {
+  let calls = 0;
+  await withMockFetch(async () => {
+    calls += 1;
+    if (calls === 1) throw new Error('temporary connection failure');
+    return new Response(JSON.stringify({ products: [], count: 0, page: 1, page_size: 40 }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }, async () => {
+    const result = await searchFoods('transient-retry-check-v10', 1, 'saudi');
+    assert.equal(result.foods.length, 0);
+    assert.equal(calls, 2);
+  });
+});
+
 test('large calorie-to-macro mismatch lowers confidence without changing reported values', async () => {
   const inconsistent = mockProduct({
     product_name: 'Inconsistent Juice',

@@ -21,7 +21,6 @@ type TileProps = {
   newBadge?: boolean;
   onPress: () => void;
   testID: string;
-  wide?: boolean;
 };
 
 function SheetTile({
@@ -32,7 +31,6 @@ function SheetTile({
   newBadge,
   onPress,
   testID,
-  wide,
 }: TileProps) {
   const colors = useColors();
 
@@ -43,7 +41,7 @@ function SheetTile({
       testID={testID}
       onPress={onPress}
       style={logicalStyle(({ pressed }) => [
-        wide ? styles.wideTile : styles.squareTile,
+        styles.squareTile,
         {
           backgroundColor: colors.secondary,
           borderColor: colors.border,
@@ -87,15 +85,15 @@ function SheetTile({
           { backgroundColor: colors.card, borderColor: colors.border },
         ])}
       >
-        <Feather name={icon} size={wide ? 20 : 21} color={colors.primary} />
+        <Feather name={icon} size={21} color={colors.primary} />
       </View>
 
-      <View style={logicalStyle(wide ? styles.wideCopy : styles.squareCopy)}>
+      <View style={logicalStyle(styles.squareCopy)}>
         <Text
           numberOfLines={1}
           style={logicalStyle([
             styles.tileTitle,
-            wide ? styles.textRight : styles.textCenter,
+            styles.textCenter,
             { color: colors.foreground },
           ])}
         >
@@ -105,7 +103,7 @@ function SheetTile({
           numberOfLines={2}
           style={logicalStyle([
             styles.tileSubtitle,
-            wide ? styles.textRight : styles.textCenter,
+            styles.textCenter,
             { color: colors.mutedForeground },
           ])}
         >
@@ -232,23 +230,30 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
             />
           </View>
 
-          <View style={logicalStyle(styles.rowTwo)}>
+          <View style={logicalStyle(styles.rowThree)}>
             <SheetTile
-              wide
               icon="maximize"
-              title={tx('صوّر الباركود')}
+              title={tx('باركود')}
               subtitle={tx('للمنتجات المعلبة')}
               testID="quick-add-barcode"
               onPress={() => navigate(() => router.push('/scan'))}
             />
             <SheetTile
-              wide
               icon="search"
-              title={tx('بحث')}
-              subtitle={tx('منتجات ومطاعم بالاسم')}
+              title={tx('منتجات')}
+              subtitle={tx('ابحث في البقالة')}
               newBadge
               testID="quick-add-search"
               onPress={() => navigate(() => router.push('/(tabs)/search'))}
+            />
+            <SheetTile
+              icon="shopping-bag"
+              title={tx('مطاعم')}
+              subtitle={tx('وجبات ومطاعم')}
+              testID="quick-add-restaurants"
+              onPress={() => navigate(() =>
+                router.push({ pathname: '/(tabs)/search', params: { view: 'restaurants' } }),
+              )}
             />
           </View>
 
@@ -383,10 +388,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     gap: 9,
   },
-  rowTwo: {
-    flexDirection: 'row-reverse',
-    gap: 9,
-  },
   squareTile: {
     flex: 1,
     minHeight: 108,
@@ -397,18 +398,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    position: 'relative',
-  },
-  wideTile: {
-    flex: 1,
-    minHeight: 74,
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: 10,
     position: 'relative',
   },
   iconCircle: {
@@ -423,11 +412,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  wideCopy: {
-    flex: 1,
-    alignItems: 'flex-end',
-    gap: 2,
-  },
   tileTitle: {
     fontSize: 13.5,
     fontWeight: '800',
@@ -438,9 +422,6 @@ const styles = StyleSheet.create({
   },
   textCenter: {
     textAlign: 'center',
-  },
-  textRight: {
-    textAlign: 'right',
   },
   aiBadge: {
     position: 'absolute',

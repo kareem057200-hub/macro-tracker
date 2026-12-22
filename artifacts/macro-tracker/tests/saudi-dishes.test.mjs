@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getFoodByBarcode, searchLocalSaudiDishes } from '../lib/foods.ts';
+import { allRestaurantFoods, getFoodByBarcode, searchLocalSaudiDishes, searchRestaurantFoods } from '../lib/foods.ts';
 import { officialSaudiFoods } from '../lib/official-saudi-foods.ts';
 import { saudiRestaurantFoods } from '../lib/saudi-restaurants.ts';
 
@@ -91,7 +91,7 @@ test('official Saudi restaurant and grocery records preserve their exact source 
   assert.equal(pudding.nutritionConfidence, 'high');
   assert.match(pudding.sourceUrl, /^https:\/\/mea\.arla\.com\//);
 
-  assert.ok(searchLocalSaudiDishes('ماك تشيكن').some((food) => food.id === 'official-mcdonalds-sa-mcchicken'));
+  assert.ok(searchRestaurantFoods('ماك تشيكن').some((food) => food.id === 'official-mcdonalds-sa-mcchicken'));
   assert.ok(searchLocalSaudiDishes('بودينغ أرلا شوكولاتة').some((food) => food.id === pudding.id));
   const nadaCoffee = searchLocalSaudiDishes('حليب ندى بروتين قهوة')
     .find((food) => food.id === 'official-nada-protein-coffee-milk-320ml');
@@ -130,37 +130,69 @@ test('official manufacturer GTIN scans resolve to the complete whole-package lab
   );
 });
 
-test('adds secondary-source Saudi restaurant entries without treating missing macros as zero', () => {
-  assert.equal(saudiRestaurantFoods.length, 80);
-  assert.equal(new Set(saudiRestaurantFoods.map((food) => food.id)).size, 80);
+test('loads the v10 restaurant catalog with honest source confidence and no fabricated macros', () => {
+  assert.equal(saudiRestaurantFoods.length, 388);
+  assert.equal(new Set(saudiRestaurantFoods.map((food) => food.id)).size, 388);
+  assert.equal(allRestaurantFoods.length, 429);
+  assert.equal(new Set(allRestaurantFoods.map((food) => food.id)).size, 429);
+  assert.equal(searchRestaurantFoods('').length, 429);
+  assert.equal(saudiRestaurantFoods.filter((food) => food.nutritionComplete !== false && food.nutritionConfidence === 'high').length, 10);
+  assert.equal(saudiRestaurantFoods.filter((food) => food.nutritionComplete !== false && food.nutritionConfidence === 'medium').length, 327);
+  assert.equal(saudiRestaurantFoods.filter((food) => food.nutritionComplete === false).length, 51);
 
   for (const food of saudiRestaurantFoods) {
-    assert.equal(food.nutritionComplete, false);
-    assert.equal(food.nutritionIsApproximate, true);
-    assert.equal(food.nutritionConfidence, 'low');
-    assert.match(food.nutritionConfidenceReason, /^مصدر ثانوي:/);
-    assert.match(food.sourceUrl, /^https:\/\//);
     assert.ok(food.sourceId);
     assert.ok(food.serving);
     assert.equal(food.nutritionBasis, 'serving');
-    assert.ok(food.missingNutrition.length > 0);
+    assert.match(food.sourceUrl, /^(https:\/\/|http:\/\/dp\.dominos\.sa\/)/);
     assert.equal(typeof food.calories, 'number');
 
-    for (const [missingLabel, field] of [
-      ['البروتين', 'protein'],
-      ['الكربوهيدرات', 'carbs'],
-      ['الدهون', 'fat'],
-    ]) {
-      if (food.missingNutrition.includes(missingLabel)) {
-        assert.equal(food[field], undefined, `${food.id} must not store missing ${field} as zero`);
-      } else {
-        assert.equal(typeof food[field], 'number', `${food.id} should retain sourced ${field}`);
+    if (food.nutritionComplete === false) {
+      assert.equal(food.nutritionConfidence, 'low');
+      assert.ok(food.missingNutrition.length > 0);
+      assert.match(food.nutritionConfidenceReason, /^(مصدر ثانوي:|مصدر رسمي جزئي:)/);
+      for (const [missingLabel, field] of [
+        ['البروتين', 'protein'],
+        ['الكربوهيدرات', 'carbs'],
+        ['الدهون', 'fat'],
+      ]) {
+        if (food.missingNutrition.includes(missingLabel)) {
+          assert.equal(food[field], undefined, `${food.id} must not store missing ${field} as zero`);
+        } else {
+          assert.equal(typeof food[field], 'number', `${food.id} should retain sourced ${field}`);
+        }
       }
+    } else if (food.nutritionConfidence === 'high') {
+      assert.equal(food.nutritionIsApproximate, false);
+      assert.match(food.nutritionConfidenceReason, /^مصدر رسمي:/);
+    } else {
+      assert.equal(food.nutritionConfidence, 'medium');
+      assert.equal(food.nutritionIsApproximate, true);
+      assert.match(food.nutritionConfidenceReason, /^مصدر ثانوي:/);
     }
   }
 
-  const searchable = new Set(searchLocalSaudiDishes('مطاعم').map((food) => food.id));
+  const searchable = new Set(searchRestaurantFoods('مطاعم').map((food) => food.id));
   for (const food of saudiRestaurantFoods) {
-    assert.ok(searchable.has(food.id), `${food.id} should be in the app's local food search`);
+    assert.ok(searchable.has(food.id), `${food.id} should be in the restaurant catalog`);
   }
+  assert.ok(searchRestaurantFoods('دومينوز', "دومينوز بيتزا (Domino's)").length > 0);
+  assert.ok(searchRestaurantFoods('البيك — بيج بيك').some((food) => food.id === 'albaik-big-baik-reg'));
+  assert.ok(!searchLocalSaudiDishes('مطاعم').some((food) => food.id === 'albaik-big-baik-reg'));
+
+  const dominoPizza = saudiRestaurantFoods.find((food) => food.id === 'dominos-sa-margherita-m');
+  assert.ok(dominoPizza);
+  assert.equal(dominoPizza.nutritionConfidence, 'high');
+  assert.equal(dominoPizza.serving, 'بيتزا كاملة (6 قطع)');
+  assert.deepEqual(
+    { calories: dominoPizza.calories, protein: dominoPizza.protein, carbs: dominoPizza.carbs, fat: dominoPizza.fat },
+    { calories: 1019, protein: 24, carbs: 162, fat: 31 },
+  );
+
+  const mamaNoura = saudiRestaurantFoods.find((food) => food.id === 'mn-chicken-shawarma-sandwich');
+  assert.ok(mamaNoura);
+  assert.equal(mamaNoura.nutritionComplete, false);
+  assert.equal(mamaNoura.calories, 369);
+  assert.equal(mamaNoura.protein, undefined);
+  assert.match(mamaNoura.nutritionConfidenceReason, /^مصدر رسمي جزئي:/);
 });

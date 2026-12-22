@@ -10,7 +10,10 @@ import type { FoodSearchProduct } from '@/lib/foods';
 export function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') {
     if (food.nutritionConfidenceReason?.startsWith('مصدر ثانوي:')) {
-      return tx('مصدر ثانوي غير رسمي');
+      return tx('مصدر ثانوي');
+    }
+    if (food.nutritionConfidenceReason?.startsWith('مصدر رسمي جزئي:')) {
+      return tx('موقع الشركة · ماكروز ناقصة');
     }
     if (food.sourceUrl && food.nutritionConfidenceReason?.startsWith('مصدر رسمي:')) {
       return tx('موقع الشركة الرسمي');

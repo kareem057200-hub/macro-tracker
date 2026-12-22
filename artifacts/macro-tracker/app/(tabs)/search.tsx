@@ -8,7 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton, Card, Page } from '@/components/MacroUI';
+import { ActionButton, Card, Page, VirtualizedPage } from '@/components/MacroUI';
 import { isConfirmedFood, ProductTile, TileSkeleton } from '@/components/FoodCatalogUI';
 import { ProductDetailSheet } from '@/components/ProductDetailSheet';
 import { MealDraftEditor } from '@/components/MealDraftEditor';
@@ -16,7 +16,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { useFavorites } from '@/context/FavoritesContext';
 import { useMacro } from '@/context/MacroContext';
 import { useColors } from '@/hooks/useColors';
-import { defaultFoodAmount, foodAmountUnit, getFoodByBarcode, searchFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
+import { defaultFoodAmount, foodAmountUnit, getFoodByBarcode, RESTAURANT_BRANDS, searchFoods, searchRestaurantFoods, type FoodCatalog, type FoodProduct, type FoodSearchProduct } from '@/lib/foods';
 import { withSavedFoodName } from '@/lib/food-name-alias';
 import { isBarcodeSearchQuery, matchesLocalFoodSearch, normalizeBarcodeDigits } from '@/lib/food-search-normalization';
 import { draftId, formatDateKey, isValidDateKey, recentFoodsFromEntries, sumDraft, type DraftItem } from '@/lib/meal-draft';
@@ -36,11 +36,10 @@ const KEYWORD_SHORTCUTS = [
   { get label() { return tx('تونة'); }, query: 'تونة', icon: 'anchor' },
   { get label() { return tx('مشروبات'); }, query: 'مشروبات', icon: 'coffee' },
   { get label() { return tx('بروتين'); }, query: 'protein', icon: 'zap' },
-  { get label() { return tx('مطاعم'); }, query: 'مطاعم', icon: 'shopping-bag' },
   { get label() { return tx('سناكات'); }, query: 'snack', icon: 'package' },
 ] as const;
 
-type View_ = 'catalog' | 'favorites' | 'recent';
+type View_ = 'catalog' | 'favorites' | 'recent' | 'restaurants';
 
 function uniqueByKey(foods: FoodSearchProduct[]): FoodSearchProduct[] {
   const seen = new Set<string>();
@@ -92,6 +91,8 @@ export default function CatalogScreen() {
   const [total, setTotal] = useState(0);
   const [countExact, setCountExact] = useState(true);
   const requestIdRef = useRef(0);
+  const searchAbortRef = useRef<AbortController | null>(null);
+  const [restaurantBrand, setRestaurantBrand] = useState('الكل');
 
   const [detail, setDetail] = useState<FoodSearchProduct | null>(null);
   const [detailFromBarcode, setDetailFromBarcode] = useState(false);
@@ -128,8 +129,14 @@ export default function CatalogScreen() {
   const draftTotals = sumDraft(draft.filter((item) => Number.isFinite(item.grams)));
 
   useEffect(() => {
-    if (requestedView === 'favorites' || requestedView === 'recent') setView(requestedView);
+    if (requestedView === 'favorites' || requestedView === 'recent' || requestedView === 'restaurants') {
+      setView(requestedView);
+    }
   }, [requestedView]);
+
+  useEffect(() => () => {
+    searchAbortRef.current?.abort();
+  }, []);
 
   // Barcode scanner hands back a product through context; open it in detail.
   useEffect(() => {
@@ -158,6 +165,9 @@ export default function CatalogScreen() {
     const cleaned = query.trim();
     if (!cleaned) return;
     const requestId = ++requestIdRef.current;
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
     setView('catalog');
     setLoading(true);
     setLoadingMore(false);
@@ -173,7 +183,7 @@ export default function CatalogScreen() {
     setResults(localMatches);
     try {
       if (barcodeSearch) {
-        const found = await getFoodByBarcode(normalizedBarcode);
+        const found = await getFoodByBarcode(normalizedBarcode, controller.signal);
         if (requestId !== requestIdRef.current) return;
         if (found) cacheProductResults([found]);
         const combined = uniqueByKey(found ? [withSavedFoodName(found, customFoods), ...localMatches] : localMatches);
@@ -181,7 +191,7 @@ export default function CatalogScreen() {
         if (combined.length === 0) setNotice(tx('لم نجد هذا الباركود. أضفه يدويًا من الملصق.'));
         return;
       }
-      const found = await searchFoods(cleaned, 1, catalog);
+      const found = await searchFoods(cleaned, 1, catalog, controller.signal);
       if (requestId !== requestIdRef.current) return;
       cacheProductResults(found.foods);
       setResults(confirmedFirst(uniqueByKey([...localMatches, ...found.foods.map((food) => withSavedFoodName(food, customFoods))])));
@@ -196,19 +206,26 @@ export default function CatalogScreen() {
       }
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
+      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) return;
       if (localMatches.length === 0) setError(err instanceof Error ? err.message : tx('تعذر الوصول للكتالوج.'));
       else setNotice(tx('تعذر الاتصال بالكتالوج؛ تظهر منتجاتك المحفوظة على الجهاز فقط.'));
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+        if (searchAbortRef.current === controller) searchAbortRef.current = null;
+      }
     }
   };
 
   const loadMore = async () => {
     if (loading || loadingMore || page >= pageCount || !searchedTerm) return;
     const requestId = requestIdRef.current;
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
     setLoadingMore(true);
     try {
-      const next = await searchFoods(searchedTerm, page + 1, scope);
+      const next = await searchFoods(searchedTerm, page + 1, scope, controller.signal);
       if (requestId !== requestIdRef.current) return;
       cacheProductResults(next.foods);
       setResults((current) => confirmedFirst(uniqueByKey([...current, ...next.foods.map((food) => withSavedFoodName(food, customFoods))])));
@@ -216,10 +233,15 @@ export default function CatalogScreen() {
       setPageCount(next.pageCount);
       setTotal(next.total);
       setCountExact(next.countIsExact);
-    } catch {
-      if (requestId === requestIdRef.current) setNotice(tx('تعذر تحميل المزيد. حاول مرة أخرى.'));
+    } catch (error) {
+      if (requestId === requestIdRef.current && !controller.signal.aborted && !(error instanceof Error && error.name === 'AbortError')) {
+        setNotice(tx('تعذر تحميل المزيد. حاول مرة أخرى.'));
+      }
     } finally {
-      if (requestId === requestIdRef.current) setLoadingMore(false);
+      if (requestId === requestIdRef.current) {
+        setLoadingMore(false);
+        if (searchAbortRef.current === controller) searchAbortRef.current = null;
+      }
     }
   };
 
@@ -231,6 +253,8 @@ export default function CatalogScreen() {
 
   const clearSearch = () => {
     requestIdRef.current += 1;
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = null;
     setTerm('');
     setSearchedTerm('');
     setResults([]);
@@ -297,6 +321,183 @@ export default function CatalogScreen() {
         : showCatalogHome
           ? library.slice(0, 12).map((food) => ({ food }))
           : results.map((food) => ({ food }));
+  const restaurantResults = useMemo(
+    () => searchRestaurantFoods(term, restaurantBrand),
+    [term, restaurantBrand],
+  );
+  const restaurantRows = useMemo(() => {
+    const rows: FoodSearchProduct[][] = [];
+    for (let index = 0; index < restaurantResults.length; index += 2) {
+      rows.push(restaurantResults.slice(index, index + 2));
+    }
+    return rows;
+  }, [restaurantResults]);
+  const restaurantListHeader = (
+    <View style={logicalStyle({ gap: 14, paddingBottom: 14 })}>
+      <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' })}>
+        <View style={logicalStyle({ alignItems: 'flex-end', gap: 3 })}>
+          <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('وجبات المطاعم')}</Text>
+          <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
+            {restaurantBrand === 'الكل'
+              ? tx('{0} وجبة من {1} مطعمًا', restaurantResults.length, RESTAURANT_BRANDS.length)
+              : tx('{0} وجبة · {1}', restaurantResults.length, restaurantBrand)}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setView('catalog')}
+          testID="restaurants-back-to-catalog"
+          style={logicalStyle([styles.scopeChip, { borderColor: colors.border }])}
+        >
+          <Text style={logicalStyle([styles.scopeText, { color: colors.foreground }])}>{tx('مكتبة الأغذية')}</Text>
+        </Pressable>
+      </View>
+      <View style={logicalStyle([styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }])}>
+        <Feather name="search" size={18} color={colors.mutedForeground} />
+        <TextInput
+          value={term}
+          onChangeText={setTerm}
+          placeholder={tx('ابحث عن وجبة أو مطعم')}
+          placeholderTextColor={colors.mutedForeground}
+          returnKeyType="search"
+          autoCapitalize="none"
+          testID="restaurant-search-input"
+          style={logicalStyle([styles.searchInput, { color: colors.foreground }])}
+        />
+        {term ? (
+          <Pressable onPress={() => setTerm('')} hitSlop={8} accessibilityLabel={tx('مسح البحث')} testID="clear-restaurant-search">
+            <Feather name="x-circle" size={18} color={colors.mutedForeground} />
+          </Pressable>
+        ) : null}
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.shortcutRow}
+        style={logicalStyle({ transform: [{ scaleX: -1 }] })}
+      >
+        {['الكل', ...RESTAURANT_BRANDS].map((brand) => (
+          <Pressable
+            key={brand}
+            onPress={() => setRestaurantBrand(brand)}
+            accessibilityState={{ selected: restaurantBrand === brand }}
+            testID={`restaurant-brand-${brand === 'الكل' ? 'all' : RESTAURANT_BRANDS.indexOf(brand)}`}
+            style={logicalStyle(({ pressed }) => [
+              styles.scopeChip,
+              {
+                backgroundColor: restaurantBrand === brand ? colors.primary : colors.card,
+                borderColor: restaurantBrand === brand ? colors.primary : colors.border,
+                opacity: pressed ? 0.75 : 1,
+                transform: [{ scaleX: -1 }],
+              },
+            ])}
+          >
+            <Text style={logicalStyle([
+              styles.scopeText,
+              { color: restaurantBrand === brand ? colors.primaryForeground : colors.foreground },
+            ])}>{brand === 'الكل' ? tx('الكل') : brand}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+  const screenOverlays = (
+    <>
+      {toast ? (
+        <View pointerEvents="none" style={logicalStyle([styles.toast, { backgroundColor: colors.foreground, bottom: (draft.length > 0 ? 170 : 110) + insets.bottom }])}>
+          <Text style={logicalStyle([styles.toastText, { color: colors.background }])}>{toast}</Text>
+        </View>
+      ) : null}
+      {draft.length > 0 ? (
+        <Pressable
+          onPress={() => setDraftOpen(true)}
+          testID="open-meal-draft"
+          style={logicalStyle(({ pressed }) => [styles.draftBar, { backgroundColor: colors.primary, bottom: 96 + insets.bottom, opacity: pressed ? 0.9 : 1 }])}
+        >
+          <View style={logicalStyle([styles.draftCount, { backgroundColor: colors.primaryForeground }])}>
+            <Text style={logicalStyle([styles.draftCountText, { color: colors.primary }])}>{draft.length}</Text>
+          </View>
+          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
+            <Text style={logicalStyle([styles.draftTitle, { color: colors.primaryForeground }])}>{tx('مراجعة الوجبة وحفظها')}</Text>
+            <Text style={logicalStyle([styles.draftSub, { color: colors.primaryForeground }])}>{draftTotals.calories} {tx(' سعرة · ')}{formatDateKey(draftDate)}</Text>
+          </View>
+          <Feather name="chevron-up" size={20} color={colors.primaryForeground} />
+        </Pressable>
+      ) : null}
+      <ProductDetailSheet
+        food={detail}
+        initialGrams={detailGrams}
+        favorite={detail ? isFavorite(detail) : false}
+        onToggleFavorite={() => detail && toggleFavorite(detail)}
+        onClose={() => setDetail(null)}
+        onAdd={addToDraft}
+        error={detailError}
+        diaryTarget={detailFromBarcode ? {
+          date: barcodeDate,
+          meal: barcodeMeal,
+          onDateChange: date => { setBarcodeDate(date); setDetailError(''); },
+          onMealChange: meal => { setBarcodeMeal(meal); setDetailError(''); },
+        } : undefined}
+      />
+      <Modal visible={draftOpen} animationType="slide" transparent onRequestClose={() => setDraftOpen(false)}>
+        <View style={logicalStyle(styles.backdrop)}>
+          <Pressable style={logicalStyle(StyleSheet.absoluteFill)} onPress={() => setDraftOpen(false)} />
+          <View style={logicalStyle([styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 12 }])}>
+            <View style={logicalStyle(styles.sheetHead)}>
+              <Pressable onPress={() => setDraftOpen(false)} hitSlop={8} testID="close-meal-draft" style={logicalStyle([styles.closeBtn, { backgroundColor: colors.muted }])}>
+                <Feather name="x" size={18} color={colors.foreground} />
+              </Pressable>
+              <Pressable onPress={() => setDraftOpen(false)} testID="draft-add-more">
+                <Text style={logicalStyle([styles.addMore, { color: colors.primary }])}>{tx('أضف صنفًا آخر')}</Text>
+              </Pressable>
+            </View>
+            <KeyboardAwareScrollViewCompat contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
+              <MealDraftEditor
+                items={draft}
+                onItemsChange={setDraft}
+                mealName={mealName}
+                onMealNameChange={setMealName}
+                date={draftDate}
+                onDateChange={setDraftDate}
+                onSave={saveDraft}
+              />
+            </KeyboardAwareScrollViewCompat>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+
+  if (view === 'restaurants') {
+    return (
+      <VirtualizedPage
+        data={restaurantRows}
+        keyExtractor={(row) => row[0]?.id ?? 'empty'}
+        extraData={favorites}
+        ListHeaderComponent={restaurantListHeader}
+        ListFooterComponent={(
+          <View style={logicalStyle(styles.legend)}>
+            <Text style={logicalStyle([styles.legendText, { color: colors.mutedForeground }])}>
+              {tx('بعض القيم من مصادر ثانوية أو قوائم أسواق أخرى، وقد تختلف عن فروع السعودية. تظهر الماكروز الناقصة بوضوح ولا تُسجل كصفر.')}</Text>
+          </View>
+        )}
+        renderItem={({ item }) => (
+          <View style={logicalStyle(styles.grid)}>
+            {item.map((food) => (
+              <ProductTile
+                key={food.id}
+                food={food}
+                favorite={isFavorite(food)}
+                onPress={() => openDetail(food)}
+                onToggleFavorite={() => toggleFavorite(food)}
+              />
+            ))}
+          </View>
+        )}
+        overlays={screenOverlays}
+      />
+    );
+  }
 
   return (
     <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
@@ -304,7 +505,7 @@ export default function CatalogScreen() {
         <View style={logicalStyle(styles.header)}>
           <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('مكتبة الأغذية')}</Text>
           <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
-            {tx('منتجات البقالة والمطاعم · ابحث بالعربي أو English')}</Text>
+            {tx('منتجات البقالة · ابحث بالعربي أو English')}</Text>
         </View>
 
         <View style={logicalStyle(styles.searchRow)}>
@@ -351,6 +552,7 @@ export default function CatalogScreen() {
         <View style={logicalStyle([styles.segment, { backgroundColor: colors.muted }])}>
           {([
             ['catalog', tx('الكتالوج'), 'book-open'],
+            ['restaurants', tx('مطاعم'), 'shopping-bag'],
             ['favorites', tx('المفضلة{0}', favorites.length ? ` ${favorites.length}` : ''), 'heart'],
             ['recent', tx('الأخيرة'), 'clock'],
           ] as const).map(([key, label, icon]) => {
@@ -523,71 +725,7 @@ export default function CatalogScreen() {
         {draft.length > 0 ? <View style={logicalStyle({ height: 70 })} /> : null}
       </Page>
 
-      {toast ? (
-        <View pointerEvents="none" style={logicalStyle([styles.toast, { backgroundColor: colors.foreground, bottom: (draft.length > 0 ? 170 : 110) + insets.bottom }])}>
-          <Text style={logicalStyle([styles.toastText, { color: colors.background }])}>{toast}</Text>
-        </View>
-      ) : null}
-
-      {draft.length > 0 ? (
-        <Pressable
-          onPress={() => setDraftOpen(true)}
-          testID="open-meal-draft"
-          style={logicalStyle(({ pressed }) => [styles.draftBar, { backgroundColor: colors.primary, bottom: 96 + insets.bottom, opacity: pressed ? 0.9 : 1 }])}
-        >
-          <View style={logicalStyle([styles.draftCount, { backgroundColor: colors.primaryForeground }])}>
-            <Text style={logicalStyle([styles.draftCountText, { color: colors.primary }])}>{draft.length}</Text>
-          </View>
-          <View style={logicalStyle({ flex: 1, alignItems: 'flex-end' })}>
-            <Text style={logicalStyle([styles.draftTitle, { color: colors.primaryForeground }])}>{tx('مراجعة الوجبة وحفظها')}</Text>
-            <Text style={logicalStyle([styles.draftSub, { color: colors.primaryForeground }])}>{draftTotals.calories} {tx(' سعرة · ')}{formatDateKey(draftDate)}</Text>
-          </View>
-          <Feather name="chevron-up" size={20} color={colors.primaryForeground} />
-        </Pressable>
-      ) : null}
-
-      <ProductDetailSheet
-        food={detail}
-        initialGrams={detailGrams}
-        favorite={detail ? isFavorite(detail) : false}
-        onToggleFavorite={() => detail && toggleFavorite(detail)}
-        onClose={() => setDetail(null)}
-        onAdd={addToDraft}
-        error={detailError}
-        diaryTarget={detailFromBarcode ? {
-          date: barcodeDate,
-          meal: barcodeMeal,
-          onDateChange: date => { setBarcodeDate(date); setDetailError(''); },
-          onMealChange: meal => { setBarcodeMeal(meal); setDetailError(''); },
-        } : undefined}
-      />
-
-      <Modal visible={draftOpen} animationType="slide" transparent onRequestClose={() => setDraftOpen(false)}>
-        <View style={logicalStyle(styles.backdrop)}>
-          <Pressable style={logicalStyle(StyleSheet.absoluteFill)} onPress={() => setDraftOpen(false)} />
-          <View style={logicalStyle([styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 12 }])}>
-            <View style={logicalStyle(styles.sheetHead)}>
-              <Pressable onPress={() => setDraftOpen(false)} hitSlop={8} testID="close-meal-draft" style={logicalStyle([styles.closeBtn, { backgroundColor: colors.muted }])}>
-                <Feather name="x" size={18} color={colors.foreground} />
-              </Pressable>
-              <Pressable onPress={() => setDraftOpen(false)} testID="draft-add-more">
-                <Text style={logicalStyle([styles.addMore, { color: colors.primary }])}>{tx('أضف صنفًا آخر')}</Text>
-              </Pressable>
-            </View>
-            <KeyboardAwareScrollViewCompat contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
-              <MealDraftEditor
-                items={draft}
-                onItemsChange={setDraft}
-                mealName={mealName}
-                onMealNameChange={setMealName}
-                date={draftDate}
-                onDateChange={setDraftDate}
-                onSave={saveDraft}
-              />
-            </KeyboardAwareScrollViewCompat>
-          </View>
-        </View>
-      </Modal>
+      {screenOverlays}
     </View>
   );
 }

@@ -111,7 +111,10 @@ function SheetBody({
   const scaled = complete && valid ? macrosFor(food, amount) : null;
   const market = foodMarketLabel(food);
   const origin = foodOriginLabel(food);
-  const sourceUrl = food.sourceUrl?.startsWith('https://') ? food.sourceUrl : undefined;
+  const sourceUrl = food.sourceUrl && (
+    food.sourceUrl.startsWith('https://')
+    || /^http:\/\/dp\.dominos\.sa\//i.test(food.sourceUrl)
+  ) ? food.sourceUrl : undefined;
   const nutritionRating = food.barcode && complete ? rateProductNutrition(food) : null;
   const ratingLabel = nutritionRating?.level === 'positive'
     ? tx('خيار جيد بحسب البيانات المتاحة')

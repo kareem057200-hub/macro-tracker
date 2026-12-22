@@ -133,8 +133,31 @@ export const OPEN_FOOD_FACTS_TIMEOUT_MS = 12_000;
 const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { expiresAt: number; result: FoodSearchPage }>();
 
+const OFFICIAL_RESTAURANT_BRANDS = new Set(['Pizza Hut السعودية', "McDonald's السعودية", 'Five Guys']);
+const officialRestaurantFoods = officialSaudiFoods.filter((food) => OFFICIAL_RESTAURANT_BRANDS.has(food.brand));
+
+export const allRestaurantFoods: FoodSearchProduct[] = [
+  ...saudiRestaurantFoods,
+  ...officialRestaurantFoods,
+];
+
+export const RESTAURANT_BRANDS = [
+  ...new Set(allRestaurantFoods.map((food) => food.brand)),
+];
+
+export function searchRestaurantFoods(term: string, brand = 'الكل'): FoodSearchProduct[] {
+  return allRestaurantFoods.filter((food) =>
+    (brand === 'الكل' || food.brand === brand)
+    && (!term.trim() || matchesLocalFoodSearch(term, food)),
+  );
+}
+
 export function searchLocalSaudiDishes(term: string): FoodSearchProduct[] {
-  return [...saudiDishFoods, ...officialSaudiFoods, ...saudiRestaurantFoods, ...saudiMarketProducts]
+  return [
+    ...saudiDishFoods,
+    ...officialSaudiFoods.filter((food) => !OFFICIAL_RESTAURANT_BRANDS.has(food.brand)),
+    ...saudiMarketProducts,
+  ]
     .filter((food) => matchesLocalFoodSearch(term, food));
 }
 
@@ -361,9 +384,46 @@ function toSearchProduct(product: ApiProduct, catalog: FoodCatalog): FoodSearchP
   };
 }
 
-export async function fetchJson(url: string, timeoutMs = OPEN_FOOD_FACTS_TIMEOUT_MS): Promise<unknown> {
+function makeAbortError(): Error {
+  const error = new Error('Search request was cancelled.');
+  error.name = 'AbortError';
+  return error;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw makeAbortError();
+}
+
+function waitForRetry(signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    throwIfAborted(signal);
+    const timeout = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, 800);
+    const onAbort = () => {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', onAbort);
+      reject(makeAbortError());
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+export async function fetchJson(
+  url: string,
+  timeoutMs = OPEN_FOOD_FACTS_TIMEOUT_MS,
+  externalSignal?: AbortSignal,
+): Promise<unknown> {
+  throwIfAborted(externalSignal);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const forwardAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', forwardAbort, { once: true });
   try {
     let response: Response;
     try {
@@ -372,6 +432,7 @@ export async function fetchJson(url: string, timeoutMs = OPEN_FOOD_FACTS_TIMEOUT
         signal: controller.signal,
       });
     } catch {
+      if (externalSignal?.aborted) throw makeAbortError();
       if (controller.signal.aborted) {
         throw new Error(displayTranslation('انتهت مهلة البحث عن المنتج. تحقق من الاتصال وحاول مجددًا.'));
       }
@@ -386,6 +447,7 @@ export async function fetchJson(url: string, timeoutMs = OPEN_FOOD_FACTS_TIMEOUT
     try {
       return await response.json();
     } catch {
+      if (externalSignal?.aborted) throw makeAbortError();
       if (controller.signal.aborted) {
         throw new Error(displayTranslation('انتهت مهلة البحث عن المنتج. تحقق من الاتصال وحاول مجددًا.'));
       }
@@ -393,6 +455,7 @@ export async function fetchJson(url: string, timeoutMs = OPEN_FOOD_FACTS_TIMEOUT
     }
   } finally {
     clearTimeout(timeout);
+    externalSignal?.removeEventListener('abort', forwardAbort);
   }
 }
 
@@ -421,7 +484,9 @@ async function searchAt(
   term: string,
   page: number,
   baseUrl = SAUDI_API,
+  signal?: AbortSignal,
 ): Promise<FoodSearchPage> {
+  throwIfAborted(signal);
   const cacheKey = `saudi:${term.trim().toLocaleLowerCase()}:${page}`;
   return withSearchCache(cacheKey, async () => {
     const query = new URLSearchParams({
@@ -435,6 +500,8 @@ async function searchAt(
     });
     const data = (await fetchJson(
       `${baseUrl}/cgi/search.pl?${query.toString()}`,
+      OPEN_FOOD_FACTS_TIMEOUT_MS,
+      signal,
     )) as { products?: ApiProduct[]; count?: number; page?: number; page_size?: number };
     const total = Number(data.count ?? data.products?.length ?? 0);
     const pageSize = Number(data.page_size ?? PAGE_SIZE);
@@ -450,7 +517,8 @@ async function searchAt(
   });
 }
 
-async function searchGlobal(term: string, page: number): Promise<FoodSearchPage> {
+async function searchGlobal(term: string, page: number, signal?: AbortSignal): Promise<FoodSearchPage> {
+  throwIfAborted(signal);
   const cacheKey = `global:${term.trim().toLocaleLowerCase()}:${page}`;
   return withSearchCache(cacheKey, async () => {
     const query = new URLSearchParams({
@@ -462,6 +530,8 @@ async function searchGlobal(term: string, page: number): Promise<FoodSearchPage>
     });
     const data = (await fetchJson(
       `${GLOBAL_SEARCH_API}/search?${query.toString()}`,
+      OPEN_FOOD_FACTS_TIMEOUT_MS,
+      signal,
     )) as {
       hits?: ApiProduct[];
       count?: number;
@@ -487,7 +557,9 @@ export async function searchFoods(
   term: string,
   page = 1,
   catalog?: FoodCatalog,
+  signal?: AbortSignal,
 ): Promise<FoodSearchPage> {
+  throwIfAborted(signal);
   const localFoods = page === 1 && catalog !== 'global' ? searchLocalSaudiDishes(term) : [];
   const localPage = (): FoodSearchPage => ({
     foods: localFoods,
@@ -500,13 +572,18 @@ export async function searchFoods(
   const mergeLocalFoods = (remote: FoodSearchPage): FoodSearchPage => {
     if (localFoods.length === 0) return remote;
     const remoteIds = new Set(remote.foods.map((food) => food.id));
+    const localIds = new Set<string>();
     const localBarcodes = new Set(localFoods.flatMap((food) => [
       food.barcode,
       ...('barcodeAliases' in food ? food.barcodeAliases ?? [] : []),
     ]).filter((barcode): barcode is string => Boolean(barcode)));
-    const uniqueLocal = localFoods.filter((food) => !remoteIds.has(food.id));
+    const uniqueLocal = localFoods.filter((food) => {
+      if (remoteIds.has(food.id) || localIds.has(food.id)) return false;
+      localIds.add(food.id);
+      return true;
+    });
     const uniqueRemote = remote.foods.filter((food) =>
-      !localBarcodes.has(food.barcode ?? '') && !uniqueLocal.some((local) => local.id === food.id),
+      !localBarcodes.has(food.barcode ?? '') && !localIds.has(food.id),
     );
     const total = uniqueRemote.length + uniqueLocal.length;
     return {
@@ -517,27 +594,36 @@ export async function searchFoods(
     };
   };
 
-  if (catalog === 'global') return searchGlobal(term, page);
+  if (catalog === 'global') return searchGlobal(term, page, signal);
   if (catalog === 'saudi') {
     try {
-      return mergeLocalFoods(await searchAt(term, page));
+      return mergeLocalFoods(await searchAt(term, page, SAUDI_API, signal));
     } catch (error) {
+      if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw makeAbortError();
       if (localFoods.length) return localPage();
-      throw error;
+      await waitForRetry(signal);
+      try {
+        return mergeLocalFoods(await searchAt(term, page, SAUDI_API, signal));
+      } catch (retryError) {
+        if (signal?.aborted || (retryError instanceof Error && retryError.name === 'AbortError')) throw makeAbortError();
+        throw error;
+      }
     }
   }
   try {
-    const localResults = await searchAt(term, page);
+    const localResults = await searchAt(term, page, SAUDI_API, signal);
     if (localResults.foods.length > 0 || localFoods.length > 0) return mergeLocalFoods(localResults);
-  } catch {
+  } catch (error) {
+    if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw makeAbortError();
     if (localFoods.length) return localPage();
     // The Saudi regional endpoint may be temporarily unavailable. Preserve
     // search by falling back to the same Open Food Facts catalog globally.
   }
-  return searchGlobal(term, page);
+  return searchGlobal(term, page, signal);
 }
 
-export async function getFoodByBarcode(barcode: string): Promise<FoodSearchProduct | null> {
+export async function getFoodByBarcode(barcode: string, signal?: AbortSignal): Promise<FoodSearchProduct | null> {
+  throwIfAborted(signal);
   const localMarketMatch = saudiMarketFoodByBarcode.get(barcode);
   if (localMarketMatch) return { ...localMarketMatch, barcode };
 
@@ -546,6 +632,8 @@ export async function getFoodByBarcode(barcode: string): Promise<FoodSearchProdu
 
   const data = (await fetchJson(
     `${PRODUCT_API}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`,
+    OPEN_FOOD_FACTS_TIMEOUT_MS,
+    signal,
   )) as { status?: number; product?: ApiProduct };
 
   if (data.status !== 1 || !data.product) return null;

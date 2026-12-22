@@ -39,3 +39,9 @@ For packaged and restaurant food data, preserve the source's serving basis: per 
 **Why:** The owner clarified that some packaged-food values describe one serving while others describe the full package, and restaurant entries should represent the complete meal.
 
 **How to apply:** Verify each label's basis and serving quantity before storing or scaling values. Never infer missing macros or treat a package total as a per-100 value; leave the entry incomplete or omit it until the source is verified.
+
+For Saudi restaurant catalogs, prefer the Saudi restaurant's own menu or nutrition data. Include secondary or non-Saudi market sources only when the app visibly marks them as secondary and the serving basis is preserved.
+
+**Why:** The owner approved broader restaurant coverage from secondary sources with an explicit warning, but asked to prioritize official local information and avoid passing off foreign-market values as Saudi facts.
+
+**How to apply:** Keep source links, market context, confidence, and whole-meal serving descriptions together; leave unavailable macros unknown and do not carry values across conflicting portions or sizes.

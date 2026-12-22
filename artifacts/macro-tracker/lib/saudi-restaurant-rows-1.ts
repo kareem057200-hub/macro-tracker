@@ -1,4 +1,4 @@
-export const restaurantRowsPart1 = [
+const rawRestaurantRows = [
   ["kfc-sa-mighty-zinger","كنتاكي — مايتي زنجر",0,920,56.2,64.4,50.1,"ساندويتش واحد",0,0,"kfc-sa-mighty-zinger",["مايتي","زنجر","mighty zinger"],"secondary",0,""],
   ["kfc-sa-zinger-sandwich","كنتاكي — زنجر ساندويتش",0,613,31.5,48.2,33.7,"ساندويتش واحد",0,0,"kfc-sa-zinger",["زنجر","zinger"],"secondary",0,""],
   ["kfc-sa-twister-spicy","كنتاكي — تويستر ساندويتش حار",0,681,35.1,59.1,36.1,"ساندويتش واحد",0,0,"kfc-sa-twister-spicy",["تويستر","حار","twister"],"secondary",0,""],
@@ -476,3 +476,8 @@ export const restaurantRowsPart1 = [
   ["paul-butter-croissant","بول — كرواسون بالزبدة",38,262,4.8,28.7,13.9,"قطعة واحدة (65 جم)",2,73,"paul-butter-croissant",[],"secondary",0,"موقع بول الرسمي UK؛ قد تختلف قليلاً عن فروع السعودية."],
   ["paul-pain-au-chocolat","بول — بان أو شوكولا",38,325,5.7,37,16.7,"قطعة واحدة (65 جم)",2,74,"paul-pain-au-chocolat",["شوكولا"],"secondary",0,"موقع بول الرسمي UK؛ قد تختلف قليلاً عن فروع السعودية."],
 ] as const;
+
+// The supplied v10 export repeats some identical rows; keep one stable record per ID.
+export const restaurantRowsPart1 = [
+  ...new Map(rawRestaurantRows.map((row) => [row[0], row] as const)).values(),
+];
