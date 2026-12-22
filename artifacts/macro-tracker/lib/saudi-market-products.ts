@@ -1,7 +1,11 @@
 import type { FoodProduct, FoodSearchProduct } from './foods';
 import { saudiMarketCatalogRows } from './saudi-market-products-data';
 
-type CatalogRow = (typeof saudiMarketCatalogRows)[number];
+type CatalogRow = (typeof saudiMarketCatalogRows)[number] & {
+  sourceUrl?: string;
+  nutritionCaloriesDerived?: boolean;
+  nutritionConfidenceOverride?: 'high' | 'medium' | 'low';
+};
 
 const brands = [
   ['Americana', 'Americana'],
@@ -123,6 +127,13 @@ function packageQuantity(row: CatalogRow): string | undefined {
 }
 
 function reasonFor(row: CatalogRow): string {
+  if (row.sourceUrl) {
+    const derivedCalories = row.nutritionCaloriesDerived
+      ? ' السعرات محسوبة من الماكروز المنشورة وليست قيمة طاقة معروضة على صفحة الشركة.'
+      : '';
+    const note = row.note ? ` ${row.note}` : '';
+    return `مصدر رسمي: ${row.sourceMention || deriveBrand(row)}. أساس القيم: ${row.packageBasis}.${derivedCalories}${note}`;
+  }
   const source = row.sourceMention ? `المصدر المذكور: ${row.sourceMention}. ` : '';
   const note = row.note ? `${row.note} ` : '';
   return `كتالوج المقاضي المرفق (ديسمبر 2026). ${source}${note}راجع ملصق المنتج عند اختلاف الإصدار أو حجم العبوة.`;
@@ -154,6 +165,7 @@ const rawRecords = saudiMarketCatalogRows.map((row, index) => {
     catalog: 'saudi' as const,
     marketCountry: 'Saudi Arabia' as const,
     sourceId: `saudi-market-catalog-2026-${index + 1}`,
+    ...(row.sourceUrl ? { sourceUrl: row.sourceUrl } : {}),
     nutritionConfidenceReason: reasonFor(row),
   };
 
@@ -179,7 +191,9 @@ const rawRecords = saudiMarketCatalogRows.map((row, index) => {
       ? { serving: row.packageBasis, servingUnit: servingUnit(row) }
       : {}),
     nutritionComplete: true as const,
-    nutritionConfidence: approximate ? 'low' as const : 'medium' as const,
+    nutritionConfidence: row.nutritionConfidenceOverride ?? (
+      approximate ? 'low' as const : row.sourceUrl ? 'high' as const : 'medium' as const
+    ),
     nutritionIsApproximate: approximate,
   };
 }) as FoodSearchProduct[];

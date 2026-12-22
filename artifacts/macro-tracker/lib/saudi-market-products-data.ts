@@ -189,11 +189,14 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "100 غ (كوب 160 غ)",
     "caloriesRaw": "111",
     "proteinRaw": "7.0",
-    "carbsRaw": "—",
-    "fatRaw": "DV 10%",
+    "carbsRaw": "5",
+    "fatRaw": "7",
     "barcodeRaw": "",
-    "note": "كامل الدسم، بدون سكر مضاف (Nada)",
-    "sourceMention": "Nada"
+    "note": "القيم منشورة للماكروز؛ السعرات محسوبة من الماكروز لأن صفحة الشركة لا تعرضها.",
+    "sourceMention": "Nada",
+    "sourceUrl": "https://nada.com.sa/en/product/greek-yoghurt-plain",
+    "nutritionCaloriesDerived": true,
+    "nutritionConfidenceOverride": "medium"
   },
   {
     "name": "ندى بروتين لبن 18غ",
@@ -410,11 +413,14 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "100 غ (160 غ)",
     "caloriesRaw": "100",
     "proteinRaw": "10",
-    "carbsRaw": "—",
-    "fatRaw": "DV 0.4%",
+    "carbsRaw": "14.3",
+    "fatRaw": "0.3",
     "barcodeRaw": "",
-    "note": "16 غ بروتين/عبوة؛ يحتوي سكر مضاف (Nada)",
-    "sourceMention": "Nada"
+    "note": "كوب 160 غ يطابق ادعاء 16 غ بروتين؛ السعرات محسوبة من الماكروز المنشورة.",
+    "sourceMention": "Nada",
+    "sourceUrl": "https://nada.com.sa/en/product/greek-yoghurt-0-fat-mixed-berry",
+    "nutritionCaloriesDerived": true,
+    "nutritionConfidenceOverride": "medium"
   },
   {
     "name": "ندى Greek مانجو وخوخ 16غ",
@@ -423,11 +429,14 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "100 غ (160 غ)",
     "caloriesRaw": "111",
     "proteinRaw": "10",
-    "carbsRaw": "—",
-    "fatRaw": "DV 0.4%",
+    "carbsRaw": "17",
+    "fatRaw": "0.3",
     "barcodeRaw": "",
-    "note": "16 غ بروتين/عبوة؛ 0% دسم (Nada)",
-    "sourceMention": "Nada"
+    "note": "كوب 160 غ يطابق ادعاء 16 غ بروتين؛ السعرات محسوبة من الماكروز المنشورة.",
+    "sourceMention": "Nada",
+    "sourceUrl": "https://nada.com.sa/en/product/greek-yoghurt-0-fat-mango-peach",
+    "nutritionCaloriesDerived": true,
+    "nutritionConfidenceOverride": "medium"
   },
   {
     "name": "الوطنية طبيعي",
@@ -589,14 +598,15 @@ export const saudiMarketCatalogRows = [
     "name": "لوزين برجر بالبطاطس",
     "brand": "",
     "category": "خبز",
-    "packageBasis": "عبوة 402 غ",
-    "caloriesRaw": "—",
-    "proteinRaw": "—",
-    "carbsRaw": "—",
-    "fatRaw": "—",
+    "packageBasis": "حبة 67 غ (عبوة 400 غ)",
+    "caloriesRaw": "181",
+    "proteinRaw": "7",
+    "carbsRaw": "31",
+    "fatRaw": "3.2",
     "barcodeRaw": "",
-    "note": "يحتاج تحقق من العبوة",
-    "sourceMention": ""
+    "note": "قيمة السعرات والماكروز لكل حبة 67 غ.",
+    "sourceMention": "L'usine / Almarai",
+    "sourceUrl": "https://www.almarai.com/en/brands/lusine/bakery/burger-buns-and-sandwich-roll/potato-burger-buns"
   },
   {
     "name": "لوزين برجر سادة",
@@ -667,14 +677,15 @@ export const saudiMarketCatalogRows = [
     "name": "الحطب كيتو عربي (الطب العربي)",
     "brand": "",
     "category": "خبز صحي وكيتو ورابس",
-    "packageBasis": "كيس 125 غ",
-    "caloriesRaw": "71",
-    "proteinRaw": "—",
-    "carbsRaw": "—",
-    "fatRaw": "—",
-    "barcodeRaw": "",
-    "note": "تحقق من أساس الحصة والماكروز",
-    "sourceMention": ""
+    "packageBasis": "قطعة 32 غ (عبوة 125 غ)",
+    "caloriesRaw": "91.84",
+    "proteinRaw": "8.2",
+    "carbsRaw": "6.4",
+    "fatRaw": "4.5",
+    "barcodeRaw": "6287001564029",
+    "note": "ألياف 3.4 غ للحبة.",
+    "sourceMention": "مخبز الحطب",
+    "sourceUrl": "https://alhatab.com.sa/en/our-products/bakery/arabic-bread/arabic-bread/keto-arabic-bread"
   },
   {
     "name": "الحطب توست كيتو (الطب العربي)",
@@ -693,14 +704,15 @@ export const saudiMarketCatalogRows = [
     "name": "الحطب عربي عالي البروتين",
     "brand": "",
     "category": "خبز صحي وكيتو ورابس",
-    "packageBasis": "كيس 280 غ",
+    "packageBasis": "حبة 56 غ (عبوة 280 غ)",
     "caloriesRaw": "147",
-    "proteinRaw": "—",
-    "carbsRaw": "—",
-    "fatRaw": "—",
-    "barcodeRaw": "",
-    "note": "تحقق من أساس الحصة والماكروز",
-    "sourceMention": ""
+    "proteinRaw": "14.2",
+    "carbsRaw": "16.2",
+    "fatRaw": "3.7",
+    "barcodeRaw": "6287001562964",
+    "note": "ألياف 4.5 غ للحبة.",
+    "sourceMention": "مخبز الحطب",
+    "sourceUrl": "https://alhatab.com.sa/en/our-products/bakery/arabic-bread/arabic-bread/high-protein-arabic-bread"
   },
   {
     "name": "الحطب برجر كيتو (الطب العربي)",
@@ -937,17 +949,18 @@ export const saudiMarketCatalogRows = [
     "sourceMention": ""
   },
   {
-    "name": "المراعي حلومي",
+    "name": "المراعي حلومي كامل الدسم",
     "brand": "",
     "category": "جبن ولبنة وفيتا",
-    "packageBasis": "حصة (~30 غ غير مؤكدة)",
-    "caloriesRaw": "98",
+    "packageBasis": "حصة 30 غ (عبوة 225 غ)",
+    "caloriesRaw": "95",
     "proteinRaw": "7",
     "carbsRaw": "0.6",
-    "fatRaw": "8",
+    "fatRaw": "7",
     "barcodeRaw": "6281007065740",
-    "note": "تحقق من وزن الحصة",
-    "sourceMention": ""
+    "note": "النسخة كاملة الدسم؛ الحصة الرسمية 30 غ.",
+    "sourceMention": "المراعي",
+    "sourceUrl": "https://www.almarai.com/en/brands/almarai/cheeses-and-foods/halloumi/halloumi-cheese-full-fat"
   },
   {
     "name": "Philadelphia اليت",
@@ -1031,14 +1044,15 @@ export const saudiMarketCatalogRows = [
     "name": "Sadia بروستد مسحب",
     "brand": "",
     "category": "دجاج مصنّع",
-    "packageBasis": "غير متوفر",
-    "caloriesRaw": "—",
-    "proteinRaw": "—",
-    "carbsRaw": "—",
-    "fatRaw": "—",
+    "packageBasis": "100 غ (عبوة 750 غ)",
+    "caloriesRaw": "182",
+    "proteinRaw": "16.5",
+    "carbsRaw": "12.9",
+    "fatRaw": "7",
     "barcodeRaw": "",
-    "note": "يحتاج تحقق من العبوة",
-    "sourceMention": ""
+    "note": "القيم المتوسطة لكل 100 غ.",
+    "sourceMention": "Sadia KSA",
+    "sourceUrl": "https://www.sadia-life.com/en-sa/products/sadia-chicken-mosahab"
   },
   {
     "name": "Sadia بروستد كالسيك",
@@ -1057,14 +1071,15 @@ export const saudiMarketCatalogRows = [
     "name": "Sadia بروستد زينغز",
     "brand": "",
     "category": "دجاج مصنّع",
-    "packageBasis": "100 غ",
-    "caloriesRaw": "220",
-    "proteinRaw": "15",
-    "carbsRaw": "25",
-    "fatRaw": "12",
+    "packageBasis": "100 غ (عبوة 750 أو 1500 غ)",
+    "caloriesRaw": "193",
+    "proteinRaw": "16",
+    "carbsRaw": "21",
+    "fatRaw": "4.8",
     "barcodeRaw": "",
-    "note": "تحقق من العبوة السعودية",
-    "sourceMention": "MyNetDiary"
+    "note": "القيم المتوسطة لكل 100 غ؛ استُبدلت أرقام المصدر غير الرسمي بجدول Sadia KSA.",
+    "sourceMention": "Sadia KSA",
+    "sourceUrl": "https://www.sadia-life.com/en-sa/products/sadia-broasted-chicken-zings-strips"
   },
   {
     "name": "Sadia مانجو هابانيرو",
@@ -1801,11 +1816,12 @@ export const saudiMarketCatalogRows = [
     "packageBasis": "100 غ",
     "caloriesRaw": "584",
     "proteinRaw": "12.5",
-    "carbsRaw": "22–19",
+    "carbsRaw": "22",
     "fatRaw": "46",
     "barcodeRaw": "3046920028363 / 3046920024112",
-    "note": "",
-    "sourceMention": ""
+    "note": "مطابق لمنتج 100 غ؛ السعرات والماكروز لكل 100 غ.",
+    "sourceMention": "Lindt",
+    "sourceUrl": "https://www.lindt.co.uk/lindt-excellence-dark-85-chocolate-bar-100g"
   },
   {
     "name": "Perfetto مكرونة عالية البروتين",
@@ -1837,14 +1853,15 @@ export const saudiMarketCatalogRows = [
     "name": "PBfit بودرة فول سوداني",
     "brand": "",
     "category": "زبد ومربى وسناك بروتين",
-    "packageBasis": "16 غ (225 غ)",
+    "packageBasis": "حصة 2 ملعقة كبيرة (16 غ) (عبوة 225 غ)",
     "caloriesRaw": "60",
     "proteinRaw": "8",
-    "carbsRaw": "—",
+    "carbsRaw": "6",
     "fatRaw": "2",
     "barcodeRaw": "0897922002867",
-    "note": "(PBfit)",
-    "sourceMention": ""
+    "note": "القيم لكل حصة 16 غ حسب جدول الشركة.",
+    "sourceMention": "BetterBody Foods / PBfit",
+    "sourceUrl": "https://www.betterbodyfoods.com/products/pbfit-peanut-butter-powder?variant=pbfit-classic"
   },
   {
     "name": "Brooklyn آيس كريم 87 سعرة",

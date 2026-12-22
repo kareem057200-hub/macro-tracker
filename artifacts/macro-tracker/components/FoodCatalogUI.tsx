@@ -9,10 +9,10 @@ import type { FoodSearchProduct } from '@/lib/foods';
 
 export function foodSourceLabel(food: FoodSearchProduct): string {
   if (food.source === 'manual') {
-    if (food.sourceId?.startsWith('saudi-market-catalog-2026-')) return tx('كتالوج المقاضي السعودي');
-    if (food.nutritionConfidence === 'high' && food.nutritionConfidenceReason?.startsWith('مصدر رسمي:')) {
+    if (food.sourceUrl && food.nutritionConfidenceReason?.startsWith('مصدر رسمي:')) {
       return tx('موقع الشركة الرسمي');
     }
+    if (food.sourceId?.startsWith('saudi-market-catalog-2026-')) return tx('كتالوج المقاضي السعودي');
     return food.nutritionConfidenceReason?.startsWith('مساعدة الذكاء الاصطناعي:')
       ? tx('إدخال بمساعدة AI')
       : tx('إدخال يدوي');
