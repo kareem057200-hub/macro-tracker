@@ -60,3 +60,31 @@ test('other food recordings still pass through the compatible-format conversion'
   assert.equal(audioTestState.conversionCount, 1);
   assert.equal(audioTestState.lastSpeechFormat, 'wav');
 });
+
+test('unsupported upstream audio formats become a client-correctable 422', async () => {
+  const audio = Buffer.alloc(520);
+  audio.write('ftyp', 4, 'ascii');
+
+  try {
+    for (const upstreamStatus of [400, 415]) {
+      audioTestState.upstreamStatus = upstreamStatus;
+      const response = await transcribe(audio);
+      assert.equal(response.status, 422);
+      assert.deepEqual(await response.json(), { error: 'تعذر قراءة صيغة التسجيل. أعد تسجيله أو اكتب الوصف.' });
+    }
+  } finally {
+    audioTestState.upstreamStatus = null;
+  }
+});
+
+test('temporary transcription provider failures remain retryable 503 responses', async () => {
+  const audio = Buffer.alloc(520);
+  audio.write('ftyp', 4, 'ascii');
+  audioTestState.upstreamStatus = 429;
+  try {
+    const response = await transcribe(audio);
+    assert.equal(response.status, 503);
+  } finally {
+    audioTestState.upstreamStatus = null;
+  }
+});

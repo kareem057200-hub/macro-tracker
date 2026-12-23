@@ -55,13 +55,22 @@ router.post('/openai/food-transcription', requirePaidAi, async (req, res): Promi
     res.setHeader('Cache-Control', 'no-store');
     res.json(TranscribeFoodResponse.parse({ text }));
   } catch (error) {
+    const upstreamStatus = error && typeof error === 'object' && 'status' in error
+      && typeof (error as { status?: unknown }).status === 'number'
+      ? (error as { status: number }).status
+      : undefined;
     req.log.warn({
       category: error instanceof Error ? error.name : 'audio',
+      upstreamStatus,
       format: detectedFormat,
       audioBytes: bytes.length,
     }, 'Meal transcription failed');
     if (!controller.signal.aborted && !res.destroyed) {
-      res.status(503).json({ error: 'تعذر تحويل الصوت الآن. يمكنك كتابة الوصف أو المحاولة لاحقًا.' });
+      const statusCode = upstreamStatus === 400 || upstreamStatus === 415 ? 422 : 503;
+      const message = statusCode === 422
+        ? 'تعذر قراءة صيغة التسجيل. أعد تسجيله أو اكتب الوصف.'
+        : 'تعذر تحويل الصوت الآن. يمكنك كتابة الوصف أو المحاولة لاحقًا.';
+      res.status(statusCode).json({ error: message });
     }
   } finally {
     res.off('close', onClose);

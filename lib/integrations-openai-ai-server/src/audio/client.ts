@@ -285,13 +285,13 @@ export async function speechToText(
   const response = await openai.audio.transcriptions.create({
     file,
     model: "gpt-4o-mini-transcribe",
-    response_format: "verbose_json",
+    response_format: "json",
   }, requestOptions(options));
   return {
     text: response.text,
     durationSeconds: response.usage?.type === "duration"
       ? response.usage.seconds
-      : response.duration,
+      : null,
   };
 }
 

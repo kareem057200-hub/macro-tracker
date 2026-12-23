@@ -1,6 +1,7 @@
 export const audioTestState = {
   conversionCount: 0,
   lastSpeechFormat: '',
+  upstreamStatus: null as number | null,
 };
 
 export function detectAudioFormat(buffer: Buffer) {
@@ -16,5 +17,8 @@ export async function ensureCompatibleFormat(buffer: Buffer) {
 
 export async function speechToText(_buffer: Buffer, format: string) {
   audioTestState.lastSpeechFormat = format;
+  if (audioTestState.upstreamStatus !== null) {
+    throw Object.assign(new Error('mock transcription failure'), { status: audioTestState.upstreamStatus });
+  }
   return { text: 'بيضة مسلوقة', durationSeconds: 3 };
 }

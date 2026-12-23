@@ -93,11 +93,23 @@ test('extra nutrients use two columns and one shared empty state', () => {
   assert.match(source, /width:\s*'48%'/);
 });
 
-test('home shows the streak hero and keeps meal repetition inside quick add', () => {
+test('home integrates streak, calorie, and sharing controls without duplicate cards', () => {
   const home = readFileSync(path.join(packageRoot, 'app/(tabs)/index.tsx'), 'utf8');
   const quickAdd = readFileSync(path.join(packageRoot, 'components/QuickAddSheet.tsx'), 'utf8');
-  assert.match(home, /function StreakHeroCard/);
-  assert.match(home, /<StreakHeroCard/);
+  const toolbarStart = home.indexOf('<View style={logicalStyle(styles.topline)}>');
+  const toolbarEnd = home.indexOf('<UpdateBanner', toolbarStart);
+  const toolbar = home.slice(toolbarStart, toolbarEnd);
+  assert.ok(toolbar.indexOf('SubscriptionEntry') < toolbar.indexOf('open-workouts'));
+  assert.ok(toolbar.indexOf('open-workouts') < toolbar.indexOf('<LanguageToggle'));
+  assert.ok(toolbar.indexOf('<LanguageToggle') < toolbar.indexOf('open-guide'));
+  assert.match(home, /<WeekdayCalendar[\s\S]*?streakDays=\{loggingStreak\.days\}/);
+  assert.match(home, /const STREAK_COLOR = '#22C55E'/);
+  assert.match(home, /topHero=\{\(/);
+  assert.match(home, /testID="share-daily-achievement"/);
+  assert.doesNotMatch(home, /<StreakHeroCard/);
+  assert.doesNotMatch(home, /testID="open-recipes"/);
+  assert.doesNotMatch(home, /testID="open-achievement-share"/);
+  assert.doesNotMatch(home, /calorieSummary/);
   assert.doesNotMatch(home, /<SubscriptionEntry variant="card"/);
   assert.doesNotMatch(home, /وجبة أمس بضغطة/);
   assert.doesNotMatch(home, /styles\.quickGrid/);
@@ -120,6 +132,33 @@ test('quick add opens a focused favorites view with a working return path', () =
   assert.match(quickAdd, /params:\s*\{\s*view:\s*'favorites',\s*solo:\s*'1'\s*\}/);
   assert.match(search, /requestedSolo === '1' && view === 'favorites'/);
   assert.match(search, /testID="favorites-solo-back"/);
+});
+
+test('catalog views use a debounced two-column virtualized list and explicit route state', () => {
+  const search = readFileSync(path.join(packageRoot, 'app/(tabs)/search.tsx'), 'utf8');
+  const quickAdd = readFileSync(path.join(packageRoot, 'components/QuickAddSheet.tsx'), 'utf8');
+  const layout = readFileSync(path.join(packageRoot, 'app/(tabs)/_layout.tsx'), 'utf8');
+  assert.match(layout, /name="search"[\s\S]*?href:\s*null/);
+  assert.match(quickAdd, /view:\s*'restaurants'/);
+  assert.match(search, /router\.setParams\(\{\s*view:\s*'catalog'\s*\}\)/);
+  assert.match(search, /setTimeout\(\(\)\s*=>\s*setDebouncedTerm\(term\),\s*120\)/);
+  assert.match(search, /const gridRows = useMemo\(\(\) => chunkIntoPairs\(gridItems\)/);
+  assert.equal((search.match(/<VirtualizedPage/g) ?? []).length, 3);
+  assert.match(search, /AbortController/);
+  assert.doesNotMatch(search, /تمت مزامنة المفضلة مع حسابك/);
+  assert.match(search, /testID="favorites-sync-retry"/);
+  assert.match(search, /{favorites\.length}/);
+});
+
+test('voice retry copy and transcription response format avoid duplicate errors', () => {
+  const quickFood = readFileSync(path.join(packageRoot, 'app/quick-food.tsx'), 'utf8');
+  const audioClient = readFileSync(path.resolve(packageRoot, '../../lib/integrations-openai-ai-server/src/audio/client.ts'), 'utf8');
+  const transcriptionRoute = readFileSync(path.resolve(packageRoot, '../../artifacts/api-server/src/routes/food-transcription.ts'), 'utf8');
+  assert.match(quickFood, /التسجيل جاهز — اضغط لإعادة المحاولة/);
+  assert.doesNotMatch(quickFood, /problem && !voice\.recording/);
+  assert.match(audioClient, /response_format:\s*"json"/);
+  assert.doesNotMatch(audioClient, /response_format:\s*"verbose_json"/);
+  assert.match(transcriptionRoute, /upstreamStatus === 400 \|\| upstreamStatus === 415 \? 422 : 503/);
 });
 
 test('shared recipe card shows serving macros and ingredient amounts', () => {

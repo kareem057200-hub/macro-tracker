@@ -920,9 +920,14 @@ export default function QuickFoodScreen() {
                 </Text>
               </Pressable>
               <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
-                {voice.recording ? tx('جاري التسجيل على جهازك.') : hasLocalAudio ? tx('جارٍ تحويل التسجيل إلى نص…') : tx('اضغط لتسجيل وصفك.')}
+                {voice.recording
+                  ? tx('جاري التسجيل على جهازك.')
+                  : transcribing
+                    ? tx('جارٍ تحويل التسجيل إلى نص…')
+                    : hasLocalAudio
+                      ? tx('التسجيل جاهز — اضغط لإعادة المحاولة.')
+                      : tx('اضغط لتسجيل وصفك.')}
               </Text>
-              {problem && !voice.recording ? <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.warning, { color: colors.destructive }])}>{problem.message}</Text> : null}
               {hasLocalAudio && !voice.recording ? (
                 <ActionButton title={transcribing ? tx('جارٍ تحويل التسجيل…') : tx('حوّل التسجيل إلى نص')}
                   disabled={transcribing} onPress={() => void transcribe(pendingAudio.current, recordSessionRef.current, ownerRef.current)}

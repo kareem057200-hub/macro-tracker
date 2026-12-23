@@ -8,7 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton, Card, Page, VirtualizedPage } from '@/components/MacroUI';
+import { ActionButton, Card, VirtualizedPage } from '@/components/MacroUI';
 import { isConfirmedFood, ProductTile, TileSkeleton } from '@/components/FoodCatalogUI';
 import { ProductDetailSheet } from '@/components/ProductDetailSheet';
 import { MealDraftEditor } from '@/components/MealDraftEditor';
@@ -58,6 +58,14 @@ function confirmedFirst(foods: FoodSearchProduct[]) {
     .map(({ food }) => food);
 }
 
+function chunkIntoPairs<T>(items: T[]): T[][] {
+  const rows: T[][] = [];
+  for (let index = 0; index < items.length; index += 2) {
+    rows.push(items.slice(index, index + 2));
+  }
+  return rows;
+}
+
 export default function CatalogScreen() {
   useUiLanguage();
   const colors = useColors();
@@ -80,6 +88,7 @@ export default function CatalogScreen() {
   const [view, setView] = useState<View_>('catalog');
   const [scope, setScope] = useState<FoodCatalog>('saudi');
   const [term, setTerm] = useState('');
+  const [debouncedTerm, setDebouncedTerm] = useState('');
   const [searchedTerm, setSearchedTerm] = useState('');
   const [results, setResults] = useState<FoodSearchProduct[]>([]);
   const [loading, setLoading] = useState(false);
@@ -162,6 +171,11 @@ export default function CatalogScreen() {
     const t = setTimeout(() => setToast(''), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedTerm(term), 120);
+    return () => clearTimeout(timer);
+  }, [term]);
 
   const runSearch = async (query: string, catalog: FoodCatalog = scope) => {
     const cleaned = query.trim();
@@ -325,16 +339,11 @@ export default function CatalogScreen() {
           : results.map((food) => ({ food }));
   const soloFavorites = requestedSolo === '1' && view === 'favorites';
   const restaurantResults = useMemo(
-    () => searchRestaurantFoods(term, restaurantBrand),
-    [term, restaurantBrand],
+    () => searchRestaurantFoods(debouncedTerm, restaurantBrand),
+    [debouncedTerm, restaurantBrand],
   );
-  const restaurantRows = useMemo(() => {
-    const rows: FoodSearchProduct[][] = [];
-    for (let index = 0; index < restaurantResults.length; index += 2) {
-      rows.push(restaurantResults.slice(index, index + 2));
-    }
-    return rows;
-  }, [restaurantResults]);
+  const restaurantRows = useMemo(() => chunkIntoPairs(restaurantResults), [restaurantResults]);
+  const gridRows = useMemo(() => chunkIntoPairs(gridItems), [gridItems]);
   const restaurantListHeader = (
     <View style={logicalStyle({ gap: 14, paddingBottom: 14 })}>
       <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' })}>
@@ -348,7 +357,11 @@ export default function CatalogScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => setView('catalog')}
+          onPress={() => {
+            setView('catalog');
+            setTerm('');
+            router.setParams({ view: 'catalog' });
+          }}
           testID="restaurants-back-to-catalog"
           style={logicalStyle([styles.scopeChip, { borderColor: colors.border }])}
         >
@@ -504,8 +517,12 @@ export default function CatalogScreen() {
 
   if (soloFavorites) {
     return (
-      <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
-        <Page>
+      <VirtualizedPage
+        data={gridRows}
+        keyExtractor={(row) => row[0]?.food.barcode || row[0]?.food.id || 'favorite-empty'}
+        extraData={favorites}
+        ListHeaderComponent={(
+          <View style={logicalStyle({ gap: 10, paddingBottom: 14 })}>
           <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 12 })}>
             <Pressable
               accessibilityRole="button"
@@ -516,24 +533,23 @@ export default function CatalogScreen() {
             >
               <Feather name="arrow-right" size={19} color={colors.foreground} />
             </Pressable>
-            <Text style={logicalStyle([styles.title, { color: colors.foreground, flex: 1 }])}>{tx('منتجاتي')}</Text>
-          </View>
-          {!userSignedIn ? (
-            <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
-              {tx('مفضلة الزائر محفوظة على هذا الجهاز فقط ولا تنتقل إلى الحساب.')}
+            <Text style={logicalStyle([styles.title, { color: colors.foreground, flex: 1 }])}>{tx('المفضلة')}</Text>
+            <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, fontWeight: '700' })}>
+              {favorites.length}
             </Text>
-          ) : favoritesSyncStatus === 'error' ? (
-            <View style={logicalStyle({ gap: 8 })}>
-              <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
-                {tx('المفضلة محفوظة على الجهاز. تعذّرت المزامنة وسنعيد المحاولة عند الاتصال.')}
+          </View>
+          {userSignedIn && favoritesSyncStatus === 'error' ? (
+            <Pressable onPress={retryFavoritesSync} accessibilityRole="button" testID="favorites-sync-retry">
+              <Text style={logicalStyle({ color: colors.primary, textAlign: 'right', fontSize: 12, fontWeight: '700' })}>
+                {tx('إعادة المزامنة')}
               </Text>
-              <Pressable onPress={retryFavoritesSync} accessibilityRole="button">
-                <Text style={logicalStyle({ color: colors.primary, textAlign: 'right' })}>{tx('إعادة المزامنة')}</Text>
-              </Pressable>
-            </View>
+            </Pressable>
           ) : null}
-          <View style={logicalStyle(styles.grid)}>
-            {gridItems.map(({ food, caption, grams }) => (
+          </View>
+        )}
+        renderItem={({ item: row }) => (
+          <View style={logicalStyle(styles.gridRow)}>
+            {row.map(({ food, caption, grams }) => (
               <ProductTile
                 key={`favorites-${food.barcode || food.id}`}
                 food={food}
@@ -543,8 +559,15 @@ export default function CatalogScreen() {
                 onToggleFavorite={() => toggleFavorite(food)}
               />
             ))}
-            {!favoritesReady || loading ? Array.from({ length: 4 }, (_, index) => <TileSkeleton key={`favorite-skeleton-${index}`} />) : null}
           </View>
+        )}
+        ListFooterComponent={(
+          <View style={logicalStyle({ gap: 12, paddingTop: 4 })}>
+            {!favoritesReady || loading ? (
+              <View style={logicalStyle(styles.grid)}>
+                {Array.from({ length: 4 }, (_, index) => <TileSkeleton key={`favorite-skeleton-${index}`} />)}
+              </View>
+            ) : null}
           {favoritesReady && gridItems.length === 0 ? (
             <Card style={logicalStyle(styles.stateCard)}>
               <Feather name="heart" size={24} color={colors.primary} />
@@ -552,15 +575,20 @@ export default function CatalogScreen() {
               <Text style={logicalStyle([styles.stateText, { color: colors.mutedForeground }])}>{tx('اضغط القلب على أي منتج لتجده هنا بسرعة.')}</Text>
             </Card>
           ) : null}
-        </Page>
-        {screenOverlays}
-      </View>
+          </View>
+        )}
+        overlays={screenOverlays}
+      />
     );
   }
 
   return (
-    <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
-      <Page>
+    <VirtualizedPage
+      data={gridRows}
+      keyExtractor={(row) => row[0]?.food.barcode || row[0]?.food.id || 'catalog-empty'}
+      extraData={favorites}
+      ListHeaderComponent={(
+        <View style={logicalStyle({ gap: 14, paddingBottom: 14 })}>
         <View style={logicalStyle(styles.header)}>
           <Text style={logicalStyle([styles.title, { color: colors.foreground }])}>{tx('مكتبة الأغذية')}</Text>
           <Text style={logicalStyle([styles.subtitle, { color: colors.mutedForeground }])}>
@@ -619,7 +647,10 @@ export default function CatalogScreen() {
             return (
               <Pressable
                 key={key}
-                onPress={() => setView(key)}
+                onPress={() => {
+                  setView(key);
+                  router.setParams({ view: key });
+                }}
                 testID={`catalog-view-${key}`}
                 accessibilityState={{ selected: active }}
                 style={logicalStyle([styles.segmentItem, active && { backgroundColor: colors.card }])}
@@ -692,19 +723,13 @@ export default function CatalogScreen() {
           <Text style={logicalStyle([styles.sectionLabel, { color: colors.foreground }])}>{tx('محفوظ على جهازك · ')}{library.length}</Text>
         ) : null}
         {view === 'favorites' ? (
-          <>
-          <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
-            {!userSignedIn ? tx('مفضلة الزائر محفوظة على هذا الجهاز فقط ولا تنتقل إلى الحساب.')
-              : favoritesSyncStatus === 'synced' ? tx('تمت مزامنة المفضلة مع حسابك ويمكن استرجاعها على جهاز آخر.')
-              : favoritesSyncStatus === 'error' ? tx('المفضلة محفوظة على الجهاز. تعذّرت المزامنة وسنعيد المحاولة عند الاتصال.')
-              : tx('المفضلة محفوظة على الجهاز وجارٍ مزامنتها مع حسابك.')}
-          </Text>
-          {userSignedIn && favoritesSyncStatus === 'error' && (
-            <Pressable onPress={retryFavoritesSync} accessibilityRole="button">
-              <Text style={logicalStyle({ color: colors.primary, textAlign: 'center' })}>{tx('إعادة المزامنة')}</Text>
+          userSignedIn && favoritesSyncStatus === 'error' ? (
+            <Pressable onPress={retryFavoritesSync} accessibilityRole="button" testID="favorites-sync-retry">
+              <Text style={logicalStyle({ color: colors.primary, textAlign: 'right', fontSize: 12, fontWeight: '700' })}>
+                {tx('إعادة المزامنة')}
+              </Text>
             </Pressable>
-          )}
-          </>
+          ) : null
         ) : null}
 
         {error ? (
@@ -725,9 +750,11 @@ export default function CatalogScreen() {
             testID="load-global-products"
           />
         ) : null}
-
-        <View style={logicalStyle(styles.grid)}>
-          {gridItems.map(({ food, caption, grams }) => (
+        </View>
+      )}
+      renderItem={({ item: row }) => (
+        <View style={logicalStyle(styles.gridRow)}>
+          {row.map(({ food, caption, grams }) => (
             <ProductTile
               key={`${view}-${food.barcode || food.id}`}
               food={food}
@@ -737,11 +764,15 @@ export default function CatalogScreen() {
               onToggleFavorite={() => toggleFavorite(food)}
             />
           ))}
-          {loading || (view === 'favorites' && !favoritesReady)
-            ? Array.from({ length: 4 }, (_, i) => <TileSkeleton key={`sk-${i}`} />)
-            : null}
         </View>
-
+      )}
+      ListFooterComponent={(
+        <View style={logicalStyle({ gap: 12, paddingTop: 4 })}>
+        {loading || (view === 'favorites' && !favoritesReady) ? (
+          <View style={logicalStyle(styles.grid)}>
+            {Array.from({ length: 4 }, (_, i) => <TileSkeleton key={`sk-${i}`} />)}
+          </View>
+        ) : null}
         {!loading && gridItems.length === 0 && !error ? (
           <Card style={logicalStyle(styles.stateCard)}>
             <Feather name={view === 'favorites' ? 'heart' : view === 'recent' ? 'clock' : 'search'} size={24} color={colors.primary} />
@@ -782,10 +813,10 @@ export default function CatalogScreen() {
           </View>
         </View>
         {draft.length > 0 ? <View style={logicalStyle({ height: 70 })} /> : null}
-      </Page>
-
-      {screenOverlays}
-    </View>
+        </View>
+      )}
+      overlays={screenOverlays}
+    />
   );
 }
 
@@ -837,6 +868,7 @@ const styles = StyleSheet.create({
   stateText: { fontSize: 13, lineHeight: 20, textAlign: 'center', writingDirection: 'rtl', maxWidth: 280 },
   notice: { fontSize: 13, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
   grid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  gridRow: { flexDirection: 'row-reverse', gap: 10, marginBottom: 10 },
   legend: { gap: 8, marginTop: 4 },
   legendText: { fontSize: 10, lineHeight: 16, textAlign: 'right', writingDirection: 'rtl' },
   legendLink: { fontSize: 11, fontWeight: '700' },

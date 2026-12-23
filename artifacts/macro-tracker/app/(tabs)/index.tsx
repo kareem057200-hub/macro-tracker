@@ -34,7 +34,6 @@ import { useFavorites } from '@/context/FavoritesContext';
 import { normalizeFoodDisplayName } from '@/lib/food-name-alias';
 import { MAX_DIARY_AMOUNT } from '@/lib/nutrition-label';
 import { orderedMealNames } from '@/lib/ramadan-mode';
-import { calculateWeeklyCalorieSummary } from '@/lib/weekly-calorie-balance';
 import { getFlexibleCalorieTarget } from '@/lib/flexible-calorie-target';
 import { FASTING_CLOCK_KEY, formatClockDuration, parseFastingClock, type FastingClock } from '@/lib/fasting-clock';
 import { buildWeeklyWeightSuggestion, WEEKLY_WEIGHT_SUGGESTION_KEY } from '@/lib/weekly-weight-suggestion';
@@ -145,23 +144,37 @@ function WeekdayCalendar({
   selectedDate,
   entries,
   onSelectDate,
+  streakDays = 0,
+  loggedToday = false,
 }: {
   selectedDate: string;
   entries: DiaryEntry[];
   onSelectDate: (date: string) => void;
+  streakDays?: number;
+  loggedToday?: boolean;
 }) {
   useUiLanguage();
   const colors = useColors();
   const today = todayKey();
   const days = weekDates(selectedDate);
-  const loggedDates = new Set(entries.map((entry) => entry.date));
+  const loggedDates = useMemo(() => new Set(entries.map((entry) => entry.date)), [entries]);
   const monthLabel = dateFromKey(selectedDate).toLocaleDateString(uiLocale(), {
     month: 'long',
     year: 'numeric',
   });
+  const nextMilestone = STREAK_MILESTONES.find((milestone) => milestone > streakDays)
+    ?? Math.ceil((streakDays + 1) / 100) * 100;
+  const previousMilestone = [...STREAK_MILESTONES].reverse().find((milestone) => milestone <= streakDays) ?? 0;
+  const streakProgress = Math.max(0.05, Math.min(
+    1,
+    (streakDays - previousMilestone) / Math.max(1, nextMilestone - previousMilestone),
+  ));
+  const streakStatus = loggedToday
+    ? tx('مكتمل اليوم')
+    : streakDays > 0 ? tx('كمّل سلسلتك') : tx('ابدأ اليوم');
 
   return (
-    <Card style={logicalStyle(styles.calendarCard)}>
+    <Card style={logicalStyle([styles.calendarCard, loggedToday && { borderColor: 'rgba(34, 197, 94, 0.35)' }])}>
       <View style={logicalStyle(styles.calendarHeader)}>
         <Pressable
           accessibilityRole="button"
@@ -225,7 +238,7 @@ function WeekdayCalendar({
                 numberOfLines={1}
                 style={logicalStyle([
                   styles.dayName,
-                  { color: isSelected || isToday ? colors.primary : colors.mutedForeground },
+                  { color: isSelected ? colors.primary : isToday ? STREAK_COLOR : colors.mutedForeground },
                   isSelected && styles.dayNameSelected,
                 ])}
               >
@@ -234,11 +247,13 @@ function WeekdayCalendar({
               <View
                 style={logicalStyle([
                   styles.dayCircle,
-                  {
-                    backgroundColor: isSelected ? colors.primary : colors.card,
-                    borderColor: isSelected ? colors.primary : hasEntries ? colors.primary : colors.border,
-                  },
-                  hasEntries && !isSelected && styles.dayCircleLogged,
+                  isSelected
+                    ? { backgroundColor: colors.primary, borderColor: hasEntries ? STREAK_COLOR : colors.primary }
+                    : hasEntries
+                      ? { backgroundColor: 'rgba(34, 197, 94, 0.14)', borderColor: STREAK_COLOR, borderWidth: 1.8 }
+                      : isToday
+                        ? { backgroundColor: 'rgba(34, 197, 94, 0.08)', borderColor: STREAK_COLOR, borderStyle: 'dashed', borderWidth: 1.6 }
+                        : { backgroundColor: colors.card, borderColor: colors.border },
                 ])}
               >
                 <Text style={logicalStyle([styles.dayNumber, { color: isSelected ? colors.primaryForeground : colors.foreground }])}>
@@ -248,168 +263,50 @@ function WeekdayCalendar({
               <View
                 style={logicalStyle([
                   styles.dayIndicator,
-                  { backgroundColor: hasEntries ? (isSelected ? colors.primaryForeground : colors.primary) : 'transparent' },
+                  { backgroundColor: hasEntries ? STREAK_COLOR : 'transparent' },
                 ])}
               />
             </Pressable>
           );
         })}
       </View>
+
+      <View style={logicalStyle({ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 11, gap: 7 })}>
+        <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 })}>
+          <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 })}>
+            <View style={logicalStyle({
+              flexDirection: 'row-reverse', alignItems: 'center', gap: 4,
+              backgroundColor: 'rgba(34, 197, 94, 0.14)', borderColor: 'rgba(34, 197, 94, 0.35)',
+              borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3,
+            })}>
+              <Feather name="zap" size={12} color={STREAK_COLOR} />
+              <Text style={logicalStyle({ color: STREAK_COLOR, fontSize: 12.5, fontWeight: '800' })}>
+                {streakDays} {tx('يوم')}
+              </Text>
+            </View>
+            <Text style={logicalStyle({ color: loggedToday ? STREAK_COLOR : colors.mutedForeground, fontSize: 11, fontWeight: '700' })}>
+              {streakStatus}
+            </Text>
+          </View>
+          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10.5, fontWeight: '600' })}>
+            {tx('الهدف {0} · باقي {1}', nextMilestone, Math.max(0, nextMilestone - streakDays))}
+          </Text>
+        </View>
+        <View style={logicalStyle({
+          height: 4, borderRadius: 999, backgroundColor: 'rgba(34, 197, 94, 0.16)',
+          overflow: 'hidden', flexDirection: 'row-reverse',
+        })}>
+          <View style={logicalStyle({
+            width: `${streakProgress * 100}%`, height: 4, borderRadius: 999, backgroundColor: STREAK_COLOR,
+          })} />
+        </View>
+      </View>
     </Card>
   );
 }
 
 const STREAK_MILESTONES = [3, 7, 14, 30, 60, 90, 100, 180, 365];
-
-function StreakHeroCard({
-  days,
-  loggedToday,
-  calorieGoalAchieved,
-  entries,
-}: {
-  days: number;
-  loggedToday: boolean;
-  calorieGoalAchieved: boolean;
-  entries: DiaryEntry[];
-}) {
-  useUiLanguage();
-  const colors = useColors();
-  const today = todayKey();
-  const streakColor = colors.destructive;
-  const loggedDates = useMemo(() => new Set(entries.map((entry) => entry.date)), [entries]);
-  const last7 = useMemo(
-    () => Array.from({ length: 7 }, (_, index) => shiftDate(today, index - 6)),
-    [today],
-  );
-  const nextMilestone = STREAK_MILESTONES.find((milestone) => milestone > days)
-    ?? Math.ceil((days + 1) / 100) * 100;
-  const previousMilestone = [...STREAK_MILESTONES].reverse().find((milestone) => milestone <= days) ?? 0;
-  const progress = Math.max(
-    0.06,
-    Math.min(1, (days - previousMilestone) / Math.max(1, nextMilestone - previousMilestone)),
-  );
-  const subtitle = calorieGoalAchieved
-    ? tx('اكتمل هدف اليوم')
-    : days === 0
-      ? tx('سجّل أول وجبة اليوم')
-      : loggedToday
-        ? tx('أحسنت، سجّلت اليوم')
-        : tx('سجّل اليوم لمواصلة السلسلة');
-
-  return (
-    <Card
-      style={logicalStyle([
-        styles.streakHeroCard,
-        {
-          backgroundColor: colors.card,
-          borderColor: loggedToday ? streakColor : colors.border,
-        },
-      ])}
-    >
-      <View style={logicalStyle(styles.streakTopRow)}>
-        <View
-          style={logicalStyle([
-            styles.streakFlameBadge,
-            { backgroundColor: colors.secondary, borderColor: streakColor },
-          ])}
-        >
-          <Feather name="zap" size={20} color={streakColor} />
-        </View>
-        <View style={logicalStyle(styles.streakCopy)}>
-          <View style={logicalStyle(styles.streakTitleRow)}>
-            <Text style={logicalStyle([styles.streakTitle, { color: colors.foreground }])}>
-              {tx('سلسلة تسجيل أكلك')}
-            </Text>
-            <View
-              style={logicalStyle([
-                styles.streakStatusPill,
-                { backgroundColor: colors.secondary, borderColor: streakColor },
-              ])}
-            >
-              <View style={logicalStyle([styles.streakStatusDot, { backgroundColor: streakColor }])} />
-              <Text style={logicalStyle([styles.streakStatusText, { color: streakColor }])}>
-                {loggedToday ? tx('مكتمل اليوم') : days > 0 ? tx('كمّل سلسلتك') : tx('ابدأ اليوم')}
-              </Text>
-            </View>
-          </View>
-          <Text style={logicalStyle([styles.streakHint, { color: colors.mutedForeground }])}>
-            {subtitle}
-          </Text>
-        </View>
-        <View
-          style={logicalStyle([
-            styles.streakCounterPill,
-            { backgroundColor: colors.secondary, borderColor: streakColor },
-          ])}
-        >
-          <Text style={logicalStyle([styles.streakCount, { color: streakColor }])}>{days}</Text>
-          <Text style={logicalStyle([styles.streakDays, { color: colors.mutedForeground }])}>{tx('يوم')}</Text>
-        </View>
-      </View>
-
-      <View style={logicalStyle(styles.streakDaysRow)}>
-        {last7.map((dateKey) => {
-          const isTodayItem = dateKey === today;
-          const logged = loggedDates.has(dateKey);
-          const date = dateFromKey(dateKey);
-          return (
-            <View key={dateKey} style={logicalStyle(styles.streakDayCell)}>
-              <Text
-                style={logicalStyle([
-                  styles.streakDayLabel,
-                  { color: isTodayItem ? colors.foreground : colors.mutedForeground },
-                ])}
-              >
-                {date.toLocaleDateString(uiLocale(), { weekday: 'narrow' })}
-              </Text>
-              <View
-                style={logicalStyle([
-                  styles.streakDayCircle,
-                  logged
-                    ? { backgroundColor: streakColor, borderColor: streakColor }
-                    : isTodayItem
-                      ? { backgroundColor: colors.secondary, borderColor: streakColor, borderStyle: 'dashed' }
-                      : { backgroundColor: colors.muted, borderColor: colors.border },
-                ])}
-              >
-                {logged ? (
-                  <Feather name="check" size={14} color={colors.primaryForeground} />
-                ) : isTodayItem ? (
-                  <View style={logicalStyle([styles.streakTodayDot, { backgroundColor: streakColor }])} />
-                ) : (
-                  <Text style={logicalStyle([styles.streakDayNum, { color: colors.mutedForeground }])}>
-                    {date.getDate()}
-                  </Text>
-                )}
-              </View>
-            </View>
-          );
-        })}
-      </View>
-
-      <View style={logicalStyle(styles.streakMilestoneWrap)}>
-        <View style={logicalStyle(styles.streakMilestoneRow)}>
-          <Text style={logicalStyle([styles.streakMilestoneText, { color: colors.mutedForeground }])}>
-            {days > 0
-              ? tx('الهدف القادم: {0} يوم · باقي {1}', nextMilestone, Math.max(0, nextMilestone - days))
-              : tx('سجّل 3 أيام متتالية لأول شارة')}
-          </Text>
-          <Text style={logicalStyle([styles.streakMilestonePct, { color: streakColor }])}>
-            {days}/{nextMilestone}
-          </Text>
-        </View>
-        <View style={logicalStyle([styles.streakTrack, { backgroundColor: colors.muted }])}>
-          <View
-            style={logicalStyle([
-              styles.streakFill,
-              { width: `${Math.round(progress * 100)}%`, backgroundColor: streakColor },
-            ])}
-          />
-        </View>
-      </View>
-    </Card>
-  );
-}
+const STREAK_COLOR = '#22C55E';
 
 type MacroRow = { key: MacroIllustrationKind; label: string; value: number; goal: number; tint: string };
 type DiaryNutritionKey = keyof DiaryNutritionValues;
@@ -440,28 +337,18 @@ function NutritionPager({
   entries,
   ready,
   macroRows,
-  calories,
-  calorieGoal,
-  remainingCalories,
-  overCalories,
-  weeklyCaloriesAverage,
-  weeklyDaysLogged,
   showVitaminsAndMinerals,
   onEditGoals,
   compact = false,
+  topHero,
 }: {
   entries: DiaryEntry[];
   ready: boolean;
   macroRows: MacroRow[];
-  calories: number;
-  calorieGoal: number;
-  remainingCalories: number;
-  overCalories: number;
-  weeklyCaloriesAverage: number | null;
-  weeklyDaysLogged: number;
   showVitaminsAndMinerals: boolean;
   onEditGoals: () => void;
   compact?: boolean;
+  topHero?: React.ReactNode;
 }) {
   useUiLanguage();
   const colors = useColors();
@@ -471,9 +358,6 @@ function NutritionPager({
   const [expandedNutrientsOverride, setExpandedNutrientsOverride] = useState<boolean | null>(null);
   const [showNutrientInfo, setShowNutrientInfo] = useState(false);
   const expandedNutrients = expandedNutrientsOverride ?? (ready && showVitaminsAndMinerals);
-  const calorieProgress = Math.min(calories / Math.max(calorieGoal, 1), 1);
-  const mildlyOver = overCalories > 0 && overCalories <= Math.max(150, calorieGoal * 0.1);
-  const overColor = mildlyOver ? colors.secondaryForeground : colors.destructive;
   const totals = sumMicronutrients(entries);
   const rows: Array<{
     key: MicronutrientKey;
@@ -511,7 +395,18 @@ function NutritionPager({
   };
 
   return (
-    <Card style={logicalStyle({ gap: compact ? 8 : 11, paddingVertical: compact ? 12 : 16 })}>
+    <Card style={logicalStyle({
+      gap: compact ? 8 : 11,
+      paddingVertical: compact ? 12 : 16,
+      borderColor: colors.accent,
+      borderWidth: 1.5,
+    })}>
+      {topHero ? (
+        <>
+          {topHero}
+          <View style={{ height: 1, backgroundColor: colors.border }} />
+        </>
+      ) : null}
       <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 })}>
         <View style={logicalStyle({ width: compact ? 32 : 36, height: compact ? 32 : 36, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' })}>
           <Feather name="activity" size={compact ? 15 : 16} color={colors.accentForeground} />
@@ -605,51 +500,6 @@ function NutritionPager({
                     </View>
                   );
                 })}
-              </View>
-              <View style={logicalStyle([styles.calorieSummary, { backgroundColor: colors.background, borderColor: colors.border }])}>
-                <View style={logicalStyle(styles.calorieSummaryMetrics)}>
-                  <View style={logicalStyle(styles.calorieMetric)}>
-                    <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
-                      {tx('السعرات المستهلكة')}
-                    </Text>
-                    <Text style={logicalStyle({ color: colors.foreground, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'right' })}>
-                      {ready ? calories.toLocaleString(uiLocale()) : '—'} <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700' })}>{tx('سعرة')}</Text>
-                    </Text>
-                  </View>
-                  <View style={logicalStyle([styles.calorieSummaryDivider, { backgroundColor: colors.border }])} />
-                  <View style={logicalStyle(styles.calorieMetric)}>
-                    <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700', textAlign: 'right' })}>
-                      {tx('السعرات المتبقية')}
-                    </Text>
-                    <Text style={logicalStyle({ color: overCalories > 0 ? overColor : colors.primary, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'right' })}>
-                      {ready ? remainingCalories.toLocaleString(uiLocale()) : '—'} <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, fontWeight: '700' })}>{tx('سعرة')}</Text>
-                    </Text>
-                  </View>
-                </View>
-                <View style={logicalStyle([styles.calorieSummaryTrack, { backgroundColor: colors.muted }])}>
-                  <View style={logicalStyle([
-                    styles.calorieSummaryProgress,
-                    { width: `${calorieProgress * 100}%`, backgroundColor: overCalories > 0 ? overColor : colors.primary },
-                  ])} />
-                </View>
-                {ready ? (
-                  <Text style={logicalStyle({
-                    color: overCalories > 0 && !mildlyOver ? colors.destructive : colors.mutedForeground,
-                    fontSize: 10,
-                    textAlign: 'right',
-                  })}>
-                    {overCalories > 0
-                      ? mildlyOver
-                        ? tx('عادي اليوم تزيد شوي؛ التوازن الحقيقي يبان بالأسبوع.')
-                        : tx('تجاوزت الهدف بـ {0} سعرة', overCalories.toLocaleString(uiLocale()))
-                      : tx('باقٍ للوصول إلى الهدف')}
-                  </Text>
-                ) : null}
-                {ready && mildlyOver && weeklyCaloriesAverage !== null ? (
-                  <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 10, textAlign: 'right' })}>
-                    {tx('متوسط الأسبوع {0} سعرة على {1} أيام مسجلة.', weeklyCaloriesAverage.toLocaleString(uiLocale()), weeklyDaysLogged)}
-                  </Text>
-                ) : null}
               </View>
             </View>
             <View style={logicalStyle({ width: pageWidth, gap: 9 })}>
@@ -848,10 +698,6 @@ export default function TodayScreen() {
     () => entries.filter((entry) => entry.date === selectedDiaryDate),
     [entries, selectedDiaryDate],
   );
-  const weeklyCalorieSummary = useMemo(
-    () => calculateWeeklyCalorieSummary(entries, selectedDiaryDate, todayKey()),
-    [entries, selectedDiaryDate],
-  );
   const loggingStreak = useMemo(() => calculateFoodLoggingStreak(entries, todayKey()), [entries]);
   const total = useMemo(() => sumEntries(selectedEntries), [selectedEntries]);
   const weeklyWeightSuggestion = useMemo(
@@ -928,11 +774,6 @@ export default function TodayScreen() {
   const isToday = selectedDiaryDate === todayKey();
   const isDesktopDashboard = Platform.OS === 'web' && windowWidth >= 960;
   const isFuture = selectedDiaryDate > todayKey();
-  const calorieGoalAchieved = ready
-    && isToday
-    && calorieGoal > 0
-    && total.calories >= calorieGoal * 0.97
-    && total.calories <= calorieGoal * 1.03;
   const fastingActive = !!fastingClock && !fastingClock.finishedAt && fastingNow < fastingClock.endsAt;
   const dateLabel = dateFromKey(selectedDiaryDate).toLocaleDateString(uiLocale(), {
     weekday: 'long',
@@ -1072,6 +913,16 @@ export default function TodayScreen() {
         </View>
         <Text style={logicalStyle([styles.brand, { color: colors.foreground }])}>{t('home.brand')}</Text>
         <SubscriptionEntry variant="circle" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.workoutsA11y')}
+          testID="open-workouts"
+          onPress={() => router.push('/workouts')}
+          style={logicalStyle(({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }])}
+        >
+          <Feather name="activity" size={14} color={colors.accentForeground} />
+          <Text style={logicalStyle([styles.workoutTopShortcutText, { color: colors.accentForeground }])}>{t('home.workouts')}</Text>
+        </Pressable>
         <LanguageToggle />
         <Pressable
           accessibilityRole="button"
@@ -1083,21 +934,17 @@ export default function TodayScreen() {
           <Feather name="help-circle" size={14} color={colors.foreground} />
           <Text style={logicalStyle([styles.workoutTopShortcutText, { color: colors.foreground }])}>{t('home.guide')}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.workoutsA11y')}
-          testID="open-workouts"
-          onPress={() => router.push('/workouts')}
-          style={logicalStyle(({ pressed }) => [styles.workoutTopShortcut, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }])}
-        >
-          <Feather name="activity" size={14} color={colors.accentForeground} />
-          <Text style={logicalStyle([styles.workoutTopShortcutText, { color: colors.accentForeground }])}>{t('home.workouts')}</Text>
-        </Pressable>
       </View>
       <UpdateBanner />
       <GuestBanner />
       <DevicePermissionCard />
-      <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
+      <WeekdayCalendar
+        selectedDate={selectedDiaryDate}
+        entries={entries}
+        onSelectDate={setSelectedDiaryDate}
+        streakDays={loggingStreak.days}
+        loggedToday={loggingStreak.loggedToday}
+      />
       <View style={logicalStyle([
         styles.dashboardGrid,
         isDesktopDashboard && styles.dashboardGridDesktop,
@@ -1107,42 +954,8 @@ export default function TodayScreen() {
         isDesktopDashboard && styles.dashboardPrimaryDesktop,
       ])}>
       <WeeklyChallengeCard entries={entries} proteinGoal={goals.protein} streakDays={loggingStreak.days} today={todayKey()} />
-      <StreakHeroCard
-        days={loggingStreak.days}
-        loggedToday={loggingStreak.loggedToday}
-        calorieGoalAchieved={calorieGoalAchieved}
-        entries={entries}
-      />
       <MotivationBanner />
       <AppReviewPrompt entries={entries} ready={ready} />
-
-      <Card style={logicalStyle([styles.heroCard, { borderColor: colors.accent }])}>
-        <View style={logicalStyle(styles.heroTop)}>
-          <Text style={logicalStyle([styles.heroDate, { color: colors.mutedForeground }])}>{isToday ? `${t('home.today')} · ${dateLabel}` : dateLabel}</Text>
-          {!isToday ? (
-            <View style={logicalStyle([styles.pastPill, { backgroundColor: colors.secondary }])}>
-              <Text style={logicalStyle([styles.pastPillText, { color: colors.secondaryForeground }])}>{isFuture ? t('home.upcomingDay') : t('home.pastDay')}</Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={logicalStyle(styles.heroNumbers)}>
-          <View style={logicalStyle({ alignItems: 'flex-end' })}>
-            <Text style={logicalStyle([styles.heroBig, { color: over > 0 ? overColor : colors.foreground }])}>
-              {ready ? (over > 0 ? `+${over}` : remaining) : '—'}
-            </Text>
-            <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>
-              {over > 0 ? t('home.overGoal') : t('home.remaining')}
-            </Text>
-          </View>
-          <View style={logicalStyle({ alignItems: 'flex-start' })}>
-            <Text style={logicalStyle([styles.heroSmall, { color: colors.foreground }])}>{total.calories} / {calorieGoal}</Text>
-            <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>{t('home.eatenOfGoal')}</Text>
-          </View>
-        </View>
-        <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted }])}>
-          <View style={logicalStyle([styles.calorieProgress, { width: `${progress * 100}%`, backgroundColor: over > 0 ? overColor : colors.primary }])} />
-        </View>
-      </Card>
 
       {isToday && weightSuggestionReady && weeklyWeightSuggestion &&
       dismissedWeightSuggestionId !== weeklyWeightSuggestion.id ? (
@@ -1209,12 +1022,62 @@ export default function TodayScreen() {
         entries={selectedEntries}
         ready={ready}
         macroRows={macroRows}
-        calories={total.calories}
-        calorieGoal={calorieGoal}
-        remainingCalories={remaining}
-        overCalories={over}
-        weeklyCaloriesAverage={weeklyCalorieSummary.averageCalories}
-        weeklyDaysLogged={weeklyCalorieSummary.loggedDays}
+        topHero={(
+          <View style={logicalStyle({ gap: 10 })} testID="nutrition-calorie-hero">
+            <View style={logicalStyle([styles.heroTop, { justifyContent: 'space-between' }])}>
+              <Text style={logicalStyle([styles.heroDate, { color: colors.mutedForeground }])}>
+                {isToday ? `${t('home.today')} · ${dateLabel}` : dateLabel}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tx('شارك إنجاز اليوم')}
+                onPress={() => router.push('/share-achievement')}
+                testID="share-daily-achievement"
+                style={logicalStyle({
+                  flexDirection: 'row-reverse', alignItems: 'center', gap: 5,
+                  borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7,
+                  backgroundColor: colors.secondary,
+                })}
+              >
+                <Feather name="share-2" size={14} color={colors.secondaryForeground} />
+                <Text style={logicalStyle({ color: colors.secondaryForeground, fontSize: 11, fontWeight: '800' })}>
+                  {tx('إنجاز اليوم')}
+                </Text>
+              </Pressable>
+              {!isToday ? (
+                <View style={logicalStyle([styles.pastPill, { backgroundColor: colors.secondary }])}>
+                  <Text style={logicalStyle([styles.pastPillText, { color: colors.secondaryForeground }])}>
+                    {isFuture ? t('home.upcomingDay') : t('home.pastDay')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={logicalStyle(styles.heroNumbers)}>
+              <View style={logicalStyle({ alignItems: 'flex-end' })}>
+                <Text style={logicalStyle([styles.heroBig, { color: over > 0 ? overColor : colors.foreground }])}>
+                  {ready ? (over > 0 ? `+${over}` : remaining) : '—'}
+                </Text>
+                <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>
+                  {over > 0 ? t('home.overGoal') : t('home.remaining')}
+                </Text>
+              </View>
+              <View style={logicalStyle({ alignItems: 'flex-start' })}>
+                <Text style={logicalStyle([styles.heroSmall, { color: colors.foreground }])}>
+                  {total.calories} / {calorieGoal}
+                </Text>
+                <Text style={logicalStyle([styles.heroCaption, { color: colors.mutedForeground }])}>
+                  {t('home.eatenOfGoal')}
+                </Text>
+              </View>
+            </View>
+            <View style={logicalStyle([styles.calorieTrack, { backgroundColor: colors.muted }])}>
+              <View style={logicalStyle([
+                styles.calorieProgress,
+                { width: `${progress * 100}%`, backgroundColor: over > 0 ? overColor : colors.primary },
+              ])} />
+            </View>
+          </View>
+        )}
         showVitaminsAndMinerals={personalProfile?.showVitaminsAndMinerals === true}
         onEditGoals={() => router.push('/(tabs)/profile')}
         compact={dashboardLayout === 'compact'}
@@ -1267,42 +1130,6 @@ export default function TodayScreen() {
         isDesktopDashboard && styles.dashboardSecondaryDesktop,
       ])}>
       <NutritionTipPreview />
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tx('افتح وصفاتي')}
-        testID="open-recipes"
-        onPress={() => router.push('/recipes')}
-      >
-        <Card style={logicalStyle(styles.suggestionCard)}>
-          <View style={logicalStyle([styles.suggestionIcon, { backgroundColor: colors.secondary }])}>
-            <Feather name="book" size={18} color={colors.secondaryForeground} />
-          </View>
-          <View style={logicalStyle(styles.suggestionContent)}>
-            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('وصفاتي')}</Text>
-            <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>{tx('احفظ طبخك البيتي وسجّله بالحصة أو بالجرام')}</Text>
-          </View>
-          <Feather name="arrow-left" size={17} color={colors.primary} />
-        </Card>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tx('شارك إنجاز اليوم')}
-        testID="open-achievement-share"
-        onPress={() => router.push('/share-achievement')}
-      >
-        <Card style={logicalStyle(styles.suggestionCard)}>
-          <View style={logicalStyle([styles.suggestionIcon, { backgroundColor: colors.accent }])}>
-            <Feather name="share-2" size={18} color={colors.accentForeground} />
-          </View>
-          <View style={logicalStyle(styles.suggestionContent)}>
-            <Text style={logicalStyle([styles.suggestionTitle, { color: colors.foreground }])}>{tx('شارك إنجاز اليوم')}</Text>
-            <Text style={logicalStyle([styles.suggestionSubtitle, { color: colors.mutedForeground }])}>{tx('بطاقة يومية بلا بريد أو وزن')}</Text>
-          </View>
-          <Feather name="arrow-left" size={17} color={colors.primary} />
-        </Card>
-      </Pressable>
 
       <Card style={logicalStyle(styles.waterCard)}>
         <View style={logicalStyle(styles.waterHead)}>
@@ -1589,32 +1416,6 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  streakCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  streakHeroCard: { gap: 14, paddingVertical: 14, paddingHorizontal: 14, borderWidth: 1 },
-  streakTopRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  streakFlameBadge: { width: 44, height: 44, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  streakTitleRow: { flexDirection: 'row-reverse', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  streakStatusPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2 },
-  streakStatusDot: { width: 6, height: 6, borderRadius: 3 },
-  streakStatusText: { fontSize: 10, fontWeight: '800' },
-  streakCounterPill: { minWidth: 50, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  streakDaysRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 2 },
-  streakDayCell: { alignItems: 'center', gap: 5, flex: 1 },
-  streakDayLabel: { fontSize: 10, fontWeight: '700' },
-  streakDayCircle: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  streakTodayDot: { width: 8, height: 8, borderRadius: 4 },
-  streakDayNum: { fontSize: 11, fontWeight: '700' },
-  streakMilestoneWrap: { gap: 6 },
-  streakMilestoneRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
-  streakMilestoneText: { fontSize: 10, fontWeight: '700', textAlign: 'right' },
-  streakMilestonePct: { fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  streakTrack: { height: 6, borderRadius: 3, overflow: 'hidden', flexDirection: 'row-reverse' },
-  streakFill: { height: 6, borderRadius: 3 },
-  streakTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
-  streakHint: { fontSize: 10, lineHeight: 15, textAlign: 'right', writingDirection: 'rtl' },
-  streakCount: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  streakDays: { fontSize: 9, fontWeight: '700' },
-  heroCard: { gap: 16, padding: 20, borderWidth: 1.5 },
   heroTop: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heroDate: { fontSize: 13, fontWeight: '700', textAlign: 'right' },
   pastPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
@@ -1623,12 +1424,6 @@ const styles = StyleSheet.create({
   heroBig: { fontSize: 50, lineHeight: 56, fontWeight: '800', letterSpacing: -1.5 },
   heroSmall: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   heroCaption: { fontSize: 12 },
-  calorieSummary: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, gap: 8, marginTop: 3 },
-  calorieSummaryMetrics: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  calorieMetric: { flex: 1, gap: 3, alignItems: 'flex-end' },
-  calorieSummaryDivider: { width: 1, height: 36 },
-  calorieSummaryTrack: { height: 4, borderRadius: 2, overflow: 'hidden', flexDirection: 'row-reverse' },
-  calorieSummaryProgress: { height: 4, borderRadius: 2 },
   fastingHomeCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, borderWidth: 1 },
   fastingHomeTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   fastingHomeTime: { fontSize: 12, textAlign: 'right' },
@@ -1678,7 +1473,6 @@ const styles = StyleSheet.create({
   dayName: { width: '100%', fontSize: 9.5, textAlign: 'center' },
   dayNameSelected: { fontWeight: '800' },
   dayCircle: { width: 37, height: 37, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  dayCircleLogged: { borderWidth: 1.5 },
   dayNumber: { fontSize: 13, fontWeight: '700' },
   dayIndicator: { width: 4, height: 4, borderRadius: 2 },
   calorieCard: { gap: 17 },
