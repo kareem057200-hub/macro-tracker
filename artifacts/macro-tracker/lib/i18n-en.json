@@ -2589,5 +2589,14 @@
  "سجّل الدخول لإرسال التصحيح.": "Sign in to submit a correction.",
  "أرسل التصحيح": "Submit correction",
  "تأكد من حجم العبوة": "Check the package size",
- "عبّينا القيم من مكتبة المنتجات؛ راجعها قبل الحفظ.": "Values were filled from the product library. Review them before saving."
+  "عبّينا القيم من مكتبة المنتجات؛ راجعها قبل الحفظ.": "Values were filled from the product library. Review them before saving.",
+  "مكتمل اليوم": "Completed today",
+  "كمّل سلسلتك": "Keep your streak going",
+  "ابدأ اليوم": "Start today",
+  "الهدف القادم: {0} يوم · باقي {1}": "Next milestone: {0} days · {1} to go",
+  "سجّل 3 أيام متتالية لأول شارة": "Log three days in a row for your first badge",
+  "اكتمل هدف اليوم": "Today's goal is complete",
+  "سجّل أول وجبة اليوم": "Log your first meal today",
+  "أحسنت، سجّلت اليوم": "Nice work, you logged today",
+  "سجّل اليوم لمواصلة السلسلة": "Log today to keep your streak"
 }

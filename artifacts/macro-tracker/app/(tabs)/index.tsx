@@ -24,7 +24,6 @@ import { useThemePreference } from '@/context/ThemeContext';
 import { useRamadanMode } from '@/context/RamadanModeContext';
 import { foodAmountUnit } from '@/lib/foods';
 import { parseDecimalInput } from '@/lib/number-input';
-import { yesterdayMealOptions, type YesterdayMealOption } from '@/lib/repeat-meal-options';
 import { useI18n, tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@/lib/i18n';
 import { LanguageToggle, UpdateBanner } from '@/components/AppChrome';
 import { StepActivityCard } from '@/components/StepActivity';
@@ -260,53 +259,155 @@ function WeekdayCalendar({
   );
 }
 
-function QuickTile({
-  icon,
-  label,
-  sub,
-  onPress,
-  testID,
-  strong = false,
-  wide = false,
+const STREAK_MILESTONES = [3, 7, 14, 30, 60, 90, 100, 180, 365];
+
+function StreakHeroCard({
+  days,
+  loggedToday,
+  calorieGoalAchieved,
+  entries,
 }: {
-  icon: React.ComponentProps<typeof Feather>['name'];
-  label: string;
-  sub?: string;
-  onPress: () => void;
-  testID: string;
-  strong?: boolean;
-  wide?: boolean;
+  days: number;
+  loggedToday: boolean;
+  calorieGoalAchieved: boolean;
+  entries: DiaryEntry[];
 }) {
   useUiLanguage();
   const colors = useColors();
-  const fg = strong ? colors.primaryForeground : colors.foreground;
+  const today = todayKey();
+  const streakColor = colors.destructive;
+  const loggedDates = useMemo(() => new Set(entries.map((entry) => entry.date)), [entries]);
+  const last7 = useMemo(
+    () => Array.from({ length: 7 }, (_, index) => shiftDate(today, index - 6)),
+    [today],
+  );
+  const nextMilestone = STREAK_MILESTONES.find((milestone) => milestone > days)
+    ?? Math.ceil((days + 1) / 100) * 100;
+  const previousMilestone = [...STREAK_MILESTONES].reverse().find((milestone) => milestone <= days) ?? 0;
+  const progress = Math.max(
+    0.06,
+    Math.min(1, (days - previousMilestone) / Math.max(1, nextMilestone - previousMilestone)),
+  );
+  const subtitle = calorieGoalAchieved
+    ? tx('اكتمل هدف اليوم')
+    : days === 0
+      ? tx('سجّل أول وجبة اليوم')
+      : loggedToday
+        ? tx('أحسنت، سجّلت اليوم')
+        : tx('سجّل اليوم لمواصلة السلسلة');
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      testID={testID}
-      style={logicalStyle(({ pressed }) => [
-        styles.quickTile,
-        wide && styles.quickTileWide,
+    <Card
+      style={logicalStyle([
+        styles.streakHeroCard,
         {
-          backgroundColor: strong ? colors.primary : colors.card,
-          borderColor: strong ? colors.primary : colors.border,
-          opacity: pressed ? 0.82 : 1,
+          backgroundColor: colors.card,
+          borderColor: loggedToday ? streakColor : colors.border,
         },
       ])}
     >
-      <View style={logicalStyle(styles.quickWideContent)}>
-        <View style={logicalStyle([styles.quickIcon, { backgroundColor: strong ? 'rgba(255,255,255,0.18)' : colors.secondary }])}>
-          <Feather name={icon} size={18} color={strong ? colors.primaryForeground : colors.secondaryForeground} />
+      <View style={logicalStyle(styles.streakTopRow)}>
+        <View
+          style={logicalStyle([
+            styles.streakFlameBadge,
+            { backgroundColor: colors.secondary, borderColor: streakColor },
+          ])}
+        >
+          <Feather name="zap" size={20} color={streakColor} />
         </View>
-        <View style={logicalStyle(styles.quickWideCopy)}>
-          <Text numberOfLines={1} style={logicalStyle([styles.quickLabel, { color: fg }])}>{label}</Text>
-          {sub ? <Text numberOfLines={1} style={logicalStyle([styles.quickSub, { color: strong ? colors.primaryForeground : colors.mutedForeground }])}>{sub}</Text> : null}
+        <View style={logicalStyle(styles.streakCopy)}>
+          <View style={logicalStyle(styles.streakTitleRow)}>
+            <Text style={logicalStyle([styles.streakTitle, { color: colors.foreground }])}>
+              {tx('سلسلة تسجيل أكلك')}
+            </Text>
+            <View
+              style={logicalStyle([
+                styles.streakStatusPill,
+                { backgroundColor: colors.secondary, borderColor: streakColor },
+              ])}
+            >
+              <View style={logicalStyle([styles.streakStatusDot, { backgroundColor: streakColor }])} />
+              <Text style={logicalStyle([styles.streakStatusText, { color: streakColor }])}>
+                {loggedToday ? tx('مكتمل اليوم') : days > 0 ? tx('كمّل سلسلتك') : tx('ابدأ اليوم')}
+              </Text>
+            </View>
+          </View>
+          <Text style={logicalStyle([styles.streakHint, { color: colors.mutedForeground }])}>
+            {subtitle}
+          </Text>
+        </View>
+        <View
+          style={logicalStyle([
+            styles.streakCounterPill,
+            { backgroundColor: colors.secondary, borderColor: streakColor },
+          ])}
+        >
+          <Text style={logicalStyle([styles.streakCount, { color: streakColor }])}>{days}</Text>
+          <Text style={logicalStyle([styles.streakDays, { color: colors.mutedForeground }])}>{tx('يوم')}</Text>
         </View>
       </View>
-      {wide ? <Feather name="arrow-left" size={18} color={fg} /> : null}
-    </Pressable>
+
+      <View style={logicalStyle(styles.streakDaysRow)}>
+        {last7.map((dateKey) => {
+          const isTodayItem = dateKey === today;
+          const logged = loggedDates.has(dateKey);
+          const date = dateFromKey(dateKey);
+          return (
+            <View key={dateKey} style={logicalStyle(styles.streakDayCell)}>
+              <Text
+                style={logicalStyle([
+                  styles.streakDayLabel,
+                  { color: isTodayItem ? colors.foreground : colors.mutedForeground },
+                ])}
+              >
+                {date.toLocaleDateString(uiLocale(), { weekday: 'narrow' })}
+              </Text>
+              <View
+                style={logicalStyle([
+                  styles.streakDayCircle,
+                  logged
+                    ? { backgroundColor: streakColor, borderColor: streakColor }
+                    : isTodayItem
+                      ? { backgroundColor: colors.secondary, borderColor: streakColor, borderStyle: 'dashed' }
+                      : { backgroundColor: colors.muted, borderColor: colors.border },
+                ])}
+              >
+                {logged ? (
+                  <Feather name="check" size={14} color={colors.primaryForeground} />
+                ) : isTodayItem ? (
+                  <View style={logicalStyle([styles.streakTodayDot, { backgroundColor: streakColor }])} />
+                ) : (
+                  <Text style={logicalStyle([styles.streakDayNum, { color: colors.mutedForeground }])}>
+                    {date.getDate()}
+                  </Text>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={logicalStyle(styles.streakMilestoneWrap)}>
+        <View style={logicalStyle(styles.streakMilestoneRow)}>
+          <Text style={logicalStyle([styles.streakMilestoneText, { color: colors.mutedForeground }])}>
+            {days > 0
+              ? tx('الهدف القادم: {0} يوم · باقي {1}', nextMilestone, Math.max(0, nextMilestone - days))
+              : tx('سجّل 3 أيام متتالية لأول شارة')}
+          </Text>
+          <Text style={logicalStyle([styles.streakMilestonePct, { color: streakColor }])}>
+            {days}/{nextMilestone}
+          </Text>
+        </View>
+        <View style={logicalStyle([styles.streakTrack, { backgroundColor: colors.muted }])}>
+          <View
+            style={logicalStyle([
+              styles.streakFill,
+              { width: `${Math.round(progress * 100)}%`, backgroundColor: streakColor },
+            ])}
+          />
+        </View>
+      </View>
+    </Card>
   );
 }
 
@@ -670,7 +771,6 @@ export default function TodayScreen() {
     activeWorkout,
     updateGoals,
     ready,
-    addFoods,
     removeEntry,
     updateEntryAmount,
     mealCountGoal,
@@ -690,8 +790,6 @@ export default function TodayScreen() {
     fat: '',
   });
   const [entryAmountError, setEntryAmountError] = useState('');
-  const [repeatUndoIds, setRepeatUndoIds] = useState<string[]>([]);
-  const [repeatUndoMeal, setRepeatUndoMeal] = useState('');
   const [fastingClock, setFastingClock] = useState<FastingClock | null>(null);
   const [fastingNow, setFastingNow] = useState(Date.now());
   const [dismissedWeightSuggestionId, setDismissedWeightSuggestionId] = useState('');
@@ -708,10 +806,6 @@ export default function TodayScreen() {
     fat: '',
   });
   const entryNutritionBaselineRef = useRef<DiaryNutritionBaseline | null>(null);
-  const repeatUndoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
-  }, []);
   useFocusEffect(useCallback(() => {
     let active = true;
     setFastingNow(Date.now());
@@ -834,10 +928,6 @@ export default function TodayScreen() {
   const isToday = selectedDiaryDate === todayKey();
   const isDesktopDashboard = Platform.OS === 'web' && windowWidth >= 960;
   const isFuture = selectedDiaryDate > todayKey();
-  const repeatOptions = useMemo(
-    () => isToday ? yesterdayMealOptions(entries, selectedDiaryDate) : [],
-    [entries, isToday, selectedDiaryDate],
-  );
   const calorieGoalAchieved = ready
     && isToday
     && calorieGoal > 0
@@ -890,34 +980,6 @@ export default function TodayScreen() {
     (food: DiaryEntry['food']) => toggleFavorite(food),
     [toggleFavorite],
   );
-  const repeatYesterdayMeal = useCallback((option: YesterdayMealOption) => {
-    const ids = addFoods(
-      option.entries.map(({ food, grams }) => ({ food, grams })),
-      option.meal as MealName,
-      todayKey(),
-      { saveAsCustom: false },
-    );
-    if (ids.length === 0) return;
-    setSelectedDiaryDate(todayKey());
-    setRepeatUndoIds(ids);
-    setRepeatUndoMeal(option.meal);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
-    repeatUndoTimer.current = setTimeout(() => {
-      setRepeatUndoIds([]);
-      setRepeatUndoMeal('');
-      repeatUndoTimer.current = null;
-    }, 4000);
-  }, [addFoods, setSelectedDiaryDate]);
-  const undoRepeatedMeal = useCallback(() => {
-    if (!repeatUndoIds.length) return;
-    if (repeatUndoTimer.current) clearTimeout(repeatUndoTimer.current);
-    for (const id of repeatUndoIds) removeEntry(id);
-    setRepeatUndoIds([]);
-    setRepeatUndoMeal('');
-    repeatUndoTimer.current = null;
-  }, [removeEntry, repeatUndoIds]);
-
   const changeEntryAmountDraft = (value: string) => {
     entryAmountDraftRef.current = value;
     setEntryAmountDraft(value);
@@ -1035,55 +1097,7 @@ export default function TodayScreen() {
       <UpdateBanner />
       <GuestBanner />
       <DevicePermissionCard />
-      <SubscriptionEntry variant="card" />
       <WeekdayCalendar selectedDate={selectedDiaryDate} entries={entries} onSelectDate={setSelectedDiaryDate} />
-      {repeatOptions.length > 0 ? (
-        <Card style={logicalStyle([styles.repeatCard, { backgroundColor: colors.secondary, borderColor: colors.border }])}>
-          <View style={logicalStyle(styles.repeatHeader)}>
-            <Text style={logicalStyle([styles.repeatTitle, { color: colors.foreground }])}>{tx('وجبة أمس بضغطة')}</Text>
-            <Text style={logicalStyle([styles.repeatHint, { color: colors.mutedForeground }])}>{tx('كرر وجبة من أمس مع نفس المقادير')}</Text>
-          </View>
-          <View style={logicalStyle(styles.repeatOptions)}>
-            {repeatOptions.map((option) => (
-              <Pressable
-                key={option.meal}
-                accessibilityRole="button"
-                accessibilityLabel={tx('كرر {0} لليوم', mealLabel(option.meal as MealName))}
-                disabled={repeatUndoIds.length > 0}
-                onPress={() => repeatYesterdayMeal(option)}
-                testID={`repeat-yesterday-${option.meal}`}
-                style={logicalStyle(({ pressed }) => [
-                  styles.repeatOption,
-                  { backgroundColor: colors.card, borderColor: colors.border, opacity: repeatUndoIds.length > 0 ? 0.6 : pressed ? 0.8 : 1 },
-                ])}
-              >
-                <View style={logicalStyle(styles.repeatOptionCopy)}>
-                  <Text style={logicalStyle([styles.repeatMeal, { color: colors.foreground }])}>{tx('نفس {0} أمس؟', mealLabel(option.meal as MealName))}</Text>
-                  <Text style={logicalStyle([styles.repeatNutrition, { color: colors.mutedForeground }])}>
-                    {tx('{0} سعرة · {1} غ بروتين', option.calories, option.protein)}
-                  </Text>
-                </View>
-                <Feather name="plus-circle" size={18} color={colors.primary} />
-              </Pressable>
-            ))}
-          </View>
-          {repeatUndoIds.length > 0 ? (
-            <View style={logicalStyle(styles.repeatUndoRow)}>
-              <Text accessibilityLiveRegion="polite" style={logicalStyle([styles.repeatFeedback, { color: colors.foreground }])}>
-                {tx('تكررت وجبة {0} لليوم.', mealLabel(repeatUndoMeal as MealName))}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={undoRepeatedMeal}
-                testID="undo-repeat-yesterday"
-                style={logicalStyle([styles.repeatUndoButton, { backgroundColor: colors.card }])}
-              >
-                <Text style={logicalStyle([styles.repeatUndoText, { color: colors.primary }])}>{tx('تراجع عن التكرار')}</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </Card>
-      ) : null}
       <View style={logicalStyle([
         styles.dashboardGrid,
         isDesktopDashboard && styles.dashboardGridDesktop,
@@ -1093,26 +1107,12 @@ export default function TodayScreen() {
         isDesktopDashboard && styles.dashboardPrimaryDesktop,
       ])}>
       <WeeklyChallengeCard entries={entries} proteinGoal={goals.protein} streakDays={loggingStreak.days} today={todayKey()} />
-      <Card style={logicalStyle([styles.streakCard, { backgroundColor: colors.secondary }])}>
-        <View style={logicalStyle([styles.streakIcon, { backgroundColor: colors.accent }])}>
-          <Feather name="zap" size={18} color={colors.accentForeground} />
-        </View>
-        <View style={logicalStyle(styles.streakCopy)}>
-          <Text style={logicalStyle([styles.streakTitle, { color: colors.foreground }])}>{tx('سلسلة تسجيل أكلك')}</Text>
-          <Text style={logicalStyle([styles.streakHint, { color: colors.mutedForeground }])}>
-            {calorieGoalAchieved
-              ? tx('أنجزت هدفك اليوم! فخورين بالتزامك واستمراريتك')
-              : loggingStreak.days === 0
-              ? tx('بداية ممتازة! سجّل أول وجبة اليوم وخلّينا نتابع هدفك سوا')
-              : loggingStreak.loggedToday
-                ? tx('يا سلام، سجّلت اليوم! خلك على راحتك 🌟')
-                : tx('رجعتك اليوم تكمل السلسلة إذا يناسبك ✨')}</Text>
-        </View>
-        <View style={logicalStyle(styles.streakCountWrap)}>
-          <Text style={logicalStyle([styles.streakCount, { color: colors.primary }])}>{loggingStreak.days}</Text>
-          <Text style={logicalStyle([styles.streakDays, { color: colors.mutedForeground }])}>{tx('يوم')}</Text>
-        </View>
-      </Card>
+      <StreakHeroCard
+        days={loggingStreak.days}
+        loggedToday={loggingStreak.loggedToday}
+        calorieGoalAchieved={calorieGoalAchieved}
+        entries={entries}
+      />
       <MotivationBanner />
       <AppReviewPrompt entries={entries} ready={ready} />
 
@@ -1266,24 +1266,6 @@ export default function TodayScreen() {
         styles.dashboardSecondary,
         isDesktopDashboard && styles.dashboardSecondaryDesktop,
       ])}>
-      <View style={logicalStyle(styles.quickGrid)}>
-        <QuickTile
-          strong
-          icon="plus"
-          label={tx('سجّل وجبتك')}
-          sub={tx('اختر طريقة التسجيل التي تناسبك')}
-          onPress={() => setQuickAddOpen(true)}
-          testID="add-meal"
-        />
-        <QuickTile
-          icon="mic"
-          label={tx('سجّل بالصوت')}
-          sub={tx('تحدث عن وجبتك')}
-          onPress={() => router.push({ pathname: '/quick-food', params: { mode: 'voice' } })}
-          testID="quick-voice-meal"
-        />
-      </View>
-
       <NutritionTipPreview />
 
       <Pressable
@@ -1607,25 +1589,29 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  streakCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 11, paddingVertical: 12 },
-  streakIcon: { width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   streakCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  repeatCard: { gap: 10, padding: 13, borderWidth: 1 },
-  repeatHeader: { alignItems: 'flex-end', gap: 3 },
-  repeatTitle: { fontSize: 15, fontWeight: '800', textAlign: 'right' },
-  repeatHint: { fontSize: 11, textAlign: 'right' },
-  repeatOptions: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  repeatOption: { flex: 1, minWidth: 145, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 13, borderWidth: 1 },
-  repeatOptionCopy: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  repeatMeal: { fontSize: 12, fontWeight: '800', textAlign: 'right' },
-  repeatNutrition: { fontSize: 10, textAlign: 'right' },
-  repeatUndoRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  repeatFeedback: { flex: 1, fontSize: 11, textAlign: 'right' },
-  repeatUndoButton: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
-  repeatUndoText: { fontSize: 11, fontWeight: '800' },
-  streakTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  streakHeroCard: { gap: 14, paddingVertical: 14, paddingHorizontal: 14, borderWidth: 1 },
+  streakTopRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  streakFlameBadge: { width: 44, height: 44, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  streakTitleRow: { flexDirection: 'row-reverse', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  streakStatusPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2 },
+  streakStatusDot: { width: 6, height: 6, borderRadius: 3 },
+  streakStatusText: { fontSize: 10, fontWeight: '800' },
+  streakCounterPill: { minWidth: 50, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  streakDaysRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 2 },
+  streakDayCell: { alignItems: 'center', gap: 5, flex: 1 },
+  streakDayLabel: { fontSize: 10, fontWeight: '700' },
+  streakDayCircle: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  streakTodayDot: { width: 8, height: 8, borderRadius: 4 },
+  streakDayNum: { fontSize: 11, fontWeight: '700' },
+  streakMilestoneWrap: { gap: 6 },
+  streakMilestoneRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  streakMilestoneText: { fontSize: 10, fontWeight: '700', textAlign: 'right' },
+  streakMilestonePct: { fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  streakTrack: { height: 6, borderRadius: 3, overflow: 'hidden', flexDirection: 'row-reverse' },
+  streakFill: { height: 6, borderRadius: 3 },
+  streakTitle: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   streakHint: { fontSize: 10, lineHeight: 15, textAlign: 'right', writingDirection: 'rtl' },
-  streakCountWrap: { minWidth: 43, alignItems: 'center' },
   streakCount: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
   streakDays: { fontSize: 9, fontWeight: '700' },
   heroCard: { gap: 16, padding: 20, borderWidth: 1.5 },
@@ -1643,7 +1629,6 @@ const styles = StyleSheet.create({
   calorieSummaryDivider: { width: 1, height: 36 },
   calorieSummaryTrack: { height: 4, borderRadius: 2, overflow: 'hidden', flexDirection: 'row-reverse' },
   calorieSummaryProgress: { height: 4, borderRadius: 2 },
-  quickGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   fastingHomeCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, borderWidth: 1 },
   fastingHomeTitle: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   fastingHomeTime: { fontSize: 12, textAlign: 'right' },
@@ -1663,13 +1648,6 @@ const styles = StyleSheet.create({
   dashboardSecondaryDesktop: { width: 0, flex: 1, minWidth: 0 },
   workoutEnergyCard: { gap: 8 },
   workoutEnergyCalories: { fontSize: 19, fontWeight: '900', textAlign: 'right' },
-  quickTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 21, padding: 14, gap: 7, alignItems: 'flex-end', minHeight: 108 },
-  quickTileWide: { flexBasis: '100%', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 82, paddingHorizontal: 17 },
-  quickWideContent: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  quickWideCopy: { flex: 1, alignItems: 'flex-end', gap: 4 },
-  quickIcon: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
-  quickSub: { fontSize: 12, textAlign: 'right' },
   waterCard: { gap: 13, paddingVertical: 16 },
   waterHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   waterIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

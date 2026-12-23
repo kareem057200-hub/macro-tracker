@@ -92,6 +92,17 @@ test('extra nutrients use two columns and one shared empty state', () => {
   assert.match(source, /width:\s*'48%'/);
 });
 
+test('home shows the streak hero and keeps meal repetition inside quick add', () => {
+  const home = readFileSync(path.join(packageRoot, 'app/(tabs)/index.tsx'), 'utf8');
+  const quickAdd = readFileSync(path.join(packageRoot, 'components/QuickAddSheet.tsx'), 'utf8');
+  assert.match(home, /function StreakHeroCard/);
+  assert.match(home, /<StreakHeroCard/);
+  assert.doesNotMatch(home, /<SubscriptionEntry variant="card"/);
+  assert.doesNotMatch(home, /وجبة أمس بضغطة/);
+  assert.doesNotMatch(home, /styles\.quickGrid/);
+  assert.match(quickAdd, /testID="quick-add-repeat-meal"/);
+});
+
 test('the root loads IBM Plex Arabic weights and desktop pages cap at 1080px', () => {
   const rootLayout = readFileSync(path.join(packageRoot, 'app/_layout.tsx'), 'utf8');
   for (const weight of ['400Regular', '500Medium', '600SemiBold', '700Bold']) {
