@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { previousMealDays, yesterdayMealOptions } from '../lib/repeat-meal-options.ts';
-import { macrosFor } from '../lib/meal-draft.ts';
+import { groupDiaryDays, macrosFor } from '../lib/meal-draft.ts';
 
 const food = { id: 'rice', name: 'Rice', calories: 130, protein: 2.7, carbs: 28, fat: 0.3 };
 const entry = (date, meal, id, calories, protein) => ({
@@ -43,6 +43,22 @@ test('quick-add repeat picker groups all prior dates without including today or 
     { date: '2026-12-19', ids: ['older'] },
   ]);
   assert.deepEqual(previousMealDays([], 'not-a-date'), []);
+});
+
+test('history groups diary days newest-first and calculates daily totals in one pass', () => {
+  const days = groupDiaryDays([
+    entry('2026-12-19', 'الغداء', 'older', 500, 25),
+    entry('2026-12-20', 'العشاء', 'recent-1', 600, 30),
+    entry('2026-12-20', 'العشاء', 'recent-2', 200, 10),
+  ]);
+  assert.deepEqual(days.map(({ date, entries: items, totals }) => ({
+    date,
+    ids: items.map(({ id }) => id),
+    totals,
+  })), [
+    { date: '2026-12-20', ids: ['recent-1', 'recent-2'], totals: { calories: 800, protein: 40, carbs: 40, fat: 4 } },
+    { date: '2026-12-19', ids: ['older'], totals: { calories: 500, protein: 25, carbs: 20, fat: 2 } },
+  ]);
 });
 
 test('serving-based foods scale by servings while gram and milliliter foods scale per 100', () => {

@@ -3,7 +3,7 @@ import { tx, txArray, useUiLanguage, mealLabel, uiLocale , logicalStyle} from '@
 import { Feather } from '@/components/SafeFeather';
 import { AppText as Text } from '@/components/AppTypography';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Heading, Page } from '@/components/MacroUI';
 import { MacroDistributionCard } from '@/components/MacroDistributionCard';
@@ -12,6 +12,7 @@ import { todayKey, useMacro, type DiaryEntry, type MealName } from '@/context/Ma
 import { useFavorites } from '@/context/FavoritesContext';
 import { useColors } from '@/hooks/useColors';
 import { foodAmountUnit } from '@/lib/foods';
+import { groupDiaryDays } from '@/lib/meal-draft';
 
 const mealOrder: MealName[] = txArray(['الفطور', 'الغداء', 'العشاء', 'وجبة خفيفة']);
 
@@ -20,14 +21,14 @@ export default function HistoryScreen() {
   const colors = useColors();
   const { entries } = useMacro();
   const { isFavorite, toggleFavorite } = useFavorites();
-  const dayKeys = [...new Set(entries.map((entry) => entry.date))].sort((a, b) => b.localeCompare(a));
+  const groupedDays = useMemo(() => groupDiaryDays(entries), [entries]);
   const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({});
 
   return (
     <Page>
       <Heading title={tx('سجلّك')} subtitle={tx('تابع وجباتك وأيامك السابقة')} />
       <MacroDistributionCard entries={entries} today={todayKey()} />
-      {dayKeys.length === 0 ? (
+      {groupedDays.length === 0 ? (
         <Card style={logicalStyle(styles.empty)}>
           <View style={logicalStyle([styles.emptyIcon, { backgroundColor: colors.accent }])}>
             <Feather name="calendar" size={23} color={colors.accentForeground} />
@@ -36,24 +37,20 @@ export default function HistoryScreen() {
           <Text style={logicalStyle([styles.emptyText, { color: colors.mutedForeground }])}>{tx('أضف أول وجبة، وستجد ملخص أيامك السابقة في هذه الصفحة.')}</Text>
         </Card>
       ) : (
-        dayKeys.map((date) => {
-          const dayEntries = entries.filter((entry) => entry.date === date);
-          const sum = dayEntries.reduce((total, entry) => ({
-            calories: total.calories + entry.calories,
-            protein: total.protein + entry.protein,
-            carbs: total.carbs + entry.carbs,
-            fat: total.fat + entry.fat,
-          }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+        groupedDays.map(({ date, entries: dayEntries, totals }) => {
           const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-          const customMeals = [...new Set(dayEntries.map((entry) => entry.meal))]
-            .filter((meal) => !mealOrder.includes(meal));
-          const meals = [...mealOrder, ...customMeals]
-            .map((meal) => ({
-              name: meal,
-              items: dayEntries.filter((entry) => entry.meal === meal),
-            }))
-            .filter((meal) => meal.items.length > 0);
           const isExpanded = Boolean(expandedDays[date]);
+          const customMeals = isExpanded
+            ? [...new Set(dayEntries.map((entry) => entry.meal))].filter((meal) => !mealOrder.includes(meal))
+            : [];
+          const meals = isExpanded
+            ? [...mealOrder, ...customMeals]
+              .map((meal) => ({
+                name: meal,
+                items: dayEntries.filter((entry) => entry.meal === meal),
+              }))
+              .filter((meal) => meal.items.length > 0)
+            : [];
           return (
             <Card key={date} style={logicalStyle(styles.dayCard)}>
               <View style={logicalStyle(styles.dayHeader)}>
@@ -63,13 +60,13 @@ export default function HistoryScreen() {
                 </View>
               </View>
               <View style={logicalStyle([styles.summaryRow, { borderBottomColor: colors.border }])}>
-                <Text style={logicalStyle([styles.summaryValue, { color: colors.primary }])}>{Math.round(sum.calories)} {tx(' سعرة')}</Text>
+                <Text style={logicalStyle([styles.summaryValue, { color: colors.primary }])}>{Math.round(totals.calories)} {tx(' سعرة')}</Text>
                 <Text style={logicalStyle([styles.summaryLabel, { color: colors.mutedForeground }])}>{tx('السعرات')}</Text>
               </View>
               <View style={logicalStyle(styles.macroRow)}>
-                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('دهون ')}{Math.round(sum.fat)}{tx('غ')}</Text>
-                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('كربوهيدرات ')}{Math.round(sum.carbs)}{tx('غ')}</Text>
-                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('بروتين ')}{Math.round(sum.protein)}{tx('غ')}</Text>
+                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('دهون ')}{Math.round(totals.fat)}{tx('غ')}</Text>
+                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('كربوهيدرات ')}{Math.round(totals.carbs)}{tx('غ')}</Text>
+                <Text style={logicalStyle([styles.macroStat, { color: colors.foreground }])}>{tx('بروتين ')}{Math.round(totals.protein)}{tx('غ')}</Text>
               </View>
               <Text style={logicalStyle([styles.itemCount, { color: colors.mutedForeground }])}>
                 {dayEntries.length} {dayEntries.length === 1 ? tx('منتج مسجل') : tx('منتجات مسجلة')}

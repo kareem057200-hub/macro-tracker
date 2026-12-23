@@ -35,6 +35,28 @@ export function sumDraft(items: DraftItem[]): MacroTotals {
   }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
 }
 
+export function groupDiaryDays(entries: DiaryEntry[]): { date: string; entries: DiaryEntry[]; totals: MacroTotals }[] {
+  const byDate = new Map<string, DiaryEntry[]>();
+  for (const entry of entries) {
+    const day = byDate.get(entry.date) ?? [];
+    day.push(entry);
+    byDate.set(entry.date, day);
+  }
+
+  return [...byDate.entries()]
+    .sort(([left], [right]) => right.localeCompare(left))
+    .map(([date, dayEntries]) => ({
+      date,
+      entries: dayEntries,
+      totals: dayEntries.reduce<MacroTotals>((sum, entry) => ({
+        calories: sum.calories + entry.calories,
+        protein: sum.protein + entry.protein,
+        carbs: sum.carbs + entry.carbs,
+        fat: sum.fat + entry.fat,
+      }), { calories: 0, protein: 0, carbs: 0, fat: 0 }),
+    }));
+}
+
 export function dateFromKey(key: string): Date {
   return new Date(`${key}T12:00:00`);
 }
