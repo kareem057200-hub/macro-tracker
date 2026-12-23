@@ -19,6 +19,12 @@ function perServing(food: RecipeFood) {
   return { calories: total('calories'), protein: total('protein'), carbs: total('carbs'), fat: total('fat') };
 }
 
+function formatAmount(amount: number) {
+  if (Number.isInteger(amount)) return String(amount);
+  const rounded = Math.round(amount * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 /** One recipe when `id` is given, otherwise a summary of all saved recipes. */
 export default function ShareRecipeScreen() {
   useUiLanguage();
@@ -47,10 +53,15 @@ export default function ShareRecipeScreen() {
     }
   };
 
-  const line = (text: string, size: number, color: string, weight: '400' | '800' = '400') => (
-    <Text style={logicalStyle({ color, fontSize: size, lineHeight: size * 1.7, fontWeight: weight, textAlign: 'center' })}>{text}</Text>
-  );
   const macros = recipe ? perServing(recipe) : null;
+  const macroColumns = macros
+    ? [
+        { key: 'calories', label: tx('السعرات'), value: macros.calories, unit: tx('سعرة'), color: colors.primary },
+        { key: 'protein', label: tx('بروتين'), value: macros.protein, unit: tx('غ'), color: colors.protein },
+        { key: 'carbs', label: tx('كارب'), value: macros.carbs, unit: tx('غ'), color: colors.carbs },
+        { key: 'fat', label: tx('دهون'), value: macros.fat, unit: tx('غ'), color: colors.fat },
+      ]
+    : [];
 
   return (
     <Page>
@@ -65,25 +76,139 @@ export default function ShareRecipeScreen() {
         </View>
       </View>
 
-      <View ref={cardRef} collapsable={false} style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 10 }}>
-        {line(tx('ماكروز'), 16, colors.foreground, '800')}
+      <View
+        ref={cardRef}
+        collapsable={false}
+        style={{
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 28,
+          padding: 18,
+          gap: 15,
+        }}
+      >
         {recipe && macros ? (
           <>
-            {line(recipe.name, 24, colors.foreground, '800')}
-            {line(String(macros.calories), 44, colors.primary, '800')}
-            {line(tx('سعرة للحصة'), 13, colors.mutedForeground)}
-            {line(tx('بروتين {0} غ · كربوهيدرات {1} غ · دهون {2} غ', macros.protein, macros.carbs, macros.fat), 14, colors.foreground, '800')}
-            {line(recipe.recipe.ingredients.map((item) => `${item.food.name} (${item.amount})`).join(' · '), 13, colors.mutedForeground)}
+            <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 })}>
+              <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.secondary, borderColor: colors.border, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 })}>
+                <Feather name="activity" size={13} color={colors.primary} />
+                <Text style={logicalStyle({ color: colors.foreground, fontSize: 12, fontWeight: '800' })}>{tx('ماكروز')}</Text>
+              </View>
+              <View style={{ backgroundColor: colors.muted, borderColor: colors.border, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}>
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11.5, fontWeight: '700' })}>
+                  {tx('{0} حصة · {1} غ', recipe.recipe.servings, formatAmount(recipe.recipe.yieldGrams))}
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ alignItems: 'center', gap: 4 }}>
+              <Text style={logicalStyle({ color: colors.foreground, fontSize: 22, lineHeight: 32, fontWeight: '800', textAlign: 'center' })}>
+                {recipe.name}
+              </Text>
+              {recipe.recipe.servings > 1 ? (
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'center' })}>
+                  {tx('القيم الغذائية للحصة الواحدة')}
+                </Text>
+              ) : null}
+            </View>
+
+            <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'stretch', backgroundColor: colors.secondary, borderColor: colors.border, borderWidth: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 5 })}>
+              {macroColumns.map((column, index) => (
+                <React.Fragment key={column.key}>
+                  {index > 0 ? <View style={{ width: 1, backgroundColor: colors.border, marginVertical: 4 }} /> : null}
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+                    <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'baseline', gap: 2 })}>
+                      <Text style={{ color: column.color, fontSize: column.key === 'calories' ? 20 : 18, fontWeight: '800', lineHeight: 25 }}>
+                        {column.value}
+                      </Text>
+                      <Text style={{ color: colors.mutedForeground, fontSize: 10, fontWeight: '600' }}>{column.unit}</Text>
+                    </View>
+                    <Text style={{ color: colors.mutedForeground, fontSize: 11, fontWeight: '600' }}>{column.label}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 })}>
+                <Text style={logicalStyle({ color: colors.foreground, fontSize: 14, fontWeight: '800' })}>{tx('المكونات')}</Text>
+                {recipe.recipe.servings > 1 ? (
+                  <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11 })}>{tx('لكامل الوصفة')}</Text>
+                ) : null}
+              </View>
+              {recipe.recipe.ingredients.map((item) => {
+                const unit = item.food.nutritionBasis === '100ml' ? tx('مل') : tx('غ');
+                const calories = Math.round(item.food.calories * item.amount / 100);
+                return (
+                  <View key={item.id} style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.muted, borderColor: colors.border, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12, gap: 10 })}>
+                    <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 2 })}>
+                      <Text numberOfLines={2} style={logicalStyle({ color: colors.foreground, fontSize: 13, lineHeight: 19, fontWeight: '700', textAlign: 'right' })}>
+                        {item.food.name}
+                      </Text>
+                      <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11 })}>
+                        {formatAmount(item.amount)} {unit}
+                      </Text>
+                    </View>
+                    <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 }}>
+                      <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>{calories} {tx('سعرة')}</Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+
+            {recipe.recipe.notes.trim() ? (
+              <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8, backgroundColor: colors.secondary, borderColor: colors.border, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 })}>
+                <Feather name="file-text" size={14} color={colors.mutedForeground} style={{ marginTop: 2 }} />
+                <Text numberOfLines={4} style={logicalStyle({ flex: 1, color: colors.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'right' })}>
+                  {recipe.recipe.notes.trim()}
+                </Text>
+              </View>
+            ) : null}
           </>
         ) : (
           <>
-            {line(tx('وصفاتي: {0}', recipes.length), 22, colors.foreground, '800')}
-            {recipes.slice(0, 8).map((item) => (
-              <View key={item.id}>{line(tx('{0} · {1} سعرة للحصة', item.name, perServing(item).calories), 14, colors.foreground)}</View>
-            ))}
-            {recipes.length > 8 ? line(tx('و{0} غيرها', recipes.length - 8), 13, colors.mutedForeground) : null}
+            <View style={{ alignItems: 'center', gap: 7 }}>
+              <Feather name="book-open" size={25} color={colors.primary} />
+              <Text style={logicalStyle({ color: colors.foreground, fontSize: 22, fontWeight: '800', textAlign: 'center' })}>{tx('وصفاتي')}</Text>
+              <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'center' })}>{tx('{0} وصفة محفوظة', recipes.length)}</Text>
+            </View>
+            {recipes.length > 0 ? (
+              <View style={{ gap: 8 }}>
+                {recipes.slice(0, 8).map((item) => {
+                  const values = perServing(item);
+                  return (
+                    <View key={item.id} style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.muted, borderColor: colors.border, borderWidth: 1, borderRadius: 15, paddingVertical: 11, paddingHorizontal: 12, gap: 10 })}>
+                      <View style={logicalStyle({ flex: 1, alignItems: 'flex-end', gap: 5 })}>
+                        <Text numberOfLines={2} style={logicalStyle({ color: colors.foreground, fontSize: 13, lineHeight: 19, fontWeight: '800', textAlign: 'right' })}>{item.name}</Text>
+                        <View style={logicalStyle({ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 })}>
+                          <Text style={{ color: colors.protein, fontSize: 11, fontWeight: '700' }}>{tx('بروتين {0}غ', values.protein)}</Text>
+                          <Text style={{ color: colors.carbs, fontSize: 11, fontWeight: '700' }}>{tx('كارب {0}غ', values.carbs)}</Text>
+                          <Text style={{ color: colors.fat, fontSize: 11, fontWeight: '700' }}>{tx('دهون {0}غ', values.fat)}</Text>
+                        </View>
+                      </View>
+                      <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 11, minWidth: 60, alignItems: 'center', paddingVertical: 5, paddingHorizontal: 7 }}>
+                        <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '800' }}>{values.calories}</Text>
+                        <Text style={{ color: colors.mutedForeground, fontSize: 10 }}>{tx('سعرة')}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+                {recipes.length > 8 ? <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 12, textAlign: 'center' })}>{tx('و{0} غيرها', recipes.length - 8)}</Text> : null}
+              </View>
+            ) : (
+              <View style={{ backgroundColor: colors.muted, borderColor: colors.border, borderWidth: 1, borderRadius: 15, paddingVertical: 20, paddingHorizontal: 14, alignItems: 'center' }}>
+                <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 13, textAlign: 'center' })}>{tx('لا توجد وصفات محفوظة بعد')}</Text>
+              </View>
+            )}
           </>
         )}
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, alignItems: 'center' }}>
+          <Text style={logicalStyle({ color: colors.mutedForeground, fontSize: 11, textAlign: 'center', fontWeight: '600' })}>
+            {tx('ماكروز · حساب السعرات والماكروز')}
+          </Text>
+        </View>
       </View>
 
       {error ? <Text style={logicalStyle({ color: colors.destructive, textAlign: 'center', marginTop: 8 })}>{error}</Text> : null}

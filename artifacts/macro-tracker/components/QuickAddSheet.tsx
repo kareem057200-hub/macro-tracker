@@ -282,7 +282,7 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
                 navigate(() =>
                   router.push({
                     pathname: '/(tabs)/search',
-                    params: { view: 'favorites' },
+                    params: { view: 'favorites', solo: '1' },
                   }),
                 )
               }

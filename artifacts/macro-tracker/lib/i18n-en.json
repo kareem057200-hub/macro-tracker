@@ -2598,5 +2598,14 @@
   "اكتمل هدف اليوم": "Today's goal is complete",
   "سجّل أول وجبة اليوم": "Log your first meal today",
   "أحسنت، سجّلت اليوم": "Nice work, you logged today",
-  "سجّل اليوم لمواصلة السلسلة": "Log today to keep your streak"
+  "سجّل اليوم لمواصلة السلسلة": "Log today to keep your streak",
+  "{0} حصة · {1} غ": "{0} servings · {1} g",
+  "القيم الغذائية للحصة الواحدة": "Nutrition per serving",
+  "لكامل الوصفة": "For the full recipe",
+  "{0} وصفة محفوظة": "{0} saved recipes",
+  "بروتين {0}غ": "Protein {0} g",
+  "كارب {0}غ": "Carbs {0} g",
+  "دهون {0}غ": "Fat {0} g",
+  "لا توجد وصفات محفوظة بعد": "No saved recipes yet",
+  "ماكروز · حساب السعرات والماكروز": "Macros · calorie and macro tracking"
 }

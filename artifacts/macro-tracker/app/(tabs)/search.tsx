@@ -62,7 +62,7 @@ export default function CatalogScreen() {
   useUiLanguage();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { view: requestedView } = useLocalSearchParams<{ view?: string }>();
+  const { view: requestedView, solo: requestedSolo } = useLocalSearchParams<{ view?: string; solo?: string }>();
   const {
     entries,
     selectedFood,
@@ -129,10 +129,12 @@ export default function CatalogScreen() {
   const draftTotals = sumDraft(draft.filter((item) => Number.isFinite(item.grams)));
 
   useEffect(() => {
-    if (requestedView === 'favorites' || requestedView === 'recent' || requestedView === 'restaurants') {
+    if (requestedSolo === '1') {
+      setView('favorites');
+    } else if (requestedView === 'favorites' || requestedView === 'recent' || requestedView === 'restaurants') {
       setView(requestedView);
     }
-  }, [requestedView]);
+  }, [requestedSolo, requestedView]);
 
   useEffect(() => () => {
     searchAbortRef.current?.abort();
@@ -321,6 +323,7 @@ export default function CatalogScreen() {
         : showCatalogHome
           ? library.slice(0, 12).map((food) => ({ food }))
           : results.map((food) => ({ food }));
+  const soloFavorites = requestedSolo === '1' && view === 'favorites';
   const restaurantResults = useMemo(
     () => searchRestaurantFoods(term, restaurantBrand),
     [term, restaurantBrand],
@@ -496,6 +499,62 @@ export default function CatalogScreen() {
         )}
         overlays={screenOverlays}
       />
+    );
+  }
+
+  if (soloFavorites) {
+    return (
+      <View style={logicalStyle({ flex: 1, backgroundColor: colors.background })}>
+        <Page>
+          <View style={logicalStyle({ flexDirection: 'row-reverse', alignItems: 'center', gap: 12 })}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tx('رجوع')}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+              testID="favorites-solo-back"
+              style={logicalStyle([styles.iconBtn, { backgroundColor: colors.muted }])}
+            >
+              <Feather name="arrow-right" size={19} color={colors.foreground} />
+            </Pressable>
+            <Text style={logicalStyle([styles.title, { color: colors.foreground, flex: 1 }])}>{tx('منتجاتي')}</Text>
+          </View>
+          {!userSignedIn ? (
+            <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
+              {tx('مفضلة الزائر محفوظة على هذا الجهاز فقط ولا تنتقل إلى الحساب.')}
+            </Text>
+          ) : favoritesSyncStatus === 'error' ? (
+            <View style={logicalStyle({ gap: 8 })}>
+              <Text style={logicalStyle([styles.hint, { color: colors.mutedForeground }])}>
+                {tx('المفضلة محفوظة على الجهاز. تعذّرت المزامنة وسنعيد المحاولة عند الاتصال.')}
+              </Text>
+              <Pressable onPress={retryFavoritesSync} accessibilityRole="button">
+                <Text style={logicalStyle({ color: colors.primary, textAlign: 'right' })}>{tx('إعادة المزامنة')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <View style={logicalStyle(styles.grid)}>
+            {gridItems.map(({ food, caption, grams }) => (
+              <ProductTile
+                key={`favorites-${food.barcode || food.id}`}
+                food={food}
+                caption={caption}
+                favorite={isFavorite(food)}
+                onPress={() => openDetail(food, grams)}
+                onToggleFavorite={() => toggleFavorite(food)}
+              />
+            ))}
+            {!favoritesReady || loading ? Array.from({ length: 4 }, (_, index) => <TileSkeleton key={`favorite-skeleton-${index}`} />) : null}
+          </View>
+          {favoritesReady && gridItems.length === 0 ? (
+            <Card style={logicalStyle(styles.stateCard)}>
+              <Feather name="heart" size={24} color={colors.primary} />
+              <Text style={logicalStyle([styles.stateTitle, { color: colors.foreground }])}>{tx('لا مفضلة بعد')}</Text>
+              <Text style={logicalStyle([styles.stateText, { color: colors.mutedForeground }])}>{tx('اضغط القلب على أي منتج لتجده هنا بسرعة.')}</Text>
+            </Card>
+          ) : null}
+        </Page>
+        {screenOverlays}
+      </View>
     );
   }
 

@@ -35,6 +35,7 @@ test('main tabs and guest banner route native text through the localized font wr
     'app/quick-food.tsx',
     'app/manual-food.tsx',
     'app/recipes.tsx',
+    'app/share-recipe.tsx',
     'app/meal-suggestions.tsx',
     'components/ExerciseAssistant.tsx',
     'components/ExerciseAssistantViews.tsx',
@@ -111,4 +112,20 @@ test('the root loads IBM Plex Arabic weights and desktop pages cap at 1080px', (
 
   const macroUi = readFileSync(path.join(packageRoot, 'components/MacroUI.tsx'), 'utf8');
   assert.match(macroUi, /maxWidth:\s*1080\b/);
+});
+
+test('quick add opens a focused favorites view with a working return path', () => {
+  const quickAdd = readFileSync(path.join(packageRoot, 'components/QuickAddSheet.tsx'), 'utf8');
+  const search = readFileSync(path.join(packageRoot, 'app/(tabs)/search.tsx'), 'utf8');
+  assert.match(quickAdd, /params:\s*\{\s*view:\s*'favorites',\s*solo:\s*'1'\s*\}/);
+  assert.match(search, /requestedSolo === '1' && view === 'favorites'/);
+  assert.match(search, /testID="favorites-solo-back"/);
+});
+
+test('shared recipe card shows serving macros and ingredient amounts', () => {
+  const source = readFileSync(path.join(packageRoot, 'app/share-recipe.tsx'), 'utf8');
+  assert.match(source, /القيم الغذائية للحصة الواحدة/);
+  assert.match(source, /recipe\.recipe\.ingredients\.map/);
+  assert.match(source, /formatAmount\(item\.amount\)/);
+  assert.match(source, /macroColumns\.map/);
 });
